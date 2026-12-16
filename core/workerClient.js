@@ -89,6 +89,7 @@ export class PlotWorkerClient {
         jobId,
         generatorId: request.generatorId,
         params: request.params,
+        stack: request.stack || null,
         globals: request.globals,
       };
       const imgId = request.image ? request.image.id : null;
@@ -107,6 +108,7 @@ export class PlotWorkerClient {
     return runPipeline({
       generator: getGenerator(request.generatorId),
       params: request.params,
+      stack: request.stack ? request.stack.map((e) => ({ generator: getGenerator(e.generatorId), params: e.params, label: e.label })) : null,
       globals: request.globals,
       inputs: { image: request.image },
     });

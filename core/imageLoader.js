@@ -40,6 +40,28 @@ export async function loadImageFile(file, maxSide = MAX_SIDE) {
   }
 }
 
+/** Leser et bilde fra en URL (også data-URL). */
+export async function loadImageUrl(url, name, maxSide = MAX_SIDE) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Kunne ikke hente ${name}`);
+  const blob = await res.blob();
+  const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+  try {
+    return drawToPixels(bitmap, bitmap.width, bitmap.height, name, maxSide);
+  } finally {
+    bitmap.close?.();
+  }
+}
+
+/** Demobildet: ammonitt-gravyren i assets/. Faller tilbake til et tegnet bilde uten nett. */
+export async function loadDemoImage() {
+  try {
+    return await loadImageUrl(new URL('../assets/demo-ammonite.jpg', import.meta.url).href, 'demo');
+  } catch {
+    return createDemoImage();
+  }
+}
+
 /**
  * Lager et demobilde (skyggelagt kule, gradient og former) så bildegeneratorene
  * viser noe før brukeren har lastet opp et eget bilde.

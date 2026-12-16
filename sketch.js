@@ -13,10 +13,13 @@ import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePres
 import { exportPDF, describeImage, dataUrlToBytes } from './core/pdfExporter.js';
 import { PlotWorkerClient } from './core/workerClient.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
-import { loadImageFile, createDemoImage } from './core/imageLoader.js';
+import { loadImageFile, loadImageUrl, loadDemoImage } from './core/imageLoader.js';
+import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './core/imageEraser.js';
 
 const STORAGE_KEY = 'penplotter-generator:v1';
+const LAST_IMAGE_KEY = 'penplotter-generator:lastImage';
 const MARGIN_KEYS = ['marginTopMm', 'marginRightMm', 'marginBottomMm', 'marginLeftMm'];
+const CROP_KEYS = ['cropLeftPct', 'cropRightPct', 'cropTopPct', 'cropBottomPct'];
 
 // ---------------------------------------------------------------- tilstand
 const state = loadState();
@@ -33,6 +36,8 @@ function loadState() {
     generatorId: GENERATORS[0].meta.id,
     paramsByGenerator: {},
     globals: defaultGlobals(),
+    stack: null, // lagstabel: [{ generatorId, params, enabled }]
+    activeLayer: 0,
   };
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -40,6 +45,10 @@ function loadState() {
       base.generatorId = saved.generatorId || base.generatorId;
       base.paramsByGenerator = saved.paramsByGenerator || {};
       base.globals = { ...base.globals, ...(saved.globals || {}) };
+      if (Array.isArray(saved.stack) && saved.stack.length) {
+        base.stack = saved.stack.filter((e) => getGenerator(e.generatorId).meta.id === e.generatorId);
+        base.activeLayer = Math.min(base.stack.length - 1, Math.max(0, saved.activeLayer | 0));
+      }
     }
   } catch {
     /* ignorer ødelagt lagring */
@@ -47,6 +56,15 @@ function loadState() {
   for (const g of GENERATORS) {
     base.paramsByGenerator[g.meta.id] = { ...defaultParams(g), ...(base.paramsByGenerator[g.meta.id] || {}) };
   }
+  if (!base.stack || !base.stack.length) {
+    base.stack = [{ generatorId: base.generatorId, params: { ...base.paramsByGenerator[base.generatorId] }, enabled: true }];
+    base.activeLayer = 0;
+  }
+  // Det aktive laget redigeres via generatorvalget og parameterpanelet
+  const act = base.stack[base.activeLayer];
+  const g = getGenerator(act.generatorId);
+  base.generatorId = g.meta.id;
+  base.paramsByGenerator[g.meta.id] = { ...defaultParams(g), ...act.params };
   return base;
 }
 
@@ -61,6 +79,119 @@ function saveState() {
 const currentGenerator = () => getGenerator(state.generatorId);
 const currentParams = () => state.paramsByGenerator[state.generatorId];
 
+// ---------------------------------------------------------------- lagstabel
+/** Skriver det som redigeres nå tilbake til det aktive laget i stabelen. */
+function syncActiveLayer() {
+  const e = state.stack[state.activeLayer];
+  e.generatorId = state.generatorId;
+  e.params = { ...currentParams() };
+}
+
+const enabledStack = () => state.stack.filter((e) => e.enabled !== false);
+
+/** Bruker noe i stabelen (eller det aktive laget) bilde? */
+function stackUsesImage() {
+  return currentGenerator().meta.usesImage || enabledStack().some((e) => getGenerator(e.generatorId).meta.usesImage);
+}
+
+function activateLayer(i) {
+  syncActiveLayer();
+  state.activeLayer = Math.max(0, Math.min(state.stack.length - 1, i));
+  const e = state.stack[state.activeLayer];
+  const g = getGenerator(e.generatorId);
+  state.generatorId = g.meta.id;
+  state.paramsByGenerator[g.meta.id] = { ...defaultParams(g), ...e.params };
+  document.getElementById('generator-select').value = g.meta.id;
+  buildGeneratorPanel();
+  updateImagePanelVisibility();
+  renderStack();
+}
+
+function renderStack() {
+  const list = document.getElementById('stack-list');
+  list.innerHTML = '';
+  const multi = state.stack.length > 1;
+  document.getElementById('stack').classList.toggle('multi', multi);
+  if (!multi) return;
+  state.stack.forEach((e, i) => {
+    const li = document.createElement('li');
+    li.className = i === state.activeLayer ? 'active' : '';
+    const on = document.createElement('input');
+    on.type = 'checkbox';
+    on.checked = e.enabled !== false;
+    on.title = 'Vis/skjul laget';
+    on.addEventListener('click', (ev) => ev.stopPropagation());
+    on.addEventListener('change', () => {
+      e.enabled = on.checked;
+      scheduleRecompute();
+    });
+    const name = document.createElement('span');
+    name.className = 'stack-name';
+    name.textContent = `${i + 1}. ${getGenerator(i === state.activeLayer ? state.generatorId : e.generatorId).meta.name}`;
+    const mk = (txt, title, fn, disabled = false) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = txt;
+      b.title = title;
+      b.disabled = disabled;
+      b.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        fn();
+      });
+      return b;
+    };
+    const move = (d) => {
+      syncActiveLayer();
+      const j = i + d;
+      [state.stack[i], state.stack[j]] = [state.stack[j], state.stack[i]];
+      if (state.activeLayer === i) state.activeLayer = j;
+      else if (state.activeLayer === j) state.activeLayer = i;
+      renderStack();
+      scheduleRecompute();
+    };
+    li.append(
+      on,
+      name,
+      mk('▲', 'Flytt opp (plottes tidligere)', () => move(-1), i === 0),
+      mk('▼', 'Flytt ned (plottes senere)', () => move(1), i === state.stack.length - 1),
+      mk('✕', 'Fjern laget', () => {
+        syncActiveLayer();
+        state.stack.splice(i, 1);
+        const a = state.activeLayer > i ? state.activeLayer - 1 : Math.min(state.activeLayer, state.stack.length - 1);
+        state.activeLayer = -1;
+        // Aktiver uten å skrive tilbake til det slettede laget
+        state.activeLayer = a;
+        const e2 = state.stack[a];
+        const g = getGenerator(e2.generatorId);
+        state.generatorId = g.meta.id;
+        state.paramsByGenerator[g.meta.id] = { ...defaultParams(g), ...e2.params };
+        document.getElementById('generator-select').value = g.meta.id;
+        buildGeneratorPanel();
+        updateImagePanelVisibility();
+        renderStack();
+        scheduleRecompute();
+      })
+    );
+    li.addEventListener('click', () => {
+      if (i !== state.activeLayer) activateLayer(i);
+    });
+    list.append(li);
+  });
+}
+
+function bindStackControls() {
+  document.getElementById('btn-stack-add').addEventListener('click', () => {
+    syncActiveLayer();
+    // Nytt lag starter som en kopi av det aktive, klart til å endres
+    const cur = state.stack[state.activeLayer];
+    state.stack.splice(state.activeLayer + 1, 0, { generatorId: cur.generatorId, params: { ...cur.params }, enabled: true });
+    activateLayer(state.activeLayer + 1);
+    document.getElementById('gen-section').open = true;
+    scheduleRecompute();
+  });
+  renderStack();
+}
+
 // ---------------------------------------------------------------- beregning
 function scheduleRecompute() {
   if (recomputeQueued) return;
@@ -72,15 +203,22 @@ function scheduleRecompute() {
 }
 
 async function recompute() {
-  const gen = currentGenerator();
-  if (gen.meta.usesImage && !currentImage) setImage(createDemoImage());
+  syncActiveLayer();
+  const needsImage = stackUsesImage();
+  if (needsImage && !currentImage) await ensureImage();
+  const multi = state.stack.length > 1;
   const request = {
     generatorId: state.generatorId,
     params: { ...currentParams() },
-    globals: { ...state.globals },
-    image: gen.meta.usesImage && currentImage
-      ? { id: currentImage.id, data: currentImage.data, width: currentImage.width, height: currentImage.height }
+    // Flere lag oppå hverandre: alle synlige lag beregnes, hvert med sine egne innstillinger
+    stack: multi
+      ? enabledStack().map((e) => {
+          const g = getGenerator(e.generatorId);
+          return { generatorId: g.meta.id, params: { ...defaultParams(g), ...e.params }, label: g.meta.name };
+        })
       : null,
+    globals: { ...state.globals },
+    image: needsImage && currentImage ? effectiveImage() : null,
   };
   // Vis fremdrift bare hvis beregningen tar litt tid
   clearTimeout(busyTimer);
@@ -116,7 +254,7 @@ function cancelCompute() {
 // ---------------------------------------------------------------- bilde
 /** Velg stående/liggende etter bildets (beskårne) format. */
 function applyAutoOrientation() {
-  if (!currentImage || !state.globals.autoOrientation || !currentGenerator().meta.usesImage) return;
+  if (!currentImage || !state.globals.autoOrientation || !stackUsesImage()) return;
   const c = cropRect(currentImage.width, currentImage.height, state.globals);
   const want = c.w > c.h * 1.02 ? 'landscape' : 'portrait';
   if (state.globals.orientation !== want) setGlobal('orientation', want);
@@ -128,17 +266,56 @@ function setImage(img) {
   imageCanvas.width = img.width;
   imageCanvas.height = img.height;
   imageCanvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
+  resetEraser();
   applyAutoOrientation();
   const thumb = document.getElementById('image-thumb');
   thumb.src = img.thumbnail;
   document.getElementById('image-name').textContent =
-    img.name === 'demo' ? 'Demobilde (last opp ditt eget)' : `${img.name} · ${img.width}×${img.height}`;
+    img.name === 'demo' ? 'Demobilde: ammonitt (last opp ditt eget)' : `${img.name} · ${img.width}×${img.height}`;
+}
+
+/** Sist brukte bilde huskes (også etter omlasting); ellers brukes demobildet. */
+let ensuringImage = null;
+function ensureImage() {
+  if (currentImage) return Promise.resolve();
+  if (!ensuringImage) {
+    ensuringImage = (async () => {
+      let img = null;
+      try {
+        const saved = JSON.parse(localStorage.getItem(LAST_IMAGE_KEY) || 'null');
+        if (saved?.dataUrl) img = await loadImageUrl(saved.dataUrl, saved.name || 'bilde');
+      } catch {
+        img = null;
+      }
+      if (!currentImage) setImage(img || (await loadDemoImage()));
+      ensuringImage = null;
+    })();
+  }
+  return ensuringImage;
+}
+
+function rememberImage(img) {
+  try {
+    localStorage.setItem(LAST_IMAGE_KEY, JSON.stringify({ name: img.name, dataUrl: img.thumbnail }));
+  } catch {
+    /* for stort for lagringen: da huskes det ikke */
+  }
+}
+
+function forgetLastImage() {
+  try {
+    localStorage.removeItem(LAST_IMAGE_KEY);
+  } catch {
+    /* ignorer */
+  }
 }
 
 async function handleImageFile(file) {
   if (!file) return;
   try {
-    setImage(await loadImageFile(file));
+    const img = await loadImageFile(file);
+    setImage(img);
+    rememberImage(img);
     scheduleRecompute();
   } catch (err) {
     document.getElementById('image-name').textContent = `Kunne ikke lese bildet: ${err.message}`;
@@ -156,8 +333,11 @@ function buildImagePanel() {
   const input = document.getElementById('image-input');
   input.addEventListener('change', () => handleImageFile(input.files[0]));
   document.getElementById('btn-demo-image').addEventListener('click', () => {
-    setImage(createDemoImage());
-    scheduleRecompute();
+    loadDemoImage().then((img) => {
+      setImage(img);
+      forgetLastImage();
+      scheduleRecompute();
+    });
   });
   const drop = document.getElementById('image-drop');
   drop.addEventListener('dragover', (e) => {
@@ -175,12 +355,13 @@ function buildImagePanel() {
   stage.addEventListener('dragover', (e) => e.preventDefault());
   stage.addEventListener('drop', (e) => {
     e.preventDefault();
-    if (currentGenerator().meta.usesImage) handleImageFile(e.dataTransfer.files[0]);
+    if (stackUsesImage()) handleImageFile(e.dataTransfer.files[0]);
   });
 }
 
 function updateImagePanelVisibility() {
-  document.getElementById('image-section').hidden = !currentGenerator().meta.usesImage;
+  document.getElementById('image-section').hidden = !stackUsesImage();
+  if (document.getElementById('stage-tools')) updateStageToolsVisibility();
 }
 
 // ---------------------------------------------------------------- UI-bygging
@@ -214,10 +395,61 @@ function buildControl(def, getValue, onChange) {
       onChange(v);
     });
     wrap.append(title, out, input);
+    const fill = () => {
+      const mn = parseFloat(input.min);
+      const mx = parseFloat(input.max);
+      input.style.setProperty('--fill', `${((parseFloat(input.value) - mn) / (mx - mn || 1)) * 100}%`);
+    };
+    input.addEventListener('input', fill);
+    const extend = (v) => {
+      // Verdier utenfor spennet utvider slideren, så den fortsatt kan brukes
+      if (v < parseFloat(input.min)) input.min = v;
+      if (v > parseFloat(input.max)) input.max = v;
+    };
     wrap._set = (v) => {
+      extend(v);
       input.value = v;
       out.textContent = formatValue(v, def.step);
+      fill();
     };
+    // Trykk på tallet for å skrive inn en eksakt verdi (også utenfor slider-spennet)
+    out.title = 'Trykk for å skrive inn en verdi';
+    out.classList.add('editable');
+    out.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (wrap.querySelector('input.value-edit')) return;
+      const ed = document.createElement('input');
+      ed.type = 'number';
+      ed.className = 'value-edit';
+      ed.step = 'any';
+      ed.inputMode = 'decimal';
+      ed.value = input.value;
+      out.hidden = true;
+      wrap.insertBefore(ed, input);
+      ed.focus();
+      ed.select();
+      let done = false;
+      const commit = (save) => {
+        if (done) return;
+        done = true;
+        const v = parseFloat(String(ed.value).replace(',', '.'));
+        ed.remove();
+        out.hidden = false;
+        if (!save || !Number.isFinite(v)) return;
+        wrap._set(v);
+        onChange(v);
+      };
+      ed.addEventListener('keydown', (k) => {
+        if (k.key === 'Enter') commit(true);
+        if (k.key === 'Escape') commit(false);
+      });
+      ed.addEventListener('blur', () => commit(true));
+    });
+    if (value < def.min || value > def.max) {
+      extend(value);
+      input.value = value;
+    }
+    fill();
   } else if (def.type === 'select') {
     input = document.createElement('select');
     for (const opt of def.options) {
@@ -259,7 +491,7 @@ function buildGlobalPanel() {
   GLOBAL_SECTIONS.forEach((section, i) => {
     const det = document.createElement('details');
     det.className = 'group';
-    det.open = i < 2;
+    det.open = false; // alt er lukket fra start
     const sum = document.createElement('summary');
     sum.textContent = section.title;
     det.append(sum);
@@ -287,10 +519,31 @@ function onGlobalChange(key, value) {
     for (const k of MARGIN_KEYS) setGlobal(k, state.globals.marginTopMm);
   }
 
-  if (key === 'autoOrientation' || key.startsWith('crop')) applyAutoOrientation();
+  // Låst beskjæring: alle fire sider følger den som endres
+  if (state.globals.linkCrop && CROP_KEYS.includes(key)) {
+    for (const k of CROP_KEYS) if (k !== key) setGlobal(k, value);
+  }
+  if (key === 'linkCrop' && value) {
+    const v = Math.max(...CROP_KEYS.map((k) => state.globals[k] || 0));
+    for (const k of CROP_KEYS) setGlobal(k, v);
+  }
+
+  // Inverter = hvit penn på sort papir: arket blir sort og strekene hvite
+  if (key === 'invert') {
+    if (value) {
+      if (!isDarkPaper()) state.globals.paperBeforeInvert = state.globals.paperBackground;
+      setGlobal('paperBackground', 'black');
+    } else if (isDarkPaper()) {
+      setGlobal('paperBackground', state.globals.paperBeforeInvert || 'white');
+    }
+    updateLegend();
+  }
+
+  if (key === 'autoOrientation' || key.startsWith('crop') || key === 'linkCrop') applyAutoOrientation();
 
   if (PREVIEW_ONLY_KEYS.has(key)) {
     saveState();
+    updateLegend();
     p5inst?.redraw();
   } else {
     scheduleRecompute();
@@ -345,6 +598,7 @@ function buildGeneratorSelect() {
   sel.addEventListener('change', () => {
     state.generatorId = sel.value;
     buildGeneratorPanel();
+    renderStack();
     updateImagePanelVisibility();
     applyAutoOrientation();
     scheduleRecompute();
@@ -407,9 +661,20 @@ function formatDuration(sec) {
   return `${Math.floor(m / 60)} t ${m % 60} min`;
 }
 
+const isDarkPaper = () => state.globals.paperBackground === 'navy' || state.globals.paperBackground === 'black';
+
+/** Lag for eksport: på mørkt papir blir sort/standard strek hvit. */
+function exportLayers() {
+  if (!isDarkPaper()) return result.layers;
+  return result.layers.map((l) => ({ ...l, color: l.color === '#111111' || l.color === '#000000' ? '#ffffff' : l.color }));
+}
+
+const exportBackground = () => (isDarkPaper() ? PAPER_BACKGROUNDS[state.globals.paperBackground] : null);
+
 function layerColor(idx) {
   const bg = state.globals.paperBackground;
   const dark = bg === 'navy' || bg === 'black';
+  if (state.globals.monochromePreview) return dark ? '#f1f1f1' : '#111111';
   const layer = result?.layers.find((l) => l.layerIndex === idx);
   const c = layer?.color || DEFAULT_LAYER_COLORS[idx % DEFAULT_LAYER_COLORS.length];
   if (dark && (c === '#111111' || c === '#000000')) return '#f1f1f1';
@@ -437,6 +702,7 @@ function exportMeta() {
     generator: state.generatorId,
     seed: g.seed,
     params: currentParams(),
+    stack: state.stack.length > 1 ? state.stack.map((e) => ({ generatorId: e.generatorId, params: e.params, enabled: e.enabled !== false })) : undefined,
     globals: g,
     created: new Date().toISOString(),
     app: 'penplotter-generator',
@@ -450,16 +716,18 @@ function filename(ext) {
     orientation: state.globals.orientation,
     seed: state.globals.seed,
     ext,
+    date: new Date(),
   });
 }
 
 function downloadSVG() {
   if (!result) return;
   const svg = exportSVG({
-    layers: result.layers,
+    layers: exportLayers(),
     paper: result.paper,
     penWidthMm: state.globals.penWidthMm,
     meta: exportMeta(),
+    background: exportBackground(),
   });
   saveFile(filename('svg'), new Blob([svg], { type: 'image/svg+xml' }), 'image/svg+xml');
 }
@@ -496,7 +764,7 @@ function downloadPDF() {
     ],
   });
   let image = null;
-  if (gen.meta.usesImage && currentImage) {
+  if (stackUsesImage() && currentImage) {
     const d = describeImage(currentImage);
     image = { jpeg: dataUrlToBytes(currentImage.thumbnail), width: currentImage.width, height: currentImage.height };
     sections.push({
@@ -513,7 +781,16 @@ function downloadPDF() {
     });
     sections.push({ title: 'Bilde & forbehandling', rows: paramRows(IMAGE_SECTION.params, g) });
   }
-  sections.push({ title: `Parametere: ${gen.meta.name}`, rows: paramRows(gen.meta.params, currentParams()) });
+  if (state.stack.length > 1) {
+    syncActiveLayer();
+    state.stack.forEach((e, i) => {
+      const sg = getGenerator(e.generatorId);
+      const off = e.enabled === false ? ' (skjult)' : '';
+      sections.push({ title: `Stabel-lag ${i + 1}${off}: ${sg.meta.name}`, rows: paramRows(sg.meta.params, { ...defaultParams(sg), ...e.params }) });
+    });
+  } else {
+    sections.push({ title: `Parametere: ${gen.meta.name}`, rows: paramRows(gen.meta.params, currentParams()) });
+  }
   for (const sec of GLOBAL_SECTIONS) sections.push({ title: sec.title, rows: paramRows(sec.params, g) });
 
   const bytes = exportPDF({
@@ -546,7 +823,8 @@ function refreshPresetList(selected = '') {
 }
 
 function currentPreset() {
-  return makePreset({ generatorId: state.generatorId, params: currentParams(), globals: state.globals });
+  syncActiveLayer();
+  return makePreset({ generatorId: state.generatorId, params: currentParams(), globals: state.globals, stack: state.stack });
 }
 
 function applyPreset(preset) {
@@ -560,11 +838,23 @@ function applyPreset(preset) {
   state.generatorId = gen.meta.id;
   state.paramsByGenerator[gen.meta.id] = { ...defaultParams(gen), ...preset.params };
   state.globals = { ...state.globals, ...(preset.globals || {}) };
+  const stack = (preset.stack || []).filter((e) => getGenerator(e.generatorId).meta.id === e.generatorId);
+  if (stack.length > 1) {
+    state.stack = stack.map((e) => ({ generatorId: e.generatorId, params: { ...e.params }, enabled: e.enabled !== false }));
+    state.activeLayer = 0;
+    const g0 = getGenerator(state.stack[0].generatorId);
+    state.generatorId = g0.meta.id;
+    state.paramsByGenerator[g0.meta.id] = { ...defaultParams(g0), ...state.stack[0].params };
+  } else {
+    state.stack = [{ generatorId: gen.meta.id, params: { ...state.paramsByGenerator[gen.meta.id] }, enabled: true }];
+    state.activeLayer = 0;
+  }
   if (keepSeed || !preset.globals?.seed) state.globals.seed = seed;
   // Oppdater hele panelet
-  document.getElementById('generator-select').value = gen.meta.id;
+  document.getElementById('generator-select').value = state.generatorId;
   document.getElementById('seed-input').value = state.globals.seed;
   buildGeneratorPanel();
+  renderStack();
   for (const [key, ctrl] of globalControls) ctrl._set?.(state.globals[key]);
   updateImagePanelVisibility();
   scheduleRecompute();
@@ -639,7 +929,7 @@ window.penplotter = {
   },
   state,
   buildSVG: () =>
-    result && exportSVG({ layers: result.layers, paper: result.paper, penWidthMm: state.globals.penWidthMm, meta: exportMeta() }),
+    result && exportSVG({ layers: exportLayers(), paper: result.paper, penWidthMm: state.globals.penWidthMm, meta: exportMeta(), background: exportBackground() }),
   setSeed,
   client,
   cancel: cancelCompute,
@@ -664,10 +954,7 @@ function createSketch(holder) {
       if (!result) return;
       const { paper, layers } = result;
       const g = state.globals;
-      const pad = 28;
-      const s = Math.min((p.width - pad * 2) / paper.widthMm, (p.height - pad * 2) / paper.heightMm);
-      const ox = (p.width - paper.widthMm * s) / 2;
-      const oy = (p.height - paper.heightMm * s) / 2;
+      const { s, ox, oy } = viewTransform();
       const ctx = p.drawingContext;
 
       p.push();
@@ -685,7 +972,7 @@ function createSketch(holder) {
       ctx.restore();
 
       // Bilde-underlag (kun skjerm): ligger nøyaktig der bildemotoren sampler
-      if (g.showImageUnderlay && imageCanvas && currentGenerator().meta.usesImage) {
+      if ((g.showImageUnderlay || imageToolActive()) && imageCanvas && stackUsesImage()) {
         const b = paper.boundsMm;
         const cr = cropRect(imageCanvas.width, imageCanvas.height, g);
         const pl = computePlacement(cr.w, cr.h, b, g);
@@ -693,13 +980,18 @@ function createSketch(holder) {
         ctx.beginPath();
         ctx.rect(b.x, b.y, b.w, b.h);
         ctx.clip();
-        ctx.globalAlpha = 0.3;
+        ctx.globalAlpha = imageToolActive() ? 0.5 : 0.3;
         if (pl.flip) {
           ctx.translate(pl.x + pl.w, pl.y);
           ctx.scale(-1, 1);
-          ctx.drawImage(imageCanvas, cr.x, cr.y, cr.w, cr.h, 0, 0, pl.w, pl.h);
         } else {
-          ctx.drawImage(imageCanvas, cr.x, cr.y, cr.w, cr.h, pl.x, pl.y, pl.w, pl.h);
+          ctx.translate(pl.x, pl.y);
+        }
+        ctx.drawImage(imageCanvas, cr.x, cr.y, cr.w, cr.h, 0, 0, pl.w, pl.h);
+        // Visket område: rødt mens viskelæret er i bruk, ellers papirfarget (som resultatet)
+        if (eraser.mask && eraser.mask.count > 0) {
+          ctx.globalAlpha = tool === 'erase' || tool === 'restore' ? 0.55 : 1;
+          ctx.drawImage(tool === 'erase' || tool === 'restore' ? eraser.canvas : eraser.paperCanvas(g), cr.x, cr.y, cr.w, cr.h, 0, 0, pl.w, pl.h);
         }
         ctx.restore();
       }
@@ -762,9 +1054,434 @@ function createSketch(holder) {
         }
         ctx.setLineDash([]);
       }
+
+      // Penselmarkør for viskelæret
+      if (brushCursor && (tool === 'erase' || tool === 'restore')) {
+        p.noFill();
+        p.stroke(tool === 'erase' ? 'rgba(220,40,40,0.9)' : 'rgba(40,140,220,0.9)');
+        p.strokeWeight(1.5 / s);
+        p.circle(brushCursor[0], brushCursor[1], brushMm());
+      }
       p.pop();
     };
   }, holder);
+}
+
+// ---------------------------------------------------------------- visning, zoom og bildeverktøy
+// Zoom/flytt forhåndsvisningen (to fingre, musehjul eller knapper), flytt/zoom selve bildet,
+// og viskelær som maler bort deler av bildet før det går til generatorene.
+const view = { zoom: 1, panX: 0, panY: 0 };
+let tool = 'view'; // 'view' | 'image' | 'erase' | 'restore'
+let brushCursor = null; // [xMm, yMm]
+let redrawQueued = false;
+
+function requestRedraw() {
+  if (redrawQueued || !p5inst) return;
+  redrawQueued = true;
+  requestAnimationFrame(() => {
+    redrawQueued = false;
+    p5inst.redraw();
+  });
+}
+
+/** Skjerm <-> mm. Uten zoom er arket sentrert med 28 px luft rundt. */
+function viewTransform() {
+  const p = p5inst;
+  const paper = result?.paper;
+  if (!p || !paper) return { s: 1, ox: 0, oy: 0 };
+  const pad = 28;
+  const s0 = Math.min((p.width - pad * 2) / paper.widthMm, (p.height - pad * 2) / paper.heightMm);
+  const ox0 = (p.width - paper.widthMm * s0) / 2;
+  const oy0 = (p.height - paper.heightMm * s0) / 2;
+  return { s: s0 * view.zoom, ox: ox0 * view.zoom + view.panX, oy: oy0 * view.zoom + view.panY };
+}
+
+const screenToMm = (x, y) => {
+  const t = viewTransform();
+  return [(x - t.ox) / t.s, (y - t.oy) / t.s];
+};
+
+function zoomViewAt(fx, fy, newZoom) {
+  const z = Math.max(0.5, Math.min(24, newZoom));
+  view.panX = fx - ((fx - view.panX) * z) / view.zoom;
+  view.panY = fy - ((fy - view.panY) * z) / view.zoom;
+  view.zoom = z;
+  updateZoomLabel();
+  requestRedraw();
+}
+
+function resetView() {
+  view.zoom = 1;
+  view.panX = 0;
+  view.panY = 0;
+  updateZoomLabel();
+  requestRedraw();
+}
+
+/** Zoomer så selve tegningen (alle linjer) fyller visningen. */
+function fitToDrawing() {
+  if (!result || !p5inst) return;
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const l of result.layers) {
+    for (const pl of l.polylines) {
+      for (const [x, y] of pl) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (!(x1 > x0 && y1 > y0)) return resetView();
+  // Grunnskala (zoom 1) og ønsket skala med litt luft
+  view.zoom = 1;
+  view.panX = 0;
+  view.panY = 0;
+  const t = viewTransform();
+  const pad = 24;
+  const want = Math.min((p5inst.width - pad * 2) / (x1 - x0), (p5inst.height - pad * 2) / (y1 - y0));
+  const z = Math.max(0.5, Math.min(24, want / t.s));
+  view.zoom = z;
+  // Midten av tegningen i sentrum av visningen
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  view.panX = p5inst.width / 2 - (t.ox + cx * t.s) * z;
+  view.panY = p5inst.height / 2 - (t.oy + cy * t.s) * z;
+  updateZoomLabel();
+  requestRedraw();
+}
+
+function updateZoomLabel() {
+  const el = document.getElementById('zoom-level');
+  if (el) el.textContent = `${Math.round(view.zoom * 100)} %`;
+}
+
+const imageToolActive = () => tool !== 'view' && !!currentImage && stackUsesImage();
+
+// --- viskelær
+const eraser = {
+  mask: null,
+  canvas: null, // rød markering av visket område (bildets piksler)
+  history: [],
+  version: 0,
+  cache: null,
+  paperCache: null,
+  paperCanvas(g) {
+    // Visket område tegnet i papirfargen, så underlaget viser resultatet
+    const col = PAPER_BACKGROUNDS[g.paperBackground] || '#ffffff';
+    if (this.paperCache && this.paperCache.version === this.version && this.paperCache.col === col) return this.paperCache.canvas;
+    const c = document.createElement('canvas');
+    c.width = this.canvas.width;
+    c.height = this.canvas.height;
+    const x = c.getContext('2d');
+    x.drawImage(this.canvas, 0, 0);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = col;
+    x.fillRect(0, 0, c.width, c.height);
+    this.paperCache = { version: this.version, col, canvas: c };
+    return c;
+  },
+};
+
+function resetEraser() {
+  if (!currentImage) return;
+  eraser.mask = createMask(currentImage.width, currentImage.height);
+  eraser.canvas = document.createElement('canvas');
+  eraser.canvas.width = currentImage.width;
+  eraser.canvas.height = currentImage.height;
+  eraser.history = [];
+  eraser.version++;
+  eraser.cache = null;
+  updateEraserButtons();
+}
+
+/** Bildet slik generatorene ser det: visket område er hvitt. */
+function effectiveImage() {
+  const img = currentImage;
+  if (!eraser.mask || eraser.mask.count === 0) return { id: img.id, data: img.data, width: img.width, height: img.height };
+  if (!eraser.cache || eraser.cache.version !== eraser.version || eraser.cache.imgId !== img.id) {
+    eraser.cache = {
+      version: eraser.version,
+      imgId: img.id,
+      image: { id: `${img.id}:visket${eraser.version}`, data: applyMask(img.data, eraser.mask), width: img.width, height: img.height },
+    };
+  }
+  return eraser.cache.image;
+}
+
+/** Tegner maskecanvaset på nytt fra masken (etter angre/nullstill). */
+function rebuildEraserCanvas() {
+  const { width: W, height: H, data } = eraser.mask;
+  const id = new ImageData(W, H);
+  for (let i = 0; i < data.length; i++) {
+    if (data[i]) {
+      id.data[i * 4] = 230;
+      id.data[i * 4 + 1] = 40;
+      id.data[i * 4 + 2] = 40;
+      id.data[i * 4 + 3] = 255;
+    }
+  }
+  eraser.canvas.getContext('2d').putImageData(id, 0, 0);
+}
+
+const brushMm = () => state.globals.eraserSizeMm ?? 6;
+
+function paintAt(aMm, bMm, value) {
+  if (!result || !currentImage || !eraser.mask) return;
+  const g = state.globals;
+  const b = result.paper.boundsMm;
+  const A = mmToImagePx(aMm[0], aMm[1], currentImage.width, currentImage.height, b, g);
+  const B = mmToImagePx(bMm[0], bMm[1], currentImage.width, currentImage.height, b, g);
+  const rx = (brushMm() / 2) * A.pxPerMmX;
+  const ry = (brushMm() / 2) * A.pxPerMmY;
+  paintSegment(eraser.mask, A.x, A.y, B.x, B.y, rx, ry, value);
+  const ctx = eraser.canvas.getContext('2d');
+  ctx.save();
+  ctx.globalCompositeOperation = value ? 'source-over' : 'destination-out';
+  ctx.strokeStyle = 'rgb(230,40,40)';
+  ctx.fillStyle = 'rgb(230,40,40)';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = rx + ry;
+  ctx.beginPath();
+  ctx.moveTo(A.x, A.y);
+  ctx.lineTo(B.x + 0.01, B.y);
+  ctx.stroke();
+  ctx.restore();
+  eraser.version++;
+}
+
+function eraserUndo() {
+  const prev = eraser.history.pop();
+  if (!prev) return;
+  eraser.mask.data.set(prev);
+  recount(eraser.mask);
+  rebuildEraserCanvas();
+  eraser.version++;
+  updateEraserButtons();
+  requestRedraw();
+  scheduleRecompute();
+}
+
+function eraserClear() {
+  if (!eraser.mask || eraser.mask.count === 0) return;
+  eraser.history.push(eraser.mask.data.slice());
+  eraser.mask.data.fill(0);
+  eraser.mask.count = 0;
+  rebuildEraserCanvas();
+  eraser.version++;
+  updateEraserButtons();
+  requestRedraw();
+  scheduleRecompute();
+}
+
+function updateEraserButtons() {
+  const u = document.getElementById('btn-erase-undo');
+  const c = document.getElementById('btn-erase-clear');
+  if (u) u.disabled = !eraser.history.length;
+  if (c) c.disabled = !eraser.mask || eraser.mask.count === 0;
+}
+
+function setTool(t) {
+  tool = t;
+  for (const b of document.querySelectorAll('#stage-tools [data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
+  document.getElementById('stage-tools').dataset.tool = t;
+  brushCursor = null;
+  requestRedraw();
+}
+
+function updateStageToolsVisibility() {
+  const el = document.getElementById('stage-tools');
+  const img = stackUsesImage();
+  el.classList.toggle('has-image', img);
+  if (!img && tool !== 'view') setTool('view');
+}
+
+function bindStageTools() {
+  const holder = document.getElementById('canvas-holder');
+  const pointers = new Map();
+  let gesture = null;
+
+  const local = (e) => {
+    const r = holder.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  };
+  const pinchInfo = () => {
+    const pts = [...pointers.values()];
+    const [a, b] = pts;
+    return { d: Math.max(1, Math.hypot(b[0] - a[0], b[1] - a[1])), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+  };
+
+  const startSingle = (pt, e) => {
+    const panButton = e.pointerType === 'mouse' && (e.button === 1 || e.button === 2);
+    if (tool === 'view' || panButton) {
+      gesture = { type: 'pan', last: pt };
+    } else if (tool === 'image') {
+      gesture = { type: 'move-image', start: pt, ox: state.globals.offsetXMm ?? 0, oy: state.globals.offsetYMm ?? 0, changed: false };
+    } else {
+      if (!eraser.mask) return;
+      const snapshot = eraser.mask.data.slice();
+      const mm = screenToMm(pt[0], pt[1]);
+      gesture = { type: 'paint', last: mm, snapshot, value: tool === 'erase' ? 1 : 0 };
+      paintAt(mm, mm, gesture.value);
+      brushCursor = mm;
+      requestRedraw();
+    }
+  };
+
+  holder.addEventListener('contextmenu', (e) => e.preventDefault());
+  holder.addEventListener('pointerdown', (e) => {
+    if (!result) return;
+    holder.setPointerCapture?.(e.pointerId);
+    const pt = local(e);
+    pointers.set(e.pointerId, pt);
+    if (pointers.size === 1) {
+      startSingle(pt, e);
+    } else if (pointers.size === 2) {
+      // To fingre: avbryt et påbegynt penselstrøk og start klyping
+      if (gesture?.type === 'paint') {
+        eraser.mask.data.set(gesture.snapshot);
+        recount(eraser.mask);
+        rebuildEraserCanvas();
+        eraser.version++;
+      }
+      const { d, m } = pinchInfo();
+      gesture =
+        tool === 'image'
+          ? { type: 'pinch-image', d0: d, m0: m, zoom0: state.globals.zoom ?? 1, ox: state.globals.offsetXMm ?? 0, oy: state.globals.offsetYMm ?? 0 }
+          : { type: 'pinch-view', d0: d, m0: m, zoom0: view.zoom, panX0: view.panX, panY0: view.panY };
+      brushCursor = null;
+      requestRedraw();
+    }
+  });
+
+  holder.addEventListener('pointermove', (e) => {
+    const pt = local(e);
+    if ((tool === 'erase' || tool === 'restore') && result) {
+      brushCursor = screenToMm(pt[0], pt[1]);
+      if (!gesture) requestRedraw();
+    }
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, pt);
+    if (!gesture) return;
+    const { s } = viewTransform();
+    if (gesture.type === 'pan') {
+      view.panX += pt[0] - gesture.last[0];
+      view.panY += pt[1] - gesture.last[1];
+      gesture.last = pt;
+      requestRedraw();
+    } else if (gesture.type === 'move-image') {
+      const sign = 1;
+      setGlobal('offsetXMm', gesture.ox + (sign * (pt[0] - gesture.start[0])) / s);
+      setGlobal('offsetYMm', gesture.oy + (pt[1] - gesture.start[1]) / s);
+      gesture.changed = true;
+      requestRedraw();
+    } else if (gesture.type === 'paint') {
+      const mm = screenToMm(pt[0], pt[1]);
+      paintAt(gesture.last, mm, gesture.value);
+      gesture.last = mm;
+      requestRedraw();
+    } else if (gesture.type === 'pinch-view' && pointers.size >= 2) {
+      const { d, m } = pinchInfo();
+      const z = Math.max(0.5, Math.min(24, gesture.zoom0 * (d / gesture.d0)));
+      // Punktet under fingrene ved start følger fingrene
+      const qx = (gesture.m0[0] - gesture.panX0) / gesture.zoom0;
+      const qy = (gesture.m0[1] - gesture.panY0) / gesture.zoom0;
+      view.zoom = z;
+      view.panX = m[0] - qx * z;
+      view.panY = m[1] - qy * z;
+      updateZoomLabel();
+      requestRedraw();
+    } else if (gesture.type === 'pinch-image' && pointers.size >= 2) {
+      const { d, m } = pinchInfo();
+      setGlobal('zoom', Math.max(0.2, Math.min(8, gesture.zoom0 * (d / gesture.d0))));
+      setGlobal('offsetXMm', gesture.ox + (m[0] - gesture.m0[0]) / s);
+      setGlobal('offsetYMm', gesture.oy + (m[1] - gesture.m0[1]) / s);
+      gesture.changed = true;
+      requestRedraw();
+    }
+  });
+
+  const end = (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (pointers.size > 0) {
+      // Fra to fingre til én: fortsett som panorering (ikke mal ved et uhell)
+      if (gesture && gesture.type.startsWith('pinch')) {
+        const imageGesture = gesture.type === 'pinch-image';
+        gesture = imageGesture ? { type: 'idle-image', changed: true } : { type: 'idle' };
+      }
+      return;
+    }
+    if (gesture?.type === 'paint') {
+      eraser.history.push(gesture.snapshot);
+      if (eraser.history.length > 20) eraser.history.shift();
+      updateEraserButtons();
+      scheduleRecompute();
+    }
+    if ((gesture?.type === 'move-image' || gesture?.type === 'pinch-image' || gesture?.type === 'idle-image') && gesture.changed) {
+      saveState();
+      scheduleRecompute();
+    }
+    gesture = null;
+  };
+  holder.addEventListener('pointerup', end);
+  holder.addEventListener('pointercancel', end);
+  holder.addEventListener('pointerleave', () => {
+    if (!pointers.size && brushCursor) {
+      brushCursor = null;
+      requestRedraw();
+    }
+  });
+
+  holder.addEventListener(
+    'wheel',
+    (e) => {
+      if (!result) return;
+      e.preventDefault();
+      const [fx, fy] = local(e);
+      const f = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
+      if (tool === 'image') {
+        setGlobal('zoom', Math.max(0.2, Math.min(8, (state.globals.zoom ?? 1) * f)));
+        requestRedraw();
+        clearTimeout(bindStageTools.wheelTimer);
+        bindStageTools.wheelTimer = setTimeout(() => {
+          saveState();
+          scheduleRecompute();
+        }, 250);
+      } else {
+        zoomViewAt(fx, fy, view.zoom * f);
+      }
+    },
+    { passive: false }
+  );
+
+  const center = () => [holder.clientWidth / 2, holder.clientHeight / 2];
+  document.getElementById('btn-zoom-in').addEventListener('click', () => zoomViewAt(...center(), view.zoom * 1.4));
+  document.getElementById('btn-zoom-out').addEventListener('click', () => zoomViewAt(...center(), view.zoom / 1.4));
+  document.getElementById('btn-zoom-fit').addEventListener('click', fitToDrawing);
+  document.getElementById('btn-zoom-page').addEventListener('click', resetView);
+  for (const b of document.querySelectorAll('#stage-tools [data-tool]')) b.addEventListener('click', () => setTool(b.dataset.tool));
+  const size = document.getElementById('eraser-size');
+  const sizeOut = document.getElementById('eraser-size-out');
+  size.value = brushMm();
+  sizeOut.textContent = `${brushMm()} mm`;
+  const sizeFill = () => size.style.setProperty('--fill', `${((size.value - size.min) / (size.max - size.min)) * 100}%`);
+  sizeFill();
+  size.addEventListener('input', () => {
+    sizeFill();
+    state.globals.eraserSizeMm = parseFloat(size.value);
+    sizeOut.textContent = `${size.value} mm`;
+    saveState();
+    requestRedraw();
+  });
+  document.getElementById('btn-erase-undo').addEventListener('click', eraserUndo);
+  document.getElementById('btn-erase-clear').addEventListener('click', eraserClear);
+  updateZoomLabel();
+  updateEraserButtons();
+  updateStageToolsVisibility();
 }
 
 // ---------------------------------------------------------------- oppstart
@@ -780,6 +1497,8 @@ function init() {
   updateImagePanelVisibility();
   bindTopControls();
   bindPresetControls();
+  bindStackControls();
+  bindStageTools();
   if (typeof window.p5 === 'function') p5inst = createSketch(document.getElementById('canvas-holder'));
   recompute();
 }

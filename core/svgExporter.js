@@ -31,7 +31,7 @@ export function polylineToPathData(pl, decimals = 3) {
  * @param {object} [o.meta]  Lagres i <metadata> som JSON for å kunne gjenskape verket.
  * @param {number} [o.decimals]
  */
-export function exportSVG({ layers, paper, penWidthMm = 0.5, meta = null, decimals = 3 }) {
+export function exportSVG({ layers, paper, penWidthMm = 0.5, meta = null, decimals = 3, background = null }) {
   const W = paper.widthMm;
   const H = paper.heightMm;
   const lines = [];
@@ -40,9 +40,16 @@ export function exportSVG({ layers, paper, penWidthMm = 0.5, meta = null, decima
     `<svg xmlns="http://www.w3.org/2000/svg" ` +
       `xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" ` +
       `xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" ` +
-      `width="${fmt(W, 3)}mm" height="${fmt(H, 3)}mm" viewBox="0 0 ${fmt(W, 3)} ${fmt(H, 3)}" version="1.1">`
+      `width="${fmt(W, 3)}mm" height="${fmt(H, 3)}mm" viewBox="0 0 ${fmt(W, 3)} ${fmt(H, 3)}" version="1.1"` +
+      // Mørkt papir vises som sidefarge (CSS/Inkscape), aldri som en figur som ville blitt plottet
+      (background ? ` style="background-color:${escapeXml(background)}"` : '') +
+      `>`
   );
-  lines.push(`  <sodipodi:namedview inkscape:document-units="mm" units="mm"/>`);
+  lines.push(
+    background
+      ? `  <sodipodi:namedview inkscape:document-units="mm" units="mm" pagecolor="${escapeXml(background)}" inkscape:pageopacity="1" inkscape:deskcolor="${escapeXml(background)}"/>`
+      : `  <sodipodi:namedview inkscape:document-units="mm" units="mm"/>`
+  );
   if (meta) {
     lines.push(`  <title>${escapeXml(meta.title || 'penplotter')}</title>`);
     lines.push(`  <metadata><![CDATA[${JSON.stringify(meta).replace(/]]>/g, ']] >')}]]></metadata>`);
@@ -72,6 +79,13 @@ export function exportSVG({ layers, paper, penWidthMm = 0.5, meta = null, decima
 }
 
 /** {generator}_{format}_{orientering}_seed{seed}.{ext} */
-export function buildFilename({ generatorId, format, orientation, seed, ext = 'svg' }) {
-  return `${generatorId}_${format}_${orientation}_seed${seed}.${ext}`;
+export function buildFilename({ generatorId, format, orientation, seed, ext = 'svg', date = null }) {
+  // Med dato får hver nedlasting et unikt navn (ÅÅÅÅMMDD-TTMMSS, lokal tid)
+  const stamp = date ? `_${timestamp(date)}` : '';
+  return `${generatorId}_${format}_${orientation}_seed${seed}${stamp}.${ext}`;
+}
+
+export function timestamp(d) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }

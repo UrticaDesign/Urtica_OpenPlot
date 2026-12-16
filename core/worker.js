@@ -2,7 +2,8 @@
 // Web Worker for tunge beregninger: new Worker('./core/worker.js', { type: 'module' }).
 // Kjører hele pipelinen (generer -> klipp -> optimaliser -> statistikk) utenfor hovedtråden.
 //
-// Meldinger inn:  { type: 'run', jobId, generatorId, params, globals, image? }
+// Meldinger inn:  { type: 'run', jobId, generatorId, params, stack?, globals, image? }
+//                 (stack = [{ generatorId, params, label }] for flere lag oppå hverandre)
 //                 { type: 'setImage', image }   (image = { id, data, width, height } | null)
 // Meldinger ut:   { type: 'progress', jobId, value }
 //                 { type: 'result', jobId, result }
@@ -27,6 +28,7 @@ self.onmessage = (e) => {
     const result = runPipeline({
       generator: getGenerator(msg.generatorId),
       params: msg.params,
+      stack: toStack(msg.stack),
       globals: msg.globals,
       inputs: { image },
       onProgress: (value) => self.postMessage({ type: 'progress', jobId, value }),
@@ -36,3 +38,8 @@ self.onmessage = (e) => {
     self.postMessage({ type: 'error', jobId, message: err?.stack || String(err) });
   }
 };
+
+function toStack(stack) {
+  if (!stack || !stack.length) return null;
+  return stack.map((e) => ({ generator: getGenerator(e.generatorId), params: e.params, label: e.label }));
+}

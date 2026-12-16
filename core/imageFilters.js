@@ -27,6 +27,7 @@ export function toChannel(data, width, height, channel) {
 /** Separabel gaussisk blur. sigma i piksler. */
 export function gaussianBlur(src, width, height, sigma) {
   if (!(sigma > 0.05)) return src.slice();
+  if (sigma > 6) return boxBlur3(src, width, height, sigma);
   const radius = Math.max(1, Math.ceil(sigma * 3));
   const kernel = new Float32Array(radius * 2 + 1);
   let sum = 0;
@@ -138,4 +139,46 @@ export function differenceOfGaussians(src, width, height, sigma = 1.2, k = 1.6, 
 
 export function clamp01(v) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+/** Rask tilnærming til gaussisk blur for store radier: tre passeringer med boksfilter. */
+function boxBlur3(src, width, height, sigma) {
+  // Boksbredde som gir samme varians etter 3 passeringer
+  const r = Math.max(1, Math.round((Math.sqrt(4 * sigma * sigma + 1) - 1) / 2));
+  let a = Float32Array.from(src);
+  let b = new Float32Array(width * height);
+  for (let pass = 0; pass < 3; pass++) {
+    boxH(a, b, width, height, r);
+    boxV(b, a, width, height, r);
+  }
+  return a;
+}
+
+function boxH(src, dst, w, h, r) {
+  const n = 2 * r + 1;
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let acc = 0;
+    for (let k = -r; k <= r; k++) acc += src[row + Math.min(w - 1, Math.max(0, k))];
+    for (let x = 0; x < w; x++) {
+      dst[row + x] = acc / n;
+      const add = Math.min(w - 1, x + r + 1);
+      const sub = Math.max(0, x - r);
+      acc += src[row + add] - src[row + sub];
+    }
+  }
+}
+
+function boxV(src, dst, w, h, r) {
+  const n = 2 * r + 1;
+  for (let x = 0; x < w; x++) {
+    let acc = 0;
+    for (let k = -r; k <= r; k++) acc += src[Math.min(h - 1, Math.max(0, k)) * w + x];
+    for (let y = 0; y < h; y++) {
+      dst[y * w + x] = acc / n;
+      const add = Math.min(h - 1, y + r + 1);
+      const sub = Math.max(0, y - r);
+      acc += src[add * w + x] - src[sub * w + x];
+    }
+  }
 }

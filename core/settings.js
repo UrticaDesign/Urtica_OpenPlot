@@ -1,4 +1,5 @@
 import { IMAGE_SECTION } from './imageSampler.js';
+import { WIDER_RANGES, widen } from './ranges.js';
 
 // core/settings.js
 // Skjema for globale innstillinger (felles for alle generatorer). DOM-fritt.
@@ -22,6 +23,7 @@ export const GLOBAL_SECTIONS = [
     params: [
       { key: 'penWidthMm', label: 'Pennetykkelse (mm)', type: 'select', options: [0.25, 0.4, 0.5, 0.8, 1.0], default: 0.4 },
       { key: 'layerCount', label: 'Antall lag', type: 'range', min: 1, max: 6, step: 1, default: 1 },
+      { key: 'monochromePreview', label: 'Vis alle lag i én farge', type: 'checkbox', default: false, previewOnly: true },
       { key: 'paperBackground', label: 'Papir', type: 'select', options: ['white', 'cream', 'kraft', 'navy', 'black'], labels: { white: 'Hvitt', cream: 'Krem', kraft: 'Kraftpapir', navy: 'Mørkeblått', black: 'Sort' }, default: 'white' },
       { key: 'showMarginGuide', label: 'Vis marg-guide', type: 'checkbox', default: true },
       { key: 'showPenUpTravel', label: 'Vis luftbevegelser (pen-up)', type: 'checkbox', default: false },
@@ -54,6 +56,7 @@ export const GLOBAL_SECTIONS = [
 ];
 
 export const GLOBAL_PARAMS = GLOBAL_SECTIONS.flatMap((s) => s.params);
+widen(GLOBAL_PARAMS, WIDER_RANGES.globals);
 
 /** Innstillinger som bare påvirker visningen, ikke geometrien. */
 export const PREVIEW_ONLY_KEYS = new Set([
@@ -63,6 +66,7 @@ export const PREVIEW_ONLY_KEYS = new Set([
   'showPenUpTravel',
   'playbackProgress',
   'showImageUnderlay',
+  'monochromePreview',
 ]);
 
 export function defaultGlobals() {

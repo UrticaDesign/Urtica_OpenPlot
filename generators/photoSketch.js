@@ -67,8 +67,8 @@ export const meta = {
 
     { type: 'heading', label: 'Konturpass' },
     { key: 'edgeMethod', label: 'Kantmetode', type: 'select', options: ['dog', 'canny', 'sobel'], labels: { dog: 'DoG (tegnede linjer)', canny: 'Canny (rene kanter)', sobel: 'Sobel' }, default: base.edgeMethod },
-    { key: 'edgeSensitivity', label: 'Følsomhet', type: 'range', min: 0.05, max: 0.95, step: 0.01, default: base.edgeSensitivity },
-    { key: 'edgeDetailBlurPx', label: 'Detaljnivå (blur, høyere = færre detaljer)', type: 'range', min: 0.5, max: 4, step: 0.05, default: base.edgeDetailBlurPx },
+    { key: 'edgeSensitivity', label: 'Følsomhet', type: 'range', min: 0.05, max: 1, step: 0.01, default: base.edgeSensitivity },
+    { key: 'edgeDetailBlurPx', label: 'Detaljnivå (blur, høyere = færre detaljer)', type: 'range', min: 0.5, max: 10, step: 0.05, default: base.edgeDetailBlurPx },
     { key: 'traceResolutionMm', label: 'Sporingsoppløsning (mm)', type: 'range', min: 0.2, max: 1, step: 0.01, default: base.traceResolutionMm },
     { key: 'outlinePasses', label: 'Antall strøk per linje', type: 'range', min: 1, max: 3, step: 1, default: base.outlinePasses },
     { key: 'outlineOvershootMm', label: 'Overshoot (mm)', type: 'range', min: 0, max: 5, step: 0.1, default: base.outlineOvershootMm },

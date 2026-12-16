@@ -7,8 +7,12 @@ import * as schotter from './schotter.js';
 import * as squiggleCam from './squiggleCam.js';
 import * as photoSketch from './photoSketch.js';
 import * as vectorize from './vectorize.js';
+import * as centerline from './centerline.js';
 
-export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, squiggleCam];
+import { WIDER_RANGES, widen } from '../core/ranges.js';
+
+export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam];
+for (const g of GENERATORS) widen(g.meta.params, WIDER_RANGES[g.meta.id]);
 
 export function getGenerator(id) {
   return GENERATORS.find((g) => g.meta.id === id) || GENERATORS[0];

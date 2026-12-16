@@ -25,6 +25,9 @@ function getSampler(image, boundsMm, globals) {
   return samplerCache.sampler;
 }
 
+/** Største antall plottelag totalt (også med lagstabel). */
+export const MAX_LAYERS = 12;
+
 export const DEFAULT_LAYER_COLORS = ['#111111', '#d6336c', '#1c7ed6', '#2b8a3e', '#f08c00', '#7048e8'];
 
 /**
@@ -35,7 +38,11 @@ export const DEFAULT_LAYER_COLORS = ['#111111', '#d6336c', '#1c7ed6', '#2b8a3e',
  * @param {object} [o.inputs]    { image: {id,data,width,height}, mapData, audioData }
  * @param {Function} [o.onProgress]  kalles med 0..1 (generatorer rapporterer via ctx.progress)
  */
-export function runPipeline({ generator, params, globals, inputs = {}, onProgress = null }) {
+export function runPipeline({ generator, params, globals, inputs = {}, onProgress = null, stack = null }) {
+  // Lagstabel: flere generatorer oppå hverandre, hver med egne innstillinger og egne lag.
+  // Uten stabel er det én oppføring (generator + params).
+  const entries = (stack && stack.length ? stack : [{ generator, params }]).filter((e) => e && e.generator);
+  const usesImage = entries.some((e) => e.generator.meta.usesImage);
   const t0 = now();
   const paper = createPaper({
     format: globals.paperFormat,
@@ -49,7 +56,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   });
 
   // Bildegeneratorer: tilpass tegneområdet til bildets format (ingenting av bildet kuttes)
-  if (generator.meta.usesImage && inputs.image && globals.fitAreaToImage) {
+  if (usesImage && inputs.image && globals.fitAreaToImage) {
     const b = fitBoundsToImage(paper.boundsMm, inputs.image.width, inputs.image.height, globals);
     paper.boundsMm = b;
     paper.margins = { top: b.y, left: b.x, right: paper.widthMm - b.x - b.w, bottom: paper.heightMm - b.y - b.h };
@@ -61,13 +68,14 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   const layerCount = Math.max(1, Math.min(6, Math.round(globals.layerCount ?? 1)));
   const colors = globals.layerColors || DEFAULT_LAYER_COLORS;
 
-  const imageSampler = generator.meta.usesImage ? getSampler(inputs.image, paper.boundsMm, globals) : null;
-  if (generator.meta.usesImage && !imageSampler) {
+  const imageSampler = usesImage ? getSampler(inputs.image, paper.boundsMm, globals) : null;
+  if (usesImage && !imageSampler) {
     return { paper, layers: [], stats: computeStats([]), timing: { generateMs: 0, postMs: 0 }, missingImage: true };
   }
 
   let lastReport = 0;
-  const progress = (f) => {
+  let stage = 0;
+  const report = (f) => {
     if (!onProgress) return;
     const t = now();
     if (t - lastReport < 60 && f < 1) return;
@@ -75,36 +83,46 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     onProgress(Math.max(0, Math.min(1, f)));
   };
 
-  const raw = generator.generate({
-    widthMm: paper.widthMm,
-    heightMm: paper.heightMm,
-    margins: paper.margins,
-    boundsMm: paper.boundsMm,
-    params: { ...params, layerCount },
-    rng,
-    noise,
-    imageSampler,
-    progress,
-    mapData: inputs.mapData ?? null,
-    audioData: inputs.audioData ?? null,
-  });
-
-  // Normaliser: slå sammen lag med samme indeks, gi farger
+  // Normaliser: slå sammen lag med samme indeks, gi farger. Hver oppføring i stabelen får sine
+  // egne lagnumre etter den forrige, så hvert stabel-lag kan plottes med sin egen penn.
   const byIndex = new Map();
-  for (const layer of raw || []) {
-    const idx = Math.max(0, Math.min(5, layer.layerIndex | 0));
-    if (!byIndex.has(idx)) {
-      byIndex.set(idx, {
-        layerIndex: idx,
-        name: layer.name,
-        // Generatorer kan gi egne farger (f.eks. fargeseparasjon); svart betyr «bruk standard»
-        color: layer.color && layer.color.toLowerCase() !== '#000000' ? layer.color : colors[idx % colors.length],
-        polylines: [],
-      });
+  let base = 0;
+  const multi = entries.length > 1;
+  entries.forEach((entry, k) => {
+    stage = k;
+    const raw = entry.generator.generate({
+      widthMm: paper.widthMm,
+      heightMm: paper.heightMm,
+      margins: paper.margins,
+      boundsMm: paper.boundsMm,
+      params: { ...entry.params, layerCount },
+      rng: k === 0 ? rng : createRng(hashSeed(seed, 1000 + k)),
+      noise,
+      imageSampler: entry.generator.meta.usesImage ? imageSampler : null,
+      progress: (f) => report((stage + Math.max(0, Math.min(1, f))) / entries.length),
+      mapData: inputs.mapData ?? null,
+      audioData: inputs.audioData ?? null,
+    });
+    let maxIdx = -1;
+    for (const layer of raw || []) {
+      const local = Math.max(0, Math.min(5, layer.layerIndex | 0));
+      maxIdx = Math.max(maxIdx, local);
+      const idx = Math.min(MAX_LAYERS - 1, base + local);
+      if (!byIndex.has(idx)) {
+        const name = layer.name || (multi ? entry.generator.meta.name : undefined);
+        byIndex.set(idx, {
+          layerIndex: idx,
+          name: multi && entry.label ? `${entry.label}${layer.name ? ' – ' + layer.name : ''}` : name,
+          // Generatorer kan gi egne farger (f.eks. fargeseparasjon); svart betyr «bruk standard»
+          color: layer.color && layer.color.toLowerCase() !== '#000000' ? layer.color : colors[idx % colors.length],
+          polylines: [],
+        });
+      }
+      const target = byIndex.get(idx);
+      for (const pl of layer.polylines) target.polylines.push(pl);
     }
-    const target = byIndex.get(idx);
-    for (const pl of layer.polylines) target.polylines.push(pl);
-  }
+    base += Math.max(1, maxIdx + 1);
+  });
   let layers = [...byIndex.values()].sort((a, b) => a.layerIndex - b.layerIndex);
   const t1 = now();
 
@@ -122,7 +140,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
         }
         first.polylines = first.polylines.concat(frame);
       } else {
-        const idx = Math.min(5, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
+        const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
         const existing = layers.find((l) => l.layerIndex === idx);
         if (existing) existing.polylines = existing.polylines.concat(frame);
         else layers.push({ layerIndex: idx, name: 'Ramme', color: colors[idx % colors.length], polylines: frame });

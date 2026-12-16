@@ -219,7 +219,7 @@ export function traceSkeleton(img, W, H) {
  */
 export function detectEdgeLines(grid, { method = 'dog', sensitivity = 0.5, blurCells = 1 } = {}) {
   const { cols: W, rows: H, cellMm, x0, y0 } = grid;
-  const sens = Math.max(0.01, Math.min(0.99, sensitivity));
+  const sens = Math.max(0.01, Math.min(1, sensitivity));
   let bin;
   if (method === 'dog') {
     const s1 = Math.max(0.5, blurCells);
@@ -229,7 +229,7 @@ export function detectEdgeLines(grid, { method = 'dog', sensitivity = 0.5, blurC
     const diff = new Float32Array(W * H);
     for (let i = 0; i < diff.length; i++) diff[i] = Math.max(0, b[i] - a[i]);
     const ref = percentile(diff, 0.995) || 1e-6;
-    const t = ref * (0.9 - 0.85 * sens);
+    const t = ref * (0.9 - 0.88 * sens);
     bin = new Uint8Array(W * H);
     for (let i = 0; i < diff.length; i++) bin[i] = diff[i] > t ? 1 : 0;
   } else {
@@ -237,7 +237,7 @@ export function detectEdgeLines(grid, { method = 'dog', sensitivity = 0.5, blurC
     const { mag, dir } = sobelGrid(src, W, H);
     const nms = nonMaxSuppress(mag, dir, W, H);
     const ref = percentile(mag, 0.99) || 1e-6;
-    const high = ref * (0.95 - 0.9 * sens);
+    const high = ref * (0.95 - 0.93 * sens);
     if (method === 'canny') {
       bin = hysteresis(nms, W, H, high * 0.4, high);
     } else {

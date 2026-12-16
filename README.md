@@ -52,7 +52,13 @@ core/hatching.js      Skravering, konturfølgende strøk, skribling, lange linje
 core/marchingSquares.js Isolinjer med sammenkobling (delt motor for konturer/topografi)
 core/edgeTrace.js     Kantdeteksjon, Zhang-Suen-tynning og sporing til polylinjer
 core/polyline.js      Chaikin, RDP-forenkling, resampling, tangenter
-generators/           Joy Plot, Flow Field, Schotter, Foto-til-skisse, Vektorisering, SquiggleCam (+ register i index.js)
+core/centerline.js    Midtlinje-vektorisering: skjelett -> graf, nøyaktige kryss/T-punkter, skarpe hjørner, glipper
+core/lineInk.js       Rens av strektegninger: papirtone, fargede flater, flater vs. streker, hysterese-terskel
+core/imageEraser.js   Viskelær-maske for bildet (visket område blir hvitt før generatorene)
+core/ranges.js        Utvidede slider-spenn (verdier utenfor kan skrives inn ved å trykke på tallet)
+assets/               Demobildet (ammonitt-gravyr)
+generators/           Joy Plot, Flow Field, Schotter, Foto-til-skisse, Vektorisering, Midtlinje-vektorisering,
+                      SquiggleCam (+ register i index.js)
 tests/                Enhetstester (node --test)
 ```
 
@@ -84,5 +90,9 @@ node --test tests/*.test.js
 - **Steg 3 (pågår):** Foto-til-skisse (`generators/photoSketch.js`), ett pass om gangen.
   Konturpass og skyggepass er ferdige (`core/edgeTrace.js`, `core/hatching.js`): kanter med overshoot,
   brudd og wobble, og skygger som kryss-skravering, konturfølgende strøk, skribling eller lange linjer. Detaljpass kommer.
+- **Ekstra (ferdig):** ramme, PDF, beskjæring (med lås), lagrede oppsett, vektorisering, midtlinje-vektorisering
+  med bildetyper (ren strektegning, bokside, fargelagt, gravyr, manuskript), lagstabel (flere generatorer oppå
+  hverandre, hvert med egne innstillinger og egne Inkscape-lag), viskelær, zoom/flytting av visning og bilde,
+  «Fjern bakgrunn», invertering til hvit penn på sort papir, unike filnavn med tidsstempel.
 - **Steg 4:** ny prioritering av resten av katalogen.
 

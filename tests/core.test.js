@@ -89,6 +89,10 @@ test('SVG er i mm, fill=none og har Inkscape-lag med nummer', () => {
   assert.match(svg, /fill="none"/);
   assert.doesNotMatch(svg, /clipPath|<rect/);
   assert.equal(buildFilename({ generatorId: 'joyPlot', format: 'A4', orientation: 'portrait', seed: 48291 }), 'joyPlot_A4_portrait_seed48291.svg');
+  assert.equal(
+    buildFilename({ generatorId: 'joyPlot', format: 'A4', orientation: 'portrait', seed: 7, date: new Date(2026, 11, 16, 9, 5, 3) }),
+    'joyPlot_A4_portrait_seed7_20261216-090503.svg'
+  );
 });
 
 test('ramme: enkel, dobbel og hjørnemerker, innenfor arket, eget lag', async () => {

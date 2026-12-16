@@ -44,10 +44,39 @@
           <button id="btn-seed-next" type="button" title="Neste seed">+</button>
           <button id="btn-seed-random" type="button" title="Tilfeldig seed (R)">🎲</button>
         </div>
+        <div id="stack">
+          <ol id="stack-list"></ol>
+          <button id="btn-stack-add" type="button" class="link" title="Legg et nytt lag oppå, med egen generator og egne innstillinger">+ Legg til lag oppå</button>
+          <p class="muted stack-hint">Hvert lag har egen generator og egne innstillinger. Trykk på et lag for å redigere det.</p>
+        </div>
       </section>
 
-      <section class="group" id="preset-section">
-        <h2>Lagrede oppsett</h2>
+
+      <details class="group" id="gen-section">
+        <summary id="gen-title">Parametere</summary>
+        <div id="gen-params"></div>
+        <button id="btn-reset-params" type="button" class="link">Tilbakestill parametere</button>
+      </details>
+
+      <section class="group" id="image-section" hidden>
+        <h2>Bilde</h2>
+        <label id="image-drop" class="drop">
+          <img id="image-thumb" alt="" />
+          <span id="image-name">Ingen bilde</span>
+          <span class="muted">Trykk for å velge bilde, eller dra det hit</span>
+          <input id="image-input" type="file" accept="image/*" />
+        </label>
+        <button id="btn-demo-image" type="button" class="link">Bruk demobilde (ammonitt)</button>
+        <details class="sub">
+          <summary>Bildejustering (beskjæring, bakgrunn, tone …)</summary>
+          <div id="image-params"></div>
+        </details>
+      </section>
+
+      <div id="global-params"></div>
+
+      <details class="group" id="preset-section">
+        <summary>Lagrede oppsett</summary>
         <div class="preset-row">
           <select id="preset-select" aria-label="Lagrede oppsett"><option value="">Velg oppsett …</option></select>
           <button id="btn-preset-load" type="button">Bruk</button>
@@ -63,27 +92,7 @@
           <label class="link">Importer fil (.json eller .svg)<input id="preset-import" type="file" accept=".json,.svg,application/json,image/svg+xml" hidden /></label>
         </div>
         <p id="preset-status" class="muted status"></p>
-      </section>
-
-      <section class="group">
-        <h2 id="gen-title">Parametere</h2>
-        <div id="gen-params"></div>
-        <button id="btn-reset-params" type="button" class="link">Tilbakestill parametere</button>
-      </section>
-
-      <section class="group" id="image-section" hidden>
-        <h2>Bilde</h2>
-        <label id="image-drop" class="drop">
-          <img id="image-thumb" alt="" />
-          <span id="image-name">Ingen bilde</span>
-          <span class="muted">Trykk for å velge bilde, eller dra det hit</span>
-          <input id="image-input" type="file" accept="image/*" />
-        </label>
-        <button id="btn-demo-image" type="button" class="link">Bruk demobilde</button>
-        <div id="image-params"></div>
-      </section>
-
-      <div id="global-params"></div>
+      </details>
     </aside>
 
     <main id="stage">
@@ -93,6 +102,26 @@
         <button id="btn-cancel" type="button">Avbryt</button>
       </div>
       <div id="canvas-holder"></div>
+      <div id="stage-tools" data-tool="view">
+        <div class="tool-row">
+          <button id="btn-zoom-out" type="button" title="Zoom ut">−</button>
+          <span id="zoom-level" class="zoom-level">100 %</span>
+          <button id="btn-zoom-in" type="button" title="Zoom inn">+</button>
+          <button id="btn-zoom-fit" type="button" title="Zoom til den vektoriserte tegningen">Tilpass</button>
+          <button id="btn-zoom-page" type="button" title="Vis hele arket">Hele arket</button>
+        </div>
+        <div class="tool-row image-tools">
+          <button type="button" data-tool="view" class="on" title="Dra for å flytte visningen, knip for å zoome">✋ Visning</button>
+          <button type="button" data-tool="image" title="Dra for å flytte bildet, knip for å zoome bildet">Flytt bildet</button>
+          <button type="button" data-tool="erase" title="Mal over det som skal bort fra bildet">Viskelær</button>
+          <button type="button" data-tool="restore" title="Mal tilbake det som er visket bort">Gjenopprett</button>
+        </div>
+        <div class="tool-row brush-tools">
+          <label>Pensel <input id="eraser-size" type="range" min="1" max="40" step="0.5" /> <output id="eraser-size-out"></output></label>
+          <button id="btn-erase-undo" type="button">Angre</button>
+          <button id="btn-erase-clear" type="button">Nullstill</button>
+        </div>
+      </div>
       <div id="layer-legend"></div>
     </main>
 

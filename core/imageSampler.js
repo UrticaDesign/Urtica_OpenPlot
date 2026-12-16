@@ -5,6 +5,8 @@
 // Alle oppslag skjer i millimeter på arket. Bildet plasseres i tegneområdet (boundsMm)
 // med cover/contain/stretch, zoom, forskyvning og speiling.
 
+import { rankFilter } from './lineInk.js';
+import { WIDER_RANGES, widen } from './ranges.js';
 import { toLuminance, toChannel, gaussianBlur, sharpen, adjustTone, sobel, differenceOfGaussians, clamp01 } from './imageFilters.js';
 
 /** Globale bildeinnstillinger, vises i panelet når en bildegenerator er valgt. */
@@ -13,26 +15,30 @@ export const IMAGE_SECTION = {
   params: [
     { key: 'fitAreaToImage', label: 'Tilpass tegneområdet til bildets format', type: 'checkbox', default: true },
     { key: 'autoOrientation', label: 'Velg stående/liggende etter bildet', type: 'checkbox', default: true },
+    { key: 'linkCrop', label: '🔒 Lås beskjæringen (alle sider likt)', type: 'checkbox', default: false },
     { key: 'cropLeftPct', label: 'Beskjær venstre (%)', type: 'range', min: 0, max: 45, step: 0.5, default: 0 },
     { key: 'cropRightPct', label: 'Beskjær høyre (%)', type: 'range', min: 0, max: 45, step: 0.5, default: 0 },
     { key: 'cropTopPct', label: 'Beskjær topp (%)', type: 'range', min: 0, max: 45, step: 0.5, default: 0 },
     { key: 'cropBottomPct', label: 'Beskjær bunn (%)', type: 'range', min: 0, max: 45, step: 0.5, default: 0 },
     { key: 'scaleMode', label: 'Utsnitt', type: 'select', options: ['cover', 'contain', 'stretch'], labels: { cover: 'Fyll (cover)', contain: 'Tilpass (contain)', stretch: 'Strekk' }, default: 'cover' },
-    { key: 'zoom', label: 'Zoom', type: 'range', min: 0.5, max: 3, step: 0.01, default: 1 },
-    { key: 'offsetXMm', label: 'Forskyv X (mm)', type: 'range', min: -100, max: 100, step: 0.5, default: 0 },
-    { key: 'offsetYMm', label: 'Forskyv Y (mm)', type: 'range', min: -100, max: 100, step: 0.5, default: 0 },
+    { key: 'zoom', label: 'Zoom', type: 'range', min: 0.2, max: 8, step: 0.01, default: 1 },
+    { key: 'offsetXMm', label: 'Forskyv X (mm)', type: 'range', min: -250, max: 250, step: 0.5, default: 0 },
+    { key: 'offsetYMm', label: 'Forskyv Y (mm)', type: 'range', min: -250, max: 250, step: 0.5, default: 0 },
     { key: 'flipHorizontal', label: 'Speilvend', type: 'checkbox', default: false },
+    { key: 'backgroundRemoval', label: 'Fjern bakgrunn (papirtone, skygger)', type: 'range', min: 0, max: 1, step: 0.01, default: 0 },
     { key: 'brightness', label: 'Lysstyrke', type: 'range', min: -100, max: 100, step: 1, default: 0 },
     { key: 'contrast', label: 'Kontrast', type: 'range', min: 0.2, max: 3, step: 0.01, default: 1.1 },
     { key: 'gamma', label: 'Gamma (mellomtoner)', type: 'range', min: 0.2, max: 3, step: 0.01, default: 1 },
     { key: 'invert', label: 'Inverter (hvit penn på mørkt papir)', type: 'checkbox', default: false },
     { key: 'whiteCutoff', label: 'Hvitgrense', type: 'range', min: 0.8, max: 1, step: 0.005, default: 0.95 },
     { key: 'blackClip', label: 'Sortgrense', type: 'range', min: 0, max: 0.2, step: 0.005, default: 0.02 },
-    { key: 'blurRadiusPx', label: 'Blur (px)', type: 'range', min: 0, max: 10, step: 0.1, default: 0.8 },
+    { key: 'blurRadiusPx', label: 'Blur (px)', type: 'range', min: 0, max: 25, step: 0.1, default: 0.8 },
     { key: 'sharpenAmount', label: 'Skarphet', type: 'range', min: 0, max: 2, step: 0.01, default: 0.3 },
     { key: 'showImageUnderlay', label: 'Vis bildet under (kun skjerm)', type: 'checkbox', default: false, previewOnly: true },
   ],
 };
+
+widen(IMAGE_SECTION.params, WIDER_RANGES.image);
 
 export const IMAGE_PARAM_KEYS = IMAGE_SECTION.params.map((p) => p.key);
 
@@ -122,6 +128,7 @@ export function createImageSampler(sourceImage, boundsMm, settings = {}) {
 
   // Forbehandling: luminans -> blur -> skarphet -> tone. Resultat: lysstyrke, 1 = hvitt.
   let lum = toLuminance(image.data, W, H);
+  if (s.backgroundRemoval > 0) lum = removeBackground(lum, W, H, s.backgroundRemoval);
   if (s.blurRadiusPx > 0) lum = gaussianBlur(lum, W, H, s.blurRadiusPx);
   if (s.sharpenAmount > 0) lum = sharpen(lum, W, H, s.sharpenAmount);
   const toneOpts = {
@@ -204,6 +211,7 @@ export function createImageSampler(sourceImage, boundsMm, settings = {}) {
   }
 
   const sampler = {
+    settings: s,
     width: W,
     height: H,
     placement: place,
@@ -333,4 +341,23 @@ export function createImageSampler(sourceImage, boundsMm, settings = {}) {
     },
   };
   return sampler;
+}
+
+/**
+ * Fjerner bakgrunn: bakgrunnen anslås som det lyseste i et stort vindu (strekene forsvinner),
+ * glattes, og bildet deles på den. Papirtone, skygger og ujevnt lys blir hvitt. Høyere styrke
+ * bleker også lyse gråtoner nær bakgrunnen helt bort.
+ */
+export function removeBackground(lum, W, H, strength) {
+  const r = Math.max(3, Math.round(Math.max(W, H) * 0.025));
+  const bg = gaussianBlur(rankFilter(lum, W, H, r, true), W, H, r);
+  const mix = Math.min(1, strength * 2);
+  const lift = 1 - 0.45 * strength;
+  const out = new Float32Array(W * H);
+  for (let i = 0; i < out.length; i++) {
+    const norm = Math.min(1, lum[i] / Math.max(0.05, bg[i]));
+    const v = lum[i] + (norm - lum[i]) * mix;
+    out[i] = Math.min(1, v / lift);
+  }
+  return out;
 }

@@ -21,7 +21,7 @@ export const meta = {
   params: [
     { key: 'mode', label: 'Modus', type: 'select', options: ['multilevel', 'threshold', 'edges', 'color'], labels: { threshold: 'Terskel (én grense)', multilevel: 'Flere tonenivåer', edges: 'Kanter (senterlinjer)', color: 'Farger (separasjon)' }, default: 'multilevel' },
     { key: 'resolutionMm', label: 'Oppløsning (mm, lavere = mer detalj)', type: 'range', min: 0.2, max: 1.5, step: 0.05, default: 0.4 },
-    { key: 'presmoothing', label: 'Forhåndsutjevning', type: 'range', min: 0, max: 4, step: 0.1, default: 1 },
+    { key: 'presmoothing', label: 'Forhåndsutjevning (blur)', type: 'range', min: 0, max: 10, step: 0.1, default: 1 },
 
     { type: 'heading', label: 'Terskel og nivåer' },
     { key: 'thresholdLevel', label: 'Terskel (mørkhet)', type: 'range', min: 0.05, max: 0.95, step: 0.01, default: 0.5 },
@@ -34,7 +34,7 @@ export const meta = {
     { key: 'colorCount', label: 'Antall farger', type: 'range', min: 2, max: 6, step: 1, default: 3 },
     { key: 'ignoreLightest', label: 'Hopp over lyseste farge (papir)', type: 'checkbox', default: true },
     { key: 'edgeMethod', label: 'Kantmetode', type: 'select', options: ['dog', 'canny', 'sobel'], labels: { dog: 'DoG', canny: 'Canny', sobel: 'Sobel' }, default: 'canny' },
-    { key: 'edgeSensitivity', label: 'Kantfølsomhet', type: 'range', min: 0.05, max: 0.95, step: 0.01, default: 0.5 },
+    { key: 'edgeSensitivity', label: 'Kantfølsomhet', type: 'range', min: 0.05, max: 1, step: 0.01, default: 0.5 },
 
     { type: 'heading', label: 'Utfylling' },
     { key: 'drawOutlines', label: 'Tegn omriss', type: 'checkbox', default: true },
