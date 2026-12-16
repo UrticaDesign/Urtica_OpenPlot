@@ -1,0 +1,92 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRng } from '../core/prng.js';
+import { createNoise } from '../core/noise.js';
+import { createPaper } from '../core/paper.js';
+import { clipPolyline } from '../core/clipper.js';
+import { dedupePolylines, joinPolylines, sortPolylines, computeStats } from '../core/optimizer.js';
+import { exportSVG, buildFilename } from '../core/svgExporter.js';
+
+test('prng er deterministisk', () => {
+  const a = createRng(42), b = createRng(42), c = createRng(43);
+  const sa = Array.from({ length: 5 }, () => a.random());
+  const sb = Array.from({ length: 5 }, () => b.random());
+  const sc = Array.from({ length: 5 }, () => c.random());
+  assert.deepEqual(sa, sb);
+  assert.notDeepEqual(sa, sc);
+  assert.ok(sa.every((v) => v >= 0 && v < 1));
+});
+
+test('støy er deterministisk og innenfor område', () => {
+  const n1 = createNoise(7), n2 = createNoise(7);
+  for (let i = 0; i < 200; i++) {
+    const x = i * 0.37, y = i * 0.11;
+    assert.equal(n1.simplex2(x, y), n2.simplex2(x, y));
+    for (const type of ['perlin', 'simplex', 'ridged', 'billow']) {
+      const v = n1.noise01(x, y, { type, octaves: 4 });
+      assert.ok(v >= 0 && v <= 1, `${type} ${v}`);
+    }
+  }
+});
+
+test('papir: A4 liggende bytter bredde/høyde', () => {
+  const p = createPaper({ format: 'A4', orientation: 'landscape' });
+  assert.equal(p.widthMm, 297);
+  assert.equal(p.heightMm, 210);
+  assert.deepEqual(p.boundsMm, { x: 20, y: 20, w: 257, h: 170 });
+});
+
+test('Cohen-Sutherland klipper og deler linjer', () => {
+  const b = { x: 0, y: 0, w: 10, h: 10 };
+  // Går inn, ut og inn igjen
+  const pieces = clipPolyline([[-5, 5], [5, 5], [5, 15], [8, 15], [8, 5]], b);
+  assert.equal(pieces.length, 2);
+  assert.deepEqual(pieces[0], [[0, 5], [5, 5], [5, 10]]);
+  assert.deepEqual(pieces[1], [[8, 10], [8, 5]]);
+  assert.equal(clipPolyline([[-5, -5], [-1, -1]], b).length, 0);
+  for (const pl of pieces) for (const [x, y] of pl) assert.ok(x >= 0 && x <= 10 && y >= 0 && y <= 10);
+});
+
+test('dedupe fjerner samme segment i motsatt retning', () => {
+  const out = dedupePolylines([[[0, 0], [10, 0]], [[10, 0], [0, 0]], [[0, 0], [0, 10]]], 0.05);
+  assert.equal(out.length, 2);
+});
+
+test('join slår sammen linjer med felles endepunkt (også snudd)', () => {
+  const out = joinPolylines([[[0, 0], [5, 0]], [[10, 0], [5, 0.05]], [[20, 20], [30, 30]]], 0.1);
+  assert.equal(out.length, 2);
+  const long = out.find((pl) => pl.length === 3);
+  assert.ok(long, JSON.stringify(out));
+  const ends = [long[0], long[long.length - 1]].map((p) => p[0]).sort((a, b) => a - b);
+  assert.deepEqual(ends, [0, 10]);
+});
+
+test('sortering reduserer luftbevegelse', () => {
+  const rng = createRng(1);
+  const lines = Array.from({ length: 300 }, () => {
+    const x = rng.range(0, 200), y = rng.range(0, 280);
+    return [[x, y], [x + rng.range(-3, 3), y + rng.range(-3, 3)]];
+  });
+  const before = computeStats([{ layerIndex: 0, polylines: lines }]).total.travelMm;
+  const after = computeStats([{ layerIndex: 0, polylines: sortPolylines(lines) }]).total.travelMm;
+  assert.ok(after < before * 0.3, `${before} -> ${after}`);
+  assert.equal(sortPolylines(lines).length, 300);
+});
+
+test('SVG er i mm, fill=none og har Inkscape-lag med nummer', () => {
+  const paper = createPaper({ format: 'A5' });
+  const svg = exportSVG({
+    layers: [
+      { layerIndex: 0, color: '#000', name: 'Kontur', polylines: [[[1, 1], [2, 2]]] },
+      { layerIndex: 1, color: '#f00', polylines: [[[3, 3], [4, 4]]] },
+    ],
+    paper,
+    penWidthMm: 0.5,
+  });
+  assert.match(svg, /width="148mm" height="210mm" viewBox="0 0 148 210"/);
+  assert.match(svg, /inkscape:groupmode="layer" inkscape:label="1 Kontur"/);
+  assert.match(svg, /inkscape:label="2 Lag 2"/);
+  assert.match(svg, /fill="none"/);
+  assert.doesNotMatch(svg, /clipPath|<rect/);
+  assert.equal(buildFilename({ generatorId: 'joyPlot', format: 'A4', orientation: 'portrait', seed: 48291 }), 'joyPlot_A4_portrait_seed48291.svg');
+});

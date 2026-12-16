@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Penplotter SVG-generator</title>
+    <link rel="stylesheet" href="style.css" />
+    <!-- p5.js v1.11.x (aldri v2.0). Brukes kun til forhåndsvisning og PNG-eksport. -->
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js"></script>
+  </head>
+  <body>
+    <header id="topbar">
+      <div class="brand">Penplotter<span>SVG</span></div>
+      <div id="stats" class="stats" aria-live="polite">
+        <span><b id="stat-lines">–</b> linjer</span>
+        <span><b id="stat-lifts">–</b> penneløft</span>
+        <span><b id="stat-draw">–</b> m tegnet</span>
+        <span><b id="stat-travel">–</b> m luft</span>
+        <span><b id="stat-time">–</b> estimert</span>
+        <span class="muted" id="stat-ms"></span>
+      </div>
+      <div class="actions">
+        <button id="btn-png" type="button" title="Last ned PNG-forhåndsvisning">PNG</button>
+        <button id="btn-svg" type="button" class="primary" title="Last ned plotteklar SVG (S)">Eksporter SVG</button>
+      </div>
+    </header>
+
+    <aside id="panel">
+      <section class="group">
+        <h2>Generator</h2>
+        <label class="field">
+          <span>Algoritme</span>
+          <select id="generator-select"></select>
+        </label>
+        <div class="seed-row">
+          <label class="field">
+            <span>Seed</span>
+            <input id="seed-input" type="number" min="1" max="999999" step="1" />
+          </label>
+          <button id="btn-seed-prev" type="button" title="Forrige seed">−</button>
+          <button id="btn-seed-next" type="button" title="Neste seed">+</button>
+          <button id="btn-seed-random" type="button" title="Tilfeldig seed (R)">🎲</button>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2 id="gen-title">Parametere</h2>
+        <div id="gen-params"></div>
+        <button id="btn-reset-params" type="button" class="link">Tilbakestill parametere</button>
+      </section>
+
+      <div id="global-params"></div>
+    </aside>
+
+    <main id="stage">
+      <div id="canvas-holder"></div>
+      <div id="layer-legend"></div>
+    </main>
+
+    <script type="module" src="sketch.js"></script>
+  </body>
+</html>

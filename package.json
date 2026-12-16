@@ -1,0 +1,10 @@
+{
+  "name": "penplotter-generator",
+  "private": true,
+  "type": "module",
+  "description": "Nettleserbasert SVG-generator for penplottere (p5.js, no-build). package.json brukes kun til tester.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "serve": "python3 -m http.server 8000"
+  }
+}

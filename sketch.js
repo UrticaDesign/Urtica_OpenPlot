@@ -1,0 +1,482 @@
+// sketch.js
+// Hovedkontroller: p5.js i instansmodus, dynamisk parameter-UI, seed-kontroll og eksport.
+// p5 brukes kun til forhåndsvisning (og PNG). SVG bygges direkte fra polylinjene.
+
+import { GENERATORS, getGenerator, defaultParams } from './generators/index.js';
+import { GLOBAL_SECTIONS, PREVIEW_ONLY_KEYS, defaultGlobals } from './core/settings.js';
+import { runPipeline, DEFAULT_LAYER_COLORS } from './core/pipeline.js';
+import { exportSVG, buildFilename } from './core/svgExporter.js';
+import { PAPER_BACKGROUNDS, defaultMargin } from './core/paper.js';
+import { randomSeed } from './core/prng.js';
+
+const STORAGE_KEY = 'penplotter-generator:v1';
+const MARGIN_KEYS = ['marginTopMm', 'marginRightMm', 'marginBottomMm', 'marginLeftMm'];
+
+// ---------------------------------------------------------------- tilstand
+const state = loadState();
+let result = null; // { paper, layers, stats, timing }
+let p5inst = null;
+let recomputeQueued = false;
+
+function loadState() {
+  const base = {
+    generatorId: GENERATORS[0].meta.id,
+    paramsByGenerator: {},
+    globals: defaultGlobals(),
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved) {
+      base.generatorId = saved.generatorId || base.generatorId;
+      base.paramsByGenerator = saved.paramsByGenerator || {};
+      base.globals = { ...base.globals, ...(saved.globals || {}) };
+    }
+  } catch {
+    /* ignorer ødelagt lagring */
+  }
+  for (const g of GENERATORS) {
+    base.paramsByGenerator[g.meta.id] = { ...defaultParams(g), ...(base.paramsByGenerator[g.meta.id] || {}) };
+  }
+  return base;
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    /* lagring er valgfritt */
+  }
+}
+
+const currentGenerator = () => getGenerator(state.generatorId);
+const currentParams = () => state.paramsByGenerator[state.generatorId];
+
+// ---------------------------------------------------------------- beregning
+function scheduleRecompute() {
+  if (recomputeQueued) return;
+  recomputeQueued = true;
+  requestAnimationFrame(() => {
+    recomputeQueued = false;
+    recompute();
+  });
+}
+
+function recompute() {
+  try {
+    result = runPipeline({
+      generator: currentGenerator(),
+      params: currentParams(),
+      globals: state.globals,
+    });
+  } catch (err) {
+    console.error('[penplotter] Feil i generator:', err);
+    result = null;
+  }
+  updateStats();
+  updateLegend();
+  saveState();
+  if (p5inst) p5inst.redraw();
+}
+
+// ---------------------------------------------------------------- UI-bygging
+function buildControl(def, getValue, onChange) {
+  const wrap = document.createElement('label');
+  wrap.className = 'field';
+  wrap.dataset.key = def.key;
+  const title = document.createElement('span');
+  title.textContent = def.label;
+
+  const value = getValue();
+  let input;
+  if (def.type === 'range') {
+    const out = document.createElement('output');
+    input = document.createElement('input');
+    input.type = 'range';
+    input.min = def.min;
+    input.max = def.max;
+    input.step = def.step;
+    input.value = value;
+    out.textContent = formatValue(value, def.step);
+    input.addEventListener('input', () => {
+      const v = parseFloat(input.value);
+      out.textContent = formatValue(v, def.step);
+      onChange(v);
+    });
+    wrap.append(title, out, input);
+    wrap._set = (v) => {
+      input.value = v;
+      out.textContent = formatValue(v, def.step);
+    };
+  } else if (def.type === 'select') {
+    input = document.createElement('select');
+    for (const opt of def.options) {
+      const o = document.createElement('option');
+      o.value = String(opt);
+      o.textContent = def.labels?.[opt] ?? String(opt);
+      input.append(o);
+    }
+    input.value = String(value);
+    input.addEventListener('change', () => {
+      const raw = input.value;
+      const v = typeof def.options[0] === 'number' ? parseFloat(raw) : raw;
+      onChange(v);
+    });
+    wrap.append(title, input);
+    wrap._set = (v) => (input.value = String(v));
+  } else if (def.type === 'checkbox') {
+    wrap.classList.add('checkbox');
+    input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = !!value;
+    input.addEventListener('change', () => onChange(input.checked));
+    wrap.append(input, title);
+    wrap._set = (v) => (input.checked = !!v);
+  }
+  return wrap;
+}
+
+function formatValue(v, step) {
+  const decimals = step && step < 1 ? Math.min(3, String(step).split('.')[1]?.length || 0) : 0;
+  return Number(v).toFixed(decimals);
+}
+
+const globalControls = new Map();
+
+function buildGlobalPanel() {
+  const root = document.getElementById('global-params');
+  root.innerHTML = '';
+  GLOBAL_SECTIONS.forEach((section, i) => {
+    const det = document.createElement('details');
+    det.className = 'group';
+    det.open = i < 2;
+    const sum = document.createElement('summary');
+    sum.textContent = section.title;
+    det.append(sum);
+    for (const def of section.params) {
+      const ctrl = buildControl(def, () => state.globals[def.key], (v) => onGlobalChange(def.key, v));
+      globalControls.set(def.key, ctrl);
+      det.append(ctrl);
+    }
+    root.append(det);
+  });
+}
+
+function onGlobalChange(key, value) {
+  state.globals[key] = value;
+
+  if (key === 'paperFormat') {
+    // Standardmarg per format (A5 15, A4 20, A3 25 mm)
+    const m = defaultMargin(value);
+    for (const k of MARGIN_KEYS) setGlobal(k, m);
+  }
+  if (state.globals.linkMargins && MARGIN_KEYS.includes(key)) {
+    for (const k of MARGIN_KEYS) if (k !== key) setGlobal(k, value);
+  }
+  if (key === 'linkMargins' && value) {
+    for (const k of MARGIN_KEYS) setGlobal(k, state.globals.marginTopMm);
+  }
+
+  if (PREVIEW_ONLY_KEYS.has(key)) {
+    saveState();
+    p5inst?.redraw();
+  } else {
+    scheduleRecompute();
+  }
+}
+
+function setGlobal(key, value) {
+  state.globals[key] = value;
+  globalControls.get(key)?._set(value);
+}
+
+function buildGeneratorPanel() {
+  const gen = currentGenerator();
+  document.getElementById('gen-title').textContent = gen.meta.name;
+  const root = document.getElementById('gen-params');
+  root.innerHTML = '';
+  const params = currentParams();
+  for (const def of gen.meta.params) {
+    root.append(
+      buildControl(def, () => params[def.key], (v) => {
+        params[def.key] = v;
+        scheduleRecompute();
+      })
+    );
+  }
+}
+
+function buildGeneratorSelect() {
+  const sel = document.getElementById('generator-select');
+  const byCat = new Map();
+  for (const g of GENERATORS) {
+    if (!byCat.has(g.meta.category)) byCat.set(g.meta.category, []);
+    byCat.get(g.meta.category).push(g);
+  }
+  for (const [cat, gens] of byCat) {
+    const og = document.createElement('optgroup');
+    og.label = cat;
+    for (const g of gens) {
+      const o = document.createElement('option');
+      o.value = g.meta.id;
+      o.textContent = g.meta.name;
+      og.append(o);
+    }
+    sel.append(og);
+  }
+  sel.value = state.generatorId;
+  sel.addEventListener('change', () => {
+    state.generatorId = sel.value;
+    buildGeneratorPanel();
+    scheduleRecompute();
+  });
+}
+
+function setSeed(seed) {
+  const s = Math.max(1, Math.min(999999, Math.round(seed) || 1));
+  state.globals.seed = s;
+  document.getElementById('seed-input').value = s;
+  scheduleRecompute();
+}
+
+function bindTopControls() {
+  const seedInput = document.getElementById('seed-input');
+  seedInput.value = state.globals.seed;
+  seedInput.addEventListener('change', () => setSeed(parseInt(seedInput.value, 10)));
+  document.getElementById('btn-seed-prev').addEventListener('click', () => setSeed(state.globals.seed - 1));
+  document.getElementById('btn-seed-next').addEventListener('click', () => setSeed(state.globals.seed + 1));
+  document.getElementById('btn-seed-random').addEventListener('click', () => setSeed(randomSeed()));
+  document.getElementById('btn-reset-params').addEventListener('click', () => {
+    state.paramsByGenerator[state.generatorId] = defaultParams(currentGenerator());
+    buildGeneratorPanel();
+    scheduleRecompute();
+  });
+  document.getElementById('btn-svg').addEventListener('click', downloadSVG);
+  document.getElementById('btn-png').addEventListener('click', downloadPNG);
+
+  window.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' && document.activeElement.type !== 'range' && document.activeElement.type !== 'checkbox') return;
+    if (tag === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'r' || e.key === 'R') setSeed(randomSeed());
+    if (e.key === 's' || e.key === 'S') downloadSVG();
+  });
+}
+
+// ---------------------------------------------------------------- statistikk
+function updateStats() {
+  const $ = (id) => document.getElementById(id);
+  if (!result) {
+    for (const id of ['stat-lines', 'stat-lifts', 'stat-draw', 'stat-travel', 'stat-time']) $(id).textContent = '–';
+    $('stat-ms').textContent = 'feil – se konsollen';
+    return;
+  }
+  const t = result.stats.total;
+  $('stat-lines').textContent = t.polylines.toLocaleString('nb-NO');
+  $('stat-lifts').textContent = t.penLifts.toLocaleString('nb-NO');
+  $('stat-draw').textContent = (t.drawMm / 1000).toFixed(1);
+  $('stat-travel').textContent = (t.travelMm / 1000).toFixed(1);
+  $('stat-time').textContent = formatDuration(t.seconds);
+  $('stat-ms').textContent = `${Math.round(result.timing.generateMs + result.timing.postMs)} ms`;
+}
+
+function formatDuration(sec) {
+  const m = Math.round(sec / 60);
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)} t ${m % 60} min`;
+}
+
+function layerColor(idx) {
+  const bg = state.globals.paperBackground;
+  const dark = bg === 'navy' || bg === 'black';
+  if (dark && idx === 0) return '#f1f1f1';
+  return DEFAULT_LAYER_COLORS[idx % DEFAULT_LAYER_COLORS.length];
+}
+
+function updateLegend() {
+  const el = document.getElementById('layer-legend');
+  el.innerHTML = '';
+  if (!result || result.layers.length < 2) return;
+  for (const layer of result.layers) {
+    const s = document.createElement('span');
+    s.innerHTML = `<i class="swatch" style="background:${layerColor(layer.layerIndex)}"></i>${layer.layerIndex + 1} ${
+      layer.name || 'Lag ' + (layer.layerIndex + 1)
+    } · ${layer.polylines.length}`;
+    el.append(s);
+  }
+}
+
+// ---------------------------------------------------------------- eksport
+function exportMeta() {
+  const g = state.globals;
+  return {
+    title: `${state.generatorId} ${g.paperFormat} seed ${g.seed}`,
+    generator: state.generatorId,
+    seed: g.seed,
+    params: currentParams(),
+    globals: g,
+    created: new Date().toISOString(),
+    app: 'penplotter-generator',
+  };
+}
+
+function filename(ext) {
+  return buildFilename({
+    generatorId: state.generatorId,
+    format: state.globals.paperFormat,
+    orientation: state.globals.orientation,
+    seed: state.globals.seed,
+    ext,
+  });
+}
+
+function downloadSVG() {
+  if (!result) return;
+  const svg = exportSVG({
+    layers: result.layers.map((l) => ({ ...l, color: DEFAULT_LAYER_COLORS[l.layerIndex % DEFAULT_LAYER_COLORS.length] })),
+    paper: result.paper,
+    penWidthMm: state.globals.penWidthMm,
+    meta: exportMeta(),
+  });
+  const blob = new Blob([svg], { type: 'image/svg+xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename('svg');
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function downloadPNG() {
+  if (!p5inst) return;
+  p5inst.saveCanvas(filename('png').replace(/\.png$/, ''), 'png');
+}
+
+// Gjør nyttige funksjoner tilgjengelige for testing i konsollen
+window.penplotter = {
+  get result() {
+    return result;
+  },
+  state,
+  buildSVG: () =>
+    result && exportSVG({ layers: result.layers, paper: result.paper, penWidthMm: state.globals.penWidthMm, meta: exportMeta() }),
+  setSeed,
+};
+
+// ---------------------------------------------------------------- p5-forhåndsvisning
+function createSketch(holder) {
+  return new p5((p) => {
+    p.setup = () => {
+      p.pixelDensity(window.devicePixelRatio || 1);
+      p.createCanvas(holder.clientWidth, holder.clientHeight);
+      p.noLoop();
+    };
+
+    p.windowResized = () => {
+      p.resizeCanvas(holder.clientWidth, holder.clientHeight);
+      p.redraw();
+    };
+
+    p.draw = () => {
+      p.clear();
+      if (!result) return;
+      const { paper, layers } = result;
+      const g = state.globals;
+      const pad = 28;
+      const s = Math.min((p.width - pad * 2) / paper.widthMm, (p.height - pad * 2) / paper.heightMm);
+      const ox = (p.width - paper.widthMm * s) / 2;
+      const oy = (p.height - paper.heightMm * s) / 2;
+      const ctx = p.drawingContext;
+
+      p.push();
+      p.translate(ox, oy);
+      p.scale(s); // fra her: 1 enhet = 1 mm
+
+      // Ark med skygge
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 4;
+      p.noStroke();
+      p.fill(PAPER_BACKGROUNDS[g.paperBackground] || '#ffffff');
+      p.rect(0, 0, paper.widthMm, paper.heightMm);
+      ctx.restore();
+
+      // Stiplet marg-guide (kun på skjerm, eksporteres aldri)
+      if (g.showMarginGuide) {
+        const b = paper.boundsMm;
+        p.noFill();
+        p.stroke(120, 150, 255, 150);
+        p.strokeWeight(1 / s);
+        ctx.setLineDash([4 / s, 4 / s]);
+        p.rect(b.x, b.y, b.w, b.h);
+        ctx.setLineDash([]);
+      }
+
+      // Avspilling: tegn bare de første X % av total tegnelengde
+      const totalDraw = result.stats.total.drawMm;
+      let budget = g.playbackProgress >= 100 ? Infinity : (totalDraw * g.playbackProgress) / 100;
+
+      p.noFill();
+      p.strokeCap(p.ROUND);
+      p.strokeJoin(p.ROUND);
+      p.strokeWeight(g.penWidthMm);
+
+      for (const layer of layers) {
+        if (budget <= 0) break;
+        const c = p.color(layerColor(layer.layerIndex));
+        c.setAlpha(225);
+        p.stroke(c);
+        for (const pl of layer.polylines) {
+          if (budget <= 0) break;
+          p.beginShape();
+          p.vertex(pl[0][0], pl[0][1]);
+          for (let i = 1; i < pl.length; i++) {
+            const d = Math.hypot(pl[i][0] - pl[i - 1][0], pl[i][1] - pl[i - 1][1]);
+            if (d > budget) {
+              const f = budget / d;
+              p.vertex(pl[i - 1][0] + (pl[i][0] - pl[i - 1][0]) * f, pl[i - 1][1] + (pl[i][1] - pl[i - 1][1]) * f);
+              budget = 0;
+              break;
+            }
+            budget -= d;
+            p.vertex(pl[i][0], pl[i][1]);
+          }
+          p.endShape();
+        }
+      }
+
+      // Luftbevegelser (pen-up): røde stiplede linjer, hvert lag starter i origo
+      if (g.showPenUpTravel) {
+        p.stroke(230, 40, 40, 170);
+        p.strokeWeight(Math.max(0.15, 1 / s));
+        ctx.setLineDash([2.5 / s, 2.5 / s]);
+        for (const layer of layers) {
+          let pos = [0, 0];
+          for (const pl of layer.polylines) {
+            p.line(pos[0], pos[1], pl[0][0], pl[0][1]);
+            pos = pl[pl.length - 1];
+          }
+        }
+        ctx.setLineDash([]);
+      }
+      p.pop();
+    };
+  }, holder);
+}
+
+// ---------------------------------------------------------------- oppstart
+function init() {
+  if (typeof window.p5 !== 'function') {
+    document.getElementById('canvas-holder').innerHTML =
+      '<p style="padding:2rem;color:#f88">Klarte ikke å laste p5.js fra CDN. Sjekk nettforbindelsen.</p>';
+  }
+  buildGeneratorSelect();
+  buildGeneratorPanel();
+  buildGlobalPanel();
+  bindTopControls();
+  if (typeof window.p5 === 'function') p5inst = createSketch(document.getElementById('canvas-holder'));
+  recompute();
+}
+
+init();
