@@ -73,6 +73,20 @@
         </details>
       </section>
 
+      <section class="group" id="audio-section" hidden>
+        <h2>Lyd</h2>
+        <label class="drop" id="audio-drop">
+          <span id="audio-name">Demolyd (en kort melodi)</span>
+          <span class="muted">Trykk for å velge en lydfil (MP3, WAV, M4A, OGG), eller dra den hit</span>
+          <input id="audio-input" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac" />
+        </label>
+        <div class="preset-row audio-row">
+          <button id="btn-audio-record" type="button">● Ta opp</button>
+          <button id="btn-audio-demo" type="button" class="link">Bruk demolyd</button>
+        </div>
+        <p id="audio-status" class="muted status"></p>
+      </section>
+
       <section class="group" id="map-section" hidden>
         <h2>Kart</h2>
         <div id="map-preset-row"></div>

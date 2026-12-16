@@ -20,6 +20,8 @@ import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './cor
 import { MAP_SECTION } from './core/mapContext.js';
 import { MAP_PRESETS, getMapPreset } from './core/mapPresets.js';
 import { lonLatToPixel } from './core/geoProjection.js';
+import { createDemoAudio } from './core/audioSampler.js';
+import { loadAudioFile, startRecording } from './core/audioLoader.js';
 import { loadPresetDem, loadPresetOsm, fetchDem, fetchOsm, searchPlace, readMapFile } from './core/mapFetcher.js';
 
 const STORAGE_KEY = 'penplotter-generator:v1';
@@ -41,6 +43,9 @@ let mapData = null; // { id, name, dem, ways, tracks }
 let mapFile = null; // opplastet fil: { id, name, ways, tracks }
 let liveMap = null; // hentet fra nettet: { key, dem, ways, name }
 let mapLoading = null;
+// Lyd (lydgeneratorene): demolyd til en fil lastes opp eller tas opp
+let currentAudio = null;
+let recording = null;
 
 function loadState() {
   const base = {
@@ -99,6 +104,11 @@ function syncActiveLayer() {
 }
 
 const enabledStack = () => state.stack.filter((e) => e.enabled !== false);
+
+/** Bruker noe i stabelen (eller det aktive laget) lyd? */
+function stackUsesAudio() {
+  return currentGenerator().meta.usesAudio || enabledStack().some((e) => getGenerator(e.generatorId).meta.usesAudio);
+}
 
 /** Bruker noe i stabelen (eller det aktive laget) kart? */
 function stackUsesMap() {
@@ -228,6 +238,8 @@ async function recompute() {
   if (needsImage && !currentImage) await ensureImage();
   const needsMap = stackUsesMap();
   if (needsMap) await ensureMapData();
+  const needsAudio = stackUsesAudio();
+  if (needsAudio && !currentAudio) setAudio(createDemoAudio());
   const multi = state.stack.length > 1;
   const request = {
     generatorId: state.generatorId,
@@ -242,6 +254,7 @@ async function recompute() {
     globals: { ...state.globals },
     image: needsImage && currentImage ? effectiveImage() : null,
     mapData: needsMap ? mapData : null,
+    audioData: needsAudio ? currentAudio : null,
   };
   // Vis fremdrift bare hvis beregningen tar litt tid
   clearTimeout(busyTimer);
@@ -380,17 +393,97 @@ function buildImagePanel() {
   stage.addEventListener('drop', (e) => {
     e.preventDefault();
     const f = e.dataTransfer.files[0];
-    if (stackUsesMap() && f && !/^image\//.test(f.type)) handleMapFile(f);
+    if (stackUsesAudio() && f && /^audio\//.test(f.type)) handleAudioFile(f);
+    else if (stackUsesMap() && f && !/^image\//.test(f.type)) handleMapFile(f);
     else if (stackUsesImage()) handleImageFile(f);
   });
 }
 
 function updateImagePanelVisibility() {
   document.getElementById('image-section').hidden = !stackUsesImage();
+  document.getElementById('audio-section').hidden = !stackUsesAudio();
   const usesMap = stackUsesMap();
   document.getElementById('map-section').hidden = !usesMap;
   if (usesMap) updateMapStatus();
   if (document.getElementById('stage-tools')) updateStageToolsVisibility();
+}
+
+// ---------------------------------------------------------------- lyd
+function setAudio(a) {
+  currentAudio = a;
+  const secs = a.duration < 60 ? `${a.duration.toFixed(1)} s` : `${Math.floor(a.duration / 60)} min ${Math.round(a.duration % 60)} s`;
+  document.getElementById('audio-name').textContent = a.name === 'demo' ? 'Demolyd (en kort melodi)' : `${a.name} · ${secs}`;
+  document.getElementById('audio-status').textContent = a.duration > 30 ? 'Velg utsnitt med «Start» og «Lengde» i parameterne.' : '';
+}
+
+async function handleAudioFile(file) {
+  if (!file) return;
+  const status = document.getElementById('audio-status');
+  status.textContent = 'Leser lydfilen …';
+  try {
+    setAudio(await loadAudioFile(file));
+    scheduleRecompute();
+  } catch (err) {
+    status.textContent = err.message;
+  }
+}
+
+async function toggleRecording() {
+  const btn = document.getElementById('btn-audio-record');
+  const status = document.getElementById('audio-status');
+  if (recording) {
+    const r = recording;
+    recording = null;
+    btn.classList.remove('recording');
+    btn.textContent = '● Ta opp';
+    status.textContent = 'Behandler opptaket …';
+    try {
+      setAudio(await r.stop());
+      scheduleRecompute();
+    } catch (err) {
+      status.textContent = `Opptaket kunne ikke leses: ${err.message}`;
+    }
+    return;
+  }
+  try {
+    recording = await startRecording(30);
+    btn.classList.add('recording');
+    btn.textContent = '■ Stopp';
+    status.textContent = 'Tar opp (høyst 30 sekunder) …';
+    recording.stopped.then(() => {
+      if (recording) toggleRecording();
+    });
+  } catch (err) {
+    recording = null;
+    status.textContent =
+      err?.name === 'NotAllowedError' || err?.name === 'SecurityError'
+        ? 'Mikrofonen er ikke tillatt her. Ta opp med en annen app og last opp filen i stedet.'
+        : `Opptak er ikke mulig: ${err.message}`;
+  }
+}
+
+function buildAudioPanel() {
+  const input = document.getElementById('audio-input');
+  input.addEventListener('change', () => {
+    handleAudioFile(input.files[0]);
+    input.value = '';
+  });
+  const drop = document.getElementById('audio-drop');
+  drop.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    drop.classList.add('over');
+  });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    handleAudioFile(e.dataTransfer.files[0]);
+  });
+  document.getElementById('btn-audio-record').addEventListener('click', toggleRecording);
+  document.getElementById('btn-audio-demo').addEventListener('click', () => {
+    setAudio(createDemoAudio());
+    scheduleRecompute();
+  });
 }
 
 // ---------------------------------------------------------------- kart
@@ -884,6 +977,7 @@ function buildGeneratorSelect() {
   sel.value = state.generatorId;
   sel.addEventListener('change', () => {
     state.generatorId = sel.value;
+    syncActiveLayer();
     buildGeneratorPanel();
     renderStack();
     updateImagePanelVisibility();
@@ -1811,6 +1905,7 @@ function init() {
   buildGlobalPanel();
   buildImagePanel();
   buildMapPanel();
+  buildAudioPanel();
   updateImagePanelVisibility();
   bindTopControls();
   bindPresetControls();

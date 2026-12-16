@@ -22,10 +22,13 @@ import * as coastline from './coastline.js';
 import * as streetMap from './streetMap.js';
 import * as figureGround from './figureGround.js';
 import * as gpxTrack from './gpxTrack.js';
+import * as starMap from './starMap.js';
+import * as audioWave from './audioWave.js';
+import * as penTest from './penTest.js';
 
 import { WIDER_RANGES, widen } from '../core/ranges.js';
 
-export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack];
+export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, starMap, audioWave, penTest];
 for (const g of GENERATORS) widen(g.meta.params, WIDER_RANGES[g.meta.id]);
 
 export function getGenerator(id) {

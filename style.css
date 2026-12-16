@@ -303,3 +303,7 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
 .map-results { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
 .map-results button { text-align: left; }
 #map-status.warn { color: var(--accent); }
+
+/* Lyd */
+#audio-section .audio-row { grid-template-columns: auto 1fr; align-items: center; }
+#btn-audio-record.recording { background: #c92a2a; color: #fff; border-color: #c92a2a; }

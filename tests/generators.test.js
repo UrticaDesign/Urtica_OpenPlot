@@ -4,7 +4,7 @@ import { GENERATORS, defaultParams } from '../generators/index.js';
 import { runPipeline } from '../core/pipeline.js';
 import { defaultGlobals } from '../core/settings.js';
 
-for (const gen of GENERATORS.filter((g) => !g.meta.usesImage && !g.meta.usesMap)) {
+for (const gen of GENERATORS.filter((g) => !g.meta.usesImage && !g.meta.usesMap && !g.meta.usesAudio)) {
   test(`${gen.meta.id}: deterministisk, innenfor marg, standardverdier gyldige`, () => {
     for (const def of gen.meta.params) {
       if (def.type === 'range') assert.ok(def.default >= def.min && def.default <= def.max, def.key);
@@ -23,8 +23,11 @@ for (const gen of GENERATORS.filter((g) => !g.meta.usesImage && !g.meta.usesMap)
           assert.ok(Number.isFinite(px) && Number.isFinite(py));
           assert.ok(px >= x - 1e-6 && px <= x + w + 1e-6 && py >= y - 1e-6 && py <= y + h + 1e-6);
         }
-    const c = runPipeline({ generator: gen, params, globals: { ...globals, seed: 1235 } });
-    assert.notDeepEqual(a.layers, c.layers);
+    // Faste motiver (stjernekart, testark) er like for alle seeds
+    if (!gen.meta.seedless) {
+      const c = runPipeline({ generator: gen, params, globals: { ...globals, seed: 1235 } });
+      assert.notDeepEqual(a.layers, c.layers);
+    }
   });
 
   test(`${gen.meta.id}: tåler alle select-verdier, flere lag og A3 liggende`, () => {

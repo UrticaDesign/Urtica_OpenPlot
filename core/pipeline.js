@@ -209,7 +209,7 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       imageSampler: entry.generator.meta.usesImage ? imageSampler : null,
       progress: (f) => progress((k + Math.max(0, Math.min(1, f))) / entries.length),
       mapData: entry.generator.meta.usesMap ? mapCtx : null,
-      audioData: inputs.audioData ?? null,
+      audioData: entry.generator.meta.usesAudio ? inputs.audioData ?? null : null,
     });
     let maxIdx = -1;
     for (const layer of raw || []) {
