@@ -4,7 +4,7 @@
 export const meta = {
   id: 'schotter',
   name: 'Schotter / Vera Molnár',
-  category: 'Geometri & Matte',
+  category: 'Geometri og matte',
   params: [
     { key: 'cols', label: 'Kolonner', type: 'range', min: 4, max: 25, step: 1, default: 12 },
     { key: 'rows', label: 'Rader', type: 'range', min: 6, max: 36, step: 1, default: 22 },

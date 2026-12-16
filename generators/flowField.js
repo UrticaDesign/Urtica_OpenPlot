@@ -6,7 +6,7 @@ import { SpatialHash } from '../core/spatialHash.js';
 export const meta = {
   id: 'flowField',
   name: 'Flow Field',
-  category: 'Flyt & Felter',
+  category: 'Flyt og felter',
   params: [
     { key: 'fieldType', label: 'Felttype', type: 'select', options: ['perlin', 'curl', 'radial-vortex', 'dipole', 'sine-waves'], default: 'curl' },
     { key: 'spawnMode', label: 'Startpunkter', type: 'select', options: ['random', 'grid', 'poisson-disc', 'edges', 'center-ring'], default: 'poisson-disc' },

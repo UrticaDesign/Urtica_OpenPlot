@@ -4,7 +4,7 @@
 export const meta = {
   id: 'joyPlot',
   name: 'Joy Plot (Ridge Lines)',
-  category: 'Terreng & Bølger',
+  category: 'Terreng og bølger',
   params: [
     { key: 'lineCount', label: 'Antall linjer', type: 'range', min: 15, max: 150, step: 1, default: 60 },
     { key: 'amplitudeMm', label: 'Amplitude (mm)', type: 'range', min: 5, max: 60, step: 0.5, default: 22 },

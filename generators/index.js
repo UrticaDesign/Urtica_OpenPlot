@@ -58,7 +58,15 @@ import * as differentialGrowth from './differentialGrowth.js';
 import * as spaceColonization from './spaceColonization.js';
 import * as lSystem from './lSystem.js';
 import * as reactionDiffusion from './reactionDiffusion.js';
-export const GENERATORS = [joyPlot, flowField, schotter, noiseTopo, moire, spirograph, lissajous, truchet, tenPrint, voronoi, mondrian, spaceFilling, circlePacking, differentialGrowth, spaceColonization, lSystem, reactionDiffusion, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, crossHatching, flowHatching, greedyLines, scribbleSketch, imageTopography, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, starMap, audioWave, penTest, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum, landscape, fantasyMap, skyline, metroMap, cityMap];
+import * as wireframe3d from './wireframe3d.js';
+import * as isometric from './isometric.js';
+import * as attractors from './attractors.js';
+import * as chladni from './chladni.js';
+import * as fieldLines from './fieldLines.js';
+import * as opArt from './opArt.js';
+import * as tessellation from './tessellation.js';
+import * as textFrame from './textFrame.js';
+export const GENERATORS = [joyPlot, flowField, schotter, noiseTopo, moire, spirograph, lissajous, truchet, tenPrint, voronoi, mondrian, spaceFilling, circlePacking, differentialGrowth, spaceColonization, lSystem, reactionDiffusion, wireframe3d, isometric, attractors, chladni, fieldLines, opArt, tessellation, textFrame, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, crossHatching, flowHatching, greedyLines, scribbleSketch, imageTopography, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, starMap, audioWave, penTest, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum, landscape, fantasyMap, skyline, metroMap, cityMap];
 for (const g of GENERATORS) widen(g.meta.params, WIDER_RANGES[g.meta.id]);
 
 export function getGenerator(id) {
