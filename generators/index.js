@@ -25,10 +25,16 @@ import * as gpxTrack from './gpxTrack.js';
 import * as starMap from './starMap.js';
 import * as audioWave from './audioWave.js';
 import * as penTest from './penTest.js';
+import * as harmonograph from './harmonograph.js';
+import * as pintograph from './pintograph.js';
+import * as cycloidMachine from './cycloidMachine.js';
+import * as epicycles from './epicycles.js';
+import * as guilloche from './guilloche.js';
+import * as chaosPendulum from './chaosPendulum.js';
 
 import { WIDER_RANGES, widen } from '../core/ranges.js';
 
-export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, starMap, audioWave, penTest];
+export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, starMap, audioWave, penTest, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum];
 for (const g of GENERATORS) widen(g.meta.params, WIDER_RANGES[g.meta.id]);
 
 export function getGenerator(id) {
