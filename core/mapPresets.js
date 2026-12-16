@@ -12,6 +12,11 @@ export const MAP_PRESETS = [
   { id: 'stockholm', name: 'Stockholm', lat: 59.329, lon: 18.069, radiusKm: 5, dem: { zoom: 12, x0: 576430, y0: 307884, w: 976, h: 983 } },
   { id: 'goteborg', name: 'Göteborg', lat: 57.7089, lon: 11.9746, radiusKm: 5, dem: { zoom: 12, x0: 558701, y0: 316944, w: 931, h: 939 } },
   { id: 'kobenhavn', name: 'København', lat: 55.6761, lon: 12.5683, radiusKm: 5, dem: { zoom: 12, x0: 560454, y0: 327755, w: 883, h: 889 } },
+  { id: 'hjorring', name: 'Hjørring kommune', lat: 57.46, lon: 9.95, radiusKm: 24, dem: { zoom: 10, x0: 137762, y0: 79129, w: 1110, h: 1118 } },
+  { id: 'frederikshavn', name: 'Frederikshavn kommune', lat: 57.5, lon: 10.43, radiusKm: 28, dem: { zoom: 10, x0: 138019, y0: 78980, w: 1296, h: 1306 } },
+  { id: 'time', name: 'Time kommune (Bryne)', lat: 58.72, lon: 5.71, radiusKm: 9, dem: { zoom: 11, x0: 270028, y0: 155476, w: 863, h: 869 } },
+  { id: 'livo', name: 'Livø', lat: 56.8933, lon: 9.0861, radiusKm: 2.5, dem: { zoom: 13, x0: 1101051, y0: 643164, w: 911, h: 918 } },
+  { id: 'mosbjerg', name: 'Mosbjerg / Sindal', lat: 57.503, lon: 10.279, radiusKm: 5, dem: { zoom: 12, x0: 553765, y0: 318067, w: 926, h: 932 } },
 ];
 
 export const getMapPreset = (id) => MAP_PRESETS.find((p) => p.id === id) || null;

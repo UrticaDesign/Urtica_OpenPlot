@@ -16,7 +16,7 @@ export const meta = {
   needs: ['gpx'],
   params: [
     { key: 'backgroundMode', label: 'Bakgrunn', type: 'select', options: ['topo-contours', 'street-map', 'coastline', 'none'], labels: { 'topo-contours': 'Høydekoter', 'street-map': 'Gatekart (OSM)', coastline: 'Kystlinje', none: 'Ingen' }, default: 'topo-contours' },
-    { key: 'contourIntervalM', label: 'Bakgrunn: ekvidistanse (m)', type: 'range', min: 5, max: 200, step: 5, default: 25 },
+    { key: 'contourIntervalM', label: 'Bakgrunn: ekvidistanse (m)', type: 'range', min: 1, max: 200, step: 1, default: 25 },
     { key: 'doubleTrackLine', label: 'Dobbel strek for sporet', type: 'checkbox', default: false },
     { key: 'showStartEndMarkers', label: 'Start- og sluttmerke', type: 'checkbox', default: true },
     { key: 'showElevationProfile', label: 'Høydeprofil nederst', type: 'checkbox', default: true },
@@ -40,7 +40,7 @@ export function generate(ctx) {
   const layers = [];
   const bgCtx = { ...ctx, boundsMm: mapB };
   if (p.backgroundMode === 'topo-contours' && map.elevation) {
-    for (const l of topo({ ...bgCtx, params: { contourIntervalM: p.contourIntervalM, indexContourEvery: 4, seaLevelContour: true, gridResolutionMm: 0.6, smoothingPasses: 1, minElevationM: 0, maxElevationM: 2500, minLengthMm: 2, overlayWaterFromOSM: true } }))
+    for (const l of topo({ ...bgCtx, params: { autoInterval: false, contourIntervalM: p.contourIntervalM, indexContourEvery: 4, seaLevelContour: true, gridResolutionMm: 0.6, smoothingPasses: 1, minElevationM: 0, maxElevationM: 2500, minLengthMm: 2, overlayWaterFromOSM: true } }))
       layers.push({ ...l, layerIndex: Math.min(1, l.layerIndex) });
   } else if (p.backgroundMode === 'street-map' && map.ways.length) {
     for (const l of streets({ ...bgCtx, params: { includeMotorways: true, includePrimaryRoads: true, includeResidential: true, includeFootpaths: true, includeRailways: true, includeWater: true, includeBuildings: false, doubleStrokeMajorRoads: false, layerAssignment: 'single-layer' } }))

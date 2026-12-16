@@ -15,7 +15,9 @@ export const meta = {
   usesMap: true,
   needs: ['dem'],
   params: [
-    { key: 'contourIntervalM', label: 'Ekvidistanse (m mellom kotene)', type: 'range', min: 5, max: 200, step: 5, default: 50 },
+    { key: 'autoInterval', label: 'Automatisk ekvidistanse (passer til flatt og bratt land)', type: 'checkbox', default: true },
+    { key: 'autoContourCount', label: 'Automatisk: omtrent antall kotenivåer', type: 'range', min: 5, max: 60, step: 1, default: 20 },
+    { key: 'contourIntervalM', label: 'Ekvidistanse når automatikk er av (m)', type: 'range', min: 1, max: 200, step: 1, default: 50 },
     { key: 'indexContourEvery', label: 'Tellekurve hver n-te kote (eget lag)', type: 'range', min: 3, max: 10, step: 1, default: 4 },
     { key: 'seaLevelContour', label: 'Strandlinje ved 0 m (eget lag)', type: 'checkbox', default: true },
     { key: 'gridResolutionMm', label: 'Oppløsning (mm)', type: 'range', min: 0.3, max: 3, step: 0.05, default: 0.6 },
@@ -49,6 +51,14 @@ export function elevationGrid(map, b, res, smoothing = 0) {
   return grid;
 }
 
+// «Pent» kotesteg (1, 2, 2,5, 5, 10, 20, 25, 50 …) nær ønsket verdi
+function niceStep(raw) {
+  const r = Math.max(0.5, raw);
+  const pow = 10 ** Math.floor(Math.log10(r));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * pow >= r * 0.8) return m * pow;
+  return 10 * pow;
+}
+
 export function generate({ boundsMm: b, params: p, mapData: map, progress }) {
   if (!map?.elevation) return [];
   const grid = elevationGrid(map, b, p.gridResolutionMm, p.smoothingPasses);
@@ -59,7 +69,7 @@ export function generate({ boundsMm: b, params: p, mapData: map, progress }) {
     if (v < lo) lo = v;
     if (v > hi) hi = v;
   }
-  const step = p.contourIntervalM;
+  const step = p.autoInterval === false ? p.contourIntervalM : niceStep((hi - Math.max(0, lo)) / Math.max(2, p.autoContourCount ?? 20));
   const minL = Math.max(step, Math.ceil(Math.max(p.minElevationM, lo) / step) * step);
   const maxL = Math.min(p.maxElevationM, hi);
   const regular = [];
@@ -71,7 +81,7 @@ export function generate({ boundsMm: b, params: p, mapData: map, progress }) {
       return p.smoothingPasses > 0 && s.length > 3 ? chaikin(s, 1) : s;
     });
   const levels = [];
-  for (let L = minL; L <= maxL; L += step) levels.push(L);
+  for (let i = 0; minL + i * step <= maxL + 1e-9; i++) levels.push(Math.round((minL + i * step) * 100) / 100);
   levels.forEach((L, k) => {
     const isIndex = Math.round(L / step) % Math.max(1, p.indexContourEvery) === 0;
     for (const pl of isolines(grid, L, { padValue: lo - 1 })) {
