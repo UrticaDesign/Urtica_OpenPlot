@@ -111,3 +111,28 @@ test('midtlinje + skravering: eget lag, deterministisk med frø, tettere i mørk
   for (const pl of shade.polylines) for (const [x] of pl) (x < cx ? left++ : right++);
   assert.ok(left > right * 3, `mørk side har mest skravering (${left} mot ${right})`);
 });
+
+test('stippling og TSP: punkter der det er mørkt, TSP gir én linje', async () => {
+  const { runPipeline } = await import('../core/pipeline.js');
+  const { getGenerator, defaultParams } = await import('../generators/index.js');
+  const { defaultGlobals } = await import('../core/settings.js');
+  const W = 100, H = 100;
+  const data = new Uint8ClampedArray(W * H * 4);
+  for (let i = 0; i < W * H; i++) {
+    const v = i % W < 50 ? 30 : 255;
+    data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = v;
+    data[i * 4 + 3] = 255;
+  }
+  const image = { id: 's', data, width: W, height: H };
+  const globals = { ...defaultGlobals(), paperFormat: 'A5', enableLineJoining: false };
+  const st = getGenerator('stippling');
+  const a = runPipeline({ generator: st, params: { ...defaultParams(st), pointCount: 400, iterations: 5 }, globals, inputs: { image } });
+  const dots = a.layers[0].polylines;
+  const cx = a.paper.boundsMm.x + a.paper.boundsMm.w / 2;
+  const left = dots.filter((pl) => pl[0][0] < cx).length;
+  assert.ok(dots.length > 300 && left > dots.length * 0.9, `punktene ligger i det mørke feltet (${left}/${dots.length})`);
+  const tsp = getGenerator('tspArt');
+  const b = runPipeline({ generator: tsp, params: { ...defaultParams(tsp), pointCount: 400, iterations: 5 }, globals, inputs: { image } });
+  assert.equal(b.layers[0].polylines.length, 1);
+  assert.ok(b.layers[0].polylines[0].length >= 390);
+});
