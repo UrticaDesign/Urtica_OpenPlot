@@ -93,3 +93,44 @@ test('SquiggleCam: mer blekk i mørke områder, innenfor marg', () => {
   const none = runPipeline({ generator: gen, params: {}, globals });
   assert.equal(none.missingImage, true);
 });
+
+// Mørk sirkel på hvit bakgrunn
+function circleImage(w = 200, h = 200) {
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const inside = Math.hypot(x - w / 2, y - h / 2) < w * 0.3;
+      const i = (y * w + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = inside ? 20 : 255;
+      data[i + 3] = 255;
+    }
+  return { id: 'circle', data, width: w, height: h };
+}
+
+test('Foto-til-skisse: konturpasset finner sirkelens omriss for alle stiler og metoder', () => {
+  const gen = getGenerator('photoSketch');
+  const defaults = Object.fromEntries(gen.meta.params.filter((d) => d.key).map((d) => [d.key, d.default]));
+  const globals = { ...defaultGlobals(), seed: 3, paperFormat: 'A5', scaleMode: 'contain' };
+  for (const [name, preset] of Object.entries(gen.meta.presets)) {
+    for (const method of ['dog', 'canny', 'sobel']) {
+      const params = { ...defaults, ...preset, edgeMethod: method, sketchPreset: name };
+      const r = runPipeline({ generator: gen, params, globals, inputs: { image: circleImage() } });
+      const layer = r.layers.find((l) => l.layerIndex === 0);
+      assert.ok(layer && layer.name === 'Kontur', `${name}/${method}: konturlag`);
+      // Sirkel: radius 0.3 * bildebredde; bildet er 'contain' i A5-tegneområdet (118 mm bredt)
+      const b = r.paper.boundsMm;
+      const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      const R = 0.3 * Math.min(b.w, b.h);
+      let near = 0, total = 0;
+      for (const pl of layer.polylines) for (const [x, y] of pl) {
+        total++;
+        if (Math.abs(Math.hypot(x - cx, y - cy) - R) < 3 + (preset.handJitterMm + preset.wobbleAmplitudeMm + preset.outlineOvershootMm) * 1.5) near++;
+      }
+      assert.ok(total > 20, `${name}/${method}: punkter ${total}`);
+      assert.ok(near / total > 0.85, `${name}/${method}: ${near}/${total} nær omrisset`);
+      const drawn = r.stats.total.drawMm;
+      const circ = 2 * Math.PI * R;
+      assert.ok(drawn > circ * 0.6 * preset.outlinePasses && drawn < circ * 1.6 * preset.outlinePasses + 20, `${name}/${method}: lengde ${drawn.toFixed(0)} vs omkrets ${circ.toFixed(0)}`);
+    }
+  }
+});

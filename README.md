@@ -45,6 +45,8 @@ core/imageFilters.js  Rene bildefiltre (DOM-fri)
 core/imageLoader.js   Dekoder opplastede bilder til rå piksler (hovedtråden) + demobilde
 core/worker.js        Web Worker som kjører pipelinen; core/workerClient.js styrer jobber og avbrudd
 core/download.js      Nedlasting lokalt og i Claude-artifact
+core/edgeTrace.js     Kantdeteksjon, Zhang-Suen-tynning og sporing til polylinjer
+core/polyline.js      Chaikin, RDP-forenkling, resampling, tangenter
 generators/           Joy Plot, Flow Field, Schotter, SquiggleCam (+ register i index.js)
 tests/                Enhetstester (node --test)
 ```
@@ -74,6 +76,8 @@ node --test tests/*.test.js
 - **Steg 1 (ferdig):** kjerne, optimalisering, SVG-eksport og tre generatorer.
 - **Steg 2 (ferdig):** bildemotor (`core/imageSampler.js`, `core/imageFilters.js`), bildeopplasting med demobilde,
   Web Worker (`core/worker.js`) med fremdriftslinje og «Avbryt», og SquiggleCam som første bildegenerator.
-- **Steg 3:** Foto-til-skisse, ett pass om gangen: kontur, skygge, detalj/fokus.
+- **Steg 3 (pågår):** Foto-til-skisse (`generators/photoSketch.js`), ett pass om gangen.
+  Konturpasset er ferdig: DoG/Canny/Sobel → tynning → sporing (`core/edgeTrace.js`), med overshoot,
+  naturlige brudd, flere strøk og håndtegnet wobble, og fem stiler. Skygge- og detaljpass kommer.
 - **Steg 4:** ny prioritering av resten av katalogen.
 

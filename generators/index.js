@@ -5,8 +5,9 @@ import * as joyPlot from './joyPlot.js';
 import * as flowField from './flowField.js';
 import * as schotter from './schotter.js';
 import * as squiggleCam from './squiggleCam.js';
+import * as photoSketch from './photoSketch.js';
 
-export const GENERATORS = [joyPlot, flowField, schotter, squiggleCam];
+export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, squiggleCam];
 
 export function getGenerator(id) {
   return GENERATORS.find((g) => g.meta.id === id) || GENERATORS[0];
@@ -14,6 +15,6 @@ export function getGenerator(id) {
 
 export function defaultParams(generator) {
   const out = {};
-  for (const def of generator.meta.params) out[def.key] = def.default;
+  for (const def of generator.meta.params) if (def.key) out[def.key] = def.default;
   return out;
 }

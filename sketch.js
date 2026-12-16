@@ -180,6 +180,12 @@ function buildControl(def, getValue, onChange) {
   const title = document.createElement('span');
   title.textContent = def.label;
 
+  if (def.type === 'heading') {
+    const h = document.createElement('h3');
+    h.className = 'param-heading';
+    h.textContent = def.label;
+    return h;
+  }
   const value = getValue();
   let input;
   if (def.type === 'range') {
@@ -293,6 +299,11 @@ function buildGeneratorPanel() {
     root.append(
       buildControl(def, () => params[def.key], (v) => {
         params[def.key] = v;
+        // Stil-presets fyller inn mange parametere på én gang
+        if (def.preset && gen.meta.presets?.[v]) {
+          Object.assign(params, gen.meta.presets[v]);
+          buildGeneratorPanel();
+        }
         scheduleRecompute();
       })
     );
