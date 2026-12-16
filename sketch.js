@@ -8,6 +8,7 @@ import { runPipeline, DEFAULT_LAYER_COLORS } from './core/pipeline.js';
 import { exportSVG, buildFilename } from './core/svgExporter.js';
 import { PAPER_BACKGROUNDS, defaultMargin } from './core/paper.js';
 import { randomSeed } from './core/prng.js';
+import { saveFile } from './core/download.js';
 
 const STORAGE_KEY = 'penplotter-generator:v1';
 const MARGIN_KEYS = ['marginTopMm', 'marginRightMm', 'marginBottomMm', 'marginLeftMm'];
@@ -337,19 +338,13 @@ function downloadSVG() {
     penWidthMm: state.globals.penWidthMm,
     meta: exportMeta(),
   });
-  const blob = new Blob([svg], { type: 'image/svg+xml' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename('svg');
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  saveFile(filename('svg'), new Blob([svg], { type: 'image/svg+xml' }), 'image/svg+xml');
 }
 
 function downloadPNG() {
   if (!p5inst) return;
-  p5inst.saveCanvas(filename('png').replace(/\.png$/, ''), 'png');
+  const canvas = p5inst.canvas || document.querySelector('#canvas-holder canvas');
+  canvas.toBlob((blob) => blob && saveFile(filename('png'), blob, 'image/png'), 'image/png');
 }
 
 // Gjør nyttige funksjoner tilgjengelige for testing i konsollen
