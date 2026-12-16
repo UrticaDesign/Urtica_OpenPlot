@@ -1,0 +1,125 @@
+// generators/circlePacking.js
+// Sirkelpakking (Kategori 4 #4): sirkler med størst mulig radius som ikke overlapper hverandre eller
+// kanten, i et rektangel, en sirkel eller en trekant. Innmat: ringer, spiral, eiker eller skravering.
+
+export const meta = {
+  id: 'circlePacking',
+  name: 'Sirkelpakking',
+  category: 'Organisk og fraktal',
+  params: [
+    { key: 'minRadiusMm', label: 'Minste radius (mm)', type: 'range', min: 0.5, max: 8, step: 0.1, default: 1.2 },
+    { key: 'maxRadiusMm', label: 'Største radius (mm)', type: 'range', min: 4, max: 80, step: 0.5, default: 28 },
+    { key: 'paddingMm', label: 'Luft mellom sirkler (mm)', type: 'range', min: 0.1, max: 6, step: 0.1, default: 0.8 },
+    { key: 'maxCircles', label: 'Maks antall sirkler', type: 'range', min: 20, max: 3000, step: 10, default: 700 },
+    { key: 'maxAttempts', label: 'Forsøk', type: 'range', min: 500, max: 60000, step: 500, default: 20000 },
+    { key: 'boundaryShape', label: 'Form', type: 'select', options: ['rectangle', 'circle', 'triangle'], labels: { rectangle: 'Rektangel', circle: 'Sirkel', triangle: 'Trekant' }, default: 'rectangle' },
+    { key: 'sizeGradientMode', label: 'Størrelse', type: 'select', options: ['uniform', 'radial-center', 'noise', 'top-to-bottom'], labels: { uniform: 'Fritt', 'radial-center': 'Store i midten', noise: 'Styrt av støy', 'top-to-bottom': 'Store øverst' }, default: 'uniform' },
+    { key: 'innerStyle', label: 'Innmat', type: 'select', options: ['empty', 'concentric-rings', 'spiral', 'radial-spokes', 'parallel-hatch'], labels: { empty: 'Tom', 'concentric-rings': 'Konsentriske ringer', spiral: 'Spiral', 'radial-spokes': 'Eiker', 'parallel-hatch': 'Skravering' }, default: 'concentric-rings' },
+    { key: 'ringSpacingMm', label: 'Avstand i innmaten (mm)', type: 'range', min: 0.4, max: 4, step: 0.05, default: 1.2 },
+    { key: 'concentricRings', label: 'Maks antall ringer', type: 'range', min: 1, max: 30, step: 1, default: 8 },
+    { key: 'layerBySize', label: 'Store og små sirkler på hvert sitt lag', type: 'checkbox', default: true },
+  ],
+};
+
+export function generate({ boundsMm: b, params: p, rng, noise }) {
+  const cx = b.x + b.w / 2;
+  const cy = b.y + b.h / 2;
+  const R0 = Math.min(b.w, b.h) / 2;
+  const tri = [[cx, cy - R0], [cx + R0 * 0.866, cy + R0 * 0.5], [cx - R0 * 0.866, cy + R0 * 0.5]];
+  // Avstand fra punktet til kanten av formen (positiv = innenfor)
+  const edgeDist = (x, y) => {
+    if (p.boundaryShape === 'circle') return R0 - Math.hypot(x - cx, y - cy);
+    if (p.boundaryShape === 'triangle') {
+      let m = Infinity;
+      for (let i = 0; i < 3; i++) {
+        const [ax, ay] = tri[i];
+        const [bx, by] = tri[(i + 1) % 3];
+        const l = Math.hypot(bx - ax, by - ay);
+        // Normal innover (trekanten er med klokka i skjermkoordinater)
+        m = Math.min(m, ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / l);
+      }
+      return m;
+    }
+    return Math.min(x - b.x, b.x + b.w - x, y - b.y, b.y + b.h - y);
+  };
+  const maxAt = (x, y) => {
+    let f = 1;
+    if (p.sizeGradientMode === 'radial-center') f = 1 - 0.85 * Math.min(1, Math.hypot(x - cx, y - cy) / R0);
+    else if (p.sizeGradientMode === 'noise') f = 0.1 + 0.9 * noise.noise01(x * 0.015, y * 0.015, { octaves: 2 }) ** 2;
+    else if (p.sizeGradientMode === 'top-to-bottom') f = 1 - 0.85 * ((y - b.y) / b.h);
+    return Math.max(p.minRadiusMm, p.maxRadiusMm * f);
+  };
+  const circles = [];
+  const CELL = Math.max(4, p.maxRadiusMm);
+  const grid = new Map();
+  const key = (i, j) => `${i},${j}`;
+  for (let t = 0; t < p.maxAttempts && circles.length < p.maxCircles; t++) {
+    const x = b.x + rng.random() * b.w;
+    const y = b.y + rng.random() * b.h;
+    let r = Math.min(edgeDist(x, y), maxAt(x, y));
+    if (r < p.minRadiusMm) continue;
+    const gi = Math.floor(x / CELL);
+    const gj = Math.floor(y / CELL);
+    const reach = Math.ceil((r + p.maxRadiusMm + p.paddingMm) / CELL);
+    let ok = true;
+    for (let i = gi - reach; i <= gi + reach && ok; i++)
+      for (let j = gj - reach; j <= gj + reach && ok; j++)
+        for (const c of grid.get(key(i, j)) || []) {
+          const d = Math.hypot(c[0] - x, c[1] - y) - c[2] - p.paddingMm;
+          if (d < p.minRadiusMm) {
+            ok = false;
+            break;
+          }
+          if (d < r) r = d;
+        }
+    if (!ok || r < p.minRadiusMm) continue;
+    const c = [x, y, r];
+    circles.push(c);
+    const k = key(gi, gj);
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push(c);
+  }
+  const ring = (x, y, r) => {
+    const n = Math.max(12, Math.ceil(r * 4));
+    return Array.from({ length: n + 1 }, (_, k) => [x + r * Math.cos((k / n) * 2 * Math.PI), y + r * Math.sin((k / n) * 2 * Math.PI)]);
+  };
+  const big = [];
+  const small = [];
+  const split = (p.minRadiusMm + p.maxRadiusMm) / 4;
+  for (const [x, y, r] of circles) {
+    const out = p.layerBySize && r < split ? small : big;
+    out.push(ring(x, y, r));
+    const sp = p.ringSpacingMm;
+    if (p.innerStyle === 'concentric-rings') {
+      for (let k = 1; k <= p.concentricRings && r - k * sp > sp * 0.5; k++) out.push(ring(x, y, r - k * sp));
+    } else if (p.innerStyle === 'spiral' && r > sp * 1.5) {
+      const turns = r / sp;
+      const n = Math.ceil(turns * 36);
+      const a0 = rng.range(0, 2 * Math.PI);
+      out.push(Array.from({ length: n + 1 }, (_, k) => {
+        const t = k / n;
+        const rr = r * (1 - t) - sp * 0.3;
+        return [x + Math.max(0, rr) * Math.cos(a0 + t * turns * 2 * Math.PI), y + Math.max(0, rr) * Math.sin(a0 + t * turns * 2 * Math.PI)];
+      }));
+    } else if (p.innerStyle === 'radial-spokes') {
+      const n = Math.max(4, Math.round((2 * Math.PI * r) / (sp * 2.5)));
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * 2 * Math.PI;
+        out.push([[x + r * 0.25 * Math.cos(a), y + r * 0.25 * Math.sin(a)], [x + (r - 0.4) * Math.cos(a), y + (r - 0.4) * Math.sin(a)]]);
+      }
+    } else if (p.innerStyle === 'parallel-hatch') {
+      const a = rng.range(0, Math.PI);
+      for (let o = -r + sp; o < r; o += sp) {
+        const h = Math.sqrt(r * r - o * o) - 0.3;
+        if (h <= 0.3) continue;
+        const ux = Math.cos(a);
+        const uy = Math.sin(a);
+        out.push([[x - uy * o - ux * h, y + ux * o - uy * h], [x - uy * o + ux * h, y + ux * o + uy * h]]);
+      }
+    }
+  }
+  return [
+    { layerIndex: 0, name: p.layerBySize ? 'Store sirkler' : 'Sirkler', polylines: big },
+    { layerIndex: 1, name: 'Små sirkler', polylines: small },
+  ].filter((l) => l.polylines.length);
+}
