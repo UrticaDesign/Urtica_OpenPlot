@@ -83,3 +83,31 @@ test('lagstabel: hvert lag får egne lagnumre etter hverandre', () => {
   assert.match(r.layers[1].name, /^Joy/);
   assert.ok(r.layers.every((l) => l.polylines.length > 0));
 });
+
+test('midtlinje + skravering: eget lag, deterministisk med frø, tettere i mørke felt', async () => {
+  const { runPipeline } = await import('../core/pipeline.js');
+  const { getGenerator, defaultParams } = await import('../generators/index.js');
+  const { defaultGlobals } = await import('../core/settings.js');
+  const W = 200, H = 200;
+  const data = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      // venstre halvdel mørkegrå, høyre hvit, en svart strek midt på
+      let v = x < 100 ? 90 : 255;
+      if (Math.abs(x - 150) < 2) v = 0;
+      data[i] = data[i + 1] = data[i + 2] = v;
+      data[i + 3] = 255;
+    }
+  const gen = getGenerator('centerline');
+  const run = () => runPipeline({ generator: gen, params: { ...defaultParams(gen), shadingMode: 'cross-hatch', flattenPaper: false, fillHandling: 'ignore' }, globals: { ...defaultGlobals(), paperFormat: 'A5', seed: 7 }, inputs: { image: { id: 't', data, width: W, height: H } } });
+  const a = run();
+  const shade = a.layers.find((l) => /skravering/i.test(l.name));
+  assert.ok(shade && shade.polylines.length > 20, 'skraveringslag finnes');
+  const b = run();
+  assert.equal(JSON.stringify(a.layers), JSON.stringify(b.layers));
+  const cx = (a.paper.boundsMm.x + a.paper.boundsMm.w / 2);
+  let left = 0, right = 0;
+  for (const pl of shade.polylines) for (const [x] of pl) (x < cx ? left++ : right++);
+  assert.ok(left > right * 3, `mørk side har mest skravering (${left} mot ${right})`);
+});

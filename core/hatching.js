@@ -53,7 +53,7 @@ export function handStroke(pts, o, rng, noise) {
 }
 
 /** Deler en lang linje i strøk med tilfeldig lengde og små mellomrom. */
-function splitIntoStrokes(pts, minLen, maxLen, rng) {
+export function splitIntoStrokes(pts, minLen, maxLen, rng) {
   const out = [];
   let cur = [pts[0]];
   let target = rng.range(minLen, maxLen);

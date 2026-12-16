@@ -8,10 +8,13 @@ import * as squiggleCam from './squiggleCam.js';
 import * as photoSketch from './photoSketch.js';
 import * as vectorize from './vectorize.js';
 import * as centerline from './centerline.js';
+import * as spiralPortrait from './spiralPortrait.js';
+import * as concentricRings from './concentricRings.js';
+import * as halftone from './halftone.js';
 
 import { WIDER_RANGES, widen } from '../core/ranges.js';
 
-export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam];
+export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone];
 for (const g of GENERATORS) widen(g.meta.params, WIDER_RANGES[g.meta.id]);
 
 export function getGenerator(id) {
