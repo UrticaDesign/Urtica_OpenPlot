@@ -4,7 +4,8 @@
 //            med arkitekt-overshoot, naturlige brudd, flere strøk og håndtegnet wobble.
 //   Pass 2 – Skyggepass (FERDIG): kryss-skravering, konturfølgende strøk, skribling,
 //            grådige lange linjer eller blandet, i toneLevels nivåer.
-//   Pass 3 – Detalj- og fokuspass (kommer): aksenter og uttoning rundt et fokuspunkt.
+//   Pass 3 – Detalj- og fokuspass (FERDIG): ekstra fine detaljer rundt et fokuspunkt, og strøkene
+//            tones ut (brytes opp og tynnes) mot kantene, slik en kunstner lar en skisse «løses opp».
 
 import { sampleGrid, detectEdgeLines } from '../core/edgeTrace.js';
 import { chaikin, simplify, resample, length, isClosed, endTangent } from '../core/polyline.js';
@@ -12,30 +13,35 @@ import { crossHatch, contourFlowStrokes, scribbleStrokes, greedyLongLines, hatch
 
 const PRESETS = {
   'portrait-pencil': {
+    enableDetailPass: true, focusCenterX: 0.5, focusCenterY: 0.38, focusRadiusRatio: 0.45, vignetteFade: 0.55, detailBoost: 0.5,
     edgeMethod: 'dog', edgeSensitivity: 0.55, edgeDetailBlurPx: 1.2, traceResolutionMm: 0.35,
     outlinePasses: 2, outlineOvershootMm: 1.2, outlineGapProb: 0.12, minOutlineLengthMm: 2.5,
     simplifyToleranceMm: 0.12, handJitterMm: 0.35, wobbleAmplitudeMm: 0.25, wobbleFrequency: 0.12,
     shadingStyle: 'contour-flow', toneLevels: 4, hatchSpacingMinMm: 0.7, hatchSpacingMaxMm: 3, primaryAngleDeg: 45, secondaryAngleOffsetDeg: 60, strokeLengthMinMm: 5, strokeLengthMaxMm: 25, followImageContours: 0.7, darknessMultiPass: 1, angleJitterDeg: 4, curvatureAmount: 0.25,
   },
   'architectural-ink': {
+    enableDetailPass: false, focusCenterX: 0.5, focusCenterY: 0.5, focusRadiusRatio: 0.6, vignetteFade: 0.3, detailBoost: 0.3,
     edgeMethod: 'canny', edgeSensitivity: 0.5, edgeDetailBlurPx: 1.0, traceResolutionMm: 0.3,
     outlinePasses: 1, outlineOvershootMm: 3, outlineGapProb: 0, minOutlineLengthMm: 4,
     simplifyToleranceMm: 0.35, handJitterMm: 0, wobbleAmplitudeMm: 0, wobbleFrequency: 0.1,
     shadingStyle: 'cross-hatch', toneLevels: 4, hatchSpacingMinMm: 0.6, hatchSpacingMaxMm: 2.5, primaryAngleDeg: 45, secondaryAngleOffsetDeg: 90, strokeLengthMinMm: 12, strokeLengthMaxMm: 70, followImageContours: 0, darknessMultiPass: 1, angleJitterDeg: 0, curvatureAmount: 0,
   },
   'loose-charcoal': {
+    enableDetailPass: true, focusCenterX: 0.5, focusCenterY: 0.45, focusRadiusRatio: 0.4, vignetteFade: 0.75, detailBoost: 0.2,
     edgeMethod: 'dog', edgeSensitivity: 0.45, edgeDetailBlurPx: 2.2, traceResolutionMm: 0.5,
     outlinePasses: 3, outlineOvershootMm: 2, outlineGapProb: 0.25, minOutlineLengthMm: 3,
     simplifyToleranceMm: 0.2, handJitterMm: 0.9, wobbleAmplitudeMm: 0.7, wobbleFrequency: 0.08,
     shadingStyle: 'scribble', toneLevels: 3, hatchSpacingMinMm: 0.9, hatchSpacingMaxMm: 4, primaryAngleDeg: 30, secondaryAngleOffsetDeg: 70, strokeLengthMinMm: 8, strokeLengthMaxMm: 30, followImageContours: 0.4, darknessMultiPass: 1, angleJitterDeg: 10, curvatureAmount: 0.5,
   },
   'technical-pen': {
+    enableDetailPass: false, focusCenterX: 0.5, focusCenterY: 0.5, focusRadiusRatio: 0.6, vignetteFade: 0.2, detailBoost: 0.5,
     edgeMethod: 'canny', edgeSensitivity: 0.6, edgeDetailBlurPx: 0.8, traceResolutionMm: 0.25,
     outlinePasses: 1, outlineOvershootMm: 0, outlineGapProb: 0, minOutlineLengthMm: 1.5,
     simplifyToleranceMm: 0.08, handJitterMm: 0, wobbleAmplitudeMm: 0, wobbleFrequency: 0.1,
     shadingStyle: 'cross-hatch', toneLevels: 5, hatchSpacingMinMm: 0.45, hatchSpacingMaxMm: 2, primaryAngleDeg: 45, secondaryAngleOffsetDeg: 45, strokeLengthMinMm: 15, strokeLengthMaxMm: 80, followImageContours: 0, darknessMultiPass: 1, angleJitterDeg: 0, curvatureAmount: 0,
   },
   'comic-ink': {
+    enableDetailPass: false, focusCenterX: 0.5, focusCenterY: 0.45, focusRadiusRatio: 0.5, vignetteFade: 0.4, detailBoost: 0.4,
     edgeMethod: 'dog', edgeSensitivity: 0.7, edgeDetailBlurPx: 1.5, traceResolutionMm: 0.3,
     outlinePasses: 1, outlineOvershootMm: 0.5, outlineGapProb: 0.04, minOutlineLengthMm: 2,
     simplifyToleranceMm: 0.15, handJitterMm: 0.1, wobbleAmplitudeMm: 0.15, wobbleFrequency: 0.1,
@@ -88,6 +94,14 @@ export const meta = {
     { key: 'followImageContours', label: 'Følg formene i bildet', type: 'range', min: 0, max: 1, step: 0.01, default: base.followImageContours },
     { key: 'darknessMultiPass', label: 'Ekstra lag i mørkeste partier', type: 'range', min: 1, max: 3, step: 1, default: base.darknessMultiPass },
     { key: 'enableHighlightProtection', label: 'Beskytt høylys', type: 'checkbox', default: true },
+
+    { type: 'heading', label: 'Detalj- og fokuspass' },
+    { key: 'enableDetailPass', label: 'Fokus og uttoning', type: 'checkbox', default: base.enableDetailPass },
+    { key: 'focusCenterX', label: 'Fokuspunkt vannrett (0 = venstre, 1 = høyre)', type: 'range', min: 0, max: 1, step: 0.01, default: base.focusCenterX },
+    { key: 'focusCenterY', label: 'Fokuspunkt loddrett (0 = topp, 1 = bunn)', type: 'range', min: 0, max: 1, step: 0.01, default: base.focusCenterY },
+    { key: 'focusRadiusRatio', label: 'Fokusområdets størrelse', type: 'range', min: 0.05, max: 1.5, step: 0.01, default: base.focusRadiusRatio },
+    { key: 'vignetteFade', label: 'Uttoning utenfor fokus', type: 'range', min: 0, max: 1, step: 0.01, default: base.vignetteFade },
+    { key: 'detailBoost', label: 'Ekstra detaljer i fokus', type: 'range', min: 0, max: 1, step: 0.01, default: base.detailBoost },
 
     { type: 'heading', label: 'Håndtegnet uttrykk' },
     { key: 'handJitterMm', label: 'Håndskjelving (mm)', type: 'range', min: 0, max: 2.5, step: 0.05, default: base.handJitterMm },
@@ -230,8 +244,11 @@ export function generate({ boundsMm, params: p, rng, noise, imageSampler: img, p
   const outlineProgress = outlineOnly ? progress : sub(0, 0.4);
   const shadeProgress = p.enableOutlinePass ? sub(0.4, 1) : progress;
 
+  const focus = p.enableDetailPass ? makeFocus(boundsMm, p) : null;
+
   if (p.enableShadingPass) {
-    const strokes = shadingPass(boundsMm, p, rng.fork(2), noise, img, shadeProgress);
+    let strokes = shadingPass(boundsMm, p, rng.fork(2), noise, img, shadeProgress);
+    if (focus) strokes = fadeStrokes(strokes, focus, noise, p.vignetteFade, 1);
     const idx = p.separateOutlineAndShadingLayers && p.enableOutlinePass ? 1 : 0;
     layers.push({ layerIndex: idx, color: '#000000', name: idx === 1 ? 'Skygge' : 'Skisse', polylines: strokes });
   }
@@ -253,6 +270,24 @@ export function generate({ boundsMm, params: p, rng, noise, imageSampler: img, p
       .map((pl) => simplify(chaikin(pl, 2), Math.min(p.simplifyToleranceMm, p.traceResolutionMm * 0.5)))
       .filter((pl) => pl.length >= 2 && length(pl) >= p.minOutlineLengthMm);
 
+    // Pass 3: finere kanter inne i fokusområdet (øyne, munn, detaljer i motivet)
+    if (focus && p.detailBoost > 0) {
+      const res = Math.max(0.12, p.traceResolutionMm * (1 - 0.5 * p.detailBoost));
+      const fine = detectEdgeLines(sampleGrid(boundsMm, res, (x, y) => img.sampleBrightness(x, y)), {
+        method: p.edgeMethod,
+        sensitivity: Math.min(1, p.edgeSensitivity + 0.25 * p.detailBoost),
+        blurCells: Math.max(0.5, p.edgeDetailBlurPx * (1 - 0.5 * p.detailBoost)),
+      })
+        .map((pl) => simplify(chaikin(pl, 2), Math.min(p.simplifyToleranceMm, res * 0.5)))
+        .filter((pl) => pl.length >= 2 && length(pl) >= Math.max(0.8, p.minOutlineLengthMm * 0.5));
+      // Bare de nye detaljene som ligger godt inne i fokus, og som ikke dobler en eksisterende linje
+      const near = nearIndex(lines, 0.9);
+      for (const pl of clipToFocus(fine, focus, 0.75)) {
+        const mid = pl[Math.floor(pl.length / 2)];
+        if (!near(mid)) lines.push(pl);
+      }
+    }
+
     const strokes = [];
     for (let li = 0; li < lines.length; li++) {
       for (let k = 0; k < p.outlinePasses; k++) {
@@ -263,6 +298,11 @@ export function generate({ boundsMm, params: p, rng, noise, imageSampler: img, p
       }
       if ((li & 63) === 0) progress?.(0.6 + (0.4 * li) / lines.length);
     }
+    if (focus) {
+      const faded = fadeStrokes(strokes, focus, noise, p.vignetteFade * 0.7, 2);
+      strokes.length = 0;
+      for (const f of faded) strokes.push(f);
+    }
     const own = p.separateOutlineAndShadingLayers || !p.enableShadingPass;
     if (own) layers.push({ layerIndex: 0, color: '#000000', name: 'Kontur', polylines: strokes });
     else layers[0].polylines = strokes.concat(layers[0].polylines);
@@ -270,4 +310,75 @@ export function generate({ boundsMm, params: p, rng, noise, imageSampler: img, p
 
   progress?.(1);
   return layers;
+}
+
+// ---------------------------------------------------------------- pass 3: fokus og uttoning
+/** Fokusområde i mm: sentrum og radius (andel av halve diagonalen). */
+function makeFocus(b, p) {
+  const r = (p.focusRadiusRatio * Math.hypot(b.w, b.h)) / 2;
+  return { x: b.x + b.w * p.focusCenterX, y: b.y + b.h * p.focusCenterY, r: Math.max(1, r) };
+}
+
+/** 1 inne i fokus, faller mot 0 utover (hvor fort styres av fade). */
+function focusWeight(f, x, y, fade) {
+  const d = Math.hypot(x - f.x, y - f.y) / f.r;
+  if (d <= 1 || fade <= 0) return 1;
+  return Math.max(0, 1 - (d - 1) * fade * 2.2);
+}
+
+/**
+ * Toner ut strøk utenfor fokus: hvert punkt beholdes når vekten pluss litt jevn støy er over en
+ * grense, så strøkene brytes opp og tynnes gradvis i stedet for å kuttes i en skarp sirkel.
+ */
+function fadeStrokes(strokes, f, noise, fade, salt) {
+  if (fade <= 0) return strokes;
+  const out = [];
+  for (const pl of strokes) {
+    const pts = resample(pl, 0.6);
+    let cur = [];
+    for (const [x, y] of pts) {
+      const w = focusWeight(f, x, y, fade);
+      const n = noise.simplex2(x * 0.08 + salt * 31.7, y * 0.08 - salt * 17.3) * 0.5 + 0.5;
+      const keep = w >= 1 || w > 0.15 + 0.85 * n;
+      if (keep) cur.push([x, y]);
+      else {
+        if (cur.length >= 2 && length(cur) >= 0.8) out.push(cur);
+        cur = [];
+      }
+    }
+    if (cur.length >= 2 && length(cur) >= 0.8) out.push(cur);
+  }
+  return out.map((pl) => simplify(pl, 0.05));
+}
+
+/** Deler polylinjer og beholder bare bitene inne i (en andel av) fokusradien. */
+function clipToFocus(lines, f, ratio) {
+  const r2 = (f.r * ratio) ** 2;
+  const out = [];
+  for (const pl of lines) {
+    let cur = [];
+    for (const p of pl) {
+      if ((p[0] - f.x) ** 2 + (p[1] - f.y) ** 2 <= r2) cur.push(p);
+      else {
+        if (cur.length >= 2) out.push(cur);
+        cur = [];
+      }
+    }
+    if (cur.length >= 2) out.push(cur);
+  }
+  return out;
+}
+
+/** Raskt oppslag: finnes det et punkt på en eksisterende linje innen d mm? */
+function nearIndex(lines, d) {
+  const cell = d;
+  const grid = new Set();
+  const key = (i, j) => i * 100003 + j;
+  for (const pl of lines) for (const p of resample(pl, d * 0.5)) grid.add(key(Math.floor(p[0] / cell), Math.floor(p[1] / cell)));
+  return ([x, y]) => {
+    const i = Math.floor(x / cell);
+    const j = Math.floor(y / cell);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (grid.has(key(i + a, j + b))) return true;
+    return false;
+  };
 }

@@ -113,7 +113,7 @@ test('Foto-til-skisse: konturpasset finner sirkelens omriss for alle stiler og m
   const globals = { ...defaultGlobals(), seed: 3, paperFormat: 'A5', scaleMode: 'contain' };
   for (const [name, preset] of Object.entries(gen.meta.presets)) {
     for (const method of ['dog', 'canny', 'sobel']) {
-      const params = { ...defaults, ...preset, edgeMethod: method, sketchPreset: name, enableShadingPass: false };
+      const params = { ...defaults, ...preset, edgeMethod: method, sketchPreset: name, enableShadingPass: false, enableDetailPass: false };
       const r = runPipeline({ generator: gen, params, globals, inputs: { image: circleImage() } });
       const layer = r.layers.find((l) => l.layerIndex === 0);
       assert.ok(layer && layer.name === 'Kontur', `${name}/${method}: konturlag`);
@@ -240,4 +240,29 @@ test('tilpass tegneområdet til bildet: liggende bilde på stående ark gir bred
   const gen = getGenerator('squiggleCam');
   const r = runPipeline({ generator: gen, params: Object.fromEntries(gen.meta.params.map((d) => [d.key, d.default])), globals: { ...defaultGlobals(), fitAreaToImage: true }, inputs: { image: gradientImage(200, 100) } });
   assert.ok(Math.abs(r.paper.boundsMm.w / r.paper.boundsMm.h - 2) < 1e-6);
+});
+
+test('Foto-til-skisse pass 3: uttoning fjerner strøk langt fra fokus, men ikke i fokus', () => {
+  const gen = getGenerator('photoSketch');
+  const defaults = Object.fromEntries(gen.meta.params.filter((d) => d.key).map((d) => [d.key, d.default]));
+  const globals = { ...defaultGlobals(), seed: 5, paperFormat: 'A5', scaleMode: 'contain' };
+  const base = { ...defaults, enableShadingPass: true, enableOutlinePass: false };
+  const off = runPipeline({ generator: gen, params: { ...base, enableDetailPass: false }, globals, inputs: { image: circleImage() } });
+  const on = runPipeline({
+    generator: gen,
+    params: { ...base, enableDetailPass: true, focusCenterX: 0.5, focusCenterY: 0.5, focusRadiusRatio: 0.15, vignetteFade: 1, detailBoost: 0 },
+    globals,
+    inputs: { image: circleImage() },
+  });
+  const b = off.paper.boundsMm;
+  const cx = b.x + b.w / 2;
+  const cy = b.y + b.h / 2;
+  const R = (0.15 * Math.hypot(b.w, b.h)) / 2;
+  const count = (r, inside) => {
+    let n = 0;
+    for (const l of r.layers) for (const pl of l.polylines) for (const [x, y] of pl) if ((Math.hypot(x - cx, y - cy) <= R * 0.9) === inside) n++;
+    return n;
+  };
+  assert.ok(count(on, false) < count(off, false) * 0.5, 'mye mindre utenfor fokus');
+  assert.ok(count(on, true) > count(off, true) * 0.6, 'fokus beholdes');
 });

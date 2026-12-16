@@ -87,9 +87,9 @@ node --test tests/*.test.js
 - **Steg 1 (ferdig):** kjerne, optimalisering, SVG-eksport og tre generatorer.
 - **Steg 2 (ferdig):** bildemotor (`core/imageSampler.js`, `core/imageFilters.js`), bildeopplasting med demobilde,
   Web Worker (`core/worker.js`) med fremdriftslinje og «Avbryt», og SquiggleCam som første bildegenerator.
-- **Steg 3 (pågår):** Foto-til-skisse (`generators/photoSketch.js`), ett pass om gangen.
-  Konturpass og skyggepass er ferdige (`core/edgeTrace.js`, `core/hatching.js`): kanter med overshoot,
-  brudd og wobble, og skygger som kryss-skravering, konturfølgende strøk, skribling eller lange linjer. Detaljpass kommer.
+- **Steg 3 (ferdig):** Foto-til-skisse (`generators/photoSketch.js`) i tre pass: konturpass og skyggepass
+  (`core/edgeTrace.js`, `core/hatching.js`) med overshoot, brudd, wobble og fem skyggestiler, og detalj- og
+  fokuspass med finere detaljer rundt et fokuspunkt og strøk som tones ut mot kantene.
 - **Ekstra (ferdig):** ramme, PDF, beskjæring (med lås), lagrede oppsett, vektorisering, midtlinje-vektorisering
   med bildetyper (ren strektegning, bokside, fargelagt, gravyr, manuskript), lagstabel (flere generatorer oppå
   hverandre, hvert med egne innstillinger og egne Inkscape-lag), viskelær, zoom/flytting av visning og bilde,

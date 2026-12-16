@@ -1479,6 +1479,7 @@ function bindStageTools() {
   });
   document.getElementById('btn-erase-undo').addEventListener('click', eraserUndo);
   document.getElementById('btn-erase-clear').addEventListener('click', eraserClear);
+  document.getElementById('btn-erase-done').addEventListener('click', () => setTool('view'));
   updateZoomLabel();
   updateEraserButtons();
   updateStageToolsVisibility();

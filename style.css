@@ -288,3 +288,5 @@ input[type='range']::-webkit-slider-thumb {
 }
 input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); }
 #layer-legend:empty { display: none; }
+#stage-tools button.done { background: #2b8a3e; color: #fff; }
+#stage-tools[data-tool='view'] button.done { display: none; }
