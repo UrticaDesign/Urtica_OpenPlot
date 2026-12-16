@@ -1,4 +1,5 @@
 import { IMAGE_SECTION } from './imageSampler.js';
+import { MAP_SECTION } from './mapContext.js';
 import { WIDER_RANGES, widen } from './ranges.js';
 
 // core/settings.js
@@ -104,6 +105,7 @@ export function defaultGlobals() {
   const out = {};
   for (const def of GLOBAL_PARAMS) out[def.key] = def.default;
   for (const def of IMAGE_SECTION.params) out[def.key] = def.default;
+  for (const def of MAP_SECTION.params) if (def.key) out[def.key] = def.default;
   out.seed = 48291;
   return out;
 }

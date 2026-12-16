@@ -9,6 +9,8 @@ import { clipLayers } from './clipper.js';
 import { buildFrame } from './frame.js';
 import { optimizeLayers, computeStats } from './optimizer.js';
 import { createImageSampler, IMAGE_PARAM_KEYS, fitBoundsToImage, cropRect } from './imageSampler.js';
+import { buildMapContext } from './mapContext.js';
+import { maskPolygon, clipToConvex, mapDecorations } from './mapGeometry.js';
 
 // Bufrer siste bildemotor: forbehandling (blur, skarphet) skal ikke kjøres på nytt
 // når bare generator-parametere endres.
@@ -87,6 +89,12 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     onProgress(Math.max(0, Math.min(1, f)));
   };
 
+  const usesMap = entries.some((e) => e.generator.meta.usesMap);
+  const mapCtx = usesMap && inputs.mapData ? buildMapContext(inputs.mapData, globals, drawBounds) : null;
+  if (usesMap && !mapCtx) {
+    return { paper, layers: [], stats: computeStats([]), timing: { generateMs: 0, postMs: 0 }, missingMap: true };
+  }
+
   const variants = grid.cells.length > 1 && !!globals.multiUpVariants;
   const runs = variants ? grid.cells.length : 1;
   const copies = [];
@@ -101,9 +109,22 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
       colors,
       imageSampler,
       inputs,
+      mapCtx,
       progress: (f) => report((c + f) / runs),
     });
     if (globals.enableClipping !== false) layers = clipLayers(layers, drawBounds);
+    // Kartmaske: sirkel eller sekskant
+    const mask = mapCtx ? maskPolygon(globals.maskShape, drawBounds) : null;
+    if (mask) layers = layers.map((l) => ({ ...l, polylines: clipToConvex(l.polylines, mask) }));
+    if (mapCtx) {
+      const extra = [];
+      if (globals.maskOutline) extra.push(mask ? [...mask, mask[0]] : [[drawBounds.x, drawBounds.y], [drawBounds.x + drawBounds.w, drawBounds.y], [drawBounds.x + drawBounds.w, drawBounds.y + drawBounds.h], [drawBounds.x, drawBounds.y + drawBounds.h], [drawBounds.x, drawBounds.y]]);
+      extra.push(...mapDecorations(mapCtx.view, paper, drawBounds, { ...globals, title: mapCtx.name }));
+      if (extra.length) {
+        const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
+        layers.push({ layerIndex: idx, name: 'Kartinfo', color: colors[idx % colors.length], polylines: extra });
+      }
+    }
     copies.push(layers);
   }
   const t1 = now();
@@ -170,7 +191,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
 }
 
 /** Kjører alle generatorene i stabelen i ett tegneområde og slår sammen lagene. */
-function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, progress }) {
+function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress }) {
   const rng = createRng(seed);
   const noise = createNoise(hashSeed(seed, 99));
   const byIndex = new Map();
@@ -187,7 +208,7 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       noise,
       imageSampler: entry.generator.meta.usesImage ? imageSampler : null,
       progress: (f) => progress((k + Math.max(0, Math.min(1, f))) / entries.length),
-      mapData: inputs.mapData ?? null,
+      mapData: entry.generator.meta.usesMap ? mapCtx : null,
       audioData: inputs.audioData ?? null,
     });
     let maxIdx = -1;

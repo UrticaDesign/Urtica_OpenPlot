@@ -25,6 +25,7 @@ export class PlotWorkerClient {
     try {
       this.worker = new Worker(this.url, { type: 'module' });
       this.workerImageId = undefined;
+      this.workerMapId = undefined;
       this.worker.onmessage = (e) => this.handleMessage(e.data);
       this.worker.onerror = (e) => {
         // Typisk når siden åpnes via file:// – bruk hovedtråden i stedet
@@ -48,6 +49,7 @@ export class PlotWorkerClient {
     if (this.worker) this.worker.terminate();
     this.worker = null;
     this.workerImageId = undefined;
+    this.workerMapId = undefined;
   }
 
   handleMessage(msg) {
@@ -98,6 +100,12 @@ export class PlotWorkerClient {
         msg.image = request.image || null;
         this.workerImageId = imgId;
       }
+      const mapId = request.mapData ? request.mapData.id : null;
+      // Kartdata sendes også bare når de er nye
+      if (this.workerMapId !== mapId) {
+        msg.mapData = request.mapData || null;
+        this.workerMapId = mapId;
+      }
       this.worker.postMessage(msg);
     });
   }
@@ -110,7 +118,7 @@ export class PlotWorkerClient {
       params: request.params,
       stack: request.stack ? request.stack.map((e) => ({ generator: getGenerator(e.generatorId), params: e.params, label: e.label })) : null,
       globals: request.globals,
-      inputs: { image: request.image },
+      inputs: { image: request.image, mapData: request.mapData },
     });
   }
 }

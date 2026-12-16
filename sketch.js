@@ -17,6 +17,10 @@ import { PlotWorkerClient } from './core/workerClient.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
 import { loadImageFile, loadImageUrl, loadDemoImage } from './core/imageLoader.js';
 import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './core/imageEraser.js';
+import { MAP_SECTION } from './core/mapContext.js';
+import { MAP_PRESETS, getMapPreset } from './core/mapPresets.js';
+import { lonLatToPixel } from './core/geoProjection.js';
+import { loadPresetDem, loadPresetOsm, fetchDem, fetchOsm, searchPlace, readMapFile } from './core/mapFetcher.js';
 
 const STORAGE_KEY = 'penplotter-generator:v1';
 const LAST_IMAGE_KEY = 'penplotter-generator:lastImage';
@@ -32,6 +36,11 @@ const client = new PlotWorkerClient();
 let currentImage = null; // { id, name, data, width, height, thumbnail }
 let imageCanvas = null; // for bilde-underlaget i forhåndsvisningen
 let busyTimer = null;
+// Kart: lastede data (ikke lagret mellom økter, unntatt valgt område i globals)
+let mapData = null; // { id, name, dem, ways, tracks }
+let mapFile = null; // opplastet fil: { id, name, ways, tracks }
+let liveMap = null; // hentet fra nettet: { key, dem, ways, name }
+let mapLoading = null;
 
 function loadState() {
   const base = {
@@ -90,6 +99,15 @@ function syncActiveLayer() {
 }
 
 const enabledStack = () => state.stack.filter((e) => e.enabled !== false);
+
+/** Bruker noe i stabelen (eller det aktive laget) kart? */
+function stackUsesMap() {
+  return currentGenerator().meta.usesMap || enabledStack().some((e) => getGenerator(e.generatorId).meta.usesMap);
+}
+function mapNeeds() {
+  const gens = [currentGenerator(), ...enabledStack().map((e) => getGenerator(e.generatorId))].filter((g) => g.meta.usesMap);
+  return new Set(gens.flatMap((g) => g.meta.needs || []));
+}
 
 /** Bruker noe i stabelen (eller det aktive laget) bilde? */
 function stackUsesImage() {
@@ -208,6 +226,8 @@ async function recompute() {
   syncActiveLayer();
   const needsImage = stackUsesImage();
   if (needsImage && !currentImage) await ensureImage();
+  const needsMap = stackUsesMap();
+  if (needsMap) await ensureMapData();
   const multi = state.stack.length > 1;
   const request = {
     generatorId: state.generatorId,
@@ -221,6 +241,7 @@ async function recompute() {
       : null,
     globals: { ...state.globals },
     image: needsImage && currentImage ? effectiveImage() : null,
+    mapData: needsMap ? mapData : null,
   };
   // Vis fremdrift bare hvis beregningen tar litt tid
   clearTimeout(busyTimer);
@@ -236,6 +257,7 @@ async function recompute() {
   setBusy(false);
   updateStats();
   updateLegend();
+  if (needsMap) updateMapStatus();
   saveState();
   if (p5inst) p5inst.redraw();
 }
@@ -357,13 +379,256 @@ function buildImagePanel() {
   stage.addEventListener('dragover', (e) => e.preventDefault());
   stage.addEventListener('drop', (e) => {
     e.preventDefault();
-    if (stackUsesImage()) handleImageFile(e.dataTransfer.files[0]);
+    const f = e.dataTransfer.files[0];
+    if (stackUsesMap() && f && !/^image\//.test(f.type)) handleMapFile(f);
+    else if (stackUsesImage()) handleImageFile(f);
   });
 }
 
 function updateImagePanelVisibility() {
   document.getElementById('image-section').hidden = !stackUsesImage();
+  const usesMap = stackUsesMap();
+  document.getElementById('map-section').hidden = !usesMap;
+  if (usesMap) updateMapStatus();
   if (document.getElementById('stage-tools')) updateStageToolsVisibility();
+}
+
+// ---------------------------------------------------------------- kart
+let mapNotice = ''; // siste feilmelding/merknad (vises til neste handling)
+
+function mapStatus(msg, warn = false) {
+  const el = document.getElementById('map-status');
+  el.textContent = msg;
+  el.classList.toggle('warn', warn);
+}
+
+/** Dekker høydemodellen punktet (lat, lon)? */
+function demCovers(dem, lat, lon) {
+  if (!dem) return false;
+  const [px, py] = lonLatToPixel(lon, lat, dem.zoom);
+  return px >= dem.x0 && px < dem.x0 + dem.w && py >= dem.y0 && py < dem.y0 + dem.h;
+}
+
+/** Et ferdig område som dekker (lat, lon): brukes når et eget område ikke kan hentes fra nettet. */
+const presetCovering = (lat, lon) => MAP_PRESETS.find((p) => demCovers(p.dem, lat, lon)) || null;
+
+/** Radius i km for det synlige kartet (også i målestokk-modus). */
+function mapRadiusKm() {
+  const g = state.globals;
+  if (g.scaleMode !== 'scale') return g.radiusKm;
+  const b = result?.paper?.boundsMm || { w: 170, h: 257 };
+  return Math.max(0.3, Math.min(40, (Math.min(b.w, b.h) / 2) * Number(g.scaleDenominator) / 1e6));
+}
+
+function mapKey() {
+  const g = state.globals;
+  const preset = g.mapPreset !== 'custom' ? getMapPreset(g.mapPreset) : null;
+  const base = preset ? `p:${preset.id}` : liveMap ? `l:${liveMap.key}` : `c:${presetCovering(g.mapLat, g.mapLon)?.id || '-'}`;
+  return `${base}|f:${mapFile?.id || '-'}`;
+}
+
+/** Sørger for at kartdata for valgt område er lastet (ferdige områder lastes automatisk). */
+async function ensureMapData() {
+  const key = mapKey();
+  if (mapData && mapData.id === key) return;
+  if (mapLoading?.key === key) return mapLoading.promise;
+  const promise = (async () => {
+    const g = state.globals;
+    const preset = g.mapPreset !== 'custom' ? getMapPreset(g.mapPreset) : null;
+    let dem = null;
+    let ways = [];
+    let name = '';
+    if (!preset && liveMap) {
+      ({ dem, ways, name } = liveMap);
+    } else {
+      const base = preset || presetCovering(g.mapLat, g.mapLon);
+      if (base) {
+        mapStatus(`Laster kartdata for ${base.name} …`);
+        try {
+          dem = await loadPresetDem(base);
+        } catch (err) {
+          mapNotice = err.message;
+        }
+        ways = await loadPresetOsm(base);
+        name = base.name;
+      }
+    }
+    if (mapFile) {
+      ways = ways.concat(mapFile.ways);
+      if (!preset && mapFile.name) name = mapFile.name;
+    }
+    if (mapKey() === key) mapData = { id: key, name, dem, ways, tracks: mapFile?.tracks || [] };
+  })();
+  mapLoading = { key, promise };
+  try {
+    await promise;
+  } finally {
+    if (mapLoading?.key === key) mapLoading = null;
+  }
+}
+
+/** Forklarer hva som er lastet, og hva som mangler for generatorene i stabelen. */
+function updateMapStatus() {
+  if (mapLoading) return;
+  const needs = mapNeeds();
+  const g = state.globals;
+  const d = mapData;
+  const msgs = [];
+  let warn = false;
+  if (mapNotice) {
+    msgs.push(mapNotice);
+    warn = true;
+  }
+  if (needs.has('dem') && !d?.dem) {
+    if (!mapNotice) msgs.push('Mangler høydedata her. Velg et ferdig område, eller trykk «Hent kartdata» (henting fra nettet virker ikke på testsiden).');
+    warn = true;
+  } else if (d?.dem && !demCovers(d.dem, g.mapLat, g.mapLon)) {
+    msgs.push('Midtpunktet ligger utenfor høydedataene. Trykk «Hent kartdata» eller velg et område.');
+    warn = true;
+  }
+  if (needs.has('osm') && !d?.ways?.length) {
+    msgs.push('Gatekartene trenger data fra OpenStreetMap: last opp en .osm- eller .geojson-fil for området, eller trykk «Hent kartdata» (virker bare utenfor testsiden).');
+    warn = true;
+  }
+  if (needs.has('gpx') && !d?.tracks?.length) {
+    msgs.push('Last opp en GPX-fil med turen din (fra klokke, Strava, Garmin o.l.).');
+    warn = true;
+  }
+  if (!msgs.length && d) {
+    const parts = [d.name || 'Eget område'];
+    if (d.dem) parts.push('høydedata');
+    if (d.ways.length) parts.push(`${d.ways.length} kartlinjer`);
+    if (d.tracks.length) parts.push(`${d.tracks.length} spor`);
+    msgs.push(parts.join(' · '));
+  }
+  mapStatus(msgs.join(' '), warn);
+}
+
+/** Henter høydedata og OpenStreetMap for et eget område (krever nett utenfor testsiden). */
+async function fetchLiveMap(name = '') {
+  const g = state.globals;
+  const lat = g.mapLat;
+  const lon = g.mapLon;
+  const r = mapRadiusKm();
+  mapNotice = '';
+  mapStatus('Henter høydedata og kartdata …');
+  const [demRes, osmRes] = await Promise.allSettled([fetchDem(lat, lon, r), fetchOsm(lat, lon, r)]);
+  const dem = demRes.status === 'fulfilled' ? demRes.value : null;
+  const ways = osmRes.status === 'fulfilled' ? osmRes.value : [];
+  if (!dem && osmRes.status !== 'fulfilled') {
+    const fallback = presetCovering(lat, lon);
+    mapNotice =
+      'Henting fra nettet er blokkert her. På testsiden virker de ferdige områdene og kartfiler du laster opp' +
+      (fallback ? ` (høydedata fra «${fallback.name}» brukes).` : '.');
+    liveMap = null;
+  } else {
+    if (!dem) mapNotice = `Høydedata kunne ikke hentes (${demRes.reason?.message || 'feil'}).`;
+    else if (osmRes.status !== 'fulfilled' && mapNeeds().has('osm')) mapNotice = `Gatedata kunne ikke hentes (${osmRes.reason?.message || 'feil'}).`;
+    liveMap = { key: `${lat.toFixed(4)},${lon.toFixed(4)},${r.toFixed(2)}`, dem, ways, name: name || liveMap?.name || '' };
+  }
+  setGlobal('mapPreset', 'custom');
+  mapData = null;
+  scheduleRecompute();
+}
+
+function goToPlace(r) {
+  mapNotice = '';
+  document.getElementById('map-results').innerHTML = '';
+  if (r.preset) {
+    setGlobal('mapPreset', r.preset);
+    onGlobalChange('mapPreset', r.preset);
+    return;
+  }
+  setGlobal('mapLat', +r.lat.toFixed(4));
+  setGlobal('mapLon', +r.lon.toFixed(4));
+  if (r.bbox) {
+    const [s, n, w, e] = r.bbox;
+    const km = Math.max(((n - s) * 110.54) / 2, ((e - w) * 111.32 * Math.cos((r.lat * Math.PI) / 180)) / 2);
+    setGlobal('radiusKm', Math.round(Math.max(1, Math.min(30, km)) * 10) / 10);
+  }
+  setGlobal('scaleMode', 'radius');
+  liveMap = null;
+  fetchLiveMap(r.name);
+}
+
+async function searchMap() {
+  const q = document.getElementById('map-search').value.trim();
+  const box = document.getElementById('map-results');
+  box.innerHTML = '';
+  if (!q) return;
+  const lq = q.toLowerCase();
+  const results = MAP_PRESETS.filter((p) => p.name.toLowerCase().includes(lq) || p.id.includes(lq)).map((p) => ({ name: `${p.name} (ferdig område)`, preset: p.id }));
+  mapStatus('Søker …');
+  try {
+    results.push(...(await searchPlace(q)));
+    mapNotice = '';
+  } catch {
+    mapNotice = results.length ? '' : 'Stedssøk er blokkert her. Velg et ferdig område, skriv inn koordinater, eller last opp en kartfil.';
+  }
+  for (const r of results) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'link';
+    b.textContent = r.name;
+    b.addEventListener('click', () => goToPlace(r));
+    box.append(b);
+  }
+  if (!results.length && !mapNotice) mapNotice = `Fant ingen steder for «${q}» i Norge, Sverige eller Danmark.`;
+  updateMapStatus();
+}
+
+async function handleMapFile(file) {
+  if (!file) return;
+  try {
+    const f = await readMapFile(file);
+    mapFile = { id: `${file.name}-${Date.now().toString(36)}`, name: f.name, ways: f.ways || [], tracks: f.tracks || [] };
+    mapNotice = '';
+    liveMap = null;
+    setGlobal('mapPreset', 'custom');
+    setGlobal('mapLat', +f.lat.toFixed(4));
+    setGlobal('mapLon', +f.lon.toFixed(4));
+    setGlobal('radiusKm', Math.round(f.radiusKm * 10) / 10);
+    setGlobal('scaleMode', 'radius');
+    const what = f.kind === 'gpx' ? `${mapFile.tracks.length} spor` : `${mapFile.ways.length} linjer`;
+    document.getElementById('map-file-name').textContent = `Fil: ${file.name} (${what})`;
+    document.getElementById('map-file-row').hidden = false;
+    mapData = null;
+    scheduleRecompute();
+  } catch (err) {
+    mapNotice = `Kunne ikke lese filen: ${err.message}`;
+    updateMapStatus();
+  }
+}
+
+function buildMapPanel() {
+  const top = document.getElementById('map-preset-row');
+  const root = document.getElementById('map-params');
+  top.innerHTML = '';
+  root.innerHTML = '';
+  for (const def of MAP_SECTION.params) {
+    const ctrl = buildControl(def, () => state.globals[def.key], (v) => {
+      mapNotice = '';
+      onGlobalChange(def.key, v);
+    });
+    if (def.key) globalControls.set(def.key, ctrl);
+    (def.key === 'mapPreset' ? top : root).append(ctrl);
+  }
+  document.getElementById('btn-map-search').addEventListener('click', searchMap);
+  document.getElementById('map-search').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') searchMap();
+  });
+  document.getElementById('btn-map-fetch').addEventListener('click', () => fetchLiveMap());
+  const input = document.getElementById('map-file');
+  input.addEventListener('change', () => {
+    handleMapFile(input.files[0]);
+    input.value = '';
+  });
+  document.getElementById('btn-map-file-clear').addEventListener('click', () => {
+    mapFile = null;
+    mapData = null;
+    document.getElementById('map-file-row').hidden = true;
+    scheduleRecompute();
+  });
 }
 
 // ---------------------------------------------------------------- UI-bygging
@@ -551,6 +816,17 @@ function onGlobalChange(key, value) {
   }
 
   if (key === 'autoOrientation' || key.startsWith('crop') || key === 'linkCrop') applyAutoOrientation();
+
+  // Ferdig område: midtpunkt og radius følger området
+  if (key === 'mapPreset' && value !== 'custom') {
+    const p = getMapPreset(value);
+    if (p) {
+      setGlobal('mapLat', p.lat);
+      setGlobal('mapLon', p.lon);
+      setGlobal('radiusKm', p.radiusKm);
+      setGlobal('scaleMode', 'radius');
+    }
+  }
 
   if (PREVIEW_ONLY_KEYS.has(key)) {
     saveState();
@@ -1534,6 +1810,7 @@ function init() {
   buildGeneratorPanel();
   buildGlobalPanel();
   buildImagePanel();
+  buildMapPanel();
   updateImagePanelVisibility();
   bindTopControls();
   bindPresetControls();

@@ -73,6 +73,26 @@
         </details>
       </section>
 
+      <section class="group" id="map-section" hidden>
+        <h2>Kart</h2>
+        <div id="map-preset-row"></div>
+        <div class="preset-row">
+          <input id="map-search" type="search" placeholder="Søk etter sted (Norge, Sverige, Danmark)" aria-label="Søk etter sted" />
+          <button id="btn-map-search" type="button">Søk</button>
+        </div>
+        <div id="map-results" class="map-results"></div>
+        <div class="preset-row">
+          <button id="btn-map-fetch" type="button">Hent kartdata</button>
+          <label class="link">Last opp kartfil (.gpx, .osm, .geojson)<input id="map-file" type="file" accept=".gpx,.osm,.xml,.json,.geojson,application/gpx+xml,application/json" hidden /></label>
+        </div>
+        <p id="map-file-row" class="muted" hidden><span id="map-file-name"></span> <button id="btn-map-file-clear" type="button" class="link">Fjern fil</button></p>
+        <p id="map-status" class="muted status"></p>
+        <details class="sub">
+          <summary>Område, målestokk, form og pynt</summary>
+          <div id="map-params"></div>
+        </details>
+      </section>
+
       <div id="global-params"></div>
 
       <details class="group" id="preset-section">

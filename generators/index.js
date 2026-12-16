@@ -16,10 +16,16 @@ import * as tspArt from './tspArt.js';
 import * as imageFlow from './imageFlow.js';
 import * as stringArt from './stringArt.js';
 import * as lowPoly from './lowPoly.js';
+import * as topoContours from './topoContours.js';
+import * as terrainJoy from './terrainJoy.js';
+import * as coastline from './coastline.js';
+import * as streetMap from './streetMap.js';
+import * as figureGround from './figureGround.js';
+import * as gpxTrack from './gpxTrack.js';
 
 import { WIDER_RANGES, widen } from '../core/ranges.js';
 
-export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly];
+export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack];
 for (const g of GENERATORS) widen(g.meta.params, WIDER_RANGES[g.meta.id]);
 
 export function getGenerator(id) {
