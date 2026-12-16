@@ -55,26 +55,30 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     },
   });
 
+  // Flere kopier på ett ark (multi-up): arket deles i celler, og tegningen lages i første celle
+  const grid = multiUpCells(paper.boundsMm, globals);
+  const cell0 = grid.cells[0];
+  let drawBounds = cell0;
+
   // Bildegeneratorer: tilpass tegneområdet til bildets format (ingenting av bildet kuttes)
   if (usesImage && inputs.image && globals.fitAreaToImage) {
-    const b = fitBoundsToImage(paper.boundsMm, inputs.image.width, inputs.image.height, globals);
-    paper.boundsMm = b;
-    paper.margins = { top: b.y, left: b.x, right: paper.widthMm - b.x - b.w, bottom: paper.heightMm - b.y - b.h };
+    drawBounds = fitBoundsToImage(cell0, inputs.image.width, inputs.image.height, globals);
+  }
+  if (grid.cells.length === 1) {
+    paper.boundsMm = drawBounds;
+    paper.margins = { top: drawBounds.y, left: drawBounds.x, right: paper.widthMm - drawBounds.x - drawBounds.w, bottom: paper.heightMm - drawBounds.y - drawBounds.h };
   }
 
   const seed = globals.seed >>> 0;
-  const rng = createRng(seed);
-  const noise = createNoise(hashSeed(seed, 99));
   const layerCount = Math.max(1, Math.min(6, Math.round(globals.layerCount ?? 1)));
   const colors = globals.layerColors || DEFAULT_LAYER_COLORS;
 
-  const imageSampler = usesImage ? getSampler(inputs.image, paper.boundsMm, globals) : null;
+  const imageSampler = usesImage ? getSampler(inputs.image, drawBounds, globals) : null;
   if (usesImage && !imageSampler) {
     return { paper, layers: [], stats: computeStats([]), timing: { generateMs: 0, postMs: 0 }, missingImage: true };
   }
 
   let lastReport = 0;
-  let stage = 0;
   const report = (f) => {
     if (!onProgress) return;
     const t = now();
@@ -83,23 +87,106 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     onProgress(Math.max(0, Math.min(1, f)));
   };
 
-  // Normaliser: slå sammen lag med samme indeks, gi farger. Hver oppføring i stabelen får sine
-  // egne lagnumre etter den forrige, så hvert stabel-lag kan plottes med sin egen penn.
+  const variants = grid.cells.length > 1 && !!globals.multiUpVariants;
+  const runs = variants ? grid.cells.length : 1;
+  const copies = [];
+  for (let c = 0; c < runs; c++) {
+    const runSeed = c === 0 ? seed : hashSeed(seed, 5000 + c) >>> 0;
+    let layers = generateAll({
+      entries,
+      paper,
+      boundsMm: drawBounds,
+      seed: runSeed,
+      layerCount,
+      colors,
+      imageSampler,
+      inputs,
+      progress: (f) => report((c + f) / runs),
+    });
+    if (globals.enableClipping !== false) layers = clipLayers(layers, drawBounds);
+    copies.push(layers);
+  }
+  const t1 = now();
+
+  // Flytt kopiene på plass i hver celle
+  let layers;
+  if (grid.cells.length === 1) layers = copies[0];
+  else {
+    const byIdx = new Map();
+    grid.cells.forEach((cell, k) => {
+      const dx = cell.x - cell0.x;
+      const dy = cell.y - cell0.y;
+      for (const l of copies[variants ? k : 0]) {
+        if (!byIdx.has(l.layerIndex)) byIdx.set(l.layerIndex, { ...l, polylines: [] });
+        const t = byIdx.get(l.layerIndex);
+        for (const pl of l.polylines) t.polylines.push(pl.map(([x, y]) => [x + dx, y + dy]));
+      }
+    });
+    layers = [...byIdx.values()].sort((a, b) => a.layerIndex - b.layerIndex);
+  }
+
+  // Ramme legges til etter klipping, siden den ligger utenfor tegneområdet
+  if (globals.showFrame) {
+    const frame = buildFrame(paper, globals);
+    if (frame.length) {
+      if (globals.frameLayer === 'first') {
+        let first = layers.find((l) => l.layerIndex === 0);
+        if (!first) {
+          first = { layerIndex: 0, color: colors[0], polylines: [] };
+          layers.unshift(first);
+        }
+        first.polylines = first.polylines.concat(frame);
+      } else {
+        const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
+        const existing = layers.find((l) => l.layerIndex === idx);
+        if (existing) existing.polylines = existing.polylines.concat(frame);
+        else layers.push({ layerIndex: idx, name: 'Ramme', color: colors[idx % colors.length], polylines: frame });
+      }
+    }
+  }
+  // Skjæremerker for multi-up: eget lag, plottes til slutt
+  if (grid.cells.length > 1 && globals.cutMarks) {
+    const marks = buildCutMarks(grid, paper);
+    if (marks.length) {
+      const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
+      layers.push({ layerIndex: idx, name: 'Skjæremerker', color: colors[idx % colors.length], polylines: marks });
+    }
+  }
+  // Registreringsmerker: samme kors i hvert hjørne på hvert lag, så pennene treffer hverandre
+  if (globals.registrationMarks) {
+    const reg = buildRegistrationMarks(paper, globals.regMarkSizeMm ?? 6);
+    layers = layers.map((l) => (l.polylines.length ? { ...l, polylines: l.polylines.concat(reg.map((pl) => pl.slice())) } : l));
+  }
+  layers = optimizeLayers(layers, globals);
+  const stats = computeStats(layers, globals.plotSpeedMmPerSec ?? 50);
+  const t2 = now();
+
+  return {
+    paper,
+    layers,
+    stats,
+    timing: { generateMs: t1 - t0, postMs: t2 - t1 },
+  };
+}
+
+/** Kjører alle generatorene i stabelen i ett tegneområde og slår sammen lagene. */
+function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, progress }) {
+  const rng = createRng(seed);
+  const noise = createNoise(hashSeed(seed, 99));
   const byIndex = new Map();
   let base = 0;
   const multi = entries.length > 1;
   entries.forEach((entry, k) => {
-    stage = k;
     const raw = entry.generator.generate({
       widthMm: paper.widthMm,
       heightMm: paper.heightMm,
       margins: paper.margins,
-      boundsMm: paper.boundsMm,
+      boundsMm,
       params: { ...entry.params, layerCount },
       rng: k === 0 ? rng : createRng(hashSeed(seed, 1000 + k)),
       noise,
       imageSampler: entry.generator.meta.usesImage ? imageSampler : null,
-      progress: (f) => report((stage + Math.max(0, Math.min(1, f))) / entries.length),
+      progress: (f) => progress((k + Math.max(0, Math.min(1, f))) / entries.length),
       mapData: inputs.mapData ?? null,
       audioData: inputs.audioData ?? null,
     });
@@ -123,40 +210,72 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     }
     base += Math.max(1, maxIdx + 1);
   });
-  let layers = [...byIndex.values()].sort((a, b) => a.layerIndex - b.layerIndex);
-  const t1 = now();
+  return [...byIndex.values()].sort((a, b) => a.layerIndex - b.layerIndex);
+}
 
-  if (globals.enableClipping !== false) layers = clipLayers(layers, paper.boundsMm);
+/** Deler tegneområdet i kolonner × rader med mellomrom. */
+export function multiUpCells(b, g = {}) {
+  const cols = Math.max(1, Math.min(8, Math.round(g.multiUpCols ?? 1)));
+  const rows = Math.max(1, Math.min(8, Math.round(g.multiUpRows ?? 1)));
+  if (cols * rows === 1) return { cols, rows, gap: 0, cells: [b] };
+  const gap = Math.max(0, g.multiUpGapMm ?? 6);
+  const w = (b.w - gap * (cols - 1)) / cols;
+  const h = (b.h - gap * (rows - 1)) / rows;
+  const cells = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push({ x: b.x + c * (w + gap), y: b.y + r * (h + gap), w: Math.max(1, w), h: Math.max(1, h) });
+  return { cols, rows, gap, cells, bounds: b };
+}
 
-  // Ramme legges til etter klipping, siden den ligger utenfor tegneområdet
-  if (globals.showFrame) {
-    const frame = buildFrame(paper, globals);
-    if (frame.length) {
-      if (globals.frameLayer === 'first') {
-        let first = layers.find((l) => l.layerIndex === 0);
-        if (!first) {
-          first = { layerIndex: 0, color: colors[0], polylines: [] };
-          layers.unshift(first);
-        }
-        first.polylines = first.polylines.concat(frame);
-      } else {
-        const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
-        const existing = layers.find((l) => l.layerIndex === idx);
-        if (existing) existing.polylines = existing.polylines.concat(frame);
-        else layers.push({ layerIndex: idx, name: 'Ramme', color: colors[idx % colors.length], polylines: frame });
-      }
-    }
+/** Skjæremerker: korte streker ved hver skjærelinje, utenfor tegningen og midt i mellomrommene. */
+export function buildCutMarks(grid, paper) {
+  const { cols, rows, gap, cells, bounds: b } = grid;
+  const len = 4;
+  const xs = [b.x];
+  for (let c = 1; c < cols; c++) xs.push(cells[c].x - gap / 2);
+  xs.push(b.x + b.w);
+  const ys = [b.y];
+  for (let r = 1; r < rows; r++) ys.push(cells[r * cols].y - gap / 2);
+  ys.push(b.y + b.h);
+  const out = [];
+  const clampY = (y) => Math.max(0.5, Math.min(paper.heightMm - 0.5, y));
+  const clampX = (x) => Math.max(0.5, Math.min(paper.widthMm - 0.5, x));
+  for (const x of xs) {
+    out.push([[x, clampY(b.y - 2 - len)], [x, clampY(b.y - 2)]]);
+    out.push([[x, clampY(b.y + b.h + 2)], [x, clampY(b.y + b.h + 2 + len)]]);
   }
-  layers = optimizeLayers(layers, globals);
-  const stats = computeStats(layers, globals.plotSpeedMmPerSec ?? 50);
-  const t2 = now();
+  for (const y of ys) {
+    out.push([[clampX(b.x - 2 - len), y], [clampX(b.x - 2), y]]);
+    out.push([[clampX(b.x + b.w + 2), y], [clampX(b.x + b.w + 2 + len), y]]);
+  }
+  // Små kors der skjærelinjene møtes inne på arket
+  for (let i = 1; i < xs.length - 1; i++)
+    for (let j = 1; j < ys.length - 1; j++) {
+      const a = Math.min(1.5, gap / 2 - 0.2);
+      if (a <= 0.2) continue;
+      out.push([[xs[i] - a, ys[j]], [xs[i] + a, ys[j]]], [[xs[i], ys[j] - a], [xs[i], ys[j] + a]]);
+    }
+  return out;
+}
 
-  return {
-    paper,
-    layers,
-    stats,
-    timing: { generateMs: t1 - t0, postMs: t2 - t1 },
-  };
+/** Registreringsmerker: kors med sirkel midt i margen i alle fire hjørner. */
+export function buildRegistrationMarks(paper, sizeMm = 6) {
+  const r = Math.max(1, sizeMm / 2);
+  const m = paper.margins;
+  const W = paper.widthMm;
+  const H = paper.heightMm;
+  const pos = (marginA, total) => Math.max(r + 1, Math.min(total / 2, marginA / 2));
+  const cx0 = pos(m.left, W);
+  const cx1 = W - pos(m.right, W);
+  const cy0 = pos(m.top, H);
+  const cy1 = H - pos(m.bottom, H);
+  const out = [];
+  for (const [cx, cy] of [[cx0, cy0], [cx1, cy0], [cx1, cy1], [cx0, cy1]]) {
+    out.push([[cx - r, cy], [cx + r, cy]], [[cx, cy - r], [cx, cy + r]]);
+    const ring = [];
+    for (let i = 0; i <= 24; i++) ring.push([cx + r * 0.6 * Math.cos((i / 24) * Math.PI * 2), cy + r * 0.6 * Math.sin((i / 24) * Math.PI * 2)]);
+    out.push(ring);
+  }
+  return out;
 }
 
 function now() {

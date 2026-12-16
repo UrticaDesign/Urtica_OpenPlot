@@ -290,3 +290,8 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
 #layer-legend:empty { display: none; }
 #stage-tools button.done { background: #2b8a3e; color: #fff; }
 #stage-tools[data-tool='view'] button.done { display: none; }
+
+.export-other {
+  margin-top: 10px;
+  width: 100%;
+}

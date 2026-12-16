@@ -31,14 +31,26 @@ export const GLOBAL_SECTIONS = [
     ],
   },
   {
-    title: 'Ramme',
+    title: 'Ramme & merker',
     params: [
       { key: 'showFrame', label: 'Vis ramme', type: 'checkbox', default: false },
       { key: 'frameStyle', label: 'Rammestil', type: 'select', options: ['single', 'double', 'corner-ticks'], labels: { single: 'Enkel', double: 'Dobbel', 'corner-ticks': 'Hjørnemerker' }, default: 'single' },
       { key: 'frameOffsetMm', label: 'Avstand fra motivet (mm)', type: 'range', min: 0, max: 15, step: 0.5, default: 3 },
       { key: 'frameDoubleGapMm', label: 'Avstand dobbel ramme (mm)', type: 'range', min: 0.5, max: 6, step: 0.1, default: 1.5 },
       { key: 'cornerTickMm', label: 'Lengde hjørnemerker (mm)', type: 'range', min: 3, max: 30, step: 0.5, default: 10 },
+      { key: 'registrationMarks', label: 'Registreringsmerker i hjørnene (på hvert lag)', type: 'checkbox', default: false },
+      { key: 'regMarkSizeMm', label: 'Størrelse på registreringsmerker (mm)', type: 'range', min: 3, max: 20, step: 0.5, default: 6 },
       { key: 'frameLayer', label: 'Rammens lag', type: 'select', options: ['own', 'first'], labels: { own: 'Eget lag (egen penn)', first: 'Samme som lag 1' }, default: 'own' },
+    ],
+  },
+  {
+    title: 'Flere kopier på arket',
+    params: [
+      { key: 'multiUpCols', label: 'Kolonner', type: 'range', min: 1, max: 8, step: 1, default: 1 },
+      { key: 'multiUpRows', label: 'Rader', type: 'range', min: 1, max: 8, step: 1, default: 1 },
+      { key: 'multiUpGapMm', label: 'Mellomrom (mm)', type: 'range', min: 0, max: 40, step: 0.5, default: 6 },
+      { key: 'multiUpVariants', label: 'Ny variant i hver kopi (ny seed)', type: 'checkbox', default: false },
+      { key: 'cutMarks', label: 'Skjæremerker (eget lag)', type: 'checkbox', default: true },
     ],
   },
   {
@@ -55,6 +67,24 @@ export const GLOBAL_SECTIONS = [
   },
 ];
 
+// Andre eksportformater. Påvirker bare filen som lastes ned, ikke tegningen.
+export const EXPORT_SECTION = {
+  title: 'Eksport til andre formater',
+  params: [
+    { key: 'exportFormat', label: 'Format', type: 'select', options: ['svg-layers', 'gcode', 'hpgl', 'dxf'], labels: { 'svg-layers': 'Én SVG per lag (zip)', gcode: 'G-code (GRBL-plottere)', hpgl: 'HPGL (.plt, eldre plottere)', dxf: 'DXF (CAD, laser, skjæreplotter)' }, default: 'svg-layers', previewOnly: true },
+    { type: 'heading', label: 'G-code' },
+    { key: 'gcodePenMode', label: 'Pennløft', type: 'select', options: ['servo', 'z', 'spindle'], labels: { servo: 'Servo: M3 S0 / M3 S90', z: 'Z-akse: G0 Z5 / G1 Z0', spindle: 'Av/på: M5 / M3' }, default: 'servo', previewOnly: true },
+    { key: 'gcodePenDownS', label: 'Servo: S-verdi for penn nede', type: 'range', min: 0, max: 1000, step: 1, default: 90, previewOnly: true },
+    { key: 'gcodePenUpS', label: 'Servo: S-verdi for penn oppe', type: 'range', min: 0, max: 1000, step: 1, default: 0, previewOnly: true },
+    { key: 'gcodePenDelayMs', label: 'Pause etter pennløft (ms)', type: 'range', min: 0, max: 1000, step: 10, default: 150, previewOnly: true },
+    { key: 'gcodeDrawFeed', label: 'Tegnehastighet (mm/min)', type: 'range', min: 100, max: 20000, step: 50, default: 3000, previewOnly: true },
+    { key: 'gcodeTravelFeed', label: 'Flyttehastighet (mm/min)', type: 'range', min: 100, max: 30000, step: 50, default: 6000, previewOnly: true },
+    { key: 'gcodeFlipY', label: 'Origo nede til venstre (vanlig for GRBL)', type: 'checkbox', default: true, previewOnly: true },
+    { key: 'gcodeLayers', label: 'Flere lag', type: 'select', options: ['pause', 'files'], labels: { pause: 'Én fil, pause (M0) for pennbytte', files: 'Én fil per lag (zip)' }, default: 'pause', previewOnly: true },
+  ],
+};
+GLOBAL_SECTIONS.push(EXPORT_SECTION);
+
 export const GLOBAL_PARAMS = GLOBAL_SECTIONS.flatMap((s) => s.params);
 widen(GLOBAL_PARAMS, WIDER_RANGES.globals);
 
@@ -67,6 +97,7 @@ export const PREVIEW_ONLY_KEYS = new Set([
   'playbackProgress',
   'showImageUnderlay',
   'monochromePreview',
+  ...EXPORT_SECTION.params.filter((d) => d.key).map((d) => d.key),
 ]);
 
 export function defaultGlobals() {

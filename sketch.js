@@ -3,7 +3,9 @@
 // p5 brukes kun til forhåndsvisning (og PNG). SVG bygges direkte fra polylinjene.
 
 import { GENERATORS, getGenerator, defaultParams } from './generators/index.js';
-import { GLOBAL_SECTIONS, PREVIEW_ONLY_KEYS, defaultGlobals } from './core/settings.js';
+import { GLOBAL_SECTIONS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, defaultGlobals } from './core/settings.js';
+import { exportGcode, exportHPGL, exportDXF, exportLayerSVGs } from './core/exporters.js';
+import { buildZip } from './core/zip.js';
 import { runPipeline, DEFAULT_LAYER_COLORS } from './core/pipeline.js';
 import { exportSVG, buildFilename } from './core/svgExporter.js';
 import { PAPER_BACKGROUNDS, defaultMargin } from './core/paper.js';
@@ -500,6 +502,15 @@ function buildGlobalPanel() {
       globalControls.set(def.key, ctrl);
       det.append(ctrl);
     }
+    if (section === EXPORT_SECTION) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btn-export-other';
+      btn.className = 'primary export-other';
+      btn.textContent = 'Last ned i valgt format';
+      btn.addEventListener('click', downloadOther);
+      det.append(btn);
+    }
     root.append(det);
   });
 }
@@ -730,6 +741,34 @@ function downloadSVG() {
     background: exportBackground(),
   });
   saveFile(filename('svg'), new Blob([svg], { type: 'image/svg+xml' }), 'image/svg+xml');
+}
+
+/** G-code, HPGL, DXF eller én SVG per lag (zip), etter valget i «Eksport til andre formater». */
+function downloadOther() {
+  if (!result) return;
+  const g = state.globals;
+  const layers = exportLayers();
+  const paper = result.paper;
+  const base = filename('x').replace(/\.x$/, '');
+  const zip = (files) => saveFile(`${base}.zip`, new Blob([buildZip(files)], { type: 'application/zip' }), 'application/zip');
+  if (g.exportFormat === 'gcode') {
+    const pen = {
+      servo: [`M3 S${g.gcodePenUpS}`, `M3 S${g.gcodePenDownS}`],
+      z: ['G0 Z5', 'G1 Z0 F1000'],
+      spindle: ['M5', 'M3'],
+    }[g.gcodePenMode] || ['M3 S0', 'M3 S90'];
+    const opts = { penUpCommand: pen[0], penDownCommand: pen[1], penDelayMs: g.gcodePenDelayMs, drawFeed: g.gcodeDrawFeed, travelFeed: g.gcodeTravelFeed, flipY: g.gcodeFlipY };
+    const used = layers.filter((l) => l.polylines.length);
+    if (g.gcodeLayers === 'files' && used.length > 1) {
+      return zip(used.map((l) => ({ name: `${base}_lag${l.layerIndex + 1}.gcode`, data: exportGcode([l], paper, { ...opts, layerPause: false }) })));
+    }
+    return saveFile(`${base}.gcode`, new Blob([exportGcode(layers, paper, { ...opts, layerPause: true })], { type: 'text/plain' }), 'text/plain');
+  }
+  if (g.exportFormat === 'hpgl') return saveFile(`${base}.plt`, new Blob([exportHPGL(layers, paper)], { type: 'text/plain' }), 'text/plain');
+  if (g.exportFormat === 'dxf') return saveFile(`${base}.dxf`, new Blob([exportDXF(layers, paper)], { type: 'application/dxf' }), 'application/dxf');
+  const files = exportLayerSVGs(layers, paper, { penWidthMm: g.penWidthMm, meta: exportMeta(), background: exportBackground(), baseName: base });
+  if (files.length === 1) return saveFile(files[0].name, new Blob([files[0].data], { type: 'image/svg+xml' }), 'image/svg+xml');
+  return zip(files);
 }
 
 function formatParam(def, value) {
