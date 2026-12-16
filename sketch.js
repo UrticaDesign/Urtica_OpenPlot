@@ -9,6 +9,7 @@ import { exportSVG, buildFilename } from './core/svgExporter.js';
 import { PAPER_BACKGROUNDS, defaultMargin } from './core/paper.js';
 import { randomSeed } from './core/prng.js';
 import { saveFile } from './core/download.js';
+import { exportPDF, describeImage, dataUrlToBytes } from './core/pdfExporter.js';
 import { PlotWorkerClient } from './core/workerClient.js';
 import { IMAGE_SECTION, computePlacement } from './core/imageSampler.js';
 import { loadImageFile, createDemoImage } from './core/imageLoader.js';
@@ -358,6 +359,7 @@ function bindTopControls() {
   });
   document.getElementById('btn-svg').addEventListener('click', downloadSVG);
   document.getElementById('btn-png').addEventListener('click', downloadPNG);
+  document.getElementById('btn-pdf').addEventListener('click', downloadPDF);
   document.getElementById('btn-cancel').addEventListener('click', cancelCompute);
 
   window.addEventListener('keydown', (e) => {
@@ -445,6 +447,70 @@ function downloadSVG() {
     meta: exportMeta(),
   });
   saveFile(filename('svg'), new Blob([svg], { type: 'image/svg+xml' }), 'image/svg+xml');
+}
+
+function formatParam(def, value) {
+  if (def.type === 'checkbox') return value ? 'Ja' : 'Nei';
+  if (def.type === 'select') return String(def.labels?.[value] ?? value);
+  if (typeof value === 'number') return formatValue(value, def.step);
+  return String(value ?? '');
+}
+
+function paramRows(defs, values) {
+  return defs.filter((d) => d.key && !d.previewOnly).map((d) => [d.label, formatParam(d, values[d.key])]);
+}
+
+function downloadPDF() {
+  if (!result) return;
+  const gen = currentGenerator();
+  const g = state.globals;
+  const t = result.stats.total;
+  const sections = [];
+  sections.push({
+    title: 'Plott',
+    rows: [
+      ['Generator', gen.meta.name],
+      ['Seed', String(g.seed)],
+      ['Papir', `${g.paperFormat} ${g.orientation === 'landscape' ? 'liggende' : 'stående'} (${result.paper.widthMm} × ${result.paper.heightMm} mm)`],
+      ['Tegneområde', `${result.paper.boundsMm.w.toFixed(1)} × ${result.paper.boundsMm.h.toFixed(1)} mm`],
+      ['Linjer / penneløft', `${t.polylines.toLocaleString('nb-NO')} / ${t.penLifts.toLocaleString('nb-NO')}`],
+      ['Tegnelengde', `${(t.drawMm / 1000).toFixed(1)} m (luft ${(t.travelMm / 1000).toFixed(1)} m)`],
+      ['Estimert plottetid', `${formatDuration(t.seconds)} ved ${g.plotSpeedMmPerSec} mm/s`],
+      ...result.layers.map((l) => [`Lag ${l.layerIndex + 1}`, `${l.name || 'Lag ' + (l.layerIndex + 1)} · ${l.polylines.length} linjer`]),
+      ['SVG-fil', filename('svg')],
+    ],
+  });
+  let image = null;
+  if (gen.meta.usesImage && currentImage) {
+    const d = describeImage(currentImage);
+    image = { jpeg: dataUrlToBytes(currentImage.thumbnail), width: currentImage.width, height: currentImage.height };
+    sections.push({
+      title: 'Originalbilde',
+      image: true,
+      text: d.summary,
+      rows: [
+        ['Fil', currentImage.name === 'demo' ? 'Demobilde' : currentImage.name],
+        ['Gj.snitt lysstyrke', `${Math.round(d.meanBrightness * 100)} %`],
+        ['Kontrast (std.avvik)', d.contrast.toFixed(2)],
+        ['Mørke partier', `${Math.round(d.darkShare * 100)} % av bildet`],
+        ['Lyse partier', `${Math.round(d.lightShare * 100)} % av bildet`],
+      ],
+    });
+    sections.push({ title: 'Bilde & forbehandling', rows: paramRows(IMAGE_SECTION.params, g) });
+  }
+  sections.push({ title: `Parametere: ${gen.meta.name}`, rows: paramRows(gen.meta.params, currentParams()) });
+  for (const sec of GLOBAL_SECTIONS) sections.push({ title: sec.title, rows: paramRows(sec.params, g) });
+
+  const bytes = exportPDF({
+    layers: result.layers.map((l) => ({ ...l, color: DEFAULT_LAYER_COLORS[l.layerIndex % DEFAULT_LAYER_COLORS.length] })),
+    paper: result.paper,
+    penWidthMm: g.penWidthMm,
+    title: `${gen.meta.name} – seed ${g.seed}`,
+    subtitle: `Laget ${new Date().toLocaleString('nb-NO')} med Penplotter SVG-generator. Side 1 er vektortegningen.`,
+    sections,
+    image,
+  });
+  saveFile(filename('pdf'), new Blob([bytes], { type: 'application/pdf' }), 'application/pdf');
 }
 
 function downloadPNG() {
