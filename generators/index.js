@@ -31,10 +31,15 @@ import * as cycloidMachine from './cycloidMachine.js';
 import * as epicycles from './epicycles.js';
 import * as guilloche from './guilloche.js';
 import * as chaosPendulum from './chaosPendulum.js';
+import * as landscape from './landscape.js';
+import * as fantasyMap from './fantasyMap.js';
+import * as skyline from './skyline.js';
+import * as metroMap from './metroMap.js';
+import * as cityMap from './cityMap.js';
 
 import { WIDER_RANGES, widen } from '../core/ranges.js';
 
-export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, starMap, audioWave, penTest, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum];
+export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, starMap, audioWave, penTest, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum, landscape, fantasyMap, skyline, metroMap, cityMap];
 for (const g of GENERATORS) widen(g.meta.params, WIDER_RANGES[g.meta.id]);
 
 export function getGenerator(id) {
