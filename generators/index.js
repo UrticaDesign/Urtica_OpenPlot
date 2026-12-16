@@ -13,10 +13,13 @@ import * as concentricRings from './concentricRings.js';
 import * as halftone from './halftone.js';
 import * as stippling from './stippling.js';
 import * as tspArt from './tspArt.js';
+import * as imageFlow from './imageFlow.js';
+import * as stringArt from './stringArt.js';
+import * as lowPoly from './lowPoly.js';
 
 import { WIDER_RANGES, widen } from '../core/ranges.js';
 
-export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt];
+export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly];
 for (const g of GENERATORS) widen(g.meta.params, WIDER_RANGES[g.meta.id]);
 
 export function getGenerator(id) {

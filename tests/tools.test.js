@@ -136,3 +136,39 @@ test('stippling og TSP: punkter der det er mørkt, TSP gir én linje', async () 
   assert.equal(b.layers[0].polylines.length, 1);
   assert.ok(b.layers[0].polylines[0].length >= 390);
 });
+
+test('delaunay: n punkter i konveks posisjon gir 2n-2-h trekanter, alle med tom omsirkel', async () => {
+  const { delaunay } = await import('../core/delaunay.js');
+  const pts = [[0, 0], [10, 0], [10, 10], [0, 10], [5, 5], [2, 7], [8, 3]];
+  const tris = delaunay(pts);
+  assert.equal(tris.length, 2 * pts.length - 2 - 4);
+  for (const [a, b, c] of tris) {
+    const [ax, ay] = pts[a], [bx, by] = pts[b], [cx, cy] = pts[c];
+    const D = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+    const ux = ((ax * ax + ay * ay) * (by - cy) + (bx * bx + by * by) * (cy - ay) + (cx * cx + cy * cy) * (ay - by)) / D;
+    const uy = ((ax * ax + ay * ay) * (cx - bx) + (bx * bx + by * by) * (ax - cx) + (cx * cx + cy * cy) * (bx - ax)) / D;
+    const r2 = (ax - ux) ** 2 + (ay - uy) ** 2;
+    pts.forEach((p, i) => { if (i !== a && i !== b && i !== c) assert.ok((p[0] - ux) ** 2 + (p[1] - uy) ** 2 >= r2 - 1e-6); });
+  }
+});
+
+test('nye bildegeneratorer kjører og gir gyldige linjer', async () => {
+  const { runPipeline } = await import('../core/pipeline.js');
+  const { getGenerator, defaultParams } = await import('../generators/index.js');
+  const { defaultGlobals } = await import('../core/settings.js');
+  const W = 80, H = 80;
+  const data = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    const v = Math.round(255 * Math.min(1, Math.hypot(x - 40, y - 40) / 40));
+    data[i] = data[i + 1] = data[i + 2] = v; data[i + 3] = 255;
+  }
+  for (const id of ['imageFlow', 'stringArt', 'lowPoly']) {
+    const g = getGenerator(id);
+    assert.equal(g.meta.id, id);
+    const r = runPipeline({ generator: g, params: defaultParams(g), globals: { ...defaultGlobals(), paperFormat: 'A5' }, inputs: { image: { id: 'g', data, width: W, height: H } } });
+    const pls = r.layers.flatMap((l) => l.polylines);
+    assert.ok(pls.length > 0, id);
+    assert.ok(pls.every((pl) => pl.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y))), id);
+  }
+});
