@@ -39,7 +39,12 @@ import * as cityMap from './cityMap.js';
 
 import { WIDER_RANGES, widen } from '../core/ranges.js';
 
-export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, starMap, audioWave, penTest, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum, landscape, fantasyMap, skyline, metroMap, cityMap];
+import * as crossHatching from './crossHatching.js';
+import * as flowHatching from './flowHatching.js';
+import * as greedyLines from './greedyLines.js';
+import * as scribbleSketch from './scribbleSketch.js';
+import * as imageTopography from './imageTopography.js';
+export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, crossHatching, flowHatching, greedyLines, scribbleSketch, imageTopography, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, starMap, audioWave, penTest, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum, landscape, fantasyMap, skyline, metroMap, cityMap];
 for (const g of GENERATORS) widen(g.meta.params, WIDER_RANGES[g.meta.id]);
 
 export function getGenerator(id) {
