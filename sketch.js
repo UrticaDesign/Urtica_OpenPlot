@@ -826,6 +826,23 @@ function buildControl(def, getValue, onChange) {
     });
     wrap.append(title, input);
     wrap._set = (v) => (input.value = String(v));
+  } else if (def.type === 'text') {
+    input = document.createElement('textarea');
+    input.rows = Math.min(6, Math.max(2, String(value ?? '').split('\n').length + 1));
+    input.spellcheck = false;
+    input.className = 'param-text';
+    input.value = String(value ?? '');
+    let timer = null;
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => onChange(input.value), 600);
+    });
+    input.addEventListener('change', () => {
+      clearTimeout(timer);
+      onChange(input.value);
+    });
+    wrap.append(title, input);
+    wrap._set = (v) => (input.value = String(v ?? ''));
   } else if (def.type === 'checkbox') {
     wrap.classList.add('checkbox');
     input = document.createElement('input');

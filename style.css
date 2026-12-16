@@ -111,6 +111,7 @@ summary::-webkit-details-marker { display: none; }
 .field > span { color: #c9cbd1; }
 .field output { font-variant-numeric: tabular-nums; color: var(--accent); min-width: 44px; text-align: right; }
 .field select, .field input[type='number'] { grid-column: 1 / -1; width: 100%; }
+.field textarea.param-text { grid-column: 1 / -1; width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, Menlo, monospace; background: #15161a; color: #e8e9ec; border: 1px solid #34363d; border-radius: 6px; padding: 6px; resize: vertical; }
 .field input[type='range'] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
 .field.checkbox { grid-template-columns: auto 1fr; }
 .field.checkbox input { accent-color: var(--accent); margin: 0; }
