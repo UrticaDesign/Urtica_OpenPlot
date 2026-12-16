@@ -44,3 +44,14 @@ test('bildebeskrivelse', () => {
   assert.match(d.summary, /Gråtonebilde, mørkt/);
   assert.match(d.summary, /Stående/);
 });
+
+test('oppsett: tolker JSON og SVG-metadata', async () => {
+  const { parsePresetText } = await import('../core/presetManager.js');
+  const p = parsePresetText('{"generatorId":"schotter","params":{"cols":5}}');
+  assert.equal(p.generatorId, 'schotter');
+  const svg = '<svg><metadata><![CDATA[{"generator":"joyPlot","params":{"lineCount":40},"globals":{"seed":7}}]]></metadata></svg>';
+  const q = parsePresetText(svg);
+  assert.equal(q.generatorId, 'joyPlot');
+  assert.equal(q.globals.seed, 7);
+  assert.throws(() => parsePresetText('{"foo":1}'));
+});

@@ -9,6 +9,7 @@ import { exportSVG, buildFilename } from './core/svgExporter.js';
 import { PAPER_BACKGROUNDS, defaultMargin } from './core/paper.js';
 import { randomSeed } from './core/prng.js';
 import { saveFile } from './core/download.js';
+import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
 import { exportPDF, describeImage, dataUrlToBytes } from './core/pdfExporter.js';
 import { PlotWorkerClient } from './core/workerClient.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
@@ -513,6 +514,104 @@ function downloadPDF() {
   saveFile(filename('pdf'), new Blob([bytes], { type: 'application/pdf' }), 'application/pdf');
 }
 
+// ---------------------------------------------------------------- lagrede oppsett
+function presetStatus(msg) {
+  document.getElementById('preset-status').textContent = msg;
+}
+
+function refreshPresetList(selected = '') {
+  const sel = document.getElementById('preset-select');
+  sel.innerHTML = '<option value="">Velg oppsett …</option>';
+  for (const name of listPresets()) {
+    const o = document.createElement('option');
+    o.value = name;
+    o.textContent = name;
+    sel.append(o);
+  }
+  sel.value = selected;
+}
+
+function currentPreset() {
+  return makePreset({ generatorId: state.generatorId, params: currentParams(), globals: state.globals });
+}
+
+function applyPreset(preset) {
+  const gen = getGenerator(preset.generatorId);
+  if (gen.meta.id !== preset.generatorId) {
+    presetStatus(`Ukjent generator: ${preset.generatorId}`);
+    return;
+  }
+  const keepSeed = document.getElementById('preset-keep-seed').checked;
+  const seed = state.globals.seed;
+  state.generatorId = gen.meta.id;
+  state.paramsByGenerator[gen.meta.id] = { ...defaultParams(gen), ...preset.params };
+  state.globals = { ...state.globals, ...(preset.globals || {}) };
+  if (keepSeed || !preset.globals?.seed) state.globals.seed = seed;
+  // Oppdater hele panelet
+  document.getElementById('generator-select').value = gen.meta.id;
+  document.getElementById('seed-input').value = state.globals.seed;
+  buildGeneratorPanel();
+  for (const [key, ctrl] of globalControls) ctrl._set?.(state.globals[key]);
+  updateImagePanelVisibility();
+  scheduleRecompute();
+}
+
+function bindPresetControls() {
+  refreshPresetList();
+  const sel = document.getElementById('preset-select');
+  const nameInput = document.getElementById('preset-name');
+  document.getElementById('btn-preset-save').addEventListener('click', () => {
+    const name = nameInput.value.trim() || sel.value;
+    if (!name) {
+      presetStatus('Skriv inn et navn først.');
+      nameInput.focus();
+      return;
+    }
+    if (savePreset(name, currentPreset())) {
+      refreshPresetList(name);
+      nameInput.value = '';
+      presetStatus(`Lagret «${name}».`);
+    } else presetStatus('Kunne ikke lagre i nettleseren. Bruk «Eksporter som fil».');
+  });
+  document.getElementById('btn-preset-load').addEventListener('click', () => {
+    const p = sel.value && getPreset(sel.value);
+    if (!p) return presetStatus('Velg et oppsett i listen.');
+    applyPreset(p);
+    presetStatus(`Bruker «${sel.value}».`);
+  });
+  sel.addEventListener('change', () => {
+    if (sel.value) nameInput.placeholder = `Lagre over «${sel.value}», eller nytt navn`;
+  });
+  document.getElementById('btn-preset-delete').addEventListener('click', () => {
+    if (!sel.value) return presetStatus('Velg et oppsett å slette.');
+    const name = sel.value;
+    deletePreset(name);
+    refreshPresetList();
+    presetStatus(`Slettet «${name}».`);
+  });
+  document.getElementById('btn-preset-export').addEventListener('click', () => {
+    const name = sel.value || nameInput.value.trim() || `${state.generatorId}-oppsett`;
+    const data = JSON.stringify({ ...currentPreset(), name }, null, 2);
+    saveFile(`${name.replace(/[^\w\-æøåÆØÅ ]+/g, '_')}.json`, new Blob([data], { type: 'application/json' }), 'application/json');
+  });
+  const imp = document.getElementById('preset-import');
+  imp.addEventListener('change', async () => {
+    const file = imp.files[0];
+    imp.value = '';
+    if (!file) return;
+    try {
+      const preset = parsePresetText(await file.text());
+      const name = preset.name || file.name.replace(/\.[^.]+$/, '');
+      savePreset(name, preset);
+      refreshPresetList(name);
+      applyPreset(preset);
+      presetStatus(`Importerte og bruker «${name}».`);
+    } catch (err) {
+      presetStatus(`Kunne ikke importere: ${err.message}`);
+    }
+  });
+}
+
 function downloadPNG() {
   if (!p5inst) return;
   const canvas = p5inst.canvas || document.querySelector('#canvas-holder canvas');
@@ -666,6 +765,7 @@ function init() {
   buildImagePanel();
   updateImagePanelVisibility();
   bindTopControls();
+  bindPresetControls();
   if (typeof window.p5 === 'function') p5inst = createSketch(document.getElementById('canvas-holder'));
   recompute();
 }

@@ -45,6 +45,10 @@ core/imageFilters.js  Rene bildefiltre (DOM-fri)
 core/imageLoader.js   Dekoder opplastede bilder til rå piksler (hovedtråden) + demobilde
 core/worker.js        Web Worker som kjører pipelinen; core/workerClient.js styrer jobber og avbrudd
 core/download.js      Nedlasting lokalt og i Claude-artifact
+core/pdfExporter.js   PDF uten bibliotek: vektortegning + innstillinger og bildebeskrivelse
+core/presetManager.js Lagrede oppsett (localStorage) og import/eksport som JSON eller fra app-SVG
+core/frame.js         Ramme rundt motivet
+core/hatching.js      Skravering, konturfølgende strøk, skribling, lange linjer
 core/edgeTrace.js     Kantdeteksjon, Zhang-Suen-tynning og sporing til polylinjer
 core/polyline.js      Chaikin, RDP-forenkling, resampling, tangenter
 generators/           Joy Plot, Flow Field, Schotter, SquiggleCam (+ register i index.js)

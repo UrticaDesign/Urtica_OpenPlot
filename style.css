@@ -147,6 +147,14 @@ details.group[open] > summary::before { content: '▾ '; }
   border-top: 1px solid var(--line);
 }
 
+/* Lagrede oppsett */
+.preset-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; margin-bottom: 8px; }
+.preset-row:nth-child(3) { grid-template-columns: 1fr auto; }
+.preset-row.files { display: flex; justify-content: space-between; }
+.preset-row select, .preset-row input[type='text'] { width: 100%; min-width: 0; }
+label.link { color: var(--muted); text-decoration: underline; cursor: pointer; padding: 4px 0; }
+.status { min-height: 1em; margin: 4px 0 0; }
+
 /* Fremdrift for Web Worker */
 .busy {
   position: absolute;

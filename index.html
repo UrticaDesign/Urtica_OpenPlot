@@ -46,6 +46,25 @@
         </div>
       </section>
 
+      <section class="group" id="preset-section">
+        <h2>Lagrede oppsett</h2>
+        <div class="preset-row">
+          <select id="preset-select" aria-label="Lagrede oppsett"><option value="">Velg oppsett …</option></select>
+          <button id="btn-preset-load" type="button">Bruk</button>
+          <button id="btn-preset-delete" type="button" title="Slett valgt oppsett">Slett</button>
+        </div>
+        <div class="preset-row">
+          <input id="preset-name" type="text" placeholder="Navn på oppsett" aria-label="Navn på oppsett" />
+          <button id="btn-preset-save" type="button">Lagre</button>
+        </div>
+        <label class="field checkbox"><input id="preset-keep-seed" type="checkbox" checked /><span>Behold seed når et oppsett brukes</span></label>
+        <div class="preset-row files">
+          <button id="btn-preset-export" type="button" class="link">Eksporter som fil</button>
+          <label class="link">Importer fil (.json eller .svg)<input id="preset-import" type="file" accept=".json,.svg,application/json,image/svg+xml" hidden /></label>
+        </div>
+        <p id="preset-status" class="muted status"></p>
+      </section>
+
       <section class="group">
         <h2 id="gen-title">Parametere</h2>
         <div id="gen-params"></div>
