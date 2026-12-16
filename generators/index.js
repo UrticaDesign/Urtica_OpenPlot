@@ -4,8 +4,9 @@
 import * as joyPlot from './joyPlot.js';
 import * as flowField from './flowField.js';
 import * as schotter from './schotter.js';
+import * as squiggleCam from './squiggleCam.js';
 
-export const GENERATORS = [joyPlot, flowField, schotter];
+export const GENERATORS = [joyPlot, flowField, schotter, squiggleCam];
 
 export function getGenerator(id) {
   return GENERATORS.find((g) => g.meta.id === id) || GENERATORS[0];

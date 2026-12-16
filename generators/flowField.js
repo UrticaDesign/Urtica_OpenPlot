@@ -26,7 +26,7 @@ export const meta = {
   ],
 };
 
-export function generate({ boundsMm, params: p, rng, noise }) {
+export function generate({ boundsMm, params: p, rng, noise, progress }) {
   const { x: bx, y: by, w: bw, h: bh } = boundsMm;
   const cx = bx + bw / 2;
   const cy = by + bh / 2;
@@ -148,7 +148,9 @@ export function generate({ boundsMm, params: p, rng, noise }) {
 
   const results = [];
   let lineId = 0;
-  for (const [sx, sy] of seeds) {
+  for (let si = 0; si < seeds.length; si++) {
+    const [sx, sy] = seeds[si];
+    if ((si & 31) === 0) progress?.(si / seeds.length);
     if (hash && hash.hasNear(sx, sy, spacing)) continue;
     const id = lineId++;
     const trace = (dir) => {

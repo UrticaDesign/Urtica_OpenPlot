@@ -1,3 +1,5 @@
+import { IMAGE_SECTION } from './imageSampler.js';
+
 // core/settings.js
 // Skjema for globale innstillinger (felles for alle generatorer). DOM-fritt.
 // Samme format som generatorenes params, så UI-et kan bygges automatisk.
@@ -49,11 +51,13 @@ export const PREVIEW_ONLY_KEYS = new Set([
   'showMarginGuide',
   'showPenUpTravel',
   'playbackProgress',
+  'showImageUnderlay',
 ]);
 
 export function defaultGlobals() {
   const out = {};
   for (const def of GLOBAL_PARAMS) out[def.key] = def.default;
+  for (const def of IMAGE_SECTION.params) out[def.key] = def.default;
   out.seed = 48291;
   return out;
 }

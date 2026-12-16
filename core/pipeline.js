@@ -7,6 +7,22 @@ import { createNoise } from './noise.js';
 import { createPaper } from './paper.js';
 import { clipLayers } from './clipper.js';
 import { optimizeLayers, computeStats } from './optimizer.js';
+import { createImageSampler, IMAGE_PARAM_KEYS } from './imageSampler.js';
+
+// Bufrer siste bildemotor: forbehandling (blur, skarphet) skal ikke kjøres på nytt
+// når bare generator-parametere endres.
+let samplerCache = { key: null, sampler: null };
+
+function getSampler(image, boundsMm, globals) {
+  if (!image) return null;
+  const settings = {};
+  for (const k of IMAGE_PARAM_KEYS) if (k in globals) settings[k] = globals[k];
+  const key = JSON.stringify([image.id ?? image.width + 'x' + image.height, boundsMm, settings]);
+  if (samplerCache.key !== key) {
+    samplerCache = { key, sampler: createImageSampler(image, boundsMm, settings) };
+  }
+  return samplerCache.sampler;
+}
 
 export const DEFAULT_LAYER_COLORS = ['#111111', '#d6336c', '#1c7ed6', '#2b8a3e', '#f08c00', '#7048e8'];
 
@@ -15,9 +31,10 @@ export const DEFAULT_LAYER_COLORS = ['#111111', '#d6336c', '#1c7ed6', '#2b8a3e',
  * @param {{ generate: Function, meta: object }} o.generator
  * @param {object} o.params      Generatorens egne parametere
  * @param {object} o.globals     Globale innstillinger (papir, seed, optimalisering ...)
- * @param {object} [o.inputs]    { imageSampler, mapData, audioData } for senere faser
+ * @param {object} [o.inputs]    { image: {id,data,width,height}, mapData, audioData }
+ * @param {Function} [o.onProgress]  kalles med 0..1 (generatorer rapporterer via ctx.progress)
  */
-export function runPipeline({ generator, params, globals, inputs = {} }) {
+export function runPipeline({ generator, params, globals, inputs = {}, onProgress = null }) {
   const t0 = now();
   const paper = createPaper({
     format: globals.paperFormat,
@@ -36,6 +53,20 @@ export function runPipeline({ generator, params, globals, inputs = {} }) {
   const layerCount = Math.max(1, Math.min(6, Math.round(globals.layerCount ?? 1)));
   const colors = globals.layerColors || DEFAULT_LAYER_COLORS;
 
+  const imageSampler = generator.meta.usesImage ? getSampler(inputs.image, paper.boundsMm, globals) : null;
+  if (generator.meta.usesImage && !imageSampler) {
+    return { paper, layers: [], stats: computeStats([]), timing: { generateMs: 0, postMs: 0 }, missingImage: true };
+  }
+
+  let lastReport = 0;
+  const progress = (f) => {
+    if (!onProgress) return;
+    const t = now();
+    if (t - lastReport < 60 && f < 1) return;
+    lastReport = t;
+    onProgress(Math.max(0, Math.min(1, f)));
+  };
+
   const raw = generator.generate({
     widthMm: paper.widthMm,
     heightMm: paper.heightMm,
@@ -44,7 +75,8 @@ export function runPipeline({ generator, params, globals, inputs = {} }) {
     params: { ...params, layerCount },
     rng,
     noise,
-    imageSampler: inputs.imageSampler ?? null,
+    imageSampler,
+    progress,
     mapData: inputs.mapData ?? null,
     audioData: inputs.audioData ?? null,
   });

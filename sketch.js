@@ -9,6 +9,9 @@ import { exportSVG, buildFilename } from './core/svgExporter.js';
 import { PAPER_BACKGROUNDS, defaultMargin } from './core/paper.js';
 import { randomSeed } from './core/prng.js';
 import { saveFile } from './core/download.js';
+import { PlotWorkerClient } from './core/workerClient.js';
+import { IMAGE_SECTION, computePlacement } from './core/imageSampler.js';
+import { loadImageFile, createDemoImage } from './core/imageLoader.js';
 
 const STORAGE_KEY = 'penplotter-generator:v1';
 const MARGIN_KEYS = ['marginTopMm', 'marginRightMm', 'marginBottomMm', 'marginLeftMm'];
@@ -18,6 +21,10 @@ const state = loadState();
 let result = null; // { paper, layers, stats, timing }
 let p5inst = null;
 let recomputeQueued = false;
+const client = new PlotWorkerClient();
+let currentImage = null; // { id, name, data, width, height, thumbnail }
+let imageCanvas = null; // for bilde-underlaget i forhåndsvisningen
+let busyTimer = null;
 
 function loadState() {
   const base = {
@@ -62,21 +69,107 @@ function scheduleRecompute() {
   });
 }
 
-function recompute() {
+async function recompute() {
+  const gen = currentGenerator();
+  if (gen.meta.usesImage && !currentImage) setImage(createDemoImage());
+  const request = {
+    generatorId: state.generatorId,
+    params: { ...currentParams() },
+    globals: { ...state.globals },
+    image: gen.meta.usesImage && currentImage
+      ? { id: currentImage.id, data: currentImage.data, width: currentImage.width, height: currentImage.height }
+      : null,
+  };
+  // Vis fremdrift bare hvis beregningen tar litt tid
+  clearTimeout(busyTimer);
+  busyTimer = setTimeout(() => setBusy(true, 0), 150);
   try {
-    result = runPipeline({
-      generator: currentGenerator(),
-      params: currentParams(),
-      globals: state.globals,
-    });
+    result = await client.run(request, (v) => setBusy(true, v));
   } catch (err) {
+    if (err && err.cancelled) return; // erstattet av en nyere jobb eller avbrutt
     console.error('[penplotter] Feil i generator:', err);
     result = null;
   }
+  clearTimeout(busyTimer);
+  setBusy(false);
   updateStats();
   updateLegend();
   saveState();
   if (p5inst) p5inst.redraw();
+}
+
+function setBusy(on, value = 0) {
+  const el = document.getElementById('busy');
+  el.hidden = !on;
+  if (on) document.getElementById('busy-bar').style.width = `${Math.round(value * 100)}%`;
+}
+
+function cancelCompute() {
+  client.cancel();
+  clearTimeout(busyTimer);
+  setBusy(false);
+  document.getElementById('stat-ms').textContent = 'avbrutt';
+}
+
+// ---------------------------------------------------------------- bilde
+function setImage(img) {
+  currentImage = img;
+  imageCanvas = document.createElement('canvas');
+  imageCanvas.width = img.width;
+  imageCanvas.height = img.height;
+  imageCanvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
+  const thumb = document.getElementById('image-thumb');
+  thumb.src = img.thumbnail;
+  document.getElementById('image-name').textContent =
+    img.name === 'demo' ? 'Demobilde (last opp ditt eget)' : `${img.name} · ${img.width}×${img.height}`;
+}
+
+async function handleImageFile(file) {
+  if (!file) return;
+  try {
+    setImage(await loadImageFile(file));
+    scheduleRecompute();
+  } catch (err) {
+    document.getElementById('image-name').textContent = `Kunne ikke lese bildet: ${err.message}`;
+  }
+}
+
+function buildImagePanel() {
+  const root = document.getElementById('image-params');
+  root.innerHTML = '';
+  for (const def of IMAGE_SECTION.params) {
+    const ctrl = buildControl(def, () => state.globals[def.key], (v) => onGlobalChange(def.key, v));
+    globalControls.set(def.key, ctrl);
+    root.append(ctrl);
+  }
+  const input = document.getElementById('image-input');
+  input.addEventListener('change', () => handleImageFile(input.files[0]));
+  document.getElementById('btn-demo-image').addEventListener('click', () => {
+    setImage(createDemoImage());
+    scheduleRecompute();
+  });
+  const drop = document.getElementById('image-drop');
+  drop.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    drop.classList.add('over');
+  });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    handleImageFile(e.dataTransfer.files[0]);
+  });
+  // Dra et bilde rett inn på arket også
+  const stage = document.getElementById('stage');
+  stage.addEventListener('dragover', (e) => e.preventDefault());
+  stage.addEventListener('drop', (e) => {
+    e.preventDefault();
+    if (currentGenerator().meta.usesImage) handleImageFile(e.dataTransfer.files[0]);
+  });
+}
+
+function updateImagePanelVisibility() {
+  document.getElementById('image-section').hidden = !currentGenerator().meta.usesImage;
 }
 
 // ---------------------------------------------------------------- UI-bygging
@@ -228,6 +321,7 @@ function buildGeneratorSelect() {
   sel.addEventListener('change', () => {
     state.generatorId = sel.value;
     buildGeneratorPanel();
+    updateImagePanelVisibility();
     scheduleRecompute();
   });
 }
@@ -253,6 +347,7 @@ function bindTopControls() {
   });
   document.getElementById('btn-svg').addEventListener('click', downloadSVG);
   document.getElementById('btn-png').addEventListener('click', downloadPNG);
+  document.getElementById('btn-cancel').addEventListener('click', cancelCompute);
 
   window.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
@@ -356,6 +451,8 @@ window.penplotter = {
   buildSVG: () =>
     result && exportSVG({ layers: result.layers, paper: result.paper, penWidthMm: state.globals.penWidthMm, meta: exportMeta() }),
   setSeed,
+  client,
+  cancel: cancelCompute,
 };
 
 // ---------------------------------------------------------------- p5-forhåndsvisning
@@ -396,6 +493,25 @@ function createSketch(holder) {
       p.fill(PAPER_BACKGROUNDS[g.paperBackground] || '#ffffff');
       p.rect(0, 0, paper.widthMm, paper.heightMm);
       ctx.restore();
+
+      // Bilde-underlag (kun skjerm): ligger nøyaktig der bildemotoren sampler
+      if (g.showImageUnderlay && imageCanvas && currentGenerator().meta.usesImage) {
+        const b = paper.boundsMm;
+        const pl = computePlacement(imageCanvas.width, imageCanvas.height, b, g);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(b.x, b.y, b.w, b.h);
+        ctx.clip();
+        ctx.globalAlpha = 0.3;
+        if (pl.flip) {
+          ctx.translate(pl.x + pl.w, pl.y);
+          ctx.scale(-1, 1);
+          ctx.drawImage(imageCanvas, 0, 0, pl.w, pl.h);
+        } else {
+          ctx.drawImage(imageCanvas, pl.x, pl.y, pl.w, pl.h);
+        }
+        ctx.restore();
+      }
 
       // Stiplet marg-guide (kun på skjerm, eksporteres aldri)
       if (g.showMarginGuide) {
@@ -469,6 +585,8 @@ function init() {
   buildGeneratorSelect();
   buildGeneratorPanel();
   buildGlobalPanel();
+  buildImagePanel();
+  updateImagePanelVisibility();
   bindTopControls();
   if (typeof window.p5 === 'function') p5inst = createSketch(document.getElementById('canvas-holder'));
   recompute();

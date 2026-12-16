@@ -1,0 +1,95 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createImageSampler, computePlacement } from '../core/imageSampler.js';
+import { gaussianBlur, sobel } from '../core/imageFilters.js';
+import { runPipeline } from '../core/pipeline.js';
+import { getGenerator } from '../generators/index.js';
+import { defaultGlobals } from '../core/settings.js';
+
+// Horisontal gradient: sort til venstre, hvit til høyre
+function gradientImage(w = 100, h = 50) {
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const v = Math.round((x / (w - 1)) * 255);
+      const i = (y * w + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = v;
+      data[i + 3] = 255;
+    }
+  return { id: 'grad', data, width: w, height: h };
+}
+
+const neutral = { contrast: 1, blurRadiusPx: 0, sharpenAmount: 0, whiteCutoff: 1, blackClip: 0 };
+
+test('plassering: cover fyller, contain passer inn, speiling', () => {
+  const b = { x: 10, y: 10, w: 100, h: 100 };
+  const cover = computePlacement(200, 100, b, { scaleMode: 'cover' });
+  assert.equal(cover.h, 100);
+  assert.equal(cover.w, 200);
+  const contain = computePlacement(200, 100, b, { scaleMode: 'contain' });
+  assert.equal(contain.w, 100);
+  assert.equal(contain.h, 50);
+});
+
+test('sampler: mørkhet følger gradienten og utenfor bildet er hvitt', () => {
+  const b = { x: 0, y: 0, w: 100, h: 50 };
+  const s = createImageSampler(gradientImage(), b, { ...neutral, scaleMode: 'stretch' });
+  assert.ok(s.sampleDarkness(2, 25) > 0.9);
+  assert.ok(s.sampleDarkness(98, 25) < 0.1);
+  assert.ok(Math.abs(s.sampleBrightness(50, 25) - 0.5) < 0.05);
+  assert.equal(s.sampleBrightness(-20, 25), 1);
+  // Gradient peker mot lysere (høyre)
+  const g = s.sampleGradient(50, 25);
+  assert.ok(g.gx > 0 && Math.abs(g.angle) < 0.2);
+  const f = createImageSampler(gradientImage(), b, { ...neutral, scaleMode: 'stretch', flipHorizontal: true });
+  assert.ok(f.sampleDarkness(98, 25) > 0.9);
+  assert.ok(f.sampleGradient(50, 25).gx < 0);
+});
+
+test('tone: invert og kontrast', () => {
+  const b = { x: 0, y: 0, w: 100, h: 50 };
+  const inv = createImageSampler(gradientImage(), b, { ...neutral, scaleMode: 'stretch', invert: true });
+  assert.ok(inv.sampleDarkness(98, 25) > 0.9);
+  const hi = createImageSampler(gradientImage(), b, { ...neutral, scaleMode: 'stretch', contrast: 3 });
+  assert.ok(hi.sampleDarkness(30, 25) > 0.9);
+});
+
+test('blekkbuffer lyses opp langs linjer', () => {
+  const b = { x: 0, y: 0, w: 100, h: 50 };
+  const s = createImageSampler(gradientImage(), b, { ...neutral, scaleMode: 'stretch' });
+  const ink = s.createInkBuffer(1);
+  const before = ink.lineScore(0, 25, 30, 25);
+  ink.lightenLine(0, 25, 30, 25, 0.5);
+  assert.ok(ink.lineScore(0, 25, 30, 25) < before - 0.4);
+  assert.ok(ink.mean() > 0);
+});
+
+test('filtre: blur bevarer gjennomsnitt, sobel finner kant', () => {
+  const w = 20, h = 20;
+  const src = new Float32Array(w * h).map((_, i) => ((i % w) < 10 ? 0 : 1));
+  const bl = gaussianBlur(src, w, h, 2);
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  assert.ok(Math.abs(mean(bl) - mean(src)) < 0.01);
+  const { mag } = sobel(src, w, h);
+  assert.ok(mag[5 * w + 10] > 0.9 && mag[5 * w + 3] < 0.01);
+});
+
+test('SquiggleCam: mer blekk i mørke områder, innenfor marg', () => {
+  const gen = getGenerator('squiggleCam');
+  const globals = { ...defaultGlobals(), seed: 1, blurRadiusPx: 0, scaleMode: 'stretch' };
+  const r = runPipeline({ generator: gen, params: Object.fromEntries(gen.meta.params.map((d) => [d.key, d.default])), globals, inputs: { image: gradientImage(200, 100) } });
+  const { x, y, w, h } = r.paper.boundsMm;
+  let left = 0, right = 0;
+  for (const l of r.layers)
+    for (const pl of l.polylines)
+      for (let i = 1; i < pl.length; i++) {
+        const [px, py] = pl[i];
+        assert.ok(px >= x - 1e-6 && px <= x + w + 1e-6 && py >= y - 1e-6 && py <= y + h + 1e-6);
+        const d = Math.hypot(px - pl[i - 1][0], py - pl[i - 1][1]);
+        if (px < x + w / 2) left += d; else right += d;
+      }
+  assert.ok(left > right * 1.3, `${left} vs ${right}`);
+  // Uten bilde: tomt resultat, ingen krasj
+  const none = runPipeline({ generator: gen, params: {}, globals });
+  assert.equal(none.missingImage, true);
+});

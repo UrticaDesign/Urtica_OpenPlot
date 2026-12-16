@@ -40,7 +40,12 @@ core/spatialHash.js   Romlig hash for nabosøk
 core/pipeline.js      generer -> klipp -> optimaliser -> statistikk (DOM-fri, klar for Web Worker)
 core/svgExporter.js   Ren mm-SVG med Inkscape-lag
 core/settings.js      Skjema for globale innstillinger
-generators/           Joy Plot, Flow Field, Schotter (+ register i index.js)
+core/imageSampler.js  Bildemotor: utsnitt, tone, blur/skarphet, gradient, kanter (Sobel/DoG), CMYK, blekkbuffer
+core/imageFilters.js  Rene bildefiltre (DOM-fri)
+core/imageLoader.js   Dekoder opplastede bilder til rå piksler (hovedtråden) + demobilde
+core/worker.js        Web Worker som kjører pipelinen; core/workerClient.js styrer jobber og avbrudd
+core/download.js      Nedlasting lokalt og i Claude-artifact
+generators/           Joy Plot, Flow Field, Schotter, SquiggleCam (+ register i index.js)
 tests/                Enhetstester (node --test)
 ```
 
@@ -54,7 +59,9 @@ uten p5.js eller DOM, og bare bruke `ctx.rng` og `ctx.noise` (aldri `Math.random
 [{ layerIndex: 0, color: '#000', name: 'Kontur', polylines: [[[x, y], [x, y], ...], ...] }]
 ```
 
-Parameter-UI-et bygges automatisk fra `meta.params`.
+Parameter-UI-et bygges automatisk fra `meta.params`. Sett `meta.usesImage: true` for bildegeneratorer:
+da får `ctx.imageSampler` bildemotoren, og bildepanelet vises. Kall `ctx.progress(0..1)` i lange løkker
+for å oppdatere fremdriftslinjen.
 
 ## Tester
 
@@ -65,7 +72,8 @@ node --test tests/*.test.js
 ## Status
 
 - **Steg 1 (ferdig):** kjerne, optimalisering, SVG-eksport og tre generatorer.
-- **Steg 2:** bildemotor (`core/imageSampler.js`) og Web Worker med fremdrift og avbryt.
+- **Steg 2 (ferdig):** bildemotor (`core/imageSampler.js`, `core/imageFilters.js`), bildeopplasting med demobilde,
+  Web Worker (`core/worker.js`) med fremdriftslinje og «Avbryt», og SquiggleCam som første bildegenerator.
 - **Steg 3:** Foto-til-skisse, ett pass om gangen: kontur, skygge, detalj/fokus.
 - **Steg 4:** ny prioritering av resten av katalogen.
 

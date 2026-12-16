@@ -20,6 +20,10 @@
         <span><b id="stat-time">–</b> estimert</span>
         <span class="muted" id="stat-ms"></span>
       </div>
+      <div id="busy" class="busy" hidden>
+        <div class="bar"><div id="busy-bar"></div></div>
+        <button id="btn-cancel" type="button">Avbryt</button>
+      </div>
       <div class="actions">
         <button id="btn-png" type="button" title="Last ned PNG-forhåndsvisning">PNG</button>
         <button id="btn-svg" type="button" class="primary" title="Last ned plotteklar SVG (S)">Eksporter SVG</button>
@@ -48,6 +52,18 @@
         <h2 id="gen-title">Parametere</h2>
         <div id="gen-params"></div>
         <button id="btn-reset-params" type="button" class="link">Tilbakestill parametere</button>
+      </section>
+
+      <section class="group" id="image-section" hidden>
+        <h2>Bilde</h2>
+        <label id="image-drop" class="drop">
+          <img id="image-thumb" alt="" />
+          <span id="image-name">Ingen bilde</span>
+          <span class="muted">Trykk for å velge bilde, eller dra det hit</span>
+          <input id="image-input" type="file" accept="image/*" />
+        </label>
+        <button id="btn-demo-image" type="button" class="link">Bruk demobilde</button>
+        <div id="image-params"></div>
       </section>
 
       <div id="global-params"></div>

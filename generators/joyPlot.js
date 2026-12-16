@@ -62,7 +62,7 @@ function smooth(values, passes) {
   return v;
 }
 
-export function generate({ boundsMm, params: p, rng, noise }) {
+export function generate({ boundsMm, params: p, rng, noise, progress }) {
   const { x: bx, y: by, w: bw, h: bh } = boundsMm;
   const steps = Math.max(2, Math.ceil(bw / p.xStepMm));
   const dx = bw / steps;
@@ -84,6 +84,7 @@ export function generate({ boundsMm, params: p, rng, noise }) {
 
   // Tegn fra fremste (nederste) til bakerste linje
   for (let row = n - 1; row >= 0; row--) {
+    progress?.((n - 1 - row) / n);
     const t = n === 1 ? 1 : row / (n - 1); // 0 = bak/topp, 1 = fram/bunn
     const tilt = p.perspectiveTilt;
     const ty = Math.pow(t, 1 + tilt * 1.5);
