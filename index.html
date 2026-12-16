@@ -20,10 +20,7 @@
         <span><b id="stat-time">–</b> estimert</span>
         <span class="muted" id="stat-ms"></span>
       </div>
-      <div id="busy" class="busy" hidden>
-        <div class="bar"><div id="busy-bar"></div></div>
-        <button id="btn-cancel" type="button">Avbryt</button>
-      </div>
+
       <div class="actions">
         <button id="btn-png" type="button" title="Last ned PNG-forhåndsvisning">PNG</button>
         <button id="btn-svg" type="button" class="primary" title="Last ned plotteklar SVG (S)">Eksporter SVG</button>
@@ -70,6 +67,11 @@
     </aside>
 
     <main id="stage">
+      <div id="busy" class="busy" hidden>
+        <span>Beregner …</span>
+        <div class="bar"><div id="busy-bar"></div></div>
+        <button id="btn-cancel" type="button">Avbryt</button>
+      </div>
       <div id="canvas-holder"></div>
       <div id="layer-legend"></div>
     </main>

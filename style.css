@@ -47,11 +47,14 @@ body {
   display: flex;
   gap: 14px;
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   color: var(--muted);
 }
-.stats b { color: var(--text); font-variant-numeric: tabular-nums; }
+.stats b { color: var(--text); font-variant-numeric: tabular-nums; display: inline-block; min-width: 3.2em; text-align: right; }
+#stat-ms { display: inline-block; min-width: 5.5em; }
+.actions { flex: none; margin-left: auto; }
 .muted { color: var(--muted); }
 
 .actions { display: flex; gap: 8px; }
@@ -136,7 +139,21 @@ details.group[open] > summary::before { content: '▾ '; }
 #layer-legend .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 
 /* Fremdrift for Web Worker */
-.busy { display: flex; align-items: center; gap: 8px; }
+.busy {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 14px;
+  background: rgba(30, 31, 36, 0.92);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
 .busy[hidden] { display: none; }
 .busy .bar { width: 120px; height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
 #busy-bar { height: 100%; width: 0; background: var(--accent); transition: width 0.1s linear; }
