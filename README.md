@@ -77,7 +77,7 @@ node --test tests/*.test.js
 - **Steg 2 (ferdig):** bildemotor (`core/imageSampler.js`, `core/imageFilters.js`), bildeopplasting med demobilde,
   Web Worker (`core/worker.js`) med fremdriftslinje og «Avbryt», og SquiggleCam som første bildegenerator.
 - **Steg 3 (pågår):** Foto-til-skisse (`generators/photoSketch.js`), ett pass om gangen.
-  Konturpasset er ferdig: DoG/Canny/Sobel → tynning → sporing (`core/edgeTrace.js`), med overshoot,
-  naturlige brudd, flere strøk og håndtegnet wobble, og fem stiler. Skygge- og detaljpass kommer.
+  Konturpass og skyggepass er ferdige (`core/edgeTrace.js`, `core/hatching.js`): kanter med overshoot,
+  brudd og wobble, og skygger som kryss-skravering, konturfølgende strøk, skribling eller lange linjer. Detaljpass kommer.
 - **Steg 4:** ny prioritering av resten av katalogen.
 

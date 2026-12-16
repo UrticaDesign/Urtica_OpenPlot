@@ -113,7 +113,7 @@ test('Foto-til-skisse: konturpasset finner sirkelens omriss for alle stiler og m
   const globals = { ...defaultGlobals(), seed: 3, paperFormat: 'A5', scaleMode: 'contain' };
   for (const [name, preset] of Object.entries(gen.meta.presets)) {
     for (const method of ['dog', 'canny', 'sobel']) {
-      const params = { ...defaults, ...preset, edgeMethod: method, sketchPreset: name };
+      const params = { ...defaults, ...preset, edgeMethod: method, sketchPreset: name, enableShadingPass: false };
       const r = runPipeline({ generator: gen, params, globals, inputs: { image: circleImage() } });
       const layer = r.layers.find((l) => l.layerIndex === 0);
       assert.ok(layer && layer.name === 'Kontur', `${name}/${method}: konturlag`);
@@ -133,4 +133,52 @@ test('Foto-til-skisse: konturpasset finner sirkelens omriss for alle stiler og m
       assert.ok(drawn > circ * 0.6 * preset.outlinePasses && drawn < circ * 1.6 * preset.outlinePasses + 20, `${name}/${method}: lengde ${drawn.toFixed(0)} vs omkrets ${circ.toFixed(0)}`);
     }
   }
+});
+
+// Mykt gradient-bilde med mørk sirkel: gir skygger
+function shadedImage(w = 160, h = 200) {
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const r = Math.hypot(x - w / 2, y - h / 2) / (w * 0.45);
+      const v = Math.round(255 * Math.min(1, Math.max(0, r)));
+      const i = (y * w + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = v;
+      data[i + 3] = 255;
+    }
+  return { id: 'shade', data, width: w, height: h };
+}
+
+test('Foto-til-skisse: skyggepasset gir mer blekk i mørke partier for alle stiler', () => {
+  const gen = getGenerator('photoSketch');
+  const defaults = Object.fromEntries(gen.meta.params.filter((d) => d.key).map((d) => [d.key, d.default]));
+  const globals = { ...defaultGlobals(), seed: 5, paperFormat: 'A5', scaleMode: 'contain' };
+  for (const style of ['contour-flow', 'cross-hatch', 'scribble', 'greedy-long-line', 'mixed']) {
+    const params = { ...defaults, shadingStyle: style, enableOutlinePass: false };
+    const r = runPipeline({ generator: gen, params, globals, inputs: { image: shadedImage() } });
+    const layer = r.layers[0];
+    assert.ok(layer && layer.polylines.length > 5, `${style}: strøk`);
+    const b = r.paper.boundsMm;
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    const R = 0.45 * Math.min(b.w, b.h * 0.8);
+    let inner = 0, outer = 0;
+    for (const pl of layer.polylines)
+      for (let i = 1; i < pl.length; i++) {
+        const d = Math.hypot(pl[i][0] - pl[i - 1][0], pl[i][1] - pl[i - 1][1]);
+        const rr = Math.hypot(pl[i][0] - cx, pl[i][1] - cy) / R;
+        if (rr < 0.4) inner += d; else if (rr > 0.6 && rr < 1) outer += d;
+      }
+    // Indre sirkel (r<0.4) har mindre areal enn ringen, men skal likevel ha mer blekk per areal
+    const innerDensity = inner / (0.16), outerDensity = outer / (1 - 0.36);
+    assert.ok(innerDensity > outerDensity * 1.3, `${style}: ${innerDensity.toFixed(0)} vs ${outerDensity.toFixed(0)}`);
+  }
+});
+
+test('Foto-til-skisse: kontur og skygge på hvert sitt lag', () => {
+  const gen = getGenerator('photoSketch');
+  const defaults = Object.fromEntries(gen.meta.params.filter((d) => d.key).map((d) => [d.key, d.default]));
+  const r = runPipeline({ generator: gen, params: defaults, globals: { ...defaultGlobals(), seed: 1 }, inputs: { image: circleImage() } });
+  assert.deepEqual(r.layers.map((l) => l.name), ['Kontur', 'Skygge']);
+  const one = runPipeline({ generator: gen, params: { ...defaults, separateOutlineAndShadingLayers: false }, globals: { ...defaultGlobals(), seed: 1 }, inputs: { image: circleImage() } });
+  assert.equal(one.layers.length, 1);
 });

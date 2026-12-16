@@ -2,37 +2,44 @@
 // Foto-til-skisse (Multi-pass Kunstnerskisse). Bygges ett pass om gangen:
 //   Pass 1 – Konturpass (FERDIG): kanter (DoG/Sobel/Canny) sporet til polylinjer,
 //            med arkitekt-overshoot, naturlige brudd, flere strøk og håndtegnet wobble.
-//   Pass 2 – Skyggepass (kommer): kryss-skravering, konturfølgende strøk, skribling.
+//   Pass 2 – Skyggepass (FERDIG): kryss-skravering, konturfølgende strøk, skribling,
+//            grådige lange linjer eller blandet, i toneLevels nivåer.
 //   Pass 3 – Detalj- og fokuspass (kommer): aksenter og uttoning rundt et fokuspunkt.
 
 import { sampleGrid, detectEdgeLines } from '../core/edgeTrace.js';
 import { chaikin, simplify, resample, length, isClosed, endTangent } from '../core/polyline.js';
+import { crossHatch, contourFlowStrokes, scribbleStrokes, greedyLongLines, hatchRegion, handStroke } from '../core/hatching.js';
 
 const PRESETS = {
   'portrait-pencil': {
     edgeMethod: 'dog', edgeSensitivity: 0.55, edgeDetailBlurPx: 1.2, traceResolutionMm: 0.35,
     outlinePasses: 2, outlineOvershootMm: 1.2, outlineGapProb: 0.12, minOutlineLengthMm: 2.5,
     simplifyToleranceMm: 0.12, handJitterMm: 0.35, wobbleAmplitudeMm: 0.25, wobbleFrequency: 0.12,
+    shadingStyle: 'contour-flow', toneLevels: 4, hatchSpacingMinMm: 0.7, hatchSpacingMaxMm: 3, primaryAngleDeg: 45, secondaryAngleOffsetDeg: 60, strokeLengthMinMm: 5, strokeLengthMaxMm: 25, followImageContours: 0.7, darknessMultiPass: 1, angleJitterDeg: 4, curvatureAmount: 0.25,
   },
   'architectural-ink': {
     edgeMethod: 'canny', edgeSensitivity: 0.5, edgeDetailBlurPx: 1.0, traceResolutionMm: 0.3,
     outlinePasses: 1, outlineOvershootMm: 3, outlineGapProb: 0, minOutlineLengthMm: 4,
     simplifyToleranceMm: 0.35, handJitterMm: 0, wobbleAmplitudeMm: 0, wobbleFrequency: 0.1,
+    shadingStyle: 'cross-hatch', toneLevels: 4, hatchSpacingMinMm: 0.6, hatchSpacingMaxMm: 2.5, primaryAngleDeg: 45, secondaryAngleOffsetDeg: 90, strokeLengthMinMm: 12, strokeLengthMaxMm: 70, followImageContours: 0, darknessMultiPass: 1, angleJitterDeg: 0, curvatureAmount: 0,
   },
   'loose-charcoal': {
     edgeMethod: 'dog', edgeSensitivity: 0.45, edgeDetailBlurPx: 2.2, traceResolutionMm: 0.5,
     outlinePasses: 3, outlineOvershootMm: 2, outlineGapProb: 0.25, minOutlineLengthMm: 3,
     simplifyToleranceMm: 0.2, handJitterMm: 0.9, wobbleAmplitudeMm: 0.7, wobbleFrequency: 0.08,
+    shadingStyle: 'scribble', toneLevels: 3, hatchSpacingMinMm: 0.9, hatchSpacingMaxMm: 4, primaryAngleDeg: 30, secondaryAngleOffsetDeg: 70, strokeLengthMinMm: 8, strokeLengthMaxMm: 30, followImageContours: 0.4, darknessMultiPass: 1, angleJitterDeg: 10, curvatureAmount: 0.5,
   },
   'technical-pen': {
     edgeMethod: 'canny', edgeSensitivity: 0.6, edgeDetailBlurPx: 0.8, traceResolutionMm: 0.25,
     outlinePasses: 1, outlineOvershootMm: 0, outlineGapProb: 0, minOutlineLengthMm: 1.5,
     simplifyToleranceMm: 0.08, handJitterMm: 0, wobbleAmplitudeMm: 0, wobbleFrequency: 0.1,
+    shadingStyle: 'cross-hatch', toneLevels: 5, hatchSpacingMinMm: 0.45, hatchSpacingMaxMm: 2, primaryAngleDeg: 45, secondaryAngleOffsetDeg: 45, strokeLengthMinMm: 15, strokeLengthMaxMm: 80, followImageContours: 0, darknessMultiPass: 1, angleJitterDeg: 0, curvatureAmount: 0,
   },
   'comic-ink': {
     edgeMethod: 'dog', edgeSensitivity: 0.7, edgeDetailBlurPx: 1.5, traceResolutionMm: 0.3,
     outlinePasses: 1, outlineOvershootMm: 0.5, outlineGapProb: 0.04, minOutlineLengthMm: 2,
     simplifyToleranceMm: 0.15, handJitterMm: 0.1, wobbleAmplitudeMm: 0.15, wobbleFrequency: 0.1,
+    shadingStyle: 'mixed', toneLevels: 3, hatchSpacingMinMm: 0.5, hatchSpacingMaxMm: 2, primaryAngleDeg: 30, secondaryAngleOffsetDeg: 90, strokeLengthMinMm: 4, strokeLengthMaxMm: 18, followImageContours: 0.8, darknessMultiPass: 2, angleJitterDeg: 3, curvatureAmount: 0.15,
   },
 };
 
@@ -55,6 +62,8 @@ export const meta = {
   params: [
     { key: 'sketchPreset', label: 'Stil', type: 'select', options: Object.keys(PRESETS), labels: PRESET_LABELS, default: 'portrait-pencil', preset: true },
     { key: 'enableOutlinePass', label: 'Konturpass', type: 'checkbox', default: true },
+    { key: 'enableShadingPass', label: 'Skyggepass', type: 'checkbox', default: true },
+    { key: 'separateOutlineAndShadingLayers', label: 'Kontur og skygge på hvert sitt lag', type: 'checkbox', default: true },
 
     { type: 'heading', label: 'Konturpass' },
     { key: 'edgeMethod', label: 'Kantmetode', type: 'select', options: ['dog', 'canny', 'sobel'], labels: { dog: 'DoG (tegnede linjer)', canny: 'Canny (rene kanter)', sobel: 'Sobel' }, default: base.edgeMethod },
@@ -67,10 +76,25 @@ export const meta = {
     { key: 'minOutlineLengthMm', label: 'Min. linjelengde (mm)', type: 'range', min: 1, max: 15, step: 0.1, default: base.minOutlineLengthMm },
     { key: 'simplifyToleranceMm', label: 'Forenkling (mm)', type: 'range', min: 0.05, max: 1.5, step: 0.01, default: base.simplifyToleranceMm },
 
+    { type: 'heading', label: 'Skyggepass' },
+    { key: 'shadingStyle', label: 'Skyggestil', type: 'select', options: ['contour-flow', 'cross-hatch', 'scribble', 'greedy-long-line', 'mixed'], labels: { 'contour-flow': 'Konturfølgende strøk', 'cross-hatch': 'Kryss-skravering', scribble: 'Skribling', 'greedy-long-line': 'Lange linjer (subtraktiv)', mixed: 'Blandet' }, default: base.shadingStyle },
+    { key: 'toneLevels', label: 'Tonenivåer', type: 'range', min: 2, max: 7, step: 1, default: base.toneLevels },
+    { key: 'hatchSpacingMinMm', label: 'Tettest linjeavstand (mm)', type: 'range', min: 0.3, max: 1.5, step: 0.05, default: base.hatchSpacingMinMm },
+    { key: 'hatchSpacingMaxMm', label: 'Lysest linjeavstand (mm)', type: 'range', min: 1.5, max: 6, step: 0.1, default: base.hatchSpacingMaxMm },
+    { key: 'primaryAngleDeg', label: 'Hovedvinkel (°)', type: 'range', min: -90, max: 90, step: 1, default: base.primaryAngleDeg },
+    { key: 'secondaryAngleOffsetDeg', label: 'Vinkel neste lag (°)', type: 'range', min: 15, max: 90, step: 1, default: base.secondaryAngleOffsetDeg },
+    { key: 'strokeLengthMinMm', label: 'Strøklengde min (mm)', type: 'range', min: 2, max: 15, step: 0.5, default: base.strokeLengthMinMm },
+    { key: 'strokeLengthMaxMm', label: 'Strøklengde maks (mm)', type: 'range', min: 10, max: 80, step: 1, default: base.strokeLengthMaxMm },
+    { key: 'followImageContours', label: 'Følg formene i bildet', type: 'range', min: 0, max: 1, step: 0.01, default: base.followImageContours },
+    { key: 'darknessMultiPass', label: 'Ekstra lag i mørkeste partier', type: 'range', min: 1, max: 3, step: 1, default: base.darknessMultiPass },
+    { key: 'enableHighlightProtection', label: 'Beskytt høylys', type: 'checkbox', default: true },
+
     { type: 'heading', label: 'Håndtegnet uttrykk' },
     { key: 'handJitterMm', label: 'Håndskjelving (mm)', type: 'range', min: 0, max: 2.5, step: 0.05, default: base.handJitterMm },
     { key: 'wobbleAmplitudeMm', label: 'Wobble (mm)', type: 'range', min: 0, max: 2, step: 0.05, default: base.wobbleAmplitudeMm },
     { key: 'wobbleFrequency', label: 'Wobble-frekvens', type: 'range', min: 0.02, max: 0.4, step: 0.01, default: base.wobbleFrequency },
+    { key: 'curvatureAmount', label: 'Bue i strøkene', type: 'range', min: 0, max: 1, step: 0.01, default: base.curvatureAmount },
+    { key: 'angleJitterDeg', label: 'Vinkelvariasjon (°)', type: 'range', min: 0, max: 20, step: 0.5, default: base.angleJitterDeg },
   ],
 };
 
@@ -143,10 +167,77 @@ function drawStroke(src, p, rng, noise, passIndex) {
   return pieces;
 }
 
+function shadingPass(boundsMm, p, rng, noise, img, progress) {
+  const protect = p.enableHighlightProtection;
+  const dark = (x, y) => {
+    const d = img.sampleDarkness(x, y);
+    return protect && d < 0.12 ? 0 : d;
+  };
+  const o = {
+    ...p,
+    // Håndpreget i skyggene er mildere enn i konturene
+    wobbleAmplitudeMm: p.wobbleAmplitudeMm * 0.5,
+    handJitterMm: p.handJitterMm * 0.3,
+    minDarkness: 1 / Math.max(2, p.toneLevels),
+  };
+  let strokes = [];
+  const gradient = (x, y) => img.sampleGradient(x, y);
+  switch (p.shadingStyle) {
+    case 'cross-hatch':
+      strokes = crossHatch(boundsMm, dark, o, rng, noise);
+      break;
+    case 'scribble': {
+      const ink = img.createInkBuffer(0.5, dark);
+      strokes = scribbleStrokes(boundsMm, ink, o, rng, noise, progress);
+      break;
+    }
+    case 'greedy-long-line': {
+      const ink = img.createInkBuffer(0.5, dark);
+      strokes = greedyLongLines(boundsMm, ink, o, rng, progress).map((s) => handStroke(s, o, rng, noise));
+      break;
+    }
+    case 'mixed': {
+      strokes = contourFlowStrokes(boundsMm, dark, gradient, o, rng, noise, progress);
+      // Kryss-skravering bare i de mørkeste tonene
+      const levels = Math.max(2, Math.round(p.toneLevels));
+      const t = (levels - 1) / levels;
+      const angle = ((p.primaryAngleDeg + p.secondaryAngleOffsetDeg) * Math.PI) / 180;
+      for (const run of hatchRegion(boundsMm, angle, p.hatchSpacingMinMm * 1.3, (x, y) => dark(x, y) > t))
+        strokes.push(handStroke(run, o, rng, noise));
+      break;
+    }
+    case 'contour-flow':
+    default:
+      strokes = contourFlowStrokes(boundsMm, dark, gradient, o, rng, noise, progress);
+  }
+
+  // Ekstra lag i de mørkeste partiene (dypere sorttoner)
+  for (let m = 2; m <= p.darknessMultiPass; m++) {
+    const t = 0.62 + 0.12 * (m - 2);
+    const angle = ((p.primaryAngleDeg - 90 + 20 * m) * Math.PI) / 180;
+    for (const run of hatchRegion(boundsMm, angle, p.hatchSpacingMinMm * 1.2, (x, y) => dark(x, y) > t, { phase: rng.random() }))
+      strokes.push(handStroke(run, o, rng, noise));
+  }
+  return strokes
+    .map((st) => simplify(st, 0.05))
+    .filter((st) => st.length >= 2 && length(st) >= 0.8);
+}
+
 export function generate({ boundsMm, params: p, rng, noise, imageSampler: img, progress }) {
   const layers = [];
+  const outlineOnly = p.enableOutlinePass && !p.enableShadingPass;
+  const sub = (a, b) => (f) => progress?.(a + (b - a) * f);
+  const outlineProgress = outlineOnly ? progress : sub(0, 0.4);
+  const shadeProgress = p.enableOutlinePass ? sub(0.4, 1) : progress;
+
+  if (p.enableShadingPass) {
+    const strokes = shadingPass(boundsMm, p, rng.fork(2), noise, img, shadeProgress);
+    const idx = p.separateOutlineAndShadingLayers && p.enableOutlinePass ? 1 : 0;
+    layers.push({ layerIndex: idx, color: '#000000', name: idx === 1 ? 'Skygge' : 'Skisse', polylines: strokes });
+  }
 
   if (p.enableOutlinePass) {
+    const progress = outlineProgress;
     progress?.(0.05);
     const grid = sampleGrid(boundsMm, p.traceResolutionMm, (x, y) => img.sampleBrightness(x, y));
     progress?.(0.25);
@@ -172,7 +263,9 @@ export function generate({ boundsMm, params: p, rng, noise, imageSampler: img, p
       }
       if ((li & 63) === 0) progress?.(0.6 + (0.4 * li) / lines.length);
     }
-    layers.push({ layerIndex: 0, color: '#000000', name: 'Kontur', polylines: strokes });
+    const own = p.separateOutlineAndShadingLayers || !p.enableShadingPass;
+    if (own) layers.push({ layerIndex: 0, color: '#000000', name: 'Kontur', polylines: strokes });
+    else layers[0].polylines = strokes.concat(layers[0].polylines);
   }
 
   progress?.(1);
