@@ -11,6 +11,8 @@ import { toLuminance, toChannel, gaussianBlur, sharpen, adjustTone, sobel, diffe
 export const IMAGE_SECTION = {
   title: 'Bilde & forbehandling',
   params: [
+    { key: 'fitAreaToImage', label: 'Tilpass tegneområdet til bildets format', type: 'checkbox', default: true },
+    { key: 'autoOrientation', label: 'Velg stående/liggende etter bildet', type: 'checkbox', default: true },
     { key: 'cropLeftPct', label: 'Beskjær venstre (%)', type: 'range', min: 0, max: 45, step: 0.5, default: 0 },
     { key: 'cropRightPct', label: 'Beskjær høyre (%)', type: 'range', min: 0, max: 45, step: 0.5, default: 0 },
     { key: 'cropTopPct', label: 'Beskjær topp (%)', type: 'range', min: 0, max: 45, step: 0.5, default: 0 },
@@ -61,6 +63,18 @@ export function cropImage(image, s = {}) {
     data.set(image.data.subarray(src, src + c.w * 4), y * c.w * 4);
   }
   return { ...image, data, width: c.w, height: c.h };
+}
+
+/**
+ * Tegneområdet krympet til bildets (beskårne) proporsjoner, sentrert innenfor margene.
+ * Da ligger hele bildet på arket, og forhåndsvisning, SVG og PDF viser nøyaktig det samme.
+ */
+export function fitBoundsToImage(boundsMm, imgW, imgH, s = {}) {
+  const c = cropRect(imgW, imgH, s);
+  const k = Math.min(boundsMm.w / c.w, boundsMm.h / c.h);
+  const w = c.w * k;
+  const h = c.h * k;
+  return { x: boundsMm.x + (boundsMm.w - w) / 2, y: boundsMm.y + (boundsMm.h - h) / 2, w, h };
 }
 
 /**

@@ -8,7 +8,7 @@ import { createPaper } from './paper.js';
 import { clipLayers } from './clipper.js';
 import { buildFrame } from './frame.js';
 import { optimizeLayers, computeStats } from './optimizer.js';
-import { createImageSampler, IMAGE_PARAM_KEYS } from './imageSampler.js';
+import { createImageSampler, IMAGE_PARAM_KEYS, fitBoundsToImage, cropRect } from './imageSampler.js';
 
 // Bufrer siste bildemotor: forbehandling (blur, skarphet) skal ikke kjøres på nytt
 // når bare generator-parametere endres.
@@ -47,6 +47,13 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
       left: globals.marginLeftMm,
     },
   });
+
+  // Bildegeneratorer: tilpass tegneområdet til bildets format (ingenting av bildet kuttes)
+  if (generator.meta.usesImage && inputs.image && globals.fitAreaToImage) {
+    const b = fitBoundsToImage(paper.boundsMm, inputs.image.width, inputs.image.height, globals);
+    paper.boundsMm = b;
+    paper.margins = { top: b.y, left: b.x, right: paper.widthMm - b.x - b.w, bottom: paper.heightMm - b.y - b.h };
+  }
 
   const seed = globals.seed >>> 0;
   const rng = createRng(seed);
@@ -90,7 +97,8 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
       byIndex.set(idx, {
         layerIndex: idx,
         name: layer.name,
-        color: colors[idx % colors.length],
+        // Generatorer kan gi egne farger (f.eks. fargeseparasjon); svart betyr «bruk standard»
+        color: layer.color && layer.color.toLowerCase() !== '#000000' ? layer.color : colors[idx % colors.length],
         polylines: [],
       });
     }

@@ -190,3 +190,54 @@ test('beskjæring: venstre halvdel kuttet gir bare lyse toner igjen', () => {
   assert.ok(s.sampleDarkness(2, 25) < 0.6);
   assert.ok(s.sampleDarkness(98, 25) < 0.1);
 });
+
+test('Marching Squares: sirkel gir én lukket kontur med riktig areal', async () => {
+  const { isolines, polygonArea } = await import('../core/marchingSquares.js');
+  const cols = 60, rows = 60, cell = 1;
+  const data = new Float32Array(cols * rows);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) data[j * cols + i] = 20 - Math.hypot(i + 0.5 - 30, j + 0.5 - 30);
+  const lines = isolines({ cols, rows, data, cellMm: cell, x0: 0, y0: 0 }, 0, { padValue: -100 });
+  assert.equal(lines.length, 1);
+  const a = polygonArea(lines[0]);
+  assert.ok(Math.abs(a - Math.PI * 400) < 15, `areal ${a}`);
+});
+
+test('Vektorisering: alle moduser gir linjer innenfor marg, farger får egne lag og farge', () => {
+  const gen = getGenerator('vectorize');
+  const defaults = Object.fromEntries(gen.meta.params.filter((d) => d.key).map((d) => [d.key, d.default]));
+  const globals = { ...defaultGlobals(), seed: 2, paperFormat: 'A5', scaleMode: 'contain' };
+  // Fargebilde: rød sirkel og blå firkant på hvit bakgrunn
+  const w = 120, h = 160, data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    let c = [255, 255, 255];
+    if (Math.hypot(x - 40, y - 50) < 25) c = [220, 30, 30];
+    if (x > 60 && x < 110 && y > 90 && y < 150) c = [30, 40, 200];
+    data.set([...c, 255], i);
+  }
+  const image = { id: 'col', data, width: w, height: h };
+  for (const mode of ['threshold', 'multilevel', 'edges', 'color']) {
+    for (const fillMode of ['none', 'hatch', 'cross-hatch']) {
+      const r = runPipeline({ generator: gen, params: { ...defaults, mode, fillMode }, globals, inputs: { image } });
+      assert.ok(r.stats.total.polylines > 0, `${mode}/${fillMode}`);
+      const { x, y, w: bw, h: bh } = r.paper.boundsMm;
+      for (const l of r.layers) for (const pl of l.polylines) for (const [px, py] of pl)
+        assert.ok(px >= x - 1e-6 && px <= x + bw + 1e-6 && py >= y - 1e-6 && py <= y + bh + 1e-6);
+      if (mode === 'color') {
+        assert.equal(r.layers.length, 2, 'to farger utenom papiret');
+        assert.ok(r.layers.every((l) => /^#[0-9a-f]{6}$/.test(l.color) && l.color !== '#111111'));
+      }
+    }
+  }
+});
+
+test('tilpass tegneområdet til bildet: liggende bilde på stående ark gir bredt, lavt område', async () => {
+  const { fitBoundsToImage } = await import('../core/imageSampler.js');
+  const b = fitBoundsToImage({ x: 20, y: 20, w: 170, h: 257 }, 400, 200, {});
+  assert.equal(b.w, 170);
+  assert.equal(b.h, 85);
+  assert.equal(b.y, 20 + (257 - 85) / 2);
+  const gen = getGenerator('squiggleCam');
+  const r = runPipeline({ generator: gen, params: Object.fromEntries(gen.meta.params.map((d) => [d.key, d.default])), globals: { ...defaultGlobals(), fitAreaToImage: true }, inputs: { image: gradientImage(200, 100) } });
+  assert.ok(Math.abs(r.paper.boundsMm.w / r.paper.boundsMm.h - 2) < 1e-6);
+});

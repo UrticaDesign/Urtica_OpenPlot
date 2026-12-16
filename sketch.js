@@ -114,12 +114,21 @@ function cancelCompute() {
 }
 
 // ---------------------------------------------------------------- bilde
+/** Velg stående/liggende etter bildets (beskårne) format. */
+function applyAutoOrientation() {
+  if (!currentImage || !state.globals.autoOrientation || !currentGenerator().meta.usesImage) return;
+  const c = cropRect(currentImage.width, currentImage.height, state.globals);
+  const want = c.w > c.h * 1.02 ? 'landscape' : 'portrait';
+  if (state.globals.orientation !== want) setGlobal('orientation', want);
+}
+
 function setImage(img) {
   currentImage = img;
   imageCanvas = document.createElement('canvas');
   imageCanvas.width = img.width;
   imageCanvas.height = img.height;
   imageCanvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
+  applyAutoOrientation();
   const thumb = document.getElementById('image-thumb');
   thumb.src = img.thumbnail;
   document.getElementById('image-name').textContent =
@@ -278,6 +287,8 @@ function onGlobalChange(key, value) {
     for (const k of MARGIN_KEYS) setGlobal(k, state.globals.marginTopMm);
   }
 
+  if (key === 'autoOrientation' || key.startsWith('crop')) applyAutoOrientation();
+
   if (PREVIEW_ONLY_KEYS.has(key)) {
     saveState();
     p5inst?.redraw();
@@ -335,6 +346,7 @@ function buildGeneratorSelect() {
     state.generatorId = sel.value;
     buildGeneratorPanel();
     updateImagePanelVisibility();
+    applyAutoOrientation();
     scheduleRecompute();
   });
 }
@@ -398,8 +410,10 @@ function formatDuration(sec) {
 function layerColor(idx) {
   const bg = state.globals.paperBackground;
   const dark = bg === 'navy' || bg === 'black';
-  if (dark && idx === 0) return '#f1f1f1';
-  return DEFAULT_LAYER_COLORS[idx % DEFAULT_LAYER_COLORS.length];
+  const layer = result?.layers.find((l) => l.layerIndex === idx);
+  const c = layer?.color || DEFAULT_LAYER_COLORS[idx % DEFAULT_LAYER_COLORS.length];
+  if (dark && (c === '#111111' || c === '#000000')) return '#f1f1f1';
+  return c;
 }
 
 function updateLegend() {
@@ -442,7 +456,7 @@ function filename(ext) {
 function downloadSVG() {
   if (!result) return;
   const svg = exportSVG({
-    layers: result.layers.map((l) => ({ ...l, color: DEFAULT_LAYER_COLORS[l.layerIndex % DEFAULT_LAYER_COLORS.length] })),
+    layers: result.layers,
     paper: result.paper,
     penWidthMm: state.globals.penWidthMm,
     meta: exportMeta(),
@@ -503,7 +517,7 @@ function downloadPDF() {
   for (const sec of GLOBAL_SECTIONS) sections.push({ title: sec.title, rows: paramRows(sec.params, g) });
 
   const bytes = exportPDF({
-    layers: result.layers.map((l) => ({ ...l, color: DEFAULT_LAYER_COLORS[l.layerIndex % DEFAULT_LAYER_COLORS.length] })),
+    layers: result.layers,
     paper: result.paper,
     penWidthMm: g.penWidthMm,
     title: `${gen.meta.name} – seed ${g.seed}`,
