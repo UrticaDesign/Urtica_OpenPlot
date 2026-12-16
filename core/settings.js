@@ -29,6 +29,17 @@ export const GLOBAL_SECTIONS = [
     ],
   },
   {
+    title: 'Ramme',
+    params: [
+      { key: 'showFrame', label: 'Vis ramme', type: 'checkbox', default: false },
+      { key: 'frameStyle', label: 'Rammestil', type: 'select', options: ['single', 'double', 'corner-ticks'], labels: { single: 'Enkel', double: 'Dobbel', 'corner-ticks': 'Hjørnemerker' }, default: 'single' },
+      { key: 'frameOffsetMm', label: 'Avstand fra motivet (mm)', type: 'range', min: 0, max: 15, step: 0.5, default: 3 },
+      { key: 'frameDoubleGapMm', label: 'Avstand dobbel ramme (mm)', type: 'range', min: 0.5, max: 6, step: 0.1, default: 1.5 },
+      { key: 'cornerTickMm', label: 'Lengde hjørnemerker (mm)', type: 'range', min: 3, max: 30, step: 0.5, default: 10 },
+      { key: 'frameLayer', label: 'Rammens lag', type: 'select', options: ['own', 'first'], labels: { own: 'Eget lag (egen penn)', first: 'Samme som lag 1' }, default: 'own' },
+    ],
+  },
+  {
     title: 'Plotter-optimalisering',
     params: [
       { key: 'enableClipping', label: 'Klipp mot marg', type: 'checkbox', default: true },

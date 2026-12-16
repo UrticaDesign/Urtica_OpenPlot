@@ -6,6 +6,7 @@ import { createRng, hashSeed } from './prng.js';
 import { createNoise } from './noise.js';
 import { createPaper } from './paper.js';
 import { clipLayers } from './clipper.js';
+import { buildFrame } from './frame.js';
 import { optimizeLayers, computeStats } from './optimizer.js';
 import { createImageSampler, IMAGE_PARAM_KEYS } from './imageSampler.js';
 
@@ -100,6 +101,26 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   const t1 = now();
 
   if (globals.enableClipping !== false) layers = clipLayers(layers, paper.boundsMm);
+
+  // Ramme legges til etter klipping, siden den ligger utenfor tegneområdet
+  if (globals.showFrame) {
+    const frame = buildFrame(paper, globals);
+    if (frame.length) {
+      if (globals.frameLayer === 'first') {
+        let first = layers.find((l) => l.layerIndex === 0);
+        if (!first) {
+          first = { layerIndex: 0, color: colors[0], polylines: [] };
+          layers.unshift(first);
+        }
+        first.polylines = first.polylines.concat(frame);
+      } else {
+        const idx = Math.min(5, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
+        const existing = layers.find((l) => l.layerIndex === idx);
+        if (existing) existing.polylines = existing.polylines.concat(frame);
+        else layers.push({ layerIndex: idx, name: 'Ramme', color: colors[idx % colors.length], polylines: frame });
+      }
+    }
+  }
   layers = optimizeLayers(layers, globals);
   const stats = computeStats(layers, globals.plotSpeedMmPerSec ?? 50);
   const t2 = now();

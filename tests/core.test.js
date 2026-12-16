@@ -90,3 +90,22 @@ test('SVG er i mm, fill=none og har Inkscape-lag med nummer', () => {
   assert.doesNotMatch(svg, /clipPath|<rect/);
   assert.equal(buildFilename({ generatorId: 'joyPlot', format: 'A4', orientation: 'portrait', seed: 48291 }), 'joyPlot_A4_portrait_seed48291.svg');
 });
+
+test('ramme: enkel, dobbel og hjørnemerker, innenfor arket, eget lag', async () => {
+  const { buildFrame } = await import('../core/frame.js');
+  const { runPipeline } = await import('../core/pipeline.js');
+  const { getGenerator, defaultParams } = await import('../generators/index.js');
+  const { defaultGlobals } = await import('../core/settings.js');
+  const paper = createPaper({ format: 'A4' });
+  assert.equal(buildFrame(paper, { frameStyle: 'single', frameOffsetMm: 3 }).length, 1);
+  assert.equal(buildFrame(paper, { frameStyle: 'double', frameOffsetMm: 3 }).length, 2);
+  assert.equal(buildFrame(paper, { frameStyle: 'corner-ticks', frameOffsetMm: 3 }).length, 4);
+  const big = buildFrame(paper, { frameStyle: 'single', frameOffsetMm: 50 })[0];
+  for (const [x, y] of big) assert.ok(x >= 1 && x <= 209 && y >= 1 && y <= 296);
+  const gen = getGenerator('schotter');
+  const r = runPipeline({ generator: gen, params: defaultParams(gen), globals: { ...defaultGlobals(), showFrame: true, frameStyle: 'single', frameOffsetMm: 3 } });
+  const frameLayer = r.layers.find((l) => l.name === 'Ramme');
+  assert.ok(frameLayer && frameLayer.layerIndex === 1);
+  const svg = exportSVG({ layers: r.layers, paper: r.paper });
+  assert.match(svg, /inkscape:label="2 Ramme"/);
+});
