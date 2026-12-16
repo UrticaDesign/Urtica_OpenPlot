@@ -44,7 +44,13 @@ import * as flowHatching from './flowHatching.js';
 import * as greedyLines from './greedyLines.js';
 import * as scribbleSketch from './scribbleSketch.js';
 import * as imageTopography from './imageTopography.js';
-export const GENERATORS = [joyPlot, flowField, schotter, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, crossHatching, flowHatching, greedyLines, scribbleSketch, imageTopography, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, starMap, audioWave, penTest, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum, landscape, fantasyMap, skyline, metroMap, cityMap];
+import * as noiseTopo from './noiseTopo.js';
+import * as moire from './moire.js';
+import * as spirograph from './spirograph.js';
+import * as lissajous from './lissajous.js';
+import * as truchet from './truchet.js';
+import * as tenPrint from './tenPrint.js';
+export const GENERATORS = [joyPlot, flowField, schotter, noiseTopo, moire, spirograph, lissajous, truchet, tenPrint, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, crossHatching, flowHatching, greedyLines, scribbleSketch, imageTopography, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, starMap, audioWave, penTest, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum, landscape, fantasyMap, skyline, metroMap, cityMap];
 for (const g of GENERATORS) widen(g.meta.params, WIDER_RANGES[g.meta.id]);
 
 export function getGenerator(id) {
