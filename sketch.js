@@ -11,7 +11,7 @@ import { randomSeed } from './core/prng.js';
 import { saveFile } from './core/download.js';
 import { exportPDF, describeImage, dataUrlToBytes } from './core/pdfExporter.js';
 import { PlotWorkerClient } from './core/workerClient.js';
-import { IMAGE_SECTION, computePlacement } from './core/imageSampler.js';
+import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
 import { loadImageFile, createDemoImage } from './core/imageLoader.js';
 
 const STORAGE_KEY = 'penplotter-generator:v1';
@@ -574,7 +574,8 @@ function createSketch(holder) {
       // Bilde-underlag (kun skjerm): ligger nøyaktig der bildemotoren sampler
       if (g.showImageUnderlay && imageCanvas && currentGenerator().meta.usesImage) {
         const b = paper.boundsMm;
-        const pl = computePlacement(imageCanvas.width, imageCanvas.height, b, g);
+        const cr = cropRect(imageCanvas.width, imageCanvas.height, g);
+        const pl = computePlacement(cr.w, cr.h, b, g);
         ctx.save();
         ctx.beginPath();
         ctx.rect(b.x, b.y, b.w, b.h);
@@ -583,9 +584,9 @@ function createSketch(holder) {
         if (pl.flip) {
           ctx.translate(pl.x + pl.w, pl.y);
           ctx.scale(-1, 1);
-          ctx.drawImage(imageCanvas, 0, 0, pl.w, pl.h);
+          ctx.drawImage(imageCanvas, cr.x, cr.y, cr.w, cr.h, 0, 0, pl.w, pl.h);
         } else {
-          ctx.drawImage(imageCanvas, pl.x, pl.y, pl.w, pl.h);
+          ctx.drawImage(imageCanvas, cr.x, cr.y, cr.w, cr.h, pl.x, pl.y, pl.w, pl.h);
         }
         ctx.restore();
       }

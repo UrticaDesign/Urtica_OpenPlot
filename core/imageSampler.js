@@ -11,6 +11,10 @@ import { toLuminance, toChannel, gaussianBlur, sharpen, adjustTone, sobel, diffe
 export const IMAGE_SECTION = {
   title: 'Bilde & forbehandling',
   params: [
+    { key: 'cropLeftPct', label: 'Beskjær venstre (%)', type: 'range', min: 0, max: 45, step: 0.5, default: 0 },
+    { key: 'cropRightPct', label: 'Beskjær høyre (%)', type: 'range', min: 0, max: 45, step: 0.5, default: 0 },
+    { key: 'cropTopPct', label: 'Beskjær topp (%)', type: 'range', min: 0, max: 45, step: 0.5, default: 0 },
+    { key: 'cropBottomPct', label: 'Beskjær bunn (%)', type: 'range', min: 0, max: 45, step: 0.5, default: 0 },
     { key: 'scaleMode', label: 'Utsnitt', type: 'select', options: ['cover', 'contain', 'stretch'], labels: { cover: 'Fyll (cover)', contain: 'Tilpass (contain)', stretch: 'Strekk' }, default: 'cover' },
     { key: 'zoom', label: 'Zoom', type: 'range', min: 0.5, max: 3, step: 0.01, default: 1 },
     { key: 'offsetXMm', label: 'Forskyv X (mm)', type: 'range', min: -100, max: 100, step: 0.5, default: 0 },
@@ -34,6 +38,29 @@ export function defaultImageSettings() {
   const out = {};
   for (const p of IMAGE_SECTION.params) out[p.key] = p.default;
   return out;
+}
+
+/** Beskjæringsrektangel i piksler: { x, y, w, h }. */
+export function cropRect(imgW, imgH, s = {}) {
+  const l = Math.floor((imgW * (s.cropLeftPct || 0)) / 100);
+  const r = Math.floor((imgW * (s.cropRightPct || 0)) / 100);
+  const t = Math.floor((imgH * (s.cropTopPct || 0)) / 100);
+  const b = Math.floor((imgH * (s.cropBottomPct || 0)) / 100);
+  const w = Math.max(4, imgW - l - r);
+  const h = Math.max(4, imgH - t - b);
+  return { x: Math.min(l, imgW - w), y: Math.min(t, imgH - h), w, h };
+}
+
+/** Kopierer ut et beskåret RGBA-bilde. */
+export function cropImage(image, s = {}) {
+  const c = cropRect(image.width, image.height, s);
+  if (c.x === 0 && c.y === 0 && c.w === image.width && c.h === image.height) return image;
+  const data = new Uint8ClampedArray(c.w * c.h * 4);
+  for (let y = 0; y < c.h; y++) {
+    const src = ((c.y + y) * image.width + c.x) * 4;
+    data.set(image.data.subarray(src, src + c.w * 4), y * c.w * 4);
+  }
+  return { ...image, data, width: c.w, height: c.h };
 }
 
 /**
@@ -71,8 +98,10 @@ export function computePlacement(imgW, imgH, boundsMm, s = {}) {
  * @param {{x:number,y:number,w:number,h:number}} boundsMm
  * @param {object} settings  se IMAGE_SECTION
  */
-export function createImageSampler(image, boundsMm, settings = {}) {
+export function createImageSampler(sourceImage, boundsMm, settings = {}) {
+  let image = sourceImage;
   const s = { ...defaultImageSettings(), ...settings };
+  image = cropImage(image, s);
   const W = image.width;
   const H = image.height;
   const place = computePlacement(W, H, boundsMm, s);

@@ -182,3 +182,11 @@ test('Foto-til-skisse: kontur og skygge på hvert sitt lag', () => {
   const one = runPipeline({ generator: gen, params: { ...defaults, separateOutlineAndShadingLayers: false }, globals: { ...defaultGlobals(), seed: 1 }, inputs: { image: circleImage() } });
   assert.equal(one.layers.length, 1);
 });
+
+test('beskjæring: venstre halvdel kuttet gir bare lyse toner igjen', () => {
+  const b = { x: 0, y: 0, w: 100, h: 50 };
+  const s = createImageSampler(gradientImage(), b, { ...neutral, scaleMode: 'stretch', cropLeftPct: 45 });
+  assert.equal(s.width, 55);
+  assert.ok(s.sampleDarkness(2, 25) < 0.6);
+  assert.ok(s.sampleDarkness(98, 25) < 0.1);
+});
