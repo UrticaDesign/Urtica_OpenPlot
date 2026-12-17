@@ -20,7 +20,7 @@ export const meta = {
     { key: 'viewDistance', label: 'Hvor langt man ser', type: 'range', min: 5, max: 60, step: 1, default: 24, showIf: { landStyle: 'terrain' } },
     { key: 'mountainHeightPct', label: 'Fjellhøyde (% av arket)', type: 'range', min: 5, max: 60, step: 1, default: 22 },
     { key: 'featureScale', label: 'Størrelse på formene', type: 'range', min: 0.3, max: 3, step: 0.05, default: 1, showIf: { landStyle: 'terrain' } },
-    { key: 'jaggedness', label: 'Taggethet', type: 'range', min: 0.1, max: 1, step: 0.01, default: 0.55 },
+    { key: 'jaggedness', label: 'Taggethet', type: 'range', min: 0.1, max: 1, step: 0.01, default: 0.45 },
     { key: 'erosion', label: 'Erosjon (renner og rygger)', type: 'range', min: 0, max: 1, step: 0.01, default: 0.6, showIf: { landStyle: 'terrain' } },
     { key: 'valleyDepth', label: 'Dal mot betrakteren', type: 'range', min: 0, max: 1, step: 0.01, default: 0.45, showIf: { landStyle: 'terrain' } },
     { key: 'foregroundFlat', label: 'Lavere forgrunn', type: 'range', min: 0, max: 1, step: 0.01, default: 0.7, showIf: { landStyle: 'terrain' } },
@@ -240,25 +240,29 @@ export function makeTerrain(p, noise, rng, D, A, fpx = 100) {
     let h = 0, amp = 1, fr = f0, gx = 0, gz = 0;
     for (let o = 0; o < octaves; o++) {
       // Detaljer som blir smalere enn ca. 2 mm på arket, tas ikke med (luftperspektiv, ingen nåler)
-      if (o > 1 && fpx / (fr * Math.max(1, z)) < 2.2) break;
+      if (o > 1 && fpx / (fr * Math.max(1, z)) < 4.5) break;
       const X = x * fr + ox + o * 31.7, Z = z * fr + oz - o * 17.3;
       const n = noise.simplex2(X, Z);
       const nx = (noise.simplex2(X + eps, Z) - n) / eps;
       const nz = (noise.simplex2(X, Z + eps) - n) / eps;
       let v, dx, dz;
       if (ridged) {
-        const r = 1 - Math.abs(n);
-        const sg = n >= 0 ? 1 : -1;
+        // Avrundet |n| (ingen knivskarpe rygger som blir til nåler i silhuetten)
+        const sq = Math.sqrt(n * n + 0.03);
+        const r = Math.max(0, 1.17 - sq) / 1.17;
+        const dn = -n / sq / 1.17;
         v = r * r;
-        dx = -2 * r * sg * nx;
-        dz = -2 * r * sg * nz;
+        dx = 2 * r * dn * nx;
+        dz = 2 * r * dn * nz;
       } else {
         v = 0.5 + 0.5 * n;
         dx = 0.5 * nx;
         dz = 0.5 * nz;
       }
-      gx += dx * amp;
-      gz += dz * amp;
+      // Dempingen bruker den glatte støygradienten (ikke ryggens), så toppene ikke får nåler
+      gx += nx * amp * 0.5;
+      gz += nz * amp * 0.5;
+      void dx; void dz;
       h += (amp * v) / (1 + ero * (gx * gx + gz * gz));
       amp *= pers;
       fr *= 2.03;
@@ -534,6 +538,8 @@ function generateTerrain({ boundsMm: b, params: p, rng, noise, progress }) {
         void i0; void k0;
         const u = -U + 2 * U * (fi / (NU - 1));
         const z = Math.exp((Math.log(D) * (fk + 0.5)) / (NZ - 1));
+        // Luftperspektiv: langt borte tegnes bare silhuetten (horisontlinjen under)
+        if (far(z) > 1 - 0.6 * haze) { pts3.push(null); continue; }
         const y = surf(u * z, z);
         if (y <= wl + 1e-6) { pts3.push(null); continue; }
         pts3.push([sxOf(u), syOf(y, z), 1 / z]);
@@ -544,7 +550,7 @@ function generateTerrain({ boundsMm: b, params: p, rng, noise, progress }) {
         if (cur.length > 1) {
           const zMean = cur.reduce((a, q) => a + 1 / q[2], 0) / cur.length;
           const L = cur.reduce((a, q, i) => (i ? a + Math.hypot(q[0] - cur[i - 1][0], q[1] - cur[i - 1][1]) : 0), 0);
-          if (L > 1.5 + haze * 10 * far(zMean)) land.push(...visible(cur, 0.02));
+          if (L > 1.5 + haze * 25 * Math.pow(far(zMean), 0.7)) land.push(...visible(cur, 0.02));
         }
         cur = [];
       };
@@ -677,10 +683,10 @@ function generateTerrain({ boundsMm: b, params: p, rng, noise, progress }) {
         const lit = nx * L[0] + ny * L[1] + nz * L[2];
         let dark = Math.max(0, Math.min(1, (0.42 - lit) / 0.42)) * 0.85;
         dark *= 1 - haze * 0.85 * fz;
-        if (dark < 0.08 || rng.random() > dark) continue;
+        if (dark < 0.1 || rng.random() > dark * 0.75) continue;
         // Fallinjen: nedover bakken (motsatt gradienten)
         const gl = Math.hypot(dx, dz) || 1;
-        const lenW = ((1.2 + 3.2 * dark) * z) / f;
+        const lenW = ((1.5 + 4 * dark) * z) / f;
         const pts = [];
         for (let s = 0; s <= 6; s++) {
           const t = (s / 6) * lenW;
@@ -689,7 +695,7 @@ function generateTerrain({ boundsMm: b, params: p, rng, noise, progress }) {
         }
         shade.push(...visible(pts, 0.02));
       }
-      const sp = step * 1.4 * (1 + haze * 2 * fz);
+      const sp = step * 2 * (1 + haze * 2 * fz);
       z += (sp * z * z) / (f * camH);
     }
   }
