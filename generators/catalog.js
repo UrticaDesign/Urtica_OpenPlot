@@ -11,7 +11,7 @@ export const GROUPS = [
   ['Kurver og tegnemaskiner', ['spirograph', 'lissajous', 'harmonograph', 'pintograph', 'cycloidMachine', 'epicycles', 'guilloche', 'chaosPendulum']],
   ['Natur, vekst og flyt', ['flowField', 'joyPlot', 'noiseTopo', 'differentialGrowth', 'spaceColonization', 'lSystem', 'reactionDiffusion']],
   ['Fysikk og 3D', ['attractors', 'chladni', 'fieldLines', 'wireframe3d', 'isometric']],
-  ['Verdener og landskap', ['landscape', 'fantasyMap', 'skyline', 'metroMap', 'cityMap']],
+  ['Fiktive verdener', ['landscape', 'fantasyMap', 'skyline', 'metroMap', 'cityMap']],
   ['Tekst, lyd og verktøy', ['textFrame', 'audioWave', 'penTest']],
 ];
 
