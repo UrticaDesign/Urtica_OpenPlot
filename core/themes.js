@@ -2,8 +2,8 @@
 // Utseende for selve programmet (ikke tegningen): ferdige temaer og egne farger.
 
 export const THEMES = {
-  dark: { label: 'Mørk (standard)', scheme: 'dark', bg: '#16171a', panel: '#1e1f24', text: '#e6e6e6', accent: '#ffb347' },
-  light: { label: 'Lys', scheme: 'light', bg: '#f4f4f1', panel: '#ffffff', text: '#1d1d1f', accent: '#d9730d' },
+  light: { label: 'Lys (standard)', scheme: 'light', bg: '#f4f4f1', panel: '#ffffff', text: '#1d1d1f', accent: '#d9730d' },
+  dark: { label: 'Mørk', scheme: 'dark', bg: '#16171a', panel: '#1e1f24', text: '#e6e6e6', accent: '#ffb347' },
   paper: { label: 'Papir (krem)', scheme: 'light', bg: '#efe8da', panel: '#f8f3e8', text: '#2b2620', accent: '#b5542b' },
   lavender: { label: 'Lavendel', scheme: 'light', bg: '#f1eef7', panel: '#fbf9ff', text: '#26213a', accent: '#7a52c7' },
   forest: { label: 'Skog', scheme: 'dark', bg: '#141b17', panel: '#1b241f', text: '#e4ece6', accent: '#8fd18a' },
@@ -50,5 +50,5 @@ export function themeVars({ bg, panel, text, accent }) {
 
 export function themeColors(id, custom) {
   if (id === 'custom' && custom) return custom;
-  return THEMES[id] || THEMES.dark;
+  return THEMES[id] || THEMES.light;
 }

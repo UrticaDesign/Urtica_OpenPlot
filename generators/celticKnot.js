@@ -276,6 +276,16 @@ function traceStrands(V, E) {
     }
   }
   for (const list of around.values()) list.sort((m, n) => m.ang - n.ang);
+  // Alle kanter rundt hvert punkt, også de brutte (for å vite hvilke brudd båndet svinger rundt)
+  const aroundAll = new Map();
+  E.forEach((e, k) => {
+    for (const [v, w] of [[e.a, e.b], [e.b, e.a]]) {
+      if (!aroundAll.has(v)) aroundAll.set(v, []);
+      const d = sub(V[w], V[v]);
+      aroundAll.get(v).push({ k, ang: Math.atan2(d[1], d[0]) });
+    }
+  });
+  for (const list of aroundAll.values()) list.sort((m, n) => m.ang - n.ang);
   const other = (e, v) => (E[e].a === v ? E[e].b : E[e].a);
   const mid = (e) => mul(add(V[E[e].a], V[E[e].b]), 0.5);
   const normal = (e) => rot(unit(sub(V[E[e].b], V[E[e].a])));
@@ -286,11 +296,20 @@ function traceStrands(V, E) {
     const list = around.get(v);
     const i = list.findIndex((o) => o.k === e);
     const e2 = list[(i + (ccw ? 1 : list.length - 1)) % list.length].k;
+    // Brutte kanter mellom e og e2 (i den retningen båndet svinger)
+    const all = aroundAll.get(v);
+    const skip = [];
+    let j = all.findIndex((o) => o.k === e);
+    for (let g = 0; g < all.length; g++) {
+      j = (j + (ccw ? 1 : all.length - 1)) % all.length;
+      if (all[j].k === e2) break;
+      if (E[all[j].k].broken) skip.push(all[j].k);
+    }
     const w = other(e2, v);
     const d2 = unit(sub(V[w], V[v]));
     const exitN = ccw ? rot(d2) : mul(rot(d2), -1);
     const s2 = dot(exitN, normal(e2)) >= 0 ? 1 : -1;
-    return [e2, w, s2];
+    return [e2, w, s2, { skip, ccw }];
   };
   const keyOf = (e, v, s) => `${e}|${v}|${s}`;
   const seen = new Set();
@@ -302,17 +321,69 @@ function traceStrands(V, E) {
         const states = [];
         let st = [k, v, s];
         for (let guard = 0; guard < E.length * 4 + 10; guard++) {
-          const kk = keyOf(...st);
+          const kk = keyOf(st[0], st[1], st[2]);
           if (seen.has(kk)) break;
           seen.add(kk);
           // Samme bånd i motsatt retning
           seen.add(keyOf(st[0], other(st[0], st[1]), -st[2]));
-          states.push(st);
-          st = step(...st);
+          const nx = step(st[0], st[1], st[2]);
+          states.push([st[0], st[1], st[2], nx[3]]);
+          st = nx;
         }
-        if (states.length) strands.push(states.map(([e, vv, ss]) => ({ e, p: mid(e), t: tangent(e, vv, ss), v: vv })));
+        if (states.length) strands.push(states.map(([e, vv, ss, turn]) => ({ e, p: mid(e), t: tangent(e, vv, ss), v: vv, skip: turn ? turn.skip : [], ccw: turn ? turn.ccw : true, next: null })));
       }
   return strands;
+}
+
+/** Punktet mellom a (ute) og b (inne) der grensen går, funnet ved halvering. */
+function bisect(a, b, isInside) {
+  let lo = 0, hi = 1;
+  for (let k = 0; k < 14; k++) {
+    const m = (lo + hi) / 2;
+    if (isInside([a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m])) hi = m;
+    else lo = m;
+  }
+  return [a[0] + (b[0] - a[0]) * lo, a[1] + (b[1] - a[1]) * lo];
+}
+
+/**
+ * Fjerner små løkker (svalehaler) som oppstår når kanten av et bredt bånd forskyves inn i en
+ * trang sving. Returnerer [{ q, i }] der i er punktnummeret på senterlinjen.
+ */
+function removeLoops(pl, win = 40) {
+  const out = pl.map((q, i) => ({ q, i }));
+  const segX = (a, b, c, d) => {
+    const r = sub(b, a), s2 = sub(d, c);
+    const den = cross(r, s2);
+    if (Math.abs(den) < 1e-12) return null;
+    const t = cross(sub(c, a), s2) / den;
+    const u = cross(sub(c, a), r) / den;
+    return t > 1e-9 && t < 1 - 1e-9 && u > 1e-9 && u < 1 - 1e-9 ? add(a, mul(r, t)) : null;
+  };
+  for (let i = 0; i + 1 < out.length; i++) {
+    for (let j = Math.min(out.length - 2, i + win); j >= i + 2; j--) {
+      const x = segX(out[i].q, out[i + 1].q, out[j].q, out[j + 1].q);
+      if (x) {
+        out.splice(i + 1, j - i, { q: x, i: out[i + 1].i });
+        break;
+      }
+    }
+  }
+  // Små pigger der kanten snur nesten helt (rester av en løkke som ikke krysset seg selv)
+  for (let pass = 0; pass < 4; pass++) {
+    let changed = false;
+    for (let i = 1; i + 1 < out.length; i++) {
+      const u = unit(sub(out[i].q, out[i - 1].q));
+      const w = unit(sub(out[i + 1].q, out[i].q));
+      if (dot(u, w) < -0.3) {
+        out.splice(i, 1);
+        changed = true;
+        i--;
+      }
+    }
+    if (!changed) break;
+  }
+  return out;
 }
 
 function bezier(p0, p1, p2, p3, n) {
@@ -363,14 +434,54 @@ export function generate({ boundsMm: b, params: p, rng }) {
       c.over = dot(diag, c.t) ** 2 > 0.5;
     }
 
-  const N = 18;
+  const N = 24;
   const curv = p.curvature;
   const main = [], inner = [], perStrand = [];
   const lines = Math.max(1, Math.round(p.linesInBand));
   const offsets = lines === 1 ? [0] : Array.from({ length: lines }, (_, i) => -bandW / 2 + (bandW * i) / (lines - 1));
 
-  strands.forEach((st) => {
-    // Senterlinje som lukket kurve, med buelengde ved hvert kryss
+  // Hjelpepunkter når båndet svinger rundt et punkt: på hver bruddlinje (så bånd fra hver side av
+  // bruddet holder avstand), og i store sving (som rundt hjørnene) så buen blir rund og jevn.
+  const turnWaypoints = (a, c) => {
+    const v0 = V[a.v];
+    const ea = E[a.e], ec = E[c.e];
+    const dirTo = (k) => {
+      const ed = E[k];
+      const w = ed.a === a.v ? ed.b : ed.a;
+      return { k, u: unit(sub(V[w], v0)), L: len(sub(V[w], v0)) };
+    };
+    if (!(ea.a === a.v || ea.b === a.v) || !(ec.a === a.v || ec.b === a.v)) return [];
+    const sgn = a.ccw ? 1 : -1;
+    const seq = [dirTo(a.e), ...a.skip.map(dirTo), dirTo(c.e)];
+    // Vinkler i svingretningen, fra første kant
+    const ang0 = Math.atan2(seq[0].u[1], seq[0].u[0]);
+    let prev = 0;
+    const angs = seq.map((d, i) => {
+      if (i === 0) return 0;
+      let t = (Math.atan2(d.u[1], d.u[0]) - ang0) * sgn;
+      while (t <= prev + 1e-9) t += Math.PI * 2;
+      prev = t;
+      return t;
+    });
+    const out = [];
+    const Lref = (seq[0].L + seq[seq.length - 1].L) / 2;
+    const radius = (Lb) => Math.max(0.2 * Lb, Math.min(0.42 * Lb, 0.5 * Lb - 0.5 * (bandW + Math.max(0, p.gapMm)) - 0.05 * Lb));
+    const addAt = (t, r) => {
+      const ang = ang0 + t * sgn;
+      const u = [Math.cos(ang), Math.sin(ang)];
+      out.push({ p: add(v0, mul(u, r)), t: mul(rot(u), sgn) });
+    };
+    for (let i = 0; i + 1 < seq.length; i++) {
+      const gap = angs[i + 1] - angs[i];
+      const extra = Math.max(0, Math.ceil(gap / (Math.PI / 2) - 0.25) - 1);
+      for (let k = 1; k <= extra; k++) addAt(angs[i] + (gap * k) / (extra + 1), radius(Lref));
+      if (i + 1 < seq.length - 1) addAt(angs[i + 1], radius(seq[i + 1].L));
+    }
+    return out;
+  };
+
+  // 1) Senterlinje for hver løkke som lukket kurve, med buelengde og punktnummer ved hvert kryss
+  const paths = strands.map((st) => {
     const pts = [];
     const crossAt = [];
     const n = st.length;
@@ -380,60 +491,128 @@ export function generate({ boundsMm: b, params: p, rng }) {
       let L = curv * Math.max(d * 0.55, cell * 0.42);
       if (d < 1e-6) L = curv * cell * 0.95; // vending rundt et endepunkt
       if (p.cornerStyle === 'pointed' && d < 1e-6) {
-        // Spiss vending: rett inn mot punktet og ut igjen
         const tip = V[a.v];
         crossAt.push(pts.length);
         pts.push(a.p);
-        const inPts = bezier(a.p, add(a.p, mul(a.t, L * 0.5)), add(tip, mul(sub(a.p, tip), 0.0)), tip, N / 2);
+        const inPts = bezier(a.p, add(a.p, mul(a.t, L * 0.5)), tip, tip, N / 2);
         pts.push(...inPts.slice(1), tip);
         const outPts = bezier(tip, tip, sub(c.p, mul(c.t, L * 0.5)), c.p, N / 2);
         pts.push(...outPts.slice(1));
         continue;
       }
       crossAt.push(pts.length);
-      pts.push(...bezier(a.p, add(a.p, mul(a.t, L)), sub(c.p, mul(c.t, L)), c.p, N));
+      const way = turnWaypoints(a, c);
+      if (way.length) {
+        const chain = [{ p: a.p, t: a.t }, ...way, { p: c.p, t: c.t }];
+        for (let q = 0; q + 1 < chain.length; q++) {
+          const A = chain[q], B = chain[q + 1];
+          const Lq = curv * 0.62 * len(sub(B.p, A.p));
+          pts.push(...bezier(A.p, add(A.p, mul(A.t, Lq)), sub(B.p, mul(B.t, Lq)), B.p, Math.max(8, Math.round(N * 0.7))));
+        }
+      } else pts.push(...bezier(a.p, add(a.p, mul(a.t, L)), sub(c.p, mul(c.t, L)), c.p, N));
     }
     pts.push(pts[0]);
-    // Buelengde
     const sArr = [0];
     for (let i = 1; i < pts.length; i++) sArr.push(sArr[i - 1] + len(sub(pts[i], pts[i - 1])));
-    const total = sArr[sArr.length - 1];
-    // Åpninger der båndet går under
-    const cuts = [];
-    if (p.weave) {
-      const half = (lines === 1 ? 0 : bandW / 2) + Math.max(0, p.gapMm) + (lines === 1 ? 0.0 : 0);
-      st.forEach((c, i) => {
-        if (!c.over) cuts.push([sArr[crossAt[i]] - half, sArr[crossAt[i]] + half]);
-      });
-    }
-    const isCut = (sv) => cuts.some(([a, c]) => (sv >= a && sv <= c) || (sv + total >= a && sv + total <= c) || (sv - total >= a && sv - total <= c));
-    // Normaler
     const nrm = pts.map((_, i) => {
-      const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)];
-      const ip = i === 0 || i === pts.length - 1;
-      const t = ip ? unit(sub(pts[1], pts[pts.length - 2])) : unit(sub(c, a));
-      return rot(t);
+      const a = pts[i === 0 ? pts.length - 2 : i - 1];
+      const c = pts[i === pts.length - 1 ? 1 : i + 1];
+      return rot(unit(sub(c, a)));
     });
+    return { st, pts, crossAt, sArr, total: sArr[sArr.length - 1], nrm };
+  });
+
+  // 2) Hvem går over i hvert kryss: den lokale biten av over-båndets midtlinje
+  // Hvert kryss virker bare halvveis til nabokryssene langs båndet (viktig der kryssene ligger tett)
+  for (const P of paths) {
+    const n = P.crossAt.length;
+    const sc = P.crossAt.map((ix) => P.sArr[ix]);
+    P.halfPrev = sc.map((sv, i) => ((sv - sc[(i - 1 + n) % n] + P.total) % P.total || P.total) / 2);
+    P.halfNext = sc.map((sv, i) => ((sc[(i + 1) % n] - sv + P.total) % P.total || P.total) / 2);
+  }
+  const overAt = new Map();
+  paths.forEach((P) =>
+    P.st.forEach((c, i) => {
+      if (c.over) overAt.set(c.e, { P, idx: P.crossAt[i], ci: i });
+    })
+  );
+  const cutR = (lines === 1 ? 0 : bandW / 2) + Math.max(0, p.gapMm);
+  // Hvor langt fra krysset en åpning kan nå (også når båndene krysser skrått)
+  const reach = (cutR + bandW / 2) * 2 + 1;
+  const localPiece = ({ P, idx, ci }) => {
+    const s0 = P.sArr[idx];
+    const back = Math.min(reach, P.halfPrev[ci]);
+    const fwd = Math.min(reach, P.halfNext[ci]);
+    const out = [];
+    const m = P.pts.length - 1;
+    // Bakover fra krysset, så fremover (rundt løkken)
+    for (let k = -1; k >= -m; k--) {
+      const j = (((idx + k) % m) + m) % m;
+      const ds = (s0 - P.sArr[j] + P.total) % P.total;
+      if (ds > back) break;
+      out.unshift(P.pts[j]);
+    }
+    for (let k = 0; k <= m; k++) {
+      const j = (idx + k) % m;
+      const ds = (P.sArr[j] - s0 + P.total) % P.total;
+      if (k > 0 && ds > fwd) break;
+      out.push(P.pts[j]);
+    }
+    return out;
+  };
+  const distToPl = (q, pl) => {
+    let best = Infinity;
+    for (let i = 0; i + 1 < pl.length; i++) {
+      const a = pl[i], b2 = pl[i + 1];
+      const ab = sub(b2, a);
+      const t = Math.max(0, Math.min(1, dot(sub(q, a), ab) / (dot(ab, ab) || 1)));
+      best = Math.min(best, len(sub(q, add(a, mul(ab, t)))));
+    }
+    return best;
+  };
+
+  // 3) Kantlinjer: forskjøvet senterlinje, løkker i trange vendinger fjernet, og åpninger klippet
+  //    geometrisk mot over-båndet (så under-båndets kanter stopper akkurat ved over-båndets kant)
+  paths.forEach((P) => {
+    const { st, pts, crossAt, sArr, total, nrm } = P;
+    const unders = p.weave ? st.map((c, i) => ({ c, i, s: sArr[crossAt[i]] })).filter(({ c }) => !c.over) : [];
+    const pieces = unders.map(({ c, i, s }) => ({ s, back: Math.min(reach, P.halfPrev[i]), fwd: Math.min(reach, P.halfNext[i]), pl: overAt.has(c.e) ? localPiece(overAt.get(c.e)) : [] }));
     const mine = [];
     offsets.forEach((off, oi) => {
+      const raw = pts.map((q, i) => add(q, mul(nrm[i], off)));
+      const ring = removeLoops(raw);
+      // Buelengde langs senterlinjen for hvert punkt (til å finne nærmeste kryss)
+      const sOf = ring.map((r) => sArr[Math.min(sArr.length - 1, r.i)]);
+      const near = (sv) => pieces.filter(({ s, back, fwd }) => {
+        const ahead = (sv - s + total) % total; // fremover fra krysset
+        return ahead <= fwd || total - ahead <= back;
+      });
+      const inside = (q, sv) => near(sv).some(({ pl }) => pl.length >= 2 && distToPl(q, pl) < cutR);
+      const flags = ring.map((r, i) => inside(r.q, sOf[i]));
+      const runs = [];
       let cur = [];
-      const outArr = [];
-      for (let i = 0; i < pts.length; i++) {
-        if (isCut(sArr[i])) {
-          if (cur.length >= 2) outArr.push(cur);
-          cur = [];
+      for (let i = 0; i < ring.length; i++) {
+        if (flags[i]) {
+          if (cur.length) {
+            // Finn nøyaktig kant mellom forrige (ute) og dette punktet (inne)
+            cur.push(bisect(ring[i - 1].q, ring[i].q, (q) => inside(q, sOf[i])));
+            if (cur.length >= 2) runs.push(cur);
+            cur = [];
+          }
           continue;
         }
-        cur.push(add(pts[i], mul(nrm[i], off)));
+        if (!cur.length && i > 0 && flags[i - 1]) cur.push(bisect(ring[i].q, ring[i - 1].q, (q) => inside(q, sOf[i])));
+        cur.push(ring[i].q);
       }
-      if (cur.length >= 2) outArr.push(cur);
-      // Slå sammen første og siste bit hvis løkken ikke ble brutt der
-      if (outArr.length > 1 && !isCut(0)) {
-        const first = outArr.shift();
-        outArr[outArr.length - 1] = outArr[outArr.length - 1].concat(first.slice(1));
+      if (cur.length >= 2) runs.push(cur);
+      // Lukket løkke: slå sammen siste og første bit hvis den ikke ble brutt i startpunktet
+      if (runs.length > 1 && !flags[0] && !flags[ring.length - 1]) {
+        const first = runs.shift();
+        runs[runs.length - 1] = runs[runs.length - 1].concat(first.slice(1));
       }
       const edgeLine = oi === 0 || oi === offsets.length - 1;
-      for (const pl of outArr) {
+      for (const pl of runs) {
+        if (len(sub(pl[pl.length - 1], pl[0])) < 0.15 && pl.length < 4) continue;
         mine.push(pl);
         if (p.layerMode === 'edges-inner' && !edgeLine) inner.push(pl);
         else main.push(pl);
@@ -441,6 +620,22 @@ export function generate({ boundsMm: b, params: p, rng }) {
     });
     perStrand.push(mine);
   });
+
+  // Tilpass til tegneområdet hvis vendingene ytterst stikker utenfor
+  {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const pl of main.concat(inner)) for (const [x, y] of pl) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const k = Math.min(1, b.w / Math.max(1e-9, x1 - x0), b.h / Math.max(1e-9, y1 - y0));
+    if (k < 1 || x0 < b.x || y0 < b.y || x1 > b.x + b.w || y1 > b.y + b.h) {
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      const tx = b.x + b.w / 2, ty = b.y + b.h / 2;
+      // Punktene kan være delt mellom polylinjer: flytt hvert punkt bare én gang
+      const pts = new Set();
+      for (const pl of main.concat(inner)) for (const q of pl) pts.add(q);
+      for (const q of pts) { q[0] = tx + (q[0] - cx) * k; q[1] = ty + (q[1] - cy) * k; }
+      for (const v of V) { v[0] = tx + (v[0] - cx) * k; v[1] = ty + (v[1] - cy) * k; }
+    }
+  }
 
   const gridLines = [];
   if (p.showGrid) for (const e of E) gridLines.push([V[e.a].slice(), V[e.b].slice()]);

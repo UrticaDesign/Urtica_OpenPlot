@@ -1553,9 +1553,11 @@ function buildGeneratorSelect() {
 const THEME_KEY = 'penplotter-theme';
 function loadTheme() {
   try {
-    return JSON.parse(localStorage.getItem(THEME_KEY)) || { id: 'dark' };
+    // Bare et tema brukeren selv har valgt huskes; ellers er lyst tema standard
+    const t = JSON.parse(localStorage.getItem(THEME_KEY));
+    return t && t.chosen ? t : { id: 'light', custom: t?.custom };
   } catch {
-    return { id: 'dark' };
+    return { id: 'light' };
   }
 }
 function applyTheme(t) {
@@ -1631,14 +1633,15 @@ function buildThemeSection() {
   }
   let theme = loadTheme();
   const inputs = [...box.querySelectorAll('input[type=color]')];
-  const paint = () => {
+  const paint = (save = true) => {
     sel.value = theme.id;
     box.hidden = theme.id !== 'custom';
     const c = themeColors(theme.id, theme.custom);
     for (const inp of inputs) inp.value = c[inp.dataset.k];
     applyTheme(theme);
+    if (!save) return;
     try {
-      localStorage.setItem(THEME_KEY, JSON.stringify(theme));
+      localStorage.setItem(THEME_KEY, JSON.stringify({ ...theme, chosen: true }));
     } catch {}
   };
   sel.addEventListener('change', () => {
@@ -1651,7 +1654,7 @@ function buildThemeSection() {
       theme = { id: 'custom', custom: { ...themeColors(theme.id, theme.custom), [inp.dataset.k]: inp.value } };
       paint();
     });
-  paint();
+  paint(false);
 }
 
 function setSeed(seed) {
