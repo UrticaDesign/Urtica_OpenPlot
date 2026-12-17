@@ -16,6 +16,7 @@ export const meta = {
     { key: 'centerXRatio', label: 'Senter vannrett (0–1)', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5 },
     { key: 'centerYRatio', label: 'Senter loddrett (0–1)', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5 },
     { key: 'spiralSpacingMm', label: 'Avstand mellom rundene (mm)', type: 'range', min: 0.5, max: 10, step: 0.05, default: 2.2 },
+    { key: 'spiralHoleMm', label: 'Åpning i midten (mm)', type: 'range', min: 0, max: 80, step: 0.5, default: 0 },
     { key: 'arcStepMm', label: 'Steglengde (mm)', type: 'range', min: 0.1, max: 2, step: 0.05, default: 0.3 },
     { key: 'modulationMode', label: 'Modulering', type: 'select', options: ['wave', 'double-pass', 'dashed'], labels: { wave: 'Bølge', 'double-pass': 'Dobbel bølge i mørke partier', dashed: 'Stiplet (lengre streker i mørkt)' }, default: 'wave' },
     { key: 'maxAmplitudeMm', label: 'Maks amplitude (mm)', type: 'range', min: 0.1, max: 6, step: 0.05, default: 1, showIf: { modulationMode: '!dashed' } },
@@ -32,7 +33,7 @@ export const meta = {
 };
 
 /** Ledekurve med jevn buelengde. Returnerer { xs, ys, nx, ny }. */
-export function spiralGuide(type, cx, cy, spacing, ds, rMax) {
+export function spiralGuide(type, cx, cy, spacing, ds, rMax, hole = 0) {
   const xs = [];
   const ys = [];
   const nx = [];
@@ -45,9 +46,9 @@ export function spiralGuide(type, cx, cy, spacing, ds, rMax) {
   };
   if (type === 'square') {
     // Firkantspiral: sidene vokser med «spacing» annenhver gang
-    let x = cx;
-    let y = cy;
-    let len = spacing / 2;
+    let x = cx - hole;
+    let y = cy - hole;
+    let len = 2 * hole + spacing / 2;
     const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
     let k = 0;
     while (len <= rMax * 2 + spacing) {
@@ -66,7 +67,7 @@ export function spiralGuide(type, cx, cy, spacing, ds, rMax) {
     const aF = Math.sqrt((spacing * rMax * 0.6) / Math.PI); // Fermat: avstand = spacing ved 60 % av radius
     let th = type === 'fermat' ? 0.05 : 0.3;
     for (let guard = 0; guard < 5e6; guard++) {
-      const r = type === 'fermat' ? aF * Math.sqrt(th) : b * th;
+      const r = hole + (type === 'fermat' ? aF * Math.sqrt(th) : b * th);
       if (r > rMax) break;
       const drdt = type === 'fermat' ? aF / (2 * Math.sqrt(th)) : b;
       const c = Math.cos(th);
@@ -94,7 +95,7 @@ export function generate({ boundsMm: b, params: p, imageSampler: img, progress }
   const fDark = Math.max(p.minFreq, p.maxFreq) / 10;
   const ds = Math.min(p.arcStepMm, 1 / (Math.max(fDark, 0.01) * 12));
   progress?.(0.1);
-  const guide = spiralGuide(p.spiralType, cx, cy, p.spiralSpacingMm, ds, rMax);
+  const guide = spiralGuide(p.spiralType, cx, cy, p.spiralSpacingMm, ds, rMax, Math.max(0, p.spiralHoleMm ?? 0));
   progress?.(0.3);
   const inside = (x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
   const ampMax = Math.min(p.maxAmplitudeMm, (p.spiralSpacingMm / 2) * p.lineFill);

@@ -24,6 +24,7 @@ export const meta = {
     { key: 'dotSizeMinMm', label: 'Minste punkt (mm)', type: 'range', min: 0, max: 2, step: 0.05, default: 0.15 },
     { key: 'dotSizeMaxMm', label: 'Største punkt (mm)', type: 'range', min: 0, max: 4, step: 0.05, default: 0.5 },
     { key: 'spiralTurns', label: 'Spiral: antall runder', type: 'range', min: 1, max: 6, step: 0.5, default: 2.5, showIf: { dotStyle: 'spiral' } },
+    { key: 'spiralHolePct', label: 'Spiral: åpning i midten (%)', type: 'range', min: 0, max: 80, step: 1, default: 0, showIf: { dotStyle: 'spiral' } },
     { key: 'tickAngleDeg', label: 'Strekvinkel (°)', type: 'range', min: 0, max: 180, step: 1, default: 45, showIf: { dotStyle: ['tick', 'cross'] } },
     { key: 'angleJitterDeg', label: 'Vinkelvariasjon (°)', type: 'range', min: 0, max: 90, step: 1, default: 20, showIf: { dotStyle: ['tick', 'cross'] } },
     { type: 'heading', label: 'Rens bakgrunnen' },
@@ -81,7 +82,7 @@ export function densityGrid(boundsMm, img, p) {
   return grid;
 }
 
-function dotShape(style, x, y, r, angle, turns = 2.5) {
+function dotShape(style, x, y, r, angle, turns = 2.5, hole = 0) {
   if (style === 'point') return [[[x, y], [x + 0.05, y]]];
   if (style === 'spiral') {
     // Liten spiral innenfra og ut: dekker som en fylt prikk
@@ -91,7 +92,8 @@ function dotShape(style, x, y, r, angle, turns = 2.5) {
     for (let i = 0; i <= n; i++) {
       const t = i / n;
       const a = angle + t * turns * Math.PI * 2;
-      pts.push([x + rr * t * Math.cos(a), y + rr * t * Math.sin(a)]);
+      const rt = rr * (hole + (1 - hole) * t);
+      pts.push([x + rt * Math.cos(a), y + rt * Math.sin(a)]);
     }
     return [pts];
   }
@@ -139,7 +141,7 @@ export function generate({ boundsMm, params: p, imageSampler: img, rng, progress
   const jit = (p.angleJitterDeg * Math.PI) / 180;
   for (const [x, y, d] of pts) {
     const r = (lo + (hi - lo) * Math.max(0, Math.min(1, d))) / 2;
-    out.push(...dotShape(p.dotStyle, x, y, r, base + rng.range(-1, 1) * jit, p.spiralTurns));
+    out.push(...dotShape(p.dotStyle, x, y, r, base + rng.range(-1, 1) * jit, p.spiralTurns, (p.spiralHolePct ?? 0) / 100));
   }
   progress?.(1);
   return [{ layerIndex: 0, color: '#000000', name: 'Punkter', polylines: out }];

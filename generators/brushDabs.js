@@ -11,6 +11,9 @@ export const meta = {
   category: 'Pensel og maling',
   params: [
     { key: 'pattern', label: 'Mønster', type: 'select', options: ['sunflower', 'rings', 'rows', 'waves', 'scatter'], labels: { sunflower: 'Solsikkespiral (fyllotaksis)', rings: 'Ringer', rows: 'Rader', waves: 'Bølger', scatter: 'Spredt' }, default: 'sunflower' },
+    { key: 'centerX', label: 'Midtpunkt, vannrett (0–1)', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5, showIf: { pattern: ['sunflower', 'rings'] } },
+    { key: 'centerY', label: 'Midtpunkt, loddrett (0–1)', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5, showIf: { pattern: ['sunflower', 'rings'] } },
+    { key: 'holeMm', label: 'Åpning i midten (mm)', type: 'range', min: 0, max: 100, step: 0.5, default: 0, showIf: { pattern: ['sunflower', 'rings'] } },
     { key: 'count', label: 'Antall dupp', type: 'range', min: 20, max: 6000, step: 10, default: 900 },
     { key: 'spacingMm', label: 'Avstand (mm)', type: 'range', min: 1, max: 20, step: 0.1, default: 4.2, showIf: (p) => p.pattern === 'rings' || p.pattern === 'rows' || p.pattern === 'waves' },
     { key: 'sizePct', label: 'Utstrekning (%)', type: 'range', min: 10, max: 100, step: 1, default: 90 },
@@ -28,7 +31,8 @@ export const meta = {
 export function generate({ boundsMm: b, params: p, rng, layerCount = 1 }) {
   const lc = Math.max(1, p.layerCount || layerCount || 1);
   const layers = Array.from({ length: lc }, (_, i) => ({ layerIndex: i, name: lc > 1 ? `Farge ${i + 1}` : 'Dupp', polylines: [] }));
-  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const cx = b.x + b.w * (p.centerX ?? 0.5), cy = b.y + b.h * (p.centerY ?? 0.5);
+  const hole = Math.max(0, p.holeMm ?? 0);
   const size = (p.sizePct ?? 90) / 100;
   const R = (Math.min(b.w, b.h) / 2) * size;
   const n = Math.round(p.count ?? 900);
@@ -36,12 +40,12 @@ export function generate({ boundsMm: b, params: p, rng, layerCount = 1 }) {
   const pts = []; // [x, y, t (0..1 utover), arm]
   if (p.pattern === 'sunflower') {
     for (let i = 0; i < n; i++) {
-      const r = R * Math.sqrt((i + 0.5) / n);
+      const r = hole + (R - hole) * Math.sqrt((i + 0.5) / n);
       const a = i * GOLDEN;
       pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, r / R, i % 13]);
     }
   } else if (p.pattern === 'rings') {
-    for (let r = sp * 0.5, k = 0; r <= R && pts.length < n; r += sp, k++) {
+    for (let r = Math.max(sp * 0.5, hole), k = 0; r <= R && pts.length < n; r += sp, k++) {
       const m = Math.max(1, Math.round((2 * Math.PI * r) / sp));
       const off = rng.random() * Math.PI * 2;
       for (let j = 0; j < m && pts.length < n; j++) {

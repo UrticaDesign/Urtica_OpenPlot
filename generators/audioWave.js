@@ -26,7 +26,9 @@ export const meta = {
     { type: 'heading', label: 'Vinylbølge' },
     { key: 'circularStyle', label: 'Form', type: 'select', options: ['spiral', 'rings'], labels: { spiral: 'Spiral (som en plate)', rings: 'Konsentriske ringer' }, default: 'spiral', showIf: { audioMode: 'circular' } },
     { key: 'turns', label: 'Antall runder', type: 'range', min: 3, max: 80, step: 1, default: 28, showIf: { audioMode: 'circular' } },
-    { key: 'innerRadiusPct', label: 'Hull i midten (%)', type: 'range', min: 0, max: 60, step: 1, default: 18, showIf: { audioMode: 'circular' } },
+    { key: 'innerRadiusPct', label: 'Hull i midten (%)', type: 'range', min: 0, max: 90, step: 1, default: 18, showIf: { audioMode: 'circular' } },
+    { key: 'centerX', label: 'Midtpunkt, vannrett (0–1)', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5, showIf: { audioMode: 'circular' } },
+    { key: 'centerY', label: 'Midtpunkt, loddrett (0–1)', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5, showIf: { audioMode: 'circular' } },
     { type: 'heading', label: 'Spektrogram' },
     { key: 'lineCount', label: 'Antall linjer (tidsrammer)', type: 'range', min: 30, max: 200, step: 1, default: 70, showIf: { audioMode: 'spectrogram' } },
     { key: 'fftSize', label: 'FFT-størrelse', type: 'select', options: [256, 512, 1024, 2048], default: 1024, showIf: { audioMode: 'spectrogram' } },
@@ -112,8 +114,8 @@ function waveform(b, p, samples) {
 }
 
 function circular(b, p, samples) {
-  const cx = b.x + b.w / 2;
-  const cy = b.y + b.h / 2;
+  const cx = b.x + b.w * (p.centerX ?? 0.5);
+  const cy = b.y + b.h * (p.centerY ?? 0.5);
   const R = Math.min(b.w, b.h) / 2;
   const r0 = (R * p.innerRadiusPct) / 100;
   const turns = Math.max(1, Math.round(p.turns));
