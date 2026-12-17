@@ -18,22 +18,31 @@ export const meta = {
     { key: 'cusps', label: 'Antall spisser', type: 'range', min: 3, max: 12, step: 1, default: 4, showIf: { curve: 'astroid' } },
     { key: 'turns', label: 'Antall omdreininger', type: 'range', min: 1, max: 40, step: 0.5, default: 8, showIf: { curve: ['archimedes', 'fermat', 'logarithmic', 'cochleoid', 'butterfly'] } },
     { key: 'logGrowth', label: 'Vekst per omdreining', type: 'range', min: 1.05, max: 3, step: 0.01, default: 1.3, showIf: { curve: 'logarithmic' } },
+    { key: 'spiralHole', label: 'Åpning i midten (andel av radius)', type: 'range', min: 0, max: 0.9, step: 0.01, default: 0, showIf: (p) => SPIRALS.includes(p.curve), help: 'Spiralen starter et stykke ut fra midten, så midten blir et åpent hull.' },
+    { key: 'centerX', label: 'Midtpunkt, vannrett (0 = venstre, 1 = høyre)', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5 },
+    { key: 'centerY', label: 'Midtpunkt, loddrett (0 = øverst, 1 = nederst)', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5 },
     { type: 'heading', label: 'Gjentakelse' },
-    { key: 'copies', label: 'Antall kopier', type: 'range', min: 1, max: 120, step: 1, default: 24 },
-    { key: 'scaleStep', label: 'Skalering per kopi', type: 'range', min: 0.8, max: 1, step: 0.001, default: 0.96, showIf: (p) => p.copies > 1 },
-    { key: 'rotateStepDeg', label: 'Rotasjon per kopi (°)', type: 'range', min: -30, max: 30, step: 0.1, default: 3, showIf: (p) => p.copies > 1 },
-    { key: 'morph', label: 'Formen endres gjennom kopiene', type: 'range', min: -1, max: 1, step: 0.01, default: 0.3, showIf: (p) => p.copies > 1 && (p.curve === 'superformula' || p.curve === 'superellipse' || p.curve === 'limacon') },
+    { key: 'copies', label: 'Antall kopier', type: 'range', min: 1, max: 120, step: 1, default: 24, showIf: (p) => !SPIRALS.includes(p.curve) },
+    { key: 'spiralCopies', label: 'Antall kopier', type: 'range', min: 1, max: 60, step: 1, default: 1, showIf: (p) => SPIRALS.includes(p.curve), help: 'Spiraler tegnes som én kurve. Flere kopier lagt oppå hverandre blir fort så tette at det ser ut som fyll.' },
+    { key: 'scaleStep', label: 'Skalering per kopi', type: 'range', min: 0.8, max: 1, step: 0.001, default: 0.96, showIf: (p) => copiesOf(p) > 1 },
+    { key: 'rotateStepDeg', label: 'Rotasjon per kopi (°)', type: 'range', min: -30, max: 30, step: 0.1, default: 3, showIf: (p) => copiesOf(p) > 1 },
+    { key: 'morph', label: 'Formen endres gjennom kopiene', type: 'range', min: -1, max: 1, step: 0.01, default: 0.3, showIf: (p) => copiesOf(p) > 1 && (p.curve === 'superformula' || p.curve === 'superellipse' || p.curve === 'limacon') },
     { key: 'randomize', label: 'Tilfeldig variasjon (bruker seed)', type: 'checkbox', default: false },
     { key: 'sizePct', label: 'Størrelse (%)', type: 'range', min: 10, max: 100, step: 1, default: 92 },
   ],
 };
 
 const TAU = Math.PI * 2;
+const SPIRALS = ['archimedes', 'fermat', 'logarithmic', 'cochleoid'];
+function copiesOf(p) {
+  return Math.max(1, Math.round(SPIRALS.includes(p.curve) ? p.spiralCopies ?? 1 : p.copies ?? 24));
+}
 
 export function generate({ boundsMm: b, params: p, rng }) {
-  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const cx = b.x + b.w * (p.centerX ?? 0.5), cy = b.y + b.h * (p.centerY ?? 0.5);
   const R = (Math.min(b.w, b.h) / 2) * ((p.sizePct ?? 92) / 100);
-  const copies = Math.max(1, Math.round(p.copies ?? 24));
+  const copies = copiesOf(p);
+  const hole = SPIRALS.includes(p.curve) ? Math.max(0, Math.min(0.95, p.spiralHole ?? 0)) : 0;
   const out = [];
   for (let k = 0; k < copies; k++) {
     const t = copies > 1 ? k / (copies - 1) : 0;
@@ -48,14 +57,26 @@ export function generate({ boundsMm: b, params: p, rng }) {
       q.n1 *= 1 + rng.gaussian(0, 0.08);
       q.n2 *= 1 + rng.gaussian(0, 0.08);
     }
-    const raw = curvePoints(q);
+    let raw = curvePoints(q);
     // Normaliser til radius 1
     let m = 1e-9;
     for (const [x, y] of raw) m = Math.max(m, Math.hypot(x, y));
+    let parts = [raw];
+    if (hole > 0) {
+      // Åpning i midten: radien flyttes utover, r' = hull + (1 - hull)·r
+      const push = (pl) => pl.map(([x, y]) => {
+        const r = Math.hypot(x, y);
+        if (r < 1e-12) return [hole * m, 0];
+        const k2 = (hole * m + (1 - hole) * r) / r;
+        return [x * k2, y * k2];
+      });
+      // Fermats spiral har to armer som møtes i midten: tegnes hver for seg rundt hullet
+      parts = raw.split ? [raw.slice(0, raw.split), raw.slice(raw.split)].map(push) : [push(raw)];
+    }
     const s = (R * Math.pow(p.scaleStep ?? 0.96, k)) / m;
     const a = (((p.rotateStepDeg ?? 3) * k) * Math.PI) / 180 + (p.randomize ? rng.gaussian(0, 0.02) : 0);
     const c = Math.cos(a), sn = Math.sin(a);
-    out.push(raw.map(([x, y]) => [cx + (x * c - y * sn) * s, cy + (x * sn + y * c) * s]));
+    for (const part of parts) out.push(part.map(([x, y]) => [cx + (x * c - y * sn) * s, cy + (x * sn + y * c) * s]));
   }
   return [{ layerIndex: 0, name: 'Kurver', polylines: out }];
 }
@@ -115,7 +136,9 @@ function curvePoints(p) {
           return a;
         };
         const neg = arm(-1).reverse();
-        return neg.concat(arm(1).slice(1));
+        const both = neg.concat(arm(1).slice(1));
+        both.split = neg.length;
+        return both;
       }
       for (let i = 1; i <= M; i++) {
         const t = (i / M) * T;
