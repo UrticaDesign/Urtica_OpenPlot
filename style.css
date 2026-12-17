@@ -308,3 +308,9 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
 /* Lyd */
 #audio-section .audio-row { grid-template-columns: auto 1fr; align-items: center; }
 #btn-audio-record.recording { background: #c92a2a; color: #fff; border-color: #c92a2a; }
+
+/* Forslag ut fra bildet */
+.suggest-row { margin: 0 0 12px; display: grid; gap: 6px; }
+.suggest-row > button:first-child { width: 100%; text-align: left; }
+.suggest-note { margin: 0; font-size: 12px; line-height: 1.45; }
+.suggest-row button.link { justify-self: start; }

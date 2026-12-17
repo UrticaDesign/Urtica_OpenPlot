@@ -16,6 +16,7 @@ import { exportPDF, describeImage, dataUrlToBytes } from './core/pdfExporter.js'
 import { PlotWorkerClient } from './core/workerClient.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
 import { loadImageFile, loadImageUrl, loadDemoImage } from './core/imageLoader.js';
+import { analyzeImage, describe as describeImageStats, suggestSettings } from './core/imageAnalysis.js';
 import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './core/imageEraser.js';
 import { MAP_SECTION } from './core/mapContext.js';
 import { MAP_PRESETS, getMapPreset } from './core/mapPresets.js';
@@ -45,6 +46,7 @@ let liveMap = null; // hentet fra nettet: { key, dem, ways, name }
 let mapLoading = null;
 // Lyd (lydgeneratorene): demolyd til en fil lastes opp eller tas opp
 let currentAudio = null;
+let suggestion = null; // forslag ut fra bildet: { generatorId, imageId, text, undo: { params, globals } }
 let recording = null;
 
 function loadState() {
@@ -299,6 +301,7 @@ function applyAutoOrientation() {
 
 function setImage(img) {
   currentImage = img;
+  suggestion = null;
   imageCanvas = document.createElement('canvas');
   imageCanvas.width = img.width;
   imageCanvas.height = img.height;
@@ -952,11 +955,72 @@ function setGlobal(key, value) {
   globalControls.get(key)?._set(value);
 }
 
+// ---------------------------------------------------------------- forslag ut fra bildet
+
+async function suggestFromImage() {
+  const gen = currentGenerator();
+  if (!currentImage) await ensureImage();
+  const st = analyzeImage(effectiveImage(), state.globals);
+  const b = result?.paper?.boundsMm || { w: 170, h: 257 };
+  const s = suggestSettings(gen, st, b);
+  const params = currentParams();
+  const undo = { params: { ...params }, globals: Object.fromEntries(Object.keys(s.globals).map((k) => [k, state.globals[k]])) };
+  Object.assign(params, s.params);
+  for (const [k, v] of Object.entries(s.globals)) setGlobal(k, v);
+  const text = `Bildet: ${describeImageStats(st)}. ${s.notes.join(' ')}`.trim();
+  suggestion = { generatorId: gen.meta.id, imageId: currentImage?.id, text, undo };
+  buildGeneratorPanel();
+  scheduleRecompute();
+}
+
+function undoSuggestion() {
+  if (!suggestion) return;
+  const params = state.paramsByGenerator[suggestion.generatorId];
+  if (params) {
+    for (const k of Object.keys(params)) delete params[k];
+    Object.assign(params, suggestion.undo.params);
+  }
+  for (const [k, v] of Object.entries(suggestion.undo.globals)) setGlobal(k, v);
+  suggestion = null;
+  buildGeneratorPanel();
+  scheduleRecompute();
+}
+
+function buildSuggestRow(gen) {
+  const wrap = document.createElement('div');
+  wrap.className = 'suggest-row';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = '✨ Foreslå innstillinger ut fra bildet';
+  btn.addEventListener('click', () => {
+    btn.disabled = true;
+    btn.textContent = 'Leser bildet …';
+    suggestFromImage().catch((e) => {
+      btn.disabled = false;
+      btn.textContent = `Kunne ikke lese bildet: ${e.message}`;
+    });
+  });
+  wrap.append(btn);
+  if (suggestion && suggestion.generatorId === gen.meta.id) {
+    const note = document.createElement('p');
+    note.className = 'muted suggest-note';
+    note.textContent = suggestion.text;
+    const undo = document.createElement('button');
+    undo.type = 'button';
+    undo.className = 'link';
+    undo.textContent = 'Angre forslaget';
+    undo.addEventListener('click', undoSuggestion);
+    wrap.append(note, undo);
+  }
+  return wrap;
+}
+
 function buildGeneratorPanel() {
   const gen = currentGenerator();
   document.getElementById('gen-title').textContent = gen.meta.name;
   const root = document.getElementById('gen-params');
   root.innerHTML = '';
+  if (gen.meta.usesImage) root.append(buildSuggestRow(gen));
   const params = currentParams();
   for (const def of gen.meta.params) {
     root.append(
