@@ -18,7 +18,7 @@ export const meta = {
     { key: 'lineCount', label: 'Maks. antall trådstrekk', type: 'range', min: 100, max: 8000, step: 50, default: 2500 },
     { key: 'lineWeight', label: 'Hvor mye mørke hver tråd tar', type: 'range', min: 0.02, max: 1, step: 0.01, default: 0.08 },
     { key: 'minPinGap', label: 'Min. spikre mellom to nabotråder', type: 'range', min: 1, max: 60, step: 1, default: 15 },
-    { key: 'resolutionMm', label: 'Oppløsning (mm)', type: 'range', min: 0.4, max: 3, step: 0.05, default: 0.8 },
+    { key: 'resolutionMm', label: 'Detalj (grov ← → fin; mm per rute)', reverse: true, type: 'range', min: 0.4, max: 3, step: 0.05, default: 0.8 },
     { key: 'toneCurve', label: 'Tonekurve', type: 'range', min: 0.3, max: 4, step: 0.05, default: 2 },
     { key: 'autoContrast', label: 'Strekk kontrasten automatisk', type: 'checkbox', default: true },
     { key: 'drawPins', label: 'Tegn spikerne (eget lag)', type: 'checkbox', default: false },

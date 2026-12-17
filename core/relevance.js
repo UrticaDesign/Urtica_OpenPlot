@@ -40,9 +40,10 @@ export function relevantKeys(defs, params) {
  * Skjuler irrelevante felt i et panel. Elementene må ha `_def`.
  * En overskrift skjules når alle feltene under den (til neste overskrift) er skjult.
  */
-export function refreshRelevance(root, params) {
+export function refreshRelevance(root, params, hide = null) {
   const els = [...root.children].filter((el) => el._def);
   let heading = null;
+  let headingHidden = false;
   let any = false;
   const closeHeading = () => {
     if (heading) heading.hidden = !any || !isRelevant(heading._def, params);
@@ -51,10 +52,11 @@ export function refreshRelevance(root, params) {
     if (el._def.type === 'heading') {
       closeHeading();
       heading = el;
+      headingHidden = !!hide?.(el._def);
       any = false;
       continue;
     }
-    const show = isRelevant(el._def, params);
+    const show = !headingHidden && isRelevant(el._def, params) && !hide?.(el._def);
     el.hidden = !show;
     if (show) any = true;
   }

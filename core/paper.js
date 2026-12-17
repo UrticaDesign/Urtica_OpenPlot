@@ -34,10 +34,42 @@ export const PAPER_FORMAT_LABELS = Object.fromEntries(PAPER_FORMAT_IDS.map((k) =
 export const PAPER_BACKGROUNDS = {
   white: '#ffffff',
   cream: '#f4ecd8',
+  ivory: '#faf6ea',
+  grey: '#d4d4d0',
+  sage: '#cfd8c4',
+  rose: '#ecd3cf',
   kraft: '#c8a57a',
   navy: '#1c2a44',
+  green: '#1f3b2d',
   black: '#111111',
 };
+export const PAPER_COLOR_IDS = Object.keys(PAPER_BACKGROUNDS);
+export const PAPER_COLOR_LABELS = {
+  white: 'Hvitt', cream: 'Krem', ivory: 'Elfenben', grey: 'Lys grå', sage: 'Salvie', rose: 'Rosa',
+  kraft: 'Kraftpapir', navy: 'Mørkeblått', green: 'Mørkegrønt', black: 'Sort',
+};
+export const DARK_PAPERS = new Set(['navy', 'green', 'black']);
+
+/**
+ * Papirtyper. Egenskapene brukes av penneprofilene (blødning, tekstur, hvor vått papiret tåler).
+ * bleed: hvor mye blekket trekker ut (0–1). texture: hvor ru overflaten er (0–1).
+ * wet: tåler vann og maling (0–1). color: foreslått papirfarge.
+ */
+export const PAPER_TYPES = {
+  copy: { label: 'Kopipapir (80 g)', bleed: 0.35, texture: 0.1, wet: 0.05, color: 'white', help: 'Billig og greit til prøver. Tusj kan blø litt og gå gjennom. Tett skravering kan gjøre arket bølgete. Kulepenn fungerer godt.' },
+  drawing: { label: 'Tegnepapir (120–200 g)', bleed: 0.2, texture: 0.3, wet: 0.2, color: 'white', help: 'Et trygt standardvalg for kulepenn, fineliner og blyant. Tåler tett skravering bedre enn kopipapir.' },
+  bristol: { label: 'Bristol / glatt kartong', bleed: 0.05, texture: 0.02, wet: 0.25, color: 'white', help: 'Svært glatt. Gir skarpe, fine linjer med fineliner og tusj. Det beste valget for detaljerte plott med tynne penner.' },
+  mixed: { label: 'Mixed media (200–300 g)', bleed: 0.15, texture: 0.35, wet: 0.6, color: 'white', help: 'Tåler litt vann og blekk. God til tusj, pensel med lite vann og blandede teknikker.' },
+  watercolorCold: { label: 'Akvarellpapir, grovt (cold press)', bleed: 0.25, texture: 0.75, wet: 1, color: 'white', help: 'Ru overflate. Kulepenn hopper over og gir en levende, brutt strek. Til pensel og akvarell: tape papiret fast, og la det tørke mellom lagene.' },
+  watercolorHot: { label: 'Akvarellpapir, glatt (hot press)', bleed: 0.2, texture: 0.2, wet: 1, color: 'white', help: 'Glatt akvarellpapir. Godt til både pensel og fine linjer. Maling tørker raskere enn på grovt papir.' },
+  kraft: { label: 'Kraftpapir', bleed: 0.4, texture: 0.4, wet: 0.2, color: 'kraft', help: 'Brunt og litt sugende. Hvit, gull eller sølv penn gir god kontrast. Svart tusj kan blø.' },
+  black: { label: 'Sort kartong', bleed: 0.15, texture: 0.2, wet: 0.3, color: 'black', help: 'Bruk dekkende penner: hvit gelpenn, metallic eller lakkpenn. Velg «Inverter» i bildedelen for å se det riktig.' },
+  tracing: { label: 'Kalkerpapir / vellum', bleed: 0.02, texture: 0.0, wet: 0.0, color: 'ivory', help: 'Gjennomsiktig og glatt. Blekk tørker sakte, så sett ned hastigheten litt. Fint til lag som legges oppå hverandre.' },
+  card: { label: 'Kartong / postkort (250–350 g)', bleed: 0.15, texture: 0.25, wet: 0.4, color: 'white', help: 'Stivt og fint til kort og små trykk. Sjekk at pennen ikke tar i når platen er tykkere.' },
+};
+export const PAPER_TYPE_IDS = Object.keys(PAPER_TYPES);
+export const PAPER_TYPE_LABELS = Object.fromEntries(PAPER_TYPE_IDS.map((id) => [id, PAPER_TYPES[id].label]));
+export const PAPER_TYPE_HELP = Object.fromEntries(PAPER_TYPE_IDS.map((id) => [id, PAPER_TYPES[id].help]));
 
 /**
  * Lager et papiroppsett.

@@ -24,7 +24,7 @@ export const meta = {
     { key: 'hatchSpacingMm', label: 'Skraveringsavstand (mm)', type: 'range', min: 0.8, max: 4, step: 0.1, default: 1.5, showIf: (p) => p.hatchLand || p.hatchWater },
     { key: 'hatchAngleDeg', label: 'Skraveringsvinkel (°)', type: 'range', min: 0, max: 180, step: 1, default: 45, showIf: (p) => p.hatchLand || p.hatchWater },
     { key: 'minIslandAreaMm2', label: 'Fjern øyer mindre enn (mm²)', type: 'range', min: 0, max: 20, step: 0.5, default: 1.5 },
-    { key: 'gridResolutionMm', label: 'Oppløsning (mm)', type: 'range', min: 0.3, max: 2, step: 0.05, default: 0.5 },
+    { key: 'gridResolutionMm', label: 'Detalj (grov ← → fin; mm per rute)', reverse: true, type: 'range', min: 0.3, max: 2, step: 0.05, default: 0.5 },
     { key: 'includeLakes', label: 'Innsjøer fra OSM (når kartdata har det)', type: 'checkbox', default: true },
   ],
 };

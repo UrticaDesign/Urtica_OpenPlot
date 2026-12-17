@@ -15,7 +15,7 @@ export const meta = {
   params: [
     { key: 'pointCount', label: 'Antall punkter', type: 'range', min: 200, max: 30000, step: 100, default: 6000 },
     { key: 'iterations', label: 'Utjevning (Lloyd-runder)', type: 'range', min: 0, max: 60, step: 1, default: 20 },
-    { key: 'densityResolutionMm', label: 'Oppløsning på tonen (mm)', type: 'range', min: 0.25, max: 3, step: 0.05, default: 0.6 },
+    { key: 'densityResolutionMm', label: 'Detalj i tonen (grov ← → fin; mm per rute)', reverse: true, type: 'range', min: 0.25, max: 3, step: 0.05, default: 0.6 },
     { key: 'toneCurve', label: 'Tonekurve (høyere = mer kontrast)', type: 'range', min: 0.3, max: 4, step: 0.05, default: 1.4 },
     { key: 'whiteThreshold', label: 'Ingen punkter der mørkhet er under', type: 'range', min: 0, max: 0.5, step: 0.005, default: 0.04 },
     ...TONE_PARAMS,

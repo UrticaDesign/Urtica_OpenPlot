@@ -20,7 +20,7 @@ export const meta = {
   usesImage: true,
   params: [
     { key: 'mode', label: 'Modus', type: 'select', options: ['multilevel', 'threshold', 'edges', 'color'], labels: { threshold: 'Terskel (én grense)', multilevel: 'Flere tonenivåer', edges: 'Kanter (senterlinjer)', color: 'Farger (separasjon)' }, default: 'multilevel' },
-    { key: 'resolutionMm', label: 'Oppløsning (mm, lavere = mer detalj)', type: 'range', min: 0.2, max: 1.5, step: 0.05, default: 0.4 },
+    { key: 'resolutionMm', label: 'Detalj (grov ← → fin; mm per rute)', reverse: true, type: 'range', min: 0.2, max: 1.5, step: 0.05, default: 0.4 },
     { key: 'presmoothing', label: 'Forhåndsutjevning (blur)', type: 'range', min: 0, max: 10, step: 0.1, default: 1 },
 
     { type: 'heading', label: 'Terskel og nivåer' },

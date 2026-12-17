@@ -24,7 +24,7 @@ export const meta = {
     { key: 'contourSpread', label: 'Avstand mellom bånd', type: 'range', min: 0.02, max: 0.5, step: 0.01, default: 0.12, showIf: { drawMode: 'contours' } },
     { key: 'sandDots', label: 'Sandkorn', type: 'range', min: 1000, max: 60000, step: 500, default: 14000, showIf: { drawMode: 'sand' } },
     { key: 'sandWidth', label: 'Sandbredde', type: 'range', min: 0.01, max: 0.3, step: 0.005, default: 0.06, showIf: { drawMode: 'sand' } },
-    { key: 'resolutionMm', label: 'Oppløsning (mm)', type: 'range', min: 0.2, max: 2, step: 0.05, default: 0.5 },
+    { key: 'resolutionMm', label: 'Detalj (grov ← → fin; mm per rute)', reverse: true, type: 'range', min: 0.2, max: 2, step: 0.05, default: 0.5 },
     { key: 'drawPlate', label: 'Tegn plata', type: 'checkbox', default: true },
     { key: 'layerMode', label: 'Lag', type: 'select', options: ['single', 'nodal-separate'], labels: { single: 'Ett lag', 'nodal-separate': 'Knutelinjer, bånd og plate hver for seg' }, default: 'nodal-separate' },
   ],

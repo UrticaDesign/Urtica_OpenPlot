@@ -8,7 +8,7 @@ import { exportGcode, exportHPGL, exportDXF, exportLayerSVGs } from './core/expo
 import { buildZip } from './core/zip.js';
 import { runPipeline, DEFAULT_LAYER_COLORS } from './core/pipeline.js';
 import { exportSVG, buildFilename, DEFAULT_FILENAME_TEMPLATE } from './core/svgExporter.js';
-import { PAPER_BACKGROUNDS, defaultMargin } from './core/paper.js';
+import { PAPER_BACKGROUNDS, PAPER_TYPES, DARK_PAPERS, defaultMargin } from './core/paper.js';
 import { randomSeed } from './core/prng.js';
 import { saveFile } from './core/download.js';
 import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
@@ -17,6 +17,7 @@ import { PlotWorkerClient } from './core/workerClient.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
 import { loadImageFile, loadImageUrl, loadDemoImage } from './core/imageLoader.js';
 import { refreshRelevance, isRelevant } from './core/relevance.js';
+import { getUiLevel, setUiLevel, isAdvanced } from './core/uiLevel.js';
 import { applyEraseMarks } from './core/lineEraser.js';
 import { computeStats } from './core/optimizer.js';
 import { THEMES, themeVars, themeColors } from './core/themes.js';
@@ -103,6 +104,7 @@ function loadState() {
 
 let skipSave = false; // settes når brukeren har bedt om å glemme lagrede data
 function saveState() {
+  recordHistory();
   if (skipSave) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -816,6 +818,12 @@ function buildControl(def, getValue, onChange) {
     input.max = def.max;
     input.step = def.step;
     input.value = value;
+    // Konsekvent: lite til venstre, mye til høyre. Der en lav verdi betyr «mer» (f.eks. finere
+    // oppløsning i mm), snus glidebryteren.
+    if (def.reverse) {
+      input.dir = 'rtl';
+      input.classList.add('reversed');
+    }
     out.textContent = formatValue(value, def.step);
     input.addEventListener('input', () => {
       const v = parseFloat(input.value);
@@ -927,7 +935,30 @@ function buildControl(def, getValue, onChange) {
     wrap.append(input, title);
     wrap._set = (v) => (input.checked = !!v);
   }
+  if (def.help || def.helpByValue) attachHelp(wrap, def, value);
   return wrap;
+}
+
+/** Hjelpetekst under et felt. `helpByValue` gir en tekst per valgt verdi (for valglister). */
+function attachHelp(wrap, def, value) {
+  const help = document.createElement('small');
+  help.className = 'field-help';
+  const text = (v) => def.helpByValue?.[v] ?? def.help ?? '';
+  help.textContent = text(value);
+  help.hidden = !help.textContent;
+  wrap.append(help);
+  const set = wrap._set;
+  wrap._set = (v) => {
+    set?.(v);
+    help.textContent = text(v);
+    help.hidden = !help.textContent;
+  };
+  wrap.addEventListener('change', (e) => {
+    const t = e.target;
+    const v = t.type === 'checkbox' ? t.checked : t.value;
+    help.textContent = text(v);
+    help.hidden = !help.textContent;
+  });
 }
 
 function formatValue(v, step) {
@@ -948,6 +979,7 @@ function buildGlobalPanel() {
     const sum = document.createElement('summary');
     sum.textContent = section.title;
     det.append(sum);
+    det._section = section;
     globalSections.push(det);
     for (const def of section.params) {
       const ctrl = buildControl(def, () => state.globals[def.key], (v) => {
@@ -999,8 +1031,28 @@ function buildGlobalPanel() {
 }
 
 const globalSections = [];
+let uiLevel = getUiLevel();
+const beginner = () => uiLevel === 'beginner';
 function refreshGlobalRelevance() {
-  for (const det of globalSections) refreshRelevance(det, state.globals);
+  const hide = beginner() ? (d) => isAdvanced(d) : null;
+  for (const det of globalSections) {
+    refreshRelevance(det, state.globals, hide);
+    det.hidden = beginner() && !!det._section?.advanced;
+  }
+}
+
+/** Enkel visning (nybegynner) eller alle innstillinger. */
+function applyUiLevel(level) {
+  uiLevel = level;
+  setUiLevel(level);
+  document.body.classList.toggle('ui-beginner', level === 'beginner');
+  for (const b of document.querySelectorAll('[data-uilevel]')) b.setAttribute('aria-pressed', String(b.dataset.uilevel === level));
+  refreshGlobalRelevance();
+  refreshGenRelevance();
+}
+function bindUiLevel() {
+  for (const b of document.querySelectorAll('[data-uilevel]')) b.addEventListener('click', () => applyUiLevel(b.dataset.uilevel));
+  applyUiLevel(uiLevel);
 }
 
 function onGlobalChange(key, value) {
@@ -1008,6 +1060,7 @@ function onGlobalChange(key, value) {
   if (key === 'fileNameTemplate') updateFilenamePreview();
   if (key === 'layerCount') refreshGenRelevance();
 
+  if (key === 'paperType' && PAPER_TYPES[value]?.color) setGlobal('paperBackground', PAPER_TYPES[value].color);
   if (key === 'paperFormat') {
     // Standardmarg per format (A5 15, A4 20, A3 25 mm)
     const m = defaultMargin(value);
@@ -1296,7 +1349,8 @@ function buildGeneratorPanel() {
 /** Skjuler innstillinger som ikke gjelder for det som er valgt. Antall lag (globalt) tas med. */
 function refreshGenRelevance() {
   const root = document.getElementById('gen-params');
-  if (root) refreshRelevance(root, { layerCount: state.globals.layerCount, ...currentParams() });
+  const gid = state.generatorId;
+  if (root) refreshRelevance(root, { layerCount: state.globals.layerCount, ...currentParams() }, uiLevel === 'beginner' ? (d) => isAdvanced(d, gid) : null);
   updateSeedNote();
 }
 
@@ -1558,7 +1612,7 @@ function formatDuration(sec) {
   return `${Math.floor(m / 60)} t ${m % 60} min`;
 }
 
-const isDarkPaper = () => state.globals.paperBackground === 'navy' || state.globals.paperBackground === 'black';
+const isDarkPaper = () => DARK_PAPERS.has(state.globals.paperBackground);
 
 /** Lag for eksport: på mørkt papir blir sort/standard strek hvit. */
 function exportLayers() {
@@ -2031,6 +2085,140 @@ function refreshPresetList(selected = '') {
 function currentPreset() {
   syncActiveLayer();
   return makePreset({ generatorId: state.generatorId, params: currentParams(), globals: state.globals, stack: state.stack });
+}
+
+// ---------------------------------------------------------------- angre / gjør om / nullstill alt
+// Hver endring tas vare på (samlet når man drar i en glidebryter), så man kan gå tilbake når man
+// har forvillet seg ut i en retning man ikke ville. «Nullstill alt» kan også angres.
+const history = { past: [], future: [], last: null, timer: null, restoring: false };
+const snapState = () =>
+  JSON.stringify({ generatorId: state.generatorId, paramsByGenerator: state.paramsByGenerator, globals: state.globals, stack: state.stack, activeLayer: state.activeLayer });
+
+function recordHistory() {
+  if (history.restoring) return;
+  clearTimeout(history.timer);
+  history.timer = setTimeout(() => {
+    const snap = snapState();
+    if (snap === history.last) return;
+    if (history.last) {
+      history.past.push(history.last);
+      if (history.past.length > 80) history.past.shift();
+      history.future.length = 0;
+    }
+    history.last = snap;
+    updateHistoryButtons();
+  }, 450);
+}
+
+function restoreSnapshot(snap) {
+  const s = JSON.parse(snap);
+  history.restoring = true;
+  state.generatorId = s.generatorId;
+  state.paramsByGenerator = s.paramsByGenerator;
+  state.globals = s.globals;
+  state.stack = s.stack;
+  state.activeLayer = s.activeLayer;
+  history.last = snap;
+  refreshAllFromState();
+  history.restoring = false;
+  updateHistoryButtons();
+}
+
+function undoHistory() {
+  clearTimeout(history.timer);
+  const now = snapState();
+  if (history.last !== now) {
+    // En endring som ikke er tatt vare på ennå: ta den med, så «gjør om» kan hente den tilbake
+    if (history.last) history.past.push(history.last);
+    history.last = now;
+  }
+  const prev = history.past.pop();
+  if (!prev) return;
+  history.future.push(now);
+  restoreSnapshot(prev);
+}
+
+function redoHistory() {
+  const next = history.future.pop();
+  if (!next) return;
+  history.past.push(snapState());
+  restoreSnapshot(next);
+}
+
+function updateHistoryButtons() {
+  const u = document.getElementById('btn-undo');
+  const r = document.getElementById('btn-redo');
+  if (u) u.disabled = !history.past.length && history.last === snapState();
+  if (r) r.disabled = !history.future.length;
+}
+
+/** Bygger hele panelet på nytt fra tilstanden (etter angre, nullstill eller innlasting). */
+function refreshAllFromState() {
+  document.getElementById('generator-select').value = state.generatorId;
+  document.getElementById('seed-input').value = state.globals.seed;
+  buildGeneratorPanel();
+  renderStack();
+  for (const [key, ctrl] of globalControls) ctrl._set?.(state.globals[key]);
+  refreshGlobalRelevance();
+  updateImagePanelVisibility();
+  deriveResult();
+  applyPenColors();
+  scheduleRecompute();
+  saveState();
+}
+
+let resetArmed = null;
+function resetAll(btn) {
+  if (!resetArmed) {
+    btn.textContent = 'Trykk igjen';
+    btn.classList.add('armed');
+    resetArmed = setTimeout(() => {
+      resetArmed = null;
+      btn.textContent = '⟲ Nullstill';
+      btn.classList.remove('armed');
+    }, 3500);
+    return;
+  }
+  clearTimeout(resetArmed);
+  resetArmed = null;
+  btn.textContent = '⟲ Nullstill';
+  btn.classList.remove('armed');
+  if (history.last !== snapState()) recordNow();
+  const keepGen = state.generatorId;
+  for (const g of GENERATORS) state.paramsByGenerator[g.meta.id] = defaultParams(g);
+  state.globals = { ...defaultGlobals(), seed: state.globals.seed };
+  state.generatorId = keepGen;
+  state.stack = [{ generatorId: keepGen, params: { ...state.paramsByGenerator[keepGen] }, enabled: true }];
+  state.activeLayer = 0;
+  state.locks = {};
+  state.userSet = {};
+  refreshAllFromState();
+}
+
+function recordNow() {
+  clearTimeout(history.timer);
+  const snap = snapState();
+  if (history.last && history.last !== snap) history.past.push(history.last);
+  history.last = snap;
+  history.future.length = 0;
+}
+
+function bindHistoryControls() {
+  document.getElementById('btn-undo').addEventListener('click', undoHistory);
+  document.getElementById('btn-redo').addEventListener('click', redoHistory);
+  const reset = document.getElementById('btn-reset-all');
+  reset.addEventListener('click', () => resetAll(reset));
+  history.last = snapState();
+  updateHistoryButtons();
+  window.addEventListener('keydown', (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    if (el && (el.tagName === 'TEXTAREA' || el.isContentEditable || (el.tagName === 'INPUT' && el.type !== 'range' && el.type !== 'checkbox'))) return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) redoHistory();
+      else undoHistory();
+    }
+  });
 }
 
 function applyPreset(preset) {
@@ -2779,6 +2967,8 @@ function init() {
   updateImagePanelVisibility();
   bindTopControls();
   bindPresetControls();
+  bindHistoryControls();
+  bindUiLevel();
   bindStackControls();
   bindStageTools();
   if (typeof window.p5 === 'function') p5inst = createSketch(document.getElementById('canvas-holder'));

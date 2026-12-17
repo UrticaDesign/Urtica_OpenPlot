@@ -17,7 +17,7 @@ export const meta = {
   params: [
     { key: 'levels', label: 'Antall koter', type: 'range', min: 3, max: 60, step: 1, default: 12 },
     { key: 'gamma', label: 'Fordeling (høyere = flere koter i mørke partier)', type: 'range', min: 0.4, max: 2.5, step: 0.05, default: 1 },
-    { key: 'resolutionMm', label: 'Oppløsning (mm)', type: 'range', min: 0.2, max: 2, step: 0.05, default: 0.6 },
+    { key: 'resolutionMm', label: 'Detalj (grov ← → fin; mm per rute)', reverse: true, type: 'range', min: 0.2, max: 2, step: 0.05, default: 0.6 },
     { key: 'smoothingCells', label: 'Utjevning av bildet', type: 'range', min: 0, max: 8, step: 1, default: 3 },
     { key: 'curveSmoothing', label: 'Glatte linjer', type: 'range', min: 0, max: 3, step: 1, default: 1 },
     { key: 'indexEvery', label: 'Tellekurve hver n-te kote (0 = av)', type: 'range', min: 0, max: 10, step: 1, default: 5 },

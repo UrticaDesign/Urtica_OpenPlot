@@ -42,7 +42,7 @@ export const meta = {
   params: [
     { key: 'imageType', label: 'Bildetype', type: 'select', options: Object.keys(PRESETS), labels: PRESET_LABELS, default: 'clean', preset: true },
     { key: 'source', label: 'Kilde', type: 'select', options: ['line-art', 'photo'], labels: { 'line-art': 'Strektegning (bildet er linjer)', photo: 'Foto (trekk ut linjer)' }, default: 'line-art' },
-    { key: 'resolutionMm', label: 'Oppløsning (mm, lavere = mer nøyaktig)', type: 'range', min: 0.08, max: 0.8, step: 0.01, default: 0.15 },
+    { key: 'resolutionMm', label: 'Nøyaktighet (grov ← → fin; mm per rute)', reverse: true, type: 'range', min: 0.08, max: 0.8, step: 0.01, default: 0.15 },
     { key: 'presmoothing', label: 'Forhåndsutjevning (blur)', type: 'range', min: 0, max: 6, step: 0.05, default: 0.5, showIf: { source: 'line-art' } },
 
     { type: 'heading', label: 'Rens bildet' },

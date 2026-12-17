@@ -404,3 +404,31 @@ input[type='search'] { font: inherit; background: var(--panel-2); color: var(--t
 #stage-tools.has-image .line-tools .line-done { display: none; }
 #stage-tools[data-tool='erase-lines'] .brush-tools,
 #stage-tools[data-tool='erase-whole'] .brush-tools { display: flex; }
+/* Snudd glidebryter (lav verdi = mer): fyllingen går fra høyre */
+input[type='range'].reversed::-webkit-slider-runnable-track {
+  background: linear-gradient(to left, var(--accent) 0 var(--fill), var(--track) var(--fill) 100%);
+}
+/* Angre, gjør om og nullstill alt øverst */
+.history-actions { display: flex; gap: 6px; margin-left: auto; margin-right: 12px; }
+.history-actions button { padding: 6px 10px; }
+.history-actions button:disabled { opacity: 0.4; }
+.history-actions button.armed { background: #c92a2a; color: #fff; }
+.history-actions + .actions { margin-left: 0; }
+#btn-reset-all { min-width: 7.5em; }
+@media (max-width: 1300px) {
+  #stat-ms { display: none; }
+  .stats { gap: 10px; }
+  .stats b { min-width: 0; }
+}
+
+/* Hjelpetekst under et felt */
+.field-help { grid-column: 1 / -1; color: var(--text-2); font-size: 0.82em; line-height: 1.35; opacity: 0.9; }
+body.ui-beginner .field-help.expert-only { display: none; }
+
+/* Enkel visning / alle innstillinger */
+.ui-level { display: flex; gap: 4px; margin: 0 0 10px; }
+.ui-level button { flex: 1; padding: 6px 8px; font-size: 0.9em; }
+.ui-level button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.beginner-only { display: none; }
+body.ui-beginner .beginner-only { display: block; }
+.seed-help { font-size: 0.85em; margin: 2px 0 8px; }

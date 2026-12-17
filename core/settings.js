@@ -4,7 +4,7 @@ import { WIDER_RANGES, widen } from './ranges.js';
 import { FONT_STYLES, FONT_STYLE_LABELS } from './strokeFont.js';
 import { DISTRIBUTIONS, DISTRIBUTION_LABELS } from './layerDistribution.js';
 import { SHAPES, SHAPE_LABELS } from './shapes.js';
-import { PAPER_FORMAT_IDS, PAPER_FORMAT_LABELS } from './paper.js';
+import { PAPER_FORMAT_IDS, PAPER_FORMAT_LABELS, PAPER_TYPE_IDS, PAPER_TYPE_LABELS, PAPER_TYPE_HELP, PAPER_COLOR_IDS, PAPER_COLOR_LABELS } from './paper.js';
 import { FRAME_STYLES, FRAME_STYLE_LABELS, REG_STYLES, REG_STYLE_LABELS } from './frame.js';
 import { DEFAULT_FILENAME_TEMPLATE } from './svgExporter.js';
 import { FILL_PATTERNS, FILL_LABELS } from './fillEngine.js';
@@ -106,7 +106,7 @@ export const GLOBAL_SECTIONS = [
       { key: 'fillHoles', label: 'Former inni former', type: 'select', options: ['each', 'evenodd'], labels: { each: 'Hver form fylles for seg', evenodd: 'Hull blir tomme (annenhver ring)' }, default: 'each', showIf: { fillShow: '!design', fillSource: 'closed' } },
       { key: 'fillMinAreaMm2', label: 'Minste form som fylles (mm²)', type: 'range', min: 0, max: 400, step: 1, default: 4, showIf: { fillShow: '!design', fillSource: ['faces', 'closed'] } },
       { key: 'fillBackground', label: 'Fyll også rommet rundt alt (bakgrunnen)', type: 'checkbox', default: false, showIf: { fillShow: '!design', fillSource: 'faces' } },
-      { key: 'fillFaceResolutionMm', label: 'Nøyaktighet for rommene (mm, lavere = finere)', type: 'range', min: 0.2, max: 1.5, step: 0.05, default: 0.35, showIf: { fillShow: '!design', fillSource: 'faces' } },
+      { key: 'fillFaceResolutionMm', label: 'Nøyaktighet for rommene (grov ← → fin)', reverse: true, type: 'range', min: 0.2, max: 1.5, step: 0.05, default: 0.35, showIf: { fillShow: '!design', fillSource: 'faces' } },
       { type: 'heading', label: 'Mønster', showIf: { fillShow: '!design' } },
       { key: 'fillPattern', label: 'Fyllmønster', type: 'select', options: FILL_PATTERNS, labels: FILL_LABELS, default: 'parallel', showIf: { fillShow: '!design' } },
       { key: 'fillSpacingMm', label: 'Avstand (mm)', type: 'range', min: 0.2, max: 15, step: 0.05, default: 1.5, showIf: { fillShow: '!design' } },
@@ -124,7 +124,7 @@ export const GLOBAL_SECTIONS = [
       { key: 'fillDensityVariation', label: 'Tettheten varierer', type: 'select', options: ['none', 'random', 'steps', 'size', 'position', 'center'], labels: { none: 'Lik overalt', random: 'Tilfeldig per form', steps: 'I trinn (tonetrapp)', size: 'Etter størrelse (små tettest)', position: 'Fra topp til bunn', center: 'Tettest i midten' }, default: 'none', showIf: { fillShow: '!design' } },
       { key: 'fillToneSteps', label: 'Antall trinn', type: 'range', min: 2, max: 8, step: 1, default: 4, showIf: { fillShow: '!design', fillDensityVariation: 'steps' } },
       { key: 'fillDensityRange', label: 'Hvor mye tettheten varierer', type: 'range', min: 0, max: 0.95, step: 0.01, default: 0.6, showIf: { fillShow: '!design', fillDensityVariation: '!none' } },
-      { key: 'fillLayer', label: 'Fyllets lag', type: 'select', options: ['same', 'own'], labels: { same: 'Samme som designet', own: 'Eget lag (egen penn)' }, default: 'own', showIf: { fillShow: '!design' } },
+      { key: 'fillLayer', advanced: true, label: 'Fyllets lag', type: 'select', options: ['same', 'own'], labels: { same: 'Samme som designet', own: 'Eget lag (egen penn)' }, default: 'own', showIf: { fillShow: '!design' } },
     ],
   },
   {
@@ -139,6 +139,9 @@ export const GLOBAL_SECTIONS = [
       { key: 'marginRightMm', label: 'Marg høyre (mm)', type: 'range', min: 0, max: 60, step: 0.5, default: 20, showIf: { linkMargins: false } },
       { key: 'marginBottomMm', label: 'Marg bunn (mm)', type: 'range', min: 0, max: 60, step: 0.5, default: 20, showIf: { linkMargins: false } },
       { key: 'marginLeftMm', label: 'Marg venstre (mm)', type: 'range', min: 0, max: 60, step: 0.5, default: 20, showIf: { linkMargins: false } },
+      { type: 'heading', label: 'Papirtype og farge' },
+      { key: 'paperType', label: 'Papirtype', type: 'select', options: PAPER_TYPE_IDS, labels: PAPER_TYPE_LABELS, helpByValue: PAPER_TYPE_HELP, default: 'copy' },
+      { key: 'paperBackground', label: 'Papirfarge (vises på skjermen)', type: 'select', options: PAPER_COLOR_IDS, labels: PAPER_COLOR_LABELS, default: 'white', help: 'Fargen brukes bare i visningen. Mørkt papir lagres også som bakgrunn i SVG-filen.' },
     ],
   },
   {
@@ -146,9 +149,8 @@ export const GLOBAL_SECTIONS = [
     params: [
       { key: 'penWidthMm', label: 'Pennetykkelse (mm)', type: 'select', options: [0.25, 0.4, 0.5, 0.8, 1.0], default: 0.4 },
       { key: 'layerCount', label: 'Antall lag', type: 'range', min: 1, max: 6, step: 1, default: 1 },
-      { key: 'layerDistribution', label: 'Lagfordeling (hvilken penn tegner hva)', type: 'select', options: DISTRIBUTIONS, labels: DISTRIBUTION_LABELS, default: 'generator', showIf: (g) => g.layerCount > 1 },
+      { key: 'layerDistribution', advanced: true, label: 'Lagfordeling (hvilken penn tegner hva)', type: 'select', options: DISTRIBUTIONS, labels: DISTRIBUTION_LABELS, default: 'generator', showIf: (g) => g.layerCount > 1 },
       { key: 'monochromePreview', label: 'Vis alle lag i én farge', type: 'checkbox', default: false, previewOnly: true },
-      { key: 'paperBackground', label: 'Papir', type: 'select', options: ['white', 'cream', 'kraft', 'navy', 'black'], labels: { white: 'Hvitt', cream: 'Krem', kraft: 'Kraftpapir', navy: 'Mørkeblått', black: 'Sort' }, default: 'white' },
       { key: 'showMarginGuide', label: 'Vis marg-guide', type: 'checkbox', default: true },
       { key: 'showPenUpTravel', label: 'Vis luftbevegelser (pen-up)', type: 'checkbox', default: false },
       { key: 'playbackProgress', label: 'Spill av plott (%)', type: 'range', min: 0, max: 100, step: 0.5, default: 100, previewOnly: true },
@@ -171,14 +173,14 @@ export const GLOBAL_SECTIONS = [
       { key: 'frameBandMm', label: 'Båndets bredde (mm)', type: 'range', min: 1, max: 30, step: 0.5, default: 4, showIf: { showFrame: true, frameStyle: 'band' } },
       { key: 'frameHatchMm', label: 'Skravering i båndet (mm)', type: 'range', min: 0.3, max: 6, step: 0.1, default: 1.2, showIf: { showFrame: true, frameStyle: 'band' } },
       { key: 'cornerTickMm', label: 'Lengde hjørnemerker (mm)', type: 'range', min: 3, max: 40, step: 0.5, default: 10, showIf: { showFrame: true, frameStyle: ['corner-ticks', 'corner-brackets'] } },
-      { type: 'heading', label: 'Registreringsmerker' },
+      { type: 'heading', label: 'Registreringsmerker', advanced: true },
       { key: 'registrationMarks', label: 'Registreringsmerker (på hvert lag)', type: 'checkbox', default: false },
       { key: 'regMarkStyle', label: 'Type', type: 'select', options: REG_STYLES, labels: REG_STYLE_LABELS, default: 'crosshair', showIf: { registrationMarks: true } },
-      { key: 'regMarkPositions', label: 'Plassering', type: 'select', options: ['corners', 'corners-sides', 'diagonal'], labels: { corners: 'I de fire hjørnene', 'corners-sides': 'Hjørner og midt på sidene', diagonal: 'To diagonale hjørner' }, default: 'corners', showIf: { registrationMarks: true } },
-      { key: 'regMarkPlace', label: 'Avstand fra kanten', type: 'select', options: ['margin', 'edge'], labels: { margin: 'Midt i margen', edge: 'Fast avstand fra arkkanten' }, default: 'margin', showIf: { registrationMarks: true } },
-      { key: 'regMarkEdgeMm', label: 'Avstand fra arkkanten (mm)', type: 'range', min: 2, max: 40, step: 0.5, default: 8, showIf: { registrationMarks: true, regMarkPlace: 'edge' } },
+      { key: 'regMarkPositions', advanced: true, label: 'Plassering', type: 'select', options: ['corners', 'corners-sides', 'diagonal'], labels: { corners: 'I de fire hjørnene', 'corners-sides': 'Hjørner og midt på sidene', diagonal: 'To diagonale hjørner' }, default: 'corners', showIf: { registrationMarks: true } },
+      { key: 'regMarkPlace', advanced: true, label: 'Avstand fra kanten', type: 'select', options: ['margin', 'edge'], labels: { margin: 'Midt i margen', edge: 'Fast avstand fra arkkanten' }, default: 'margin', showIf: { registrationMarks: true } },
+      { key: 'regMarkEdgeMm', advanced: true, label: 'Avstand fra arkkanten (mm)', type: 'range', min: 2, max: 40, step: 0.5, default: 8, showIf: { registrationMarks: true, regMarkPlace: 'edge' } },
       { key: 'regMarkSizeMm', label: 'Størrelse (mm)', type: 'range', min: 3, max: 20, step: 0.5, default: 6, showIf: { registrationMarks: true } },
-      { key: 'frameLayer', label: 'Rammens lag', type: 'select', options: ['own', 'first'], labels: { own: 'Eget lag (egen penn)', first: 'Samme som lag 1' }, default: 'own', showIf: (g) => g.showFrame || g.registrationMarks },
+      { key: 'frameLayer', advanced: true, label: 'Rammens lag', type: 'select', options: ['own', 'first'], labels: { own: 'Eget lag (egen penn)', first: 'Samme som lag 1' }, default: 'own', showIf: (g) => g.showFrame || g.registrationMarks },
     ],
   },
   {
@@ -191,7 +193,7 @@ export const GLOBAL_SECTIONS = [
       { key: 'signatureSizeMm', label: 'Størrelse (mm)', type: 'range', min: 2, max: 12, step: 0.5, default: 4, showIf: { showSignature: true } },
       { key: 'signaturePosition', label: 'Plassering', type: 'select', options: ['bottomRight', 'bottomCenter', 'bottomLeft'], labels: { bottomRight: 'Nederst til høyre', bottomCenter: 'Nederst i midten', bottomLeft: 'Nederst til venstre' }, default: 'bottomRight', showIf: { showSignature: true } },
       { key: 'signatureGapMm', label: 'Avstand under motivet (mm)', type: 'range', min: 0, max: 30, step: 0.5, default: 4, showIf: { showSignature: true } },
-      { key: 'signatureLayer', label: 'Signaturens lag', type: 'select', options: ['first', 'own'], labels: { first: 'Samme som lag 1', own: 'Eget lag (egen penn)' }, default: 'first', showIf: { showSignature: true } },
+      { key: 'signatureLayer', advanced: true, label: 'Signaturens lag', type: 'select', options: ['first', 'own'], labels: { first: 'Samme som lag 1', own: 'Eget lag (egen penn)' }, default: 'first', showIf: { showSignature: true } },
     ],
   },
   {
@@ -207,11 +209,11 @@ export const GLOBAL_SECTIONS = [
   {
     title: 'Plotter-optimalisering',
     params: [
-      { key: 'enableClipping', label: 'Klipp mot marg', type: 'checkbox', default: true },
-      { key: 'enableDeduplication', label: 'Fjern duplikater', type: 'checkbox', default: true },
-      { key: 'dedupeToleranceMm', label: 'Duplikat-toleranse (mm)', type: 'range', min: 0.01, max: 0.5, step: 0.01, default: 0.05, showIf: { enableDeduplication: true } },
+      { key: 'enableClipping', advanced: true, label: 'Klipp mot marg', type: 'checkbox', default: true },
+      { key: 'enableDeduplication', advanced: true, label: 'Fjern duplikater', type: 'checkbox', default: true },
+      { key: 'dedupeToleranceMm', advanced: true, label: 'Duplikat-toleranse (mm)', type: 'range', min: 0.01, max: 0.5, step: 0.01, default: 0.05, showIf: { enableDeduplication: true } },
       { key: 'enableLineJoining', label: 'Slå sammen linjer', type: 'checkbox', default: true },
-      { key: 'joinToleranceMm', label: 'Sammenslåing-toleranse (mm)', type: 'range', min: 0.05, max: 1.0, step: 0.01, default: 0.15, showIf: { enableLineJoining: true } },
+      { key: 'joinToleranceMm', advanced: true, label: 'Sammenslåing-toleranse (mm)', type: 'range', min: 0.05, max: 1.0, step: 0.01, default: 0.15, showIf: { enableLineJoining: true } },
       { key: 'enablePathSorting', label: 'Sorter rute (nearest neighbor)', type: 'checkbox', default: true },
       { key: 'plotSpeedMmPerSec', label: 'Plottehastighet (mm/s)', type: 'range', min: 10, max: 150, step: 1, default: 50 },
     ],
@@ -223,13 +225,14 @@ GLOBAL_SECTIONS.push({
   title: 'Filnavn',
   params: [
     { key: 'fileNameTemplate', label: 'Mal for filnavn', type: 'text', singleLine: true, default: DEFAULT_FILENAME_TEMPLATE, previewOnly: true },
-    { key: 'exportMetadata', label: 'Lagre innstillingene inne i SVG-filen (kan inneholde steder og tekst du har skrevet)', type: 'checkbox', default: true, previewOnly: true },
+    { key: 'exportMetadata', advanced: true, label: 'Lagre innstillingene inne i SVG-filen (kan inneholde steder og tekst du har skrevet)', type: 'checkbox', default: true, previewOnly: true },
   ],
 });
 
 // Andre eksportformater. Påvirker bare filen som lastes ned, ikke tegningen.
 export const EXPORT_SECTION = {
   title: 'Eksport til andre formater',
+  advanced: true,
   params: [
     { key: 'exportFormat', label: 'Format', type: 'select', options: ['svg-layers', 'gcode', 'hpgl', 'dxf'], labels: { 'svg-layers': 'Én SVG per lag (zip)', gcode: 'G-code (GRBL-plottere)', hpgl: 'HPGL (.plt, eldre plottere)', dxf: 'DXF (CAD, laser, skjæreplotter)' }, default: 'svg-layers', previewOnly: true },
     { type: 'heading', label: 'G-code', showIf: { exportFormat: 'gcode' } },

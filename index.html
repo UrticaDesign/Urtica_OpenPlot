@@ -21,6 +21,11 @@
         <span class="muted" id="stat-ms"></span>
       </div>
 
+      <div class="history-actions">
+        <button id="btn-undo" type="button" title="Angre siste endring (Ctrl/Cmd+Z)" aria-label="Angre">↶ Angre</button>
+        <button id="btn-redo" type="button" title="Gjør om (Ctrl/Cmd+Shift+Z)" aria-label="Gjør om">↷</button>
+        <button id="btn-reset-all" type="button" title="Sett alle innstillinger tilbake til start (kan angres)">⟲ Nullstill</button>
+      </div>
       <div class="actions">
         <button id="btn-png" type="button" title="Last ned PNG-forhåndsvisning">PNG</button>
         <button id="btn-pdf" type="button" title="PDF: vektortegning + innstillinger og bildebeskrivelse">PDF med innstillinger</button>
@@ -31,6 +36,10 @@
     <aside id="panel">
       <section class="group">
         <h2>Generator</h2>
+        <div class="ui-level" role="group" aria-label="Hvor mange innstillinger som vises">
+          <button type="button" data-uilevel="beginner" title="Viser de viktigste innstillingene og forklaringer. Tekniske innstillinger beholder gode standardverdier.">🌱 Enkel</button>
+          <button type="button" data-uilevel="expert" title="Viser alle innstillinger">🛠 Alle innstillinger</button>
+        </div>
         <label class="field">
           <span>Algoritme</span>
           <input id="generator-search" type="search" placeholder="Søk etter algoritme …" autocomplete="off" />
@@ -51,6 +60,7 @@
           <button id="btn-seed-next" type="button" title="Neste seed">+</button>
           <button id="btn-seed-random" type="button" title="Tilfeldig seed (R)">🎲</button>
         </div>
+        <p class="muted seed-help beginner-only">Seed er startnummeret for tilfeldighetene. Samme seed og samme innstillinger gir alltid nøyaktig samme tegning. Trykk 🎲 for en ny variant, og noter nummeret hvis du vil finne den igjen.</p>
         <p id="seed-note" class="muted seed-note" hidden>Denne algoritmen er ren matematikk eller følger bildet, så seed endrer ingenting. Endre innstillingene for å få nye varianter.</p>
         <div id="stack">
           <ol id="stack-list"></ol>

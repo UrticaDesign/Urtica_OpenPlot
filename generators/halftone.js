@@ -27,7 +27,7 @@ export const meta = {
     { key: 'minSizeRatio', label: 'Minste størrelse (andel av cellen)', type: 'range', min: 0, max: 0.5, step: 0.01, default: 0.04 },
     { key: 'maxSizeRatio', label: 'Største størrelse (andel av cellen)', type: 'range', min: 0.3, max: 1.5, step: 0.01, default: 0.95 },
     { key: 'ringSpacingMm', label: 'Linjeavstand inne i symbolet (mm)', type: 'range', min: 0.15, max: 2, step: 0.05, default: 0.4, showIf: (p) => p.gridType === 'line-raster' || ['concentric-circles', 'spiral'].includes(p.shape) },
-    { key: 'toneCurve', label: 'Tonekurve (høyere = lysere midttoner)', type: 'range', min: 0.1, max: 5, step: 0.01, default: 1 },
+    { key: 'toneCurve', label: 'Midttoner (lysere ← → mørkere)', reverse: true, type: 'range', min: 0.1, max: 5, step: 0.01, default: 1 },
     { key: 'whiteThreshold', label: 'Hopp over lyse celler (mørkhet under)', type: 'range', min: 0, max: 0.5, step: 0.005, default: 0.04 },
     { key: 'staggerRows', label: 'Forskyv annenhver rad (kvadratisk)', type: 'checkbox', default: false, showIf: { gridType: 'square' } },
     ...TONE_PARAMS,

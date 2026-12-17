@@ -15,7 +15,7 @@ export const meta = {
   category: 'Prosedyrelle verdener',
   params: [
     { key: 'islandShape', label: 'Land', type: 'select', options: ['single-island', 'archipelago', 'continent', 'fjord-coast'], labels: { 'single-island': 'Én øy', archipelago: 'Øygruppe', continent: 'Kontinent', 'fjord-coast': 'Fjordkyst' }, default: 'single-island' },
-    { key: 'noiseScale', label: 'Støyskala (lavere = større former)', type: 'range', min: 0.005, max: 0.04, step: 0.001, default: 0.014 },
+    { key: 'noiseScale', label: 'Formstørrelse (små ← → store)', reverse: true, type: 'range', min: 0.005, max: 0.04, step: 0.001, default: 0.014 },
     { key: 'seaLevel', label: 'Havnivå', type: 'range', min: 0.25, max: 0.65, step: 0.01, default: 0.45 },
     { key: 'waterRipples', label: 'Bølgelinjer langs kysten', type: 'range', min: 0, max: 8, step: 1, default: 4 },
     { key: 'rippleSpacingMm', label: 'Avstand mellom bølgelinjer (mm)', type: 'range', min: 0.6, max: 4, step: 0.1, default: 1.4, showIf: (p) => p.waterRipples > 0 },

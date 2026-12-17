@@ -20,7 +20,7 @@ export const meta = {
     { key: 'contourIntervalM', label: 'Ekvidistanse når automatikk er av (m)', type: 'range', min: 1, max: 200, step: 1, default: 50, showIf: { autoInterval: false } },
     { key: 'indexContourEvery', label: 'Tellekurve hver n-te kote (eget lag)', type: 'range', min: 3, max: 10, step: 1, default: 4 },
     { key: 'seaLevelContour', label: 'Strandlinje ved 0 m (eget lag)', type: 'checkbox', default: true },
-    { key: 'gridResolutionMm', label: 'Oppløsning (mm)', type: 'range', min: 0.3, max: 3, step: 0.05, default: 0.6 },
+    { key: 'gridResolutionMm', label: 'Detalj (grov ← → fin; mm per rute)', reverse: true, type: 'range', min: 0.3, max: 3, step: 0.05, default: 0.6 },
     { key: 'smoothingPasses', label: 'Utjevning', type: 'range', min: 0, max: 3, step: 1, default: 1 },
     { key: 'minElevationM', label: 'Laveste kote (m)', type: 'range', min: 0, max: 2500, step: 5, default: 0 },
     { key: 'maxElevationM', label: 'Høyeste kote (m)', type: 'range', min: 100, max: 2500, step: 10, default: 2500 },

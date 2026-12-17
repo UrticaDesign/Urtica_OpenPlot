@@ -22,7 +22,7 @@ export const meta = {
     { key: 'islandMask', label: 'Øymaske (lavt mot kantene)', type: 'checkbox', default: false },
     { key: 'minThreshold', label: 'Laveste nivå', type: 'range', min: 0, max: 0.45, step: 0.01, default: 0.05 },
     { key: 'maxThreshold', label: 'Høyeste nivå', type: 'range', min: 0.55, max: 1, step: 0.01, default: 0.95 },
-    { key: 'gridResolutionMm', label: 'Oppløsning (mm)', type: 'range', min: 0.3, max: 4, step: 0.05, default: 0.8 },
+    { key: 'gridResolutionMm', label: 'Detalj (grov ← → fin; mm per rute)', reverse: true, type: 'range', min: 0.3, max: 4, step: 0.05, default: 0.8 },
     { key: 'smoothingPasses', label: 'Utjevning', type: 'range', min: 0, max: 4, step: 1, default: 2 },
     { key: 'minContourLengthMm', label: 'Fjern koter kortere enn (mm)', type: 'range', min: 0, max: 20, step: 0.5, default: 2 },
     { key: 'indexContourEvery', label: 'Tellekurve hver n-te kote (0 = av)', type: 'range', min: 0, max: 10, step: 1, default: 5, showIf: { layerMode: 'index-separate' } },
