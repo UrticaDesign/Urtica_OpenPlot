@@ -9,6 +9,7 @@ export const meta = {
   name: 'Konsentriske ringer',
   category: 'Bilde til plotter',
   usesImage: true,
+  seedless: true,
   params: [
     { key: 'centerXRatio', label: 'Senter vannrett (0–1)', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5 },
     { key: 'centerYRatio', label: 'Senter loddrett (0–1)', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5 },

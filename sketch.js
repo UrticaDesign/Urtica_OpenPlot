@@ -967,8 +967,9 @@ function onGlobalChange(key, value) {
   }
 
   if (key === 'shapeType') renderStack();
-  if ((key === 'shapeImageThreshold' || key === 'shapeImageInvert') && shapeSourceImage) {
-    traceShapeImage();
+  if ((key === 'shapeImageThreshold' || key === 'shapeImagePart') && (shapeSourceImage || shapeSourceSvg)) {
+    if (shapeSourceImage) traceShapeImage();
+    else if (key === 'shapeImagePart') traceShapeSvg();
     return;
   }
 
@@ -1046,7 +1047,16 @@ function buildSuggestRow(gen) {
   return wrap;
 }
 
+function updateSeedNote() {
+  const el = document.getElementById('seed-note');
+  if (!el) return;
+  const gens = [currentGenerator(), ...(state.stack.length > 1 ? enabledStack().map((e) => getGenerator(e.generatorId)) : [])];
+  // Seed virker hvis minst én generator bruker den, eller forstyrrelser er slått på
+  el.hidden = !gens.every((g) => g.meta.seedless);
+}
+
 function buildGeneratorPanel() {
+  updateSeedNote();
   const gen = currentGenerator();
   document.getElementById('gen-title').textContent = gen.meta.name;
   const root = document.getElementById('gen-params');
@@ -1201,9 +1211,23 @@ function useCustomShape(name, source, rings) {
   scheduleRecompute();
 }
 
+let shapeSourceSvg = null;
+function traceShapeSvg() {
+  if (!shapeSourceSvg) return;
+  const rings = ringsFromSvgText(shapeSourceSvg.text);
+  // «Det hvite er formen»: alt rundt figurene (innenfor rammen rundt dem) blir formen
+  if (state.globals.shapeImagePart === 'light' && rings.length) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const r of rings) for (const [x, y] of r) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const m = 0.06;
+    rings.unshift([[x0 - m, y0 - m], [x1 + m, y0 - m], [x1 + m, y1 + m], [x0 - m, y1 + m]]);
+  }
+  useCustomShape(shapeSourceSvg.name, 'svg', rings);
+}
+
 function traceShapeImage() {
   if (!shapeSourceImage) return;
-  const rings = ringsFromImage(shapeSourceImage, { threshold: state.globals.shapeImageThreshold ?? 0.5, invert: !!state.globals.shapeImageInvert });
+  const rings = ringsFromImage(shapeSourceImage, { threshold: state.globals.shapeImageThreshold ?? 0.5, invert: state.globals.shapeImagePart === 'light' });
   useCustomShape(shapeSourceImage.name || 'bilde', 'image', rings);
 }
 
@@ -1213,8 +1237,10 @@ async function handleShapeFile(file) {
     if (/svg/i.test(file.type) || /\.svg$/i.test(file.name)) {
       const text = await file.text();
       shapeSourceImage = null;
-      useCustomShape(file.name.replace(/\.[^.]+$/, ''), 'svg', ringsFromSvgText(text));
+      shapeSourceSvg = { name: file.name.replace(/\.[^.]+$/, ''), text };
+      traceShapeSvg();
     } else {
+      shapeSourceSvg = null;
       shapeSourceImage = await loadImageFile(file, 1200);
       traceShapeImage();
     }
@@ -1246,6 +1272,7 @@ function buildCustomShapeRow() {
   fromImg.addEventListener('click', async () => {
     if (!currentImage) await ensureImage();
     shapeSourceImage = effectiveImage();
+    shapeSourceSvg = null;
     traceShapeImage();
   });
   const st = document.createElement('div');

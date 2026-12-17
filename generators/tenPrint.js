@@ -7,7 +7,7 @@ import { clipPolyline } from '../core/clipper.js';
 
 export const meta = {
   id: 'tenPrint',
-  name: '10 PRINT-labyrint',
+  name: 'Diagonal-labyrint (10 PRINT)',
   category: 'Geometri og matte',
   params: [
     { key: 'cellSizeMm', label: 'Rutestørrelse (mm)', type: 'range', min: 2, max: 25, step: 0.5, default: 6 },

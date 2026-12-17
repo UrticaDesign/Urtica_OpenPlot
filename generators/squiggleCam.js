@@ -10,6 +10,7 @@ export const meta = {
   name: 'SquiggleCam (bølgelinjer)',
   category: 'Bilde til plotter',
   usesImage: true,
+  seedless: true,
   params: [
     { key: 'lineCount', label: 'Antall linjer', type: 'range', min: 20, max: 200, step: 1, default: 70 },
     { key: 'lineAngleDeg', label: 'Linjevinkel (°)', type: 'range', min: -90, max: 90, step: 1, default: 0 },

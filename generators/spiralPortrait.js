@@ -10,6 +10,7 @@ export const meta = {
   name: 'Spiral-portrett',
   category: 'Bilde til plotter',
   usesImage: true,
+  seedless: true,
   params: [
     { key: 'spiralType', label: 'Spiraltype', type: 'select', options: ['archimedean', 'fermat', 'square'], labels: { archimedean: 'Arkimedisk (jevn avstand)', fermat: 'Fermat (tettere ytterst)', square: 'Firkantet' }, default: 'archimedean' },
     { key: 'centerXRatio', label: 'Senter vannrett (0–1)', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5 },

@@ -8,6 +8,7 @@ export const meta = {
   name: 'Vektor-halvtone',
   category: 'Bilde til plotter',
   usesImage: true,
+  seedless: true,
   params: [
     { key: 'cellSizeMm', label: 'Cellestørrelse (mm)', type: 'range', min: 0.8, max: 20, step: 0.1, default: 3.5 },
     { key: 'gridType', label: 'Rutenett', type: 'select', options: ['square', 'hex', 'line-raster'], labels: { square: 'Kvadratisk', hex: 'Heksagonalt', 'line-raster': 'Linjeraster (tykke/tynne linjer)' }, default: 'hex' },

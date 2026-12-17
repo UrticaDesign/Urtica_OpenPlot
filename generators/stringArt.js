@@ -11,6 +11,7 @@ export const meta = {
   name: 'Strengkunst',
   category: 'Bilde til plotter',
   usesImage: true,
+  seedless: true,
   params: [
     { key: 'shape', label: 'Spikerne står i', type: 'select', options: ['circle', 'rectangle'], labels: { circle: 'Sirkel', rectangle: 'Rektangel (kanten av tegneområdet)' }, default: 'circle' },
     { key: 'pinCount', label: 'Antall spiker', type: 'range', min: 40, max: 600, step: 2, default: 240 },

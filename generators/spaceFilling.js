@@ -17,7 +17,7 @@ const CURVES = {
 
 export const meta = {
   id: 'spaceFilling',
-  name: 'Romfyllende kurver',
+  name: 'Fraktalkurver (Hilbert, Peano, Gosper …)',
   category: 'Organisk og fraktal',
   seedless: true, // seed påvirker bare skjelving og støy
   params: [

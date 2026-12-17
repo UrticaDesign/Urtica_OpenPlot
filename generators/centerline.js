@@ -37,6 +37,7 @@ export const meta = {
   name: 'Midtlinje-vektorisering',
   category: 'Bilde til plotter',
   usesImage: true,
+  seedless: true,
   presets: PRESETS,
   params: [
     { key: 'imageType', label: 'Bildetype', type: 'select', options: Object.keys(PRESETS), labels: PRESET_LABELS, default: 'clean', preset: true },

@@ -11,6 +11,26 @@ import { SHAPES, SHAPE_LABELS } from './shapes.js';
 
 export const GLOBAL_SECTIONS = [
   {
+    title: 'Form (avgrens mønsteret)',
+    params: [
+      { key: 'shapeType', label: 'Form', type: 'select', options: SHAPES, labels: SHAPE_LABELS, default: 'none' },
+      { key: 'shapeImagePart', label: 'Egen form: hva er formen (sjablong)', type: 'select', options: ['dark', 'light'], labels: { dark: 'Det svarte (mørke) er formen', light: 'Det hvite (lyse) er formen' }, default: 'dark' },
+      { key: 'shapeImageThreshold', label: 'Egen form fra bilde: grense mellom svart og hvitt', type: 'range', min: 0.05, max: 0.95, step: 0.01, default: 0.5 },
+      { key: 'shapeMode', label: 'Mønsteret tegnes', type: 'select', options: ['inside', 'outside', 'both'], labels: { inside: 'Inne i formen', outside: 'Utenfor formen (formen blir tom)', both: 'Begge steder, på hvert sitt lag' }, default: 'inside' },
+      { key: 'shapeSizePct', label: 'Størrelse (% av tegneområdet)', type: 'range', min: 10, max: 100, step: 1, default: 90 },
+      { key: 'shapeStretch', label: 'Strekk formen til hele området', type: 'checkbox', default: false },
+      { key: 'shapeRotationDeg', label: 'Rotasjon (°)', type: 'range', min: -180, max: 180, step: 1, default: 0 },
+      { key: 'shapeOffsetXPct', label: 'Flytt sideveis (%)', type: 'range', min: -50, max: 50, step: 0.5, default: 0 },
+      { key: 'shapeOffsetYPct', label: 'Flytt opp/ned (%)', type: 'range', min: -50, max: 50, step: 0.5, default: 0 },
+      { key: 'shapePoints', label: 'Antall tagger, blader eller hjørner', type: 'range', min: 3, max: 24, step: 1, default: 5 },
+      { key: 'shapeInnerRatio', label: 'Form-detalj (innerradius, hull, avrunding)', type: 'range', min: 0.05, max: 0.95, step: 0.01, default: 0.45 },
+      { key: 'shapeGapMm', label: 'Luft mellom mønster og kant (mm)', type: 'range', min: 0, max: 20, step: 0.5, default: 0 },
+      { key: 'shapeOutline', label: 'Kant rundt formen', type: 'select', options: ['none', 'single', 'double'], labels: { none: 'Ingen', single: 'Enkel strek', double: 'Dobbel strek' }, default: 'single' },
+      { key: 'shapeOutlineGapMm', label: 'Avstand dobbel kant (mm)', type: 'range', min: 0.3, max: 8, step: 0.1, default: 1.2 },
+      { key: 'shapeOutlineLayer', label: 'Kantens lag', type: 'select', options: ['first', 'own'], labels: { first: 'Samme som lag 1', own: 'Eget lag (egen penn)' }, default: 'first' },
+    ],
+  },
+  {
     title: 'Papir & layout',
     params: [
       { key: 'paperFormat', label: 'Format', type: 'select', options: ['A5', 'A4', 'A3'], default: 'A4' },
@@ -33,26 +53,6 @@ export const GLOBAL_SECTIONS = [
       { key: 'showMarginGuide', label: 'Vis marg-guide', type: 'checkbox', default: true },
       { key: 'showPenUpTravel', label: 'Vis luftbevegelser (pen-up)', type: 'checkbox', default: false },
       { key: 'playbackProgress', label: 'Spill av plott (%)', type: 'range', min: 0, max: 100, step: 0.5, default: 100, previewOnly: true },
-    ],
-  },
-  {
-    title: 'Form (avgrens mønsteret)',
-    params: [
-      { key: 'shapeType', label: 'Form', type: 'select', options: SHAPES, labels: SHAPE_LABELS, default: 'none' },
-      { key: 'shapeImageThreshold', label: 'Egen form fra bilde: terskel (mørkhet)', type: 'range', min: 0.05, max: 0.95, step: 0.01, default: 0.5 },
-      { key: 'shapeImageInvert', label: 'Egen form fra bilde: bruk de lyse partiene', type: 'checkbox', default: false },
-      { key: 'shapeMode', label: 'Mønsteret tegnes', type: 'select', options: ['inside', 'outside', 'both'], labels: { inside: 'Inne i formen', outside: 'Utenfor formen (formen blir tom)', both: 'Begge steder, på hvert sitt lag' }, default: 'inside' },
-      { key: 'shapeSizePct', label: 'Størrelse (% av tegneområdet)', type: 'range', min: 10, max: 100, step: 1, default: 90 },
-      { key: 'shapeStretch', label: 'Strekk formen til hele området', type: 'checkbox', default: false },
-      { key: 'shapeRotationDeg', label: 'Rotasjon (°)', type: 'range', min: -180, max: 180, step: 1, default: 0 },
-      { key: 'shapeOffsetXPct', label: 'Flytt sideveis (%)', type: 'range', min: -50, max: 50, step: 0.5, default: 0 },
-      { key: 'shapeOffsetYPct', label: 'Flytt opp/ned (%)', type: 'range', min: -50, max: 50, step: 0.5, default: 0 },
-      { key: 'shapePoints', label: 'Antall tagger, blader eller hjørner', type: 'range', min: 3, max: 24, step: 1, default: 5 },
-      { key: 'shapeInnerRatio', label: 'Form-detalj (innerradius, hull, avrunding)', type: 'range', min: 0.05, max: 0.95, step: 0.01, default: 0.45 },
-      { key: 'shapeGapMm', label: 'Luft mellom mønster og kant (mm)', type: 'range', min: 0, max: 20, step: 0.5, default: 0 },
-      { key: 'shapeOutline', label: 'Kant rundt formen', type: 'select', options: ['none', 'single', 'double'], labels: { none: 'Ingen', single: 'Enkel strek', double: 'Dobbel strek' }, default: 'single' },
-      { key: 'shapeOutlineGapMm', label: 'Avstand dobbel kant (mm)', type: 'range', min: 0.3, max: 8, step: 0.1, default: 1.2 },
-      { key: 'shapeOutlineLayer', label: 'Kantens lag', type: 'select', options: ['first', 'own'], labels: { first: 'Samme som lag 1', own: 'Eget lag (egen penn)' }, default: 'first' },
     ],
   },
   {

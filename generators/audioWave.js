@@ -9,6 +9,7 @@ export const meta = {
   name: 'Lydbølger og musikk',
   category: 'Astronomi, lyd og verktøy',
   usesAudio: true,
+  seedless: true,
   params: [
     { key: 'audioMode', label: 'Uttrykk', type: 'select', options: ['waveform', 'circular', 'spectrogram'], labels: { waveform: 'Lydbølge (lineær)', circular: 'Vinylbølge (sirkulær)', spectrogram: '3D-spektrogram (joyplot)' }, default: 'waveform' },
     { key: 'startTimeSec', label: 'Start (sekunder)', type: 'range', min: 0, max: 60, step: 0.1, default: 0 },
