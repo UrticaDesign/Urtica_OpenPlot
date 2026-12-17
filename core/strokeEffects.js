@@ -14,7 +14,7 @@ import { joinPolylines } from './optimizer.js';
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
 
-export const DISTURBANCES = ['none', 'noise', 'hand', 'waves', 'swirl', 'lens', 'ripples', 'rough', 'breaks'];
+export const DISTURBANCES = ['none', 'noise', 'hand', 'waves', 'swirl', 'lens', 'ripples', 'rough', 'breaks', 'audio'];
 export const DISTURBANCE_LABELS = {
   none: 'Ingen',
   noise: 'Støy (myk forskyvning)',
@@ -25,6 +25,7 @@ export const DISTURBANCE_LABELS = {
   ripples: 'Ringer i vann',
   rough: 'Ru strek (tilfeldige knekk)',
   breaks: 'Brudd (strekene deles opp)',
+  audio: 'Lyd (bølger som følger lydstyrken, tiden går i retningen)',
 };
 export const NODE_TYPES = ['none', 'dots', 'circles', 'loops', 'gaps', 'ticks', 'cross', 'squares'];
 export const NODE_LABELS = {
@@ -64,7 +65,7 @@ export function thickPlan(g) {
 /**
  * Bruker effektene på lagene. `b` er tegneområdet (mm). Returnerer nye lag.
  */
-export function applyStrokeEffects(layers, g, b, seed = 1, colors = []) {
+export function applyStrokeEffects(layers, g, b, seed = 1, colors = [], { audio = null } = {}) {
   if (!hasStrokeEffects(g)) return layers;
   const tp = thickPlan(g);
   if (tp) g = { ...g, fxMultiCount: tp.count, fxMultiSpacingMm: tp.spacing, fxMultiEnds: 'continuous', fxMultiSide: 'center', fxMultiJitterMm: 0, fxMultiTrimMm: 0, fxMultiCrossings: 'overlap' };
@@ -108,6 +109,10 @@ export function applyStrokeEffects(layers, g, b, seed = 1, colors = []) {
         cy: b.y + b.h * ((g.fxCenterYPct ?? 50) / 100),
         salt: k * 131,
       };
+      if (type === 'audio') {
+        if (!audio?.samples?.length) continue;
+        Object.assign(o, audioField(audio, b, o.angle));
+      }
       lines = disturb(lines, o, rng, noise, weight);
       if (marks.length && type !== 'breaks') marks = disturb(marks, o, rng, noise, weight);
     }
@@ -239,6 +244,16 @@ function displace(x, y, o, noise, weight) {
       const dx = 0.8 * noise.simplex2(x * f + o.salt, y * f + 5.2) + 0.2 * noise.simplex2(x * g2 - 3.3, y * g2 + o.salt);
       const dy = 0.8 * noise.simplex2(x * f - 11.4, y * f + o.salt) + 0.2 * noise.simplex2(x * g2 + o.salt, y * g2 - 8.8);
       return [x + dx * S, y + dy * S];
+    }
+    case 'audio': {
+      // Bølger der utslaget følger lydstyrken; tiden går langs retningen over hele tegneområdet
+      const ux = Math.cos(o.angle);
+      const uy = Math.sin(o.angle);
+      const along = x * ux + y * uy;
+      const t = Math.max(0, Math.min(1, (along - o.a0) / (o.a1 - o.a0 || 1)));
+      const e = o.env[Math.min(o.env.length - 1, Math.floor(t * o.env.length))];
+      const d = S * e * Math.sin((TAU * along) / sc);
+      return [x - uy * d, y + ux * d];
     }
     case 'waves': {
       const ux = Math.cos(o.angle);
@@ -753,4 +768,28 @@ function segT(p, q, a, b) {
   const u = ((a[0] - p[0]) * r[1] - (a[1] - p[1]) * r[0]) / den;
   if (t <= 1e-9 || t >= 1 - 1e-9 || u < 0 || u > 1) return null;
   return t;
+}
+
+/** Lydstyrke langs tegneområdet (0..1), til forstyrrelsen «Lyd». */
+function audioField(audio, b, angle) {
+  const n = 800;
+  const smp = audio.samples;
+  const per = Math.max(1, Math.floor(smp.length / n));
+  const env = new Float32Array(n);
+  let m = 1e-9;
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    for (let j = i * per; j < Math.min(smp.length, (i + 1) * per); j++) sum += smp[j] * smp[j];
+    env[i] = Math.sqrt(sum / per);
+  }
+  for (let i = 1; i < n; i++) env[i] = env[i - 1] * 0.5 + env[i] * 0.5;
+  for (let i = n - 2; i >= 0; i--) env[i] = env[i + 1] * 0.5 + env[i] * 0.5;
+  // Fra stilleste til høyeste del: gir tydelig forskjell også når lyden aldri er helt stille
+  let lo = Infinity;
+  for (const v of env) (m = Math.max(m, v)), (lo = Math.min(lo, v));
+  for (let i = 0; i < n; i++) env[i] = (env[i] - lo * 0.8) / (m - lo * 0.8 || 1);
+  const ux = Math.cos(angle);
+  const uy = Math.sin(angle);
+  const proj = [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]].map(([x, y]) => x * ux + y * uy);
+  return { env, a0: Math.min(...proj), a1: Math.max(...proj) };
 }

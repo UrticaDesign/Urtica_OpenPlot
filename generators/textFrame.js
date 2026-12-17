@@ -16,7 +16,7 @@ export const meta = {
   category: 'Mønster og ornament',
   seedless: true,
   params: [
-    { key: 'text', label: 'Tekst (flere linjer går fint)', type: 'text', default: 'PENPLOTTER\nSVG-GENERATOR' },
+    { key: 'text', label: 'Tekst (flere linjer går fint)', type: 'text', default: 'PENPLOTTER\nSVG-GENERATOR', speech: true },
     { key: 'fontStyle', label: 'Skrift', type: 'select', options: FONT_STYLES, labels: FONT_STYLE_LABELS, default: 'simplex' },
     { key: 'keepCase', label: 'Små bokstaver slik de er skrevet', type: 'checkbox', default: true },
     { key: 'sizeMm', label: 'Tekststørrelse (mm)', type: 'range', min: 2, max: 80, step: 0.5, default: 14 },

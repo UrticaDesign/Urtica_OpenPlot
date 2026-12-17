@@ -133,7 +133,9 @@ const enabledStack = () => state.stack.filter((e) => e.enabled !== false);
 
 /** Bruker noe i stabelen (eller det aktive laget) lyd? */
 function stackUsesAudio() {
-  return currentGenerator().meta.usesAudio || enabledStack().some((e) => getGenerator(e.generatorId).meta.usesAudio);
+  // Også når forstyrrelsen «Lyd» er valgt under Streker
+  const fxAudio = [1, 2, 3].some((k) => state.globals[`fx${k}Type`] === 'audio');
+  return fxAudio || currentGenerator().meta.usesAudio || enabledStack().some((e) => getGenerator(e.generatorId).meta.usesAudio);
 }
 
 /** Bruker noe i stabelen (eller det aktive laget) en 3D-modell? */
@@ -987,6 +989,7 @@ function buildControl(def, getValue, onChange) {
       onChange(input.value);
     });
     wrap.append(title, input);
+    if (def.speech) wrap.append(speechButton(input, (txt) => onChange(txt)));
     wrap._set = (v) => (input.value = String(v ?? ''));
   } else if (def.type === 'checkbox') {
     wrap.classList.add('checkbox');
@@ -1155,6 +1158,7 @@ function onGlobalChange(key, value) {
   if (key === 'fileNamePreset' && value !== 'custom' && FILENAME_PRESETS[value]) setGlobal('fileNameTemplate', FILENAME_PRESETS[value]);
   if (key === 'fileNameTemplate' || key === 'fileNamePreset' || key === 'fileTitle') updateFilenamePreview();
   if (key === 'layerCount') refreshGenRelevance();
+  if (/^fx[123]Type$/.test(key)) updateImagePanelVisibility();
 
   if (key === 'paperType' && PAPER_TYPES[value]?.color) setGlobal('paperBackground', PAPER_TYPES[value].color);
   if (key === 'penType') {
@@ -3344,3 +3348,62 @@ function init() {
 }
 
 init();
+
+/**
+ * «🎤 Snakk inn»: tale til tekst med nettleserens talegjenkjenning (Chrome, Edge, Safari på Mac).
+ * Lyden sendes til nettleserens leverandør (Google, Microsoft eller Apple) for å tolkes. På iPad
+ * brukes mikrofonknappen på tastaturet (diktering) i tekstfeltet i stedet.
+ */
+function speechButton(input, onText) {
+  const box = document.createElement('div');
+  box.className = 'speech-row';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'speech-btn';
+  btn.textContent = '🎤 Snakk inn';
+  const note = document.createElement('div');
+  note.className = 'speech-note';
+  note.textContent = 'Personvern: talegjenkjenningen sender lyden til nettleserens leverandør (Google, Microsoft eller Apple). Ingen lyd lagres i appen.';
+  const SR = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
+  let rec = null;
+  btn.addEventListener('click', () => {
+    if (!SR) {
+      note.textContent = 'Denne nettleseren har ikke talegjenkjenning. På iPad: trykk i tekstfeltet og bruk mikrofonknappen på tastaturet (diktering). På PC: bruk Chrome eller Edge.';
+      input.focus();
+      return;
+    }
+    if (rec) {
+      rec.stop();
+      return;
+    }
+    rec = new SR();
+    const lang = document.documentElement.lang || 'nb';
+    rec.lang = { nb: 'nb-NO', no: 'nb-NO', da: 'da-DK', en: 'en-GB' }[lang] || 'nb-NO';
+    rec.interimResults = true;
+    rec.continuous = false;
+    const before = input.value.trim();
+    btn.textContent = '⏹ Stopp';
+    btn.classList.add('active');
+    rec.onresult = (e) => {
+      const said = Array.from(e.results, (r) => r[0].transcript).join(' ').trim();
+      input.value = before ? `${before} ${said}` : said;
+      if (e.results[e.results.length - 1].isFinal) onText(input.value);
+    };
+    rec.onerror = (e) => {
+      note.textContent = e.error === 'not-allowed' ? 'Mikrofonen er ikke tillatt her. Gi nettleseren lov til å bruke mikrofonen, eller skriv teksten. På iPad: trykk i tekstfeltet og bruk mikrofonknappen på tastaturet (diktering).' : `Talegjenkjenningen stoppet (${e.error}).`;
+    };
+    rec.onend = () => {
+      btn.textContent = '🎤 Snakk inn';
+      btn.classList.remove('active');
+      rec = null;
+      onText(input.value);
+    };
+    try {
+      rec.start();
+    } catch {
+      rec = null;
+    }
+  });
+  box.append(btn, note);
+  return box;
+}

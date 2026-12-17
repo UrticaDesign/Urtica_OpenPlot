@@ -442,3 +442,9 @@ body.ui-beginner .beginner-only { display: block; }
 .signature-row .sig-status { display: block; }
 .sig-pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin-top: 6px; }
 .sig-pad button { padding: 6px 0; font-size: 1.05em; min-width: 0; }
+
+/* Tale til tekst */
+.speech-row { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.speech-btn { align-self: flex-start; }
+.speech-btn.active { background: var(--accent); color: var(--on-accent); }
+.speech-note { font-size: 11px; color: var(--text-2); line-height: 1.35; }

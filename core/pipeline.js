@@ -133,7 +133,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     // Fyll: lukkede former, formen eller hele området (design, fyll eller begge)
     layers = applyGlobalFill(layers, globals, drawBounds, runSeed, colors);
     // Streffekter (forstyrrelser, avrunding, noder, doble streker) for alle algoritmer
-    layers = applyStrokeEffects(layers, globals, drawBounds, runSeed, colors);
+    layers = applyStrokeEffects(layers, globals, drawBounds, runSeed, colors, { audio: inputs?.audioData });
     if (globals.enableClipping !== false) layers = clipLayers(layers, drawBounds);
     // Kartmaske: sirkel eller sekskant
     const mask = mapCtx ? maskPolygon(globals.maskShape, drawBounds) : null;

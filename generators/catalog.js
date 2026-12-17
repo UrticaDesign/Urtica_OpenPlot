@@ -19,7 +19,7 @@ export const GROUPS = [
   ['Kart og himmel (ekte data)', ['topoContours', 'terrainJoy', 'coastline', 'streetMap', 'figureGround', 'gpxTrack', 'starMap']],
   ['Fiktive verdener', ['landscape', 'fantasyMap', 'skyline', 'metroMap', 'cityMap']],
   ['Pensel og maling', ['brushStrokes', 'enso', 'watercolorWash', 'brushDabs']],
-  ['Tekst, lyd og verktøy', ['textFrame', 'audioWave', 'penTest']],
+  ['Tekst, lyd og verktøy', ['textFrame', 'morseCode', 'audioWave', 'penTest']],
 ];
 
 /** Presise visningsnavn (overstyrer meta.name, så navnene er like i liste, filnavn og veiledning). */
@@ -87,7 +87,8 @@ export const NAMES = {
   figureGround: 'Bygningskart (figur og grunn)',
   gpxTrack: 'Turkart fra GPX',
   starMap: 'Stjernekart',
-  audioWave: 'Lyd: bølgeform og spektrum',
+  audioWave: 'Lyd: bølgeform, spektrum, rytme og tonehøyde',
+  morseCode: 'Morsekode (skrevet eller snakket inn)',
   penTest: 'Pennetest og kalibrering',
 };
 
@@ -165,7 +166,8 @@ export const DESCRIPTIONS = {
   metroMap: 'Oppdiktet T-banekart med linjer og stasjoner.',
   cityMap: 'Oppdiktet bykart med gater, kvartaler og parker.',
   textFrame: 'Tekst i plotterskrift og rammer, også teknisk tegningsramme.',
-  audioWave: 'Lyd som bølge, vinylspiral eller 3D-spektrogram.',
+  audioWave: 'Lyd som bølge, vinylspiral, 3D-spektrogram, radiale søyler, frekvensringer, linjetetthet, oscilloskop, tonehøyde eller rytmeprikker.',
+  morseCode: 'Tekst som morsekode i rader, ringer eller spiral; teksten kan snakkes inn.',
   penTest: 'Testark for nye penner og papir.',
 };
 
