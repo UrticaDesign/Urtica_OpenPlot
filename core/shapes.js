@@ -563,3 +563,144 @@ export function clipToShape(polylines, rings, keep = 'inside') {
   }
   return out;
 }
+
+/** Punkt-i-form-test for et sett ringer (til generatorer som selv vil respektere formen). */
+export function shapeTester(rings) {
+  if (!rings || !rings.length) return null;
+  const idx = buildEdgeIndex(rings);
+  return (x, y) => inside(idx, x, y);
+}
+
+/**
+ * «Formen som vegg»: linjer som er klippet mot formen, snur langs kanten i stedet for å slutte.
+ * Endepunktene som ligger på kanten, sorteres langs hver ring, og nabopunkter kobles parvis med
+ * en bit av kanten (aldri over et annet endepunkt, så koblingene krysser ingen linjer).
+ * Av de to mulige paringene velges den som gir flest og korteste koblinger. maxMm begrenser hvor
+ * langt en linje kan følge kanten.
+ */
+export function wallJoin(polylines, rings, maxMm = 25) {
+  if (!rings || !rings.length || !polylines.length) return polylines;
+  const idx = buildEdgeIndex(rings);
+  // Kant k → (ring, segment), og buelengde langs hver ring
+  const owner = [];
+  const R = rings.map((r, ri) => {
+    const s = [0];
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i], b = r[(i + 1) % r.length];
+      s.push(s[i] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+      owner.push([ri, i]);
+    }
+    return { pts: r, s, L: s[s.length - 1] };
+  });
+  const locate = (q) => {
+    const { G, cw, ch } = idx;
+    const i0 = Math.max(0, Math.min(G - 1, Math.floor((q[0] - idx.x0) / cw)));
+    const j0 = Math.max(0, Math.min(G - 1, Math.floor((q[1] - idx.y0) / ch)));
+    let best = null, bd = 0.02;
+    for (let j = Math.max(0, j0 - 1); j <= Math.min(G - 1, j0 + 1); j++)
+      for (let i = Math.max(0, i0 - 1); i <= Math.min(G - 1, i0 + 1); i++)
+        for (const k of idx.cells[j * G + i]) {
+          const [a, b] = idx.edges[k];
+          const dx = b[0] - a[0], dy = b[1] - a[1];
+          const l2 = dx * dx + dy * dy || 1;
+          const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l2));
+          const d = Math.hypot(q[0] - a[0] - dx * t, q[1] - a[1] - dy * t);
+          if (d < bd) {
+            bd = d;
+            const [ri, si] = owner[k];
+            best = { ri, s: R[ri].s[si] + t * Math.sqrt(l2) };
+          }
+        }
+    return best;
+  };
+  const pls = polylines.filter((pl) => pl && pl.length >= 2);
+  const byRing = R.map(() => []);
+  pls.forEach((pl, i) => {
+    for (const end of [0, 1]) {
+      const q = end === 0 ? pl[0] : pl[pl.length - 1];
+      const at = locate(q);
+      if (at) byRing[at.ri].push({ i, end, s: at.s, q });
+    }
+  });
+  const key = (i, end) => i * 2 + end;
+  const partner = new Map();
+  const arcPts = (ring, a, b) => {
+    // Punktene langs ringen fra a til b (fremover), uten a, med b
+    const { pts, s, L } = ring;
+    const n = pts.length;
+    const d = (b.s - a.s + L) % L;
+    const out = [];
+    let k = 0;
+    while (k < n && s[k] <= a.s + 1e-9) k++;
+    for (let c = 0; c < n; c++) {
+      const kk = (k + c) % n;
+      const off = (s[kk] - a.s + L) % L;
+      if (off >= d - 1e-9 || off < 1e-9) break;
+      out.push(pts[kk]);
+    }
+    out.push(b.q);
+    return out;
+  };
+  // Kandidater: nabo-endepunkter langs hver ring (buene mellom dem overlapper aldri).
+  // De korteste tas først; to linjer som allerede henger sammen, kobles ikke igjen (gir slangelinjer
+  // i stedet for mange små ringer).
+  const cand = [];
+  byRing.forEach((list, ri) => {
+    const n = list.length;
+    if (n < 2) return;
+    list.sort((m, k) => m.s - k.s);
+    const L = R[ri].L;
+    for (let k = 0; k < n; k++) {
+      if (n === 2 && k === 1) break;
+      const a = list[k], b = list[(k + 1) % n];
+      const d = (b.s - a.s + L) % L;
+      if (d <= maxMm && d > 1e-6) cand.push({ ri, a, b, d });
+    }
+  });
+  cand.sort((m, k) => m.d - k.d);
+  const comp = Array.from({ length: pls.length }, (_, i) => i);
+  const find = (x) => { while (comp[x] !== x) { comp[x] = comp[comp[x]]; x = comp[x]; } return x; };
+  const used = new Set();
+  for (const { ri, a, b } of cand) {
+    const ka = key(a.i, a.end), kb = key(b.i, b.end);
+    if (used.has(ka) || used.has(kb)) continue;
+    const ca = find(a.i), cb = find(b.i);
+    if (ca === cb) continue;
+    comp[ca] = cb;
+    used.add(ka); used.add(kb);
+    const path = arcPts(R[ri], a, b);
+    partner.set(ka, { i: b.i, end: b.end, path });
+    partner.set(kb, { i: a.i, end: a.end, path: path.slice(0, -1).reverse().concat([a.q]) });
+  }
+  if (!partner.size) return polylines;
+  const visited = new Uint8Array(pls.length);
+  const out = [];
+  for (let i0 = 0; i0 < pls.length; i0++) {
+    if (visited[i0]) continue;
+    // Gå bakover til en fri ende (eller rundt en lukket ring)
+    let cur = { i: i0, end: 0 };
+    const seen = new Set([i0]);
+    for (;;) {
+      const pr = partner.get(key(cur.i, cur.end));
+      if (!pr || seen.has(pr.i)) break;
+      seen.add(pr.i);
+      cur = { i: pr.i, end: 1 - pr.end };
+    }
+    const line = [];
+    let it = { i: cur.i, enter: cur.end };
+    for (;;) {
+      visited[it.i] = 1;
+      const pl = pls[it.i];
+      const seq = it.enter === 0 ? pl : pl.slice().reverse();
+      for (const q of seq) if (!line.length || q !== line[line.length - 1]) line.push(q);
+      const exit = 1 - it.enter;
+      const pr = partner.get(key(it.i, exit));
+      if (!pr) break;
+      for (const q of pr.path) line.push(q);
+      if (visited[pr.i]) break;
+      it = { i: pr.i, enter: pr.end };
+    }
+    out.push(line);
+  }
+  return out;
+}

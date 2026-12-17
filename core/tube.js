@@ -107,10 +107,11 @@ export function roundKinks(ring, d, minDeg = 30) {
 }
 
 /** Antall steder der to streker krysser hverandre (skal være 0 i en riktig tegnet knute). */
-export function countCrossings(pls) {
+export function countCrossings(pls, { ends = false } = {}) {
   const segs = [];
-  // Endestykkene hoppes over: der møter under-båndet over-båndets kant (berøring er riktig)
-  pls.forEach((pl, pi) => { for (let i = 1; i + 2 < pl.length; i++) segs.push([pl[i], pl[i + 1], pi, i]); });
+  // Endestykkene hoppes over (med mindre ends er satt): der møter under-båndet over-båndets kant
+  const e0 = ends ? 0 : 1, e1 = ends ? 1 : 2;
+  pls.forEach((pl, pi) => { for (let i = e0; i + e1 < pl.length; i++) segs.push([pl[i], pl[i + 1], pi, i]); });
   const C = 2;
   const grid = new Map();
   const cells = (a, b) => {

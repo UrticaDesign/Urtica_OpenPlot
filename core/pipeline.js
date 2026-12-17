@@ -10,7 +10,7 @@ import { buildFrame, buildRegistrationMarks, buildPrintMarks } from './frame.js'
 export { buildRegistrationMarks };
 import { buildSignature } from './signature.js';
 import { distributeLayers } from './layerDistribution.js';
-import { shapeRings, shapeOutline, clipToShape } from './shapes.js';
+import { shapeRings, shapeOutline, clipToShape, shapeTester, wallJoin } from './shapes.js';
 import { applyStrokeEffects } from './strokeEffects.js';
 import { applyGlobalFill } from './globalFill.js';
 import { exhibitBounds, exhibitPanels, applyPanels } from './exhibit.js';
@@ -128,6 +128,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
       inputs,
       mapCtx,
       progress: (f) => report((c + f) / runs),
+      shapeWall: shapeWallFor(globals, drawBounds, runSeed),
     });
     // Fyll: lukkede former, formen eller hele området (design, fyll eller begge)
     layers = applyGlobalFill(layers, globals, drawBounds, runSeed, colors);
@@ -270,6 +271,23 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
  * Formen med strekeffektene (forstyrrelser og hjørneavrunding) brukt på kanten,
  * slik at både avgrensningen og kanten følger den forstyrrede formen.
  */
+/**
+ * «Formen som vegg» til generatorer som selv kan vende langs formen (keltiske knuter):
+ * { mode: 'inside' | 'outside', inside(x, y) } i mm, eller null.
+ */
+export function shapeWallFor(globals, b, seed) {
+  if (!globals.shapeType || globals.shapeType === 'none' || globals.shapeEdge !== 'wall') return null;
+  const gap = Math.max(0, globals.shapeGapMm ?? 0);
+  const mode = globals.shapeMode === 'outside' ? 'outside' : 'inside';
+  const grow = mode === 'outside' ? gap : -gap;
+  const rings = globals.shapeFx ? shapeRingsWithFx(globals, b, seed >>> 0, grow) : shapeRings(globals, b, seed >>> 0, grow);
+  const t = shapeTester(rings);
+  if (!t) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const r of rings) for (const [x, y] of r) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return { mode, inside: t, bbox: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } };
+}
+
 export function shapeRingsWithFx(globals, b, seed, grow = 0) {
   const base = shapeRings(globals, b, seed, grow);
   if (!base) return base;
@@ -305,12 +323,19 @@ export function applyShape(layers, globals, b, seed, colors) {
   const extra = [];
   for (const l of layers) {
     const area = l.shapeArea && l.shapeArea !== 'global' ? l.shapeArea : mode;
+    // Formen som vegg: linjene snur langs kanten i stedet for å slutte der
+    const wall = globals.shapeEdge === 'wall';
+    const maxMm = Math.max(1, globals.shapeWallMaxMm ?? 30);
+    const cut = (pls, rings, keep) => {
+      const c = clipToShape(pls, rings, keep);
+      return wall ? wallJoin(c, rings, maxMm) : c;
+    };
     if (area === 'all') out.push(l);
-    else if (area === 'outside') out.push({ ...l, polylines: clipToShape(l.polylines, ringsOut, 'outside') });
+    else if (area === 'outside') out.push({ ...l, polylines: cut(l.polylines, ringsOut, 'outside') });
     else if (area === 'both') {
-      out.push({ ...l, polylines: clipToShape(l.polylines, ringsIn, 'inside') });
-      extra.push(...clipToShape(l.polylines, ringsOut, 'outside'));
-    } else out.push({ ...l, polylines: clipToShape(l.polylines, ringsIn, 'inside') });
+      out.push({ ...l, polylines: cut(l.polylines, ringsIn, 'inside') });
+      extra.push(...cut(l.polylines, ringsOut, 'outside'));
+    } else out.push({ ...l, polylines: cut(l.polylines, ringsIn, 'inside') });
   }
   const nextIdx = () => Math.min(MAX_LAYERS - 1, out.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
   if (extra.length) {
@@ -353,7 +378,7 @@ function needsImage(e) {
 }
 
 /** Kjører alle generatorene i stabelen i ett tegneområde og slår sammen lagene. */
-function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress }) {
+function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress, shapeWall = null }) {
   const rng = createRng(seed);
   const noise = createNoise(hashSeed(seed, 99));
   const byIndex = new Map();
@@ -373,6 +398,8 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       mapData: entry.generator.meta.usesMap ? mapCtx : null,
       audioData: entry.generator.meta.usesAudio ? inputs.audioData ?? null : null,
       modelData: entry.generator.meta.usesModel ? inputs.modelData ?? null : null,
+      // Lag med egen formregel (lagstabelen) får ikke veggen
+      shapeWall: entry.shapeArea && entry.shapeArea !== 'global' ? null : shapeWall,
     });
     let maxIdx = -1;
     for (const layer of raw || []) {

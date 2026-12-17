@@ -9,47 +9,77 @@ import { hashSeed } from '../core/prng.js';
 
 import { bisect, removeLoops, roundKinks, countCrossings } from '../core/tube.js';
 
+const KNOT = (v) => v !== 'spiral' && v !== 'key';
+const BAND = (v) => v !== 'key';
+
 export const meta = {
   id: 'celticKnot',
   name: 'Keltiske knuter',
   category: 'Mønster og ornament',
   params: [
-    { key: 'style', label: 'Stil', type: 'select', preset: true, options: ['custom', 'plait', 'panel', 'quatrefoil', 'frame', 'ring', 'rosette', 'triangle'], labels: { custom: 'Egendefinert', plait: 'Enkel flette', panel: 'Knutepanel (tilfeldig, speilet)', quatrefoil: 'Firkløver-knuter', frame: 'Knuteramme rundt arket', ring: 'Knutering', rosette: 'Rosett', triangle: 'Trekantflett' }, default: 'panel' },
+    { key: 'style', label: 'Stil', type: 'select', preset: true, options: ['custom', 'plait', 'panel', 'quatrefoil', 'frame', 'ring', 'rosette', 'triangle', 'triquetra', 'solomon', 'star', 'wheel', 'circlePanel', 'cross', 'celticCross', 'heart', 'diamondPanel', 'doubleBand', 'triskele', 'spirals4', 'meander', 'diagonalKey'], labels: { custom: 'Egendefinert', plait: 'Enkel flette', panel: 'Knutepanel (tilfeldig, speilet)', quatrefoil: 'Firkløver-knuter', frame: 'Knuteramme rundt arket', ring: 'Knutering', rosette: 'Rosett', triangle: 'Trekantflett', triquetra: 'Triquetra (treenighetsknute)', solomon: 'Salomos knute', star: 'Stjerneknute', wheel: 'Hjulknute', circlePanel: 'Knuter i sirkel', cross: 'Knuter i kors', celticCross: 'Keltisk kors med ring', heart: 'Knuter i hjerte', diamondPanel: 'Knuter i rute (diamant)', doubleBand: 'Dobbel kant med midtlinje', triskele: 'Triskele (tre spiraler)', spirals4: 'Firedelt spiral', meander: 'Nøkkelmønster (meander)', diagonalKey: 'Skrått nøkkelmønster' }, default: 'panel' },
     { key: 'heading0', label: 'Rutenett', type: 'heading' },
-    { key: 'layout', label: 'Grunnform', type: 'select', options: ['panel', 'frame', 'ring', 'triangle'], labels: { panel: 'Rektangulært panel', frame: 'Ramme (bånd langs kanten)', ring: 'Ring / rosett (polart)', triangle: 'Trekantgitter' }, default: 'panel' },
-    { key: 'cols', label: 'Ruter bortover', type: 'range', min: 2, max: 40, step: 1, default: 8, showIf: { layout: '!ring' } },
-    { key: 'rows', label: 'Ruter nedover', type: 'range', min: 2, max: 50, step: 1, default: 11, showIf: { layout: '!ring', squareCells: false } },
-    { key: 'squareCells', label: 'Kvadratiske ruter (rader tilpasses arket)', type: 'checkbox', default: true, showIf: { layout: '!ring' } },
+    { key: 'layout', label: 'Grunnform', type: 'select', options: ['panel', 'frame', 'ring', 'triangle', 'motif', 'spiral', 'key'], labels: { panel: 'Panel (rutenett i en form)', frame: 'Ramme (bånd langs kanten)', ring: 'Ring / rosett (polart)', triangle: 'Trekantgitter', motif: 'Enkeltknute (triquetra, Salomo, stjerne, hjul)', spiral: 'Spiraler (triskele)', key: 'Nøkkelmønster (meander)' }, default: 'panel' },
+    { key: 'panelShape', label: 'Panelets form', type: 'select', options: ['rect', 'circle', 'oval', 'diamond', 'octagon', 'cross', 'celticCross', 'heart'], labels: { rect: 'Rektangel', circle: 'Sirkel', oval: 'Oval', diamond: 'Rute (diamant)', octagon: 'Åttekant', cross: 'Kors', celticCross: 'Keltisk kors med ring', heart: 'Hjerte' }, default: 'rect', showIf: { layout: 'panel' }, help: 'Rutenettet fylles bare innenfor formen, og båndene vender langs formens kant.' },
+    { key: 'motifN', label: 'Antall løkker rundt', type: 'range', min: 3, max: 12, step: 1, default: 3, showIf: { layout: 'motif' }, help: '3 gir triquetra, 4 gir Salomos knute (to løkker), 5 og mer gir stjerneknuter.' },
+    { key: 'motifKind', label: 'Knutetype', type: 'select', options: ['polygon', 'wheel', 'star', 'double'], labels: { polygon: 'Enkel (løkker rundt en mangekant)', wheel: 'Hjul (eiker inn til midten)', star: 'Stjerne (indre mangekant, forskjøvet)', double: 'Dobbel ring' }, default: 'polygon', showIf: { layout: 'motif' } },
+    { key: 'spiralArms', label: 'Antall spiraler', type: 'range', min: 2, max: 6, step: 1, default: 3, showIf: { layout: 'spiral' } },
+    { key: 'spiralTurns', label: 'Omdreininger i hver spiral', type: 'range', min: 0.75, max: 6, step: 0.25, default: 2.5, showIf: { layout: 'spiral' } },
+    { key: 'spiralSwirl', label: 'Sving inn mot midten', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5, showIf: { layout: 'spiral' } },
+    { key: 'spiralRing', label: 'Ring rundt', type: 'checkbox', default: true, showIf: { layout: 'spiral' } },
+    { key: 'keyDiagonal', label: 'Skrått (45°, keltisk)', type: 'checkbox', default: false, showIf: { layout: 'key' } },
+    { key: 'keyDepth', label: 'Dybde i hver nøkkel', type: 'range', min: 1, max: 4, step: 1, default: 1, showIf: { layout: 'key' } },
+    { key: 'keyRows', label: 'Antall rader', type: 'range', min: 1, max: 30, step: 1, default: 6, showIf: { layout: 'key' } },
+    { key: 'keyBorders', label: 'Kantlinjer mellom radene', type: 'checkbox', default: true, showIf: { layout: 'key' } },
+    { key: 'cols', label: 'Ruter bortover', type: 'range', min: 2, max: 40, step: 1, default: 8, showIf: { layout: (v) => v === 'panel' || v === 'frame' || v === 'triangle' } },
+    { key: 'rows', label: 'Ruter nedover', type: 'range', min: 2, max: 50, step: 1, default: 11, showIf: { layout: (v) => v === 'panel' || v === 'frame' || v === 'triangle', squareCells: false } },
+    { key: 'squareCells', label: 'Kvadratiske ruter (rader tilpasses arket)', type: 'checkbox', default: true, showIf: { layout: (v) => v === 'panel' || v === 'frame' || v === 'triangle' } },
     { key: 'frameCells', label: 'Ramme: bredde (ruter)', type: 'range', min: 1, max: 6, step: 1, default: 2, showIf: { layout: 'frame' } },
     { key: 'sectors', label: 'Ring: sektorer rundt', type: 'range', min: 4, max: 96, step: 1, default: 24, showIf: { layout: 'ring' } },
     { key: 'rings', label: 'Ring: antall ringer', type: 'range', min: 1, max: 12, step: 1, default: 3, showIf: { layout: 'ring' } },
     { key: 'innerRatio', label: 'Ring: indre radius', type: 'range', min: 0, max: 0.9, step: 0.01, default: 0.35, showIf: { layout: 'ring' } },
-    { key: 'heading1', label: 'Brudd (gjør flettet til knuter)', type: 'heading' },
-    { key: 'breaks', label: 'Mønster for brudd', type: 'select', options: ['none', 'islands', 'random', 'concentric', 'cross', 'checker', 'diamond', 'stripes', 'spokes'], labels: { none: 'Ingen (ren flette)', islands: 'Frittstående knuter (firkløver)', random: 'Tilfeldig', concentric: 'Konsentriske ringer', cross: 'Kors', checker: 'Rutemønster', diamond: 'Ruter på skrå (diamant)', stripes: 'Striper', spokes: 'Eiker (ring)' }, default: 'random' },
-    { key: 'breakChance', label: 'Tilfeldig: andel brudd', type: 'range', min: 0, max: 0.8, step: 0.01, default: 0.25, showIf: { breaks: 'random' } },
-    { key: 'islandSize', label: 'Størrelse på hver knute (ruter)', type: 'range', min: 1, max: 6, step: 1, default: 1, showIf: { breaks: 'islands', layout: '!ring' }, help: '1 gir firkløver med ring, 2 og mer gir firkantede knuter. Antall ruter tilpasses så knutene går opp.' },
-    { key: 'islandBorder', label: 'Bind knutene sammen langs kanten', type: 'checkbox', default: false, showIf: { breaks: 'islands', layout: '!ring' } },
-    { key: 'breakEvery', label: 'Avstand mellom brudd (ruter)', type: 'range', min: 2, max: 10, step: 1, default: 3, showIf: { breaks: (v) => v !== 'none' && v !== 'random' && v !== 'islands' } },
-    { key: 'breakDirection', label: 'Bruddretning', type: 'select', options: ['mixed', 'horizontal', 'vertical'], labels: { mixed: 'Begge', horizontal: 'Vannrette', vertical: 'Loddrette' }, default: 'mixed', showIf: { breaks: (v) => v !== 'none' && v !== 'islands' } },
-    { key: 'symmetry', label: 'Symmetri', type: 'select', options: ['none', 'mirror-h', 'mirror-v', 'mirror-both', 'rot2'], labels: { none: 'Ingen', 'mirror-h': 'Speilet venstre–høyre', 'mirror-v': 'Speilet opp–ned', 'mirror-both': 'Speilet begge veier', rot2: 'Dreid 180°' }, default: 'mirror-both', showIf: { breaks: 'random' } },
-    { key: 'heading2', label: 'Bånd', type: 'heading' },
-    { key: 'bandWidth', label: 'Båndbredde (andel av ruten)', type: 'range', min: 0.08, max: 0.8, step: 0.01, default: 0.38 },
-    { key: 'linesInBand', label: 'Streker i båndet (1 = én linje, 2 = kanter)', type: 'range', min: 1, max: 9, step: 1, default: 2 },
-    { key: 'weave', label: 'Over og under (åpning i kryssene)', type: 'checkbox', default: true },
-    { key: 'gapMm', label: 'Luft rundt kryssene (mm)', type: 'range', min: 0, max: 4, step: 0.05, default: 0.6, showIf: { weave: true } },
-    { key: 'curvature', label: 'Rundhet i buene', type: 'range', min: 0.2, max: 1.2, step: 0.01, default: 0.62 },
-    { key: 'cornerStyle', label: 'Vendinger ved randen', type: 'select', options: ['round', 'pointed'], labels: { round: 'Runde', pointed: 'Spisse' }, default: 'round' },
-    { key: 'showGrid', label: 'Vis grunnrutenettet (hjelpelinjer)', type: 'checkbox', default: false },
+    { key: 'heading1', label: 'Brudd (gjør flettet til knuter)', type: 'heading', showIf: { layout: KNOT } },
+    { key: 'breaks', label: 'Mønster for brudd', type: 'select', options: ['none', 'islands', 'random', 'concentric', 'cross', 'checker', 'diamond', 'stripes', 'spokes'], labels: { none: 'Ingen (ren flette)', islands: 'Frittstående knuter (firkløver)', random: 'Tilfeldig', concentric: 'Konsentriske ringer', cross: 'Kors', checker: 'Rutemønster', diamond: 'Ruter på skrå (diamant)', stripes: 'Striper', spokes: 'Eiker (ring)' }, default: 'random', showIf: { layout: KNOT } },
+    { key: 'breakChance', label: 'Tilfeldig: andel brudd', type: 'range', min: 0, max: 0.8, step: 0.01, default: 0.25, showIf: { layout: KNOT, breaks: 'random' } },
+    { key: 'islandSize', label: 'Størrelse på hver knute (ruter)', type: 'range', min: 1, max: 6, step: 1, default: 1, showIf: { layout: (v) => KNOT(v) && v !== 'ring', breaks: 'islands' }, help: '1 gir firkløver med ring, 2 og mer gir firkantede knuter. Antall ruter tilpasses så knutene går opp.' },
+    { key: 'islandBorder', label: 'Bind knutene sammen langs kanten', type: 'checkbox', default: false, showIf: { layout: (v) => KNOT(v) && v !== 'ring', breaks: 'islands' } },
+    { key: 'breakEvery', label: 'Avstand mellom brudd (ruter)', type: 'range', min: 2, max: 10, step: 1, default: 3, showIf: { layout: KNOT, breaks: (v) => v !== 'none' && v !== 'random' && v !== 'islands' } },
+    { key: 'breakDirection', label: 'Bruddretning', type: 'select', options: ['mixed', 'horizontal', 'vertical'], labels: { mixed: 'Begge', horizontal: 'Vannrette', vertical: 'Loddrette' }, default: 'mixed', showIf: { layout: KNOT, breaks: (v) => v !== 'none' && v !== 'islands' } },
+    { key: 'symmetry', label: 'Symmetri', type: 'select', options: ['none', 'mirror-h', 'mirror-v', 'mirror-both', 'rot2'], labels: { none: 'Ingen', 'mirror-h': 'Speilet venstre–høyre', 'mirror-v': 'Speilet opp–ned', 'mirror-both': 'Speilet begge veier', rot2: 'Dreid 180°' }, default: 'mirror-both', showIf: { layout: KNOT, breaks: 'random' } },
+    { key: 'heading2', label: 'Bånd', type: 'heading', showIf: { layout: BAND } },
+    { key: 'bandWidth', label: 'Båndbredde (andel av ruten)', type: 'range', min: 0.08, max: 0.8, step: 0.01, default: 0.38, showIf: { layout: BAND } },
+    { key: 'linesInBand', label: 'Streker i båndet (1 = én linje, 2 = kanter)', type: 'range', min: 1, max: 9, step: 1, default: 2, showIf: { layout: BAND } },
+    { key: 'weave', label: 'Over og under (åpning i kryssene)', type: 'checkbox', default: true, showIf: { layout: KNOT } },
+    { key: 'gapMm', label: 'Luft rundt kryssene (mm)', type: 'range', min: 0, max: 4, step: 0.05, default: 0.6, showIf: { layout: KNOT, weave: true } },
+    { key: 'curvature', label: 'Rundhet i buene', type: 'range', min: 0.2, max: 1.2, step: 0.01, default: 0.62, showIf: { layout: KNOT } },
+    { key: 'cornerStyle', label: 'Vendinger ved randen', type: 'select', options: ['round', 'pointed'], labels: { round: 'Runde', pointed: 'Spisse' }, default: 'round', showIf: { layout: KNOT } },
+    { key: 'showGrid', label: 'Vis grunnrutenettet (hjelpelinjer)', type: 'checkbox', default: false, showIf: { layout: KNOT } },
+    { key: 'flipWeave', label: 'Snu over og under', type: 'checkbox', default: false, showIf: { layout: KNOT, weave: true } },
+    { key: 'tapEdits', label: 'Egne brudd', type: 'text', default: '', hidden: true },
     { key: 'layerMode', label: 'Lag', type: 'select', options: ['single', 'per-strand', 'edges-inner'], labels: { single: 'Ett lag', 'per-strand': 'Hver løkke sin penn', 'edges-inner': 'Båndkanter og indre streker hver for seg' }, default: 'single' },
   ],
   presets: {
-    plait: { layout: 'panel', breaks: 'none', cols: 6, bandWidth: 0.4, linesInBand: 2, symmetry: 'none' },
-    panel: { layout: 'panel', breaks: 'random', breakChance: 0.25, symmetry: 'mirror-both', cols: 8, linesInBand: 2, bandWidth: 0.38 },
-    quatrefoil: { layout: 'panel', breaks: 'islands', islandSize: 1, symmetry: 'none', cols: 7, bandWidth: 0.34, linesInBand: 2 },
-    frame: { layout: 'frame', frameCells: 2, breaks: 'stripes', breakEvery: 3, cols: 16, symmetry: 'mirror-both', bandWidth: 0.4, linesInBand: 2 },
-    ring: { layout: 'ring', sectors: 24, rings: 2, innerRatio: 0.55, breaks: 'spokes', breakEvery: 2, bandWidth: 0.4, linesInBand: 2 },
-    rosette: { layout: 'ring', sectors: 16, rings: 3, innerRatio: 0.3, breaks: 'random', breakChance: 0.22, symmetry: 'none', bandWidth: 0.36, linesInBand: 2 },
-    triangle: { layout: 'triangle', cols: 8, breaks: 'none', bandWidth: 0.36, linesInBand: 2 },
+    plait: { layout: 'panel', panelShape: 'rect', breaks: 'none', cols: 6, bandWidth: 0.4, linesInBand: 2, symmetry: 'none', curvature: 0.62 },
+    panel: { layout: 'panel', panelShape: 'rect', breaks: 'random', breakChance: 0.25, symmetry: 'mirror-both', cols: 8, linesInBand: 2, bandWidth: 0.38, curvature: 0.62 },
+    quatrefoil: { layout: 'panel', panelShape: 'rect', breaks: 'islands', islandSize: 1, symmetry: 'none', cols: 7, bandWidth: 0.34, linesInBand: 2, curvature: 0.62 },
+    frame: { layout: 'frame', frameCells: 2, breaks: 'stripes', breakEvery: 3, cols: 16, symmetry: 'mirror-both', bandWidth: 0.4, linesInBand: 2, curvature: 0.62 },
+    ring: { layout: 'ring', sectors: 24, rings: 2, innerRatio: 0.55, breaks: 'spokes', breakEvery: 2, bandWidth: 0.4, linesInBand: 2, curvature: 0.62 },
+    rosette: { layout: 'ring', sectors: 16, rings: 3, innerRatio: 0.3, breaks: 'random', breakChance: 0.22, symmetry: 'none', bandWidth: 0.36, linesInBand: 2, curvature: 0.62 },
+    triangle: { layout: 'triangle', cols: 8, breaks: 'none', bandWidth: 0.36, linesInBand: 2, curvature: 0.62 },
+    triquetra: { layout: 'motif', motifN: 3, motifKind: 'polygon', breaks: 'none', bandWidth: 0.3, linesInBand: 2, curvature: 0.8 },
+    solomon: { layout: 'motif', motifN: 4, motifKind: 'polygon', breaks: 'none', bandWidth: 0.3, linesInBand: 2, curvature: 0.8 },
+    star: { layout: 'motif', motifN: 7, motifKind: 'star', breaks: 'none', bandWidth: 0.34, linesInBand: 2, curvature: 0.7 },
+    wheel: { layout: 'motif', motifN: 8, motifKind: 'wheel', breaks: 'none', bandWidth: 0.34, linesInBand: 2, curvature: 0.7 },
+    circlePanel: { layout: 'panel', panelShape: 'circle', cols: 10, breaks: 'random', breakChance: 0.2, symmetry: 'mirror-both', bandWidth: 0.38, linesInBand: 2, curvature: 0.62 },
+    cross: { layout: 'panel', panelShape: 'cross', cols: 12, breaks: 'random', breakChance: 0.2, symmetry: 'mirror-h', bandWidth: 0.38, linesInBand: 2, curvature: 0.62 },
+    celticCross: { layout: 'panel', panelShape: 'celticCross', cols: 24, breaks: 'none', symmetry: 'mirror-h', bandWidth: 0.38, linesInBand: 2, curvature: 0.62 },
+    heart: { layout: 'panel', panelShape: 'heart', cols: 12, breaks: 'random', breakChance: 0.18, symmetry: 'mirror-h', bandWidth: 0.38, linesInBand: 2, curvature: 0.62 },
+    diamondPanel: { layout: 'panel', panelShape: 'diamond', cols: 12, breaks: 'none', bandWidth: 0.38, linesInBand: 2, curvature: 0.62 },
+    doubleBand: { layout: 'panel', panelShape: 'rect', breaks: 'random', breakChance: 0.25, symmetry: 'mirror-both', cols: 6, linesInBand: 3, bandWidth: 0.5, curvature: 0.62 },
+    triskele: { layout: 'spiral', spiralArms: 3, spiralTurns: 2.5, spiralSwirl: 0.5, spiralRing: true, bandWidth: 0.4, linesInBand: 2 },
+    spirals4: { layout: 'spiral', spiralArms: 4, spiralTurns: 2, spiralSwirl: 0.6, spiralRing: true, bandWidth: 0.4, linesInBand: 2 },
+    meander: { layout: 'key', keyDiagonal: false, keyDepth: 1, keyRows: 6, keyBorders: true },
+    diagonalKey: { layout: 'key', keyDiagonal: true, keyDepth: 2, keyRows: 8, keyBorders: false },
   },
 };
 
@@ -65,7 +95,7 @@ const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
 // ---------------------------------------------------------------- grunnrutenett
 
 /** Lager grunngrafen: punkter, kanter { a, b, border, key, sym } i enhetskoordinater. */
-function buildBase(p, b) {
+function buildBase(p, b, wall = null) {
   const V = [];
   const E = [];
   const vid = new Map();
@@ -94,6 +124,34 @@ function buildBase(p, b) {
     return { V, E, aspect: 1 };
   }
 
+  if (p.layout === 'motif') {
+    // Enkeltknuter: medialgrafen til en mangekant gir (2, n)-torusknuter: n = 3 er triquetra,
+    // n = 4 Salomos knute (to løkker), større n stjerneknuter. Eiker, indre mangekant eller dobbel ring
+    // gir rikere knuter med samme symmetri.
+    const n = Math.max(2, Math.round(p.motifN));
+    const kind = p.motifKind || 'polygon';
+    const a0 = -Math.PI / 2;
+    const at = (r, t) => [r * Math.cos(a0 + t), r * Math.sin(a0 + t)];
+    const outer = [];
+    for (let k = 0; k < n; k++) outer.push(vert(`o${k}`, ...at(1, (k / n) * Math.PI * 2)));
+    for (let k = 0; k < n; k++) edge(outer[k], outer[(k + 1) % n], { border: true, kind: 'm', mk: `o${k}` });
+    if (kind === 'wheel') {
+      const c = vert('c', 0, 0);
+      for (let k = 0; k < n; k++) edge(c, outer[k], { border: false, kind: 'm', mk: `s${k}` });
+    } else if (kind === 'star' || kind === 'double') {
+      const r2 = kind === 'star' ? 0.5 : 0.48;
+      const off = kind === 'star' ? Math.PI / n : 0;
+      const inner = [];
+      for (let k = 0; k < n; k++) inner.push(vert(`i${k}`, ...at(r2, (k / n) * Math.PI * 2 + off)));
+      for (let k = 0; k < n; k++) edge(inner[k], inner[(k + 1) % n], { border: false, kind: 'm', mk: `i${k}` });
+      for (let k = 0; k < n; k++) {
+        edge(inner[k], outer[k], { border: false, kind: 'm', mk: `a${k}` });
+        if (kind === 'star') edge(inner[k], outer[(k + 1) % n], { border: false, kind: 'm', mk: `b${k}` });
+      }
+    }
+    return { V, E, aspect: 1 };
+  }
+
   if (p.layout === 'triangle') {
     const cols = Math.max(2, Math.round(p.cols));
     const h = Math.sqrt(3) / 2;
@@ -116,6 +174,12 @@ function buildBase(p, b) {
   }
 
   // Rektangulært panel eller ramme
+  // Formen som vegg (inne i formen): rutenettet dekker formens ramme, ikke hele tegneområdet
+  if (wall && p.layout === 'panel' && wall.mode !== 'outside' && wall.bbox && wall.bbox.w > 1 && wall.bbox.h > 1) {
+    const bb = wall.bbox;
+    const m = Math.min(bb.w, bb.h) * 0.04;
+    b = { x: bb.x - m, y: bb.y - m, w: bb.w + 2 * m, h: bb.h + 2 * m };
+  }
   let cols = Math.max(2, Math.round(p.cols));
   let rows = p.squareCells ? Math.max(2, Math.round((b.h / b.w) * cols)) : Math.max(2, Math.round(p.rows));
   if (p.breaks === 'islands' && p.layout === 'panel') {
@@ -128,10 +192,39 @@ function buildBase(p, b) {
   const fc = Math.max(1, Math.round(p.frameCells));
   const inFrame = (x, y) => p.layout !== 'frame' || x <= fc || y <= fc || x >= cols - fc || y >= rows - fc;
   // En rute (x..x+1, y..y+1) er med hvis den ligger i rammen
-  const cellOn = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && (p.layout !== 'frame' || x < fc || y < fc || x >= cols - fc || y >= rows - fc);
+  let mask = null;
+  let maskReady = false;
+  const cellOn = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && (p.layout !== 'frame' || x < fc || y < fc || x >= cols - fc || y >= rows - fc) && (!getMask() || mask[y * cols + x] === 1);
   // Frittstående knuter får litt ekstra luft mellom seg, så løkkene har plass til å bli runde
   const isl = p.breaks === 'islands' && p.layout === 'panel' ? Math.max(1, Math.round(p.islandSize)) : 0;
   const gx = (x) => (isl ? x + 0.3 * Math.floor(x / (isl + 1)) : x);
+  // Formen fra «Form»-delen som vegg: rutenettet legges fast over arket, og bare ruter som (med
+  // plass til vendingene) ligger helt på riktig side av formkanten, er med
+  let place = null;
+  let cellTest = null;
+  if (wall && p.layout === 'panel') {
+    const W = gx(cols), H = gx(rows);
+    const pad = 0.6;
+    const sc = Math.min(b.w / (W + 2 * pad), b.h / (H + 2 * pad));
+    const ox = b.x + (b.w - W * sc) / 2, oy = b.y + (b.h - H * sc) / 2;
+    place = { sc, ox, oy };
+    const keepIn = wall.mode !== 'outside';
+    cellTest = (x, y) => {
+      for (const fx of [-0.45, 0.5, 1.45])
+        for (const fy of [-0.45, 0.5, 1.45]) {
+          const q = [ox + gx(x + fx) * sc, oy + gx(y + fy) * sc];
+          if (wall.inside(q[0], q[1]) !== keepIn) return false;
+        }
+      return true;
+    };
+  }
+  function getMask() {
+    if (!maskReady) {
+      maskReady = true;
+      mask = p.layout === 'panel' ? shapeMask(p.panelShape, cols, rows, cellTest) : null;
+    }
+    return mask;
+  }
   const vert0 = vert;
   const vertR = (key, x, y) => vert0(key, gx(x), gx(y));
   for (let y = 0; y <= rows; y++)
@@ -147,7 +240,91 @@ function buildBase(p, b) {
       }
     }
   void inFrame;
-  return { V, E, aspect: cols / rows };
+  return { V, E, aspect: cols / rows, place };
+}
+
+/**
+ * Hvilke ruter i panelet som er med for en gitt form. Ruter som bare henger i et hjørne eller
+ * stikker ut alene, ryddes bort/fylles inn, så båndene kan vende pent langs kanten.
+ * `custom` er en funksjon (x, y) → bool per rute (formen fra «Form»-delen som vegg), hvis den er gitt.
+ */
+export function shapeMask(shape, cols, rows, custom) {
+  if ((!shape || shape === 'rect') && !custom) return null;
+  const m = new Uint8Array(cols * rows);
+  const hx = cols / 2, hy = rows / 2;
+  const R = Math.min(hx, hy);
+  const arm = Math.max(2, Math.round(Math.min(cols, rows) / (shape === 'celticCross' ? 6 : 3)));
+  const heart = shape === 'heart' ? heartPoly() : null;
+  const inside = (x, y) => {
+    const X = x + 0.5 - hx, Y = y + 0.5 - hy;
+    if (custom) return custom(x, y);
+    switch (shape) {
+      case 'circle': return X * X + Y * Y <= R * R;
+      case 'oval': return (X / hx) ** 2 + (Y / hy) ** 2 <= 1;
+      case 'diamond': return Math.abs(X) / hx + Math.abs(Y) / hy <= 1.02;
+      case 'octagon': return Math.abs(X) / hx + Math.abs(Y) / hy <= 1.45;
+      case 'cross':
+      case 'celticCross': {
+        // Korset: loddrett stamme og tverrarm litt over midten
+        const cy = -rows * 0.14;
+        const half = arm / 2;
+        if (shape === 'cross') return Math.abs(X) <= half || Math.abs(Y - cy) <= half;
+        // Keltisk kors: korte armer og topp, lang stamme, og en ring rundt krysset
+        const r0 = half * 1.41 + 4;
+        const reach = Math.min(hx - 0.5, r0 + 0.95 + arm * 0.8);
+        const stem = Math.abs(X) <= half && Y >= cy - reach;
+        const bar = Math.abs(Y - cy) <= half && Math.abs(X) <= reach;
+        const r = Math.hypot(X, Y - cy);
+        const ring = r >= r0 - 0.95 && r <= r0 + 0.95;
+        return stem || bar || ring;
+      }
+      case 'heart': return pointInPoly([(X / R) * 1.05, (Y / R) * 1.05], heart);
+      default: return true;
+    }
+  };
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) m[y * cols + x] = inside(x, y) ? 1 : 0;
+  const on = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && m[y * cols + x] === 1;
+  for (let pass = 0; pass < 6; pass++) {
+    let changed = false;
+    for (let y = 0; y < rows; y++)
+      for (let x = 0; x < cols; x++) {
+        // Ruter som bare møtes i et hjørne: fyll inn en av nabo-rutene
+        for (const [dx, dy] of [[1, 1], [1, -1]]) {
+          if (on(x, y) && on(x + dx, y + dy) && !on(x + dx, y) && !on(x, y + dy)) {
+            m[y * cols + x + dx] = 1;
+            changed = true;
+          }
+        }
+        // Ruter med høyst én nabo langs en kant stikker ut som en pinne: fjern dem
+        if (on(x, y)) {
+          const nb = (on(x - 1, y) ? 1 : 0) + (on(x + 1, y) ? 1 : 0) + (on(x, y - 1) ? 1 : 0) + (on(x, y + 1) ? 1 : 0);
+          if (nb <= 1) { m[y * cols + x] = 0; changed = true; }
+        }
+      }
+    if (!changed) break;
+  }
+  return m;
+}
+
+// Hjerteformen (klassisk parameterkurve), skalert til omtrent −1 … 1
+function heartPoly() {
+  const out = [];
+  for (let i = 0; i < 120; i++) {
+    const t = (i / 120) * Math.PI * 2;
+    const x = 16 * Math.sin(t) ** 3;
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    out.push([x / 17, -(y - 2.5) / 15.5]);
+  }
+  return out;
+}
+
+function pointInPoly([x, y], poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
 }
 
 // Trekantgitter: finn randkanter ved å telle trekanter rundt hver kant
@@ -169,6 +346,51 @@ function markBorderByFaces(V, E) {
   E.forEach((e, k) => (e.border = count[k] < 2));
 }
 
+
+/** Skalerer grunnrutenettet (enhetskoordinater) inn i tegneområdet, med plass til vendingene. */
+function placeBase(V, E, b) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of V) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  // Plass til vendingene ytterst: omtrent en halv rute
+  let ul = 0;
+  for (const e of E) ul += len(sub(V[e.a], V[e.b]));
+  const pad = 0.6 * (ul / Math.max(1, E.length));
+  const s = Math.min(b.w / (x1 - x0 + 2 * pad), b.h / (y1 - y0 + 2 * pad));
+  const ox = b.x + (b.w - (x1 - x0) * s) / 2 - x0 * s;
+  const oy = b.y + (b.h - (y1 - y0) * s) / 2 - y0 * s;
+  for (const v of V) { v[0] = ox + v[0] * s; v[1] = oy + v[1] * s; }
+}
+
+/** Stabil nøkkel for en kant (brukes til egne brudd). */
+function edgeKey(e) {
+  if (e.kind === 'm') return 'm' + e.mk;
+  if (e.kind === 'c' || e.kind === 'r') return `${e.kind}${e.i},${e.k}`;
+  if (e.j !== undefined) return `${e.kind}${e.i},${e.j}`;
+  return `${e.kind}${e.x},${e.y}`;
+}
+
+/**
+ * Finner kanten (krysset) nærmest et punkt på arket, for å slå et brudd av eller på ved trykk.
+ * Returnerer nøkkelen, eller null hvis trykket ikke var nær noen kant.
+ */
+export function edgeAt(p, b, pt, wall = null) {
+  if (p.layout === 'spiral' || p.layout === 'key') return null;
+  const { V, E, place } = buildBase(p, b, wall);
+  if (place) for (const v of V) { v[0] = place.ox + v[0] * place.sc; v[1] = place.oy + v[1] * place.sc; }
+  else placeBase(V, E, b);
+  const lens = E.map((e) => len(sub(V[e.a], V[e.b]))).sort((m, n) => m - n);
+  const cell = lens.length ? lens[Math.floor(lens.length / 2)] : 10;
+  let best = null, bd = Infinity;
+  for (const e of E) {
+    const a = V[e.a], c = V[e.b];
+    const ab = sub(c, a);
+    const t = Math.max(0.15, Math.min(0.85, dot(sub(pt, a), ab) / (dot(ab, ab) || 1)));
+    const d = len(sub(pt, add(a, mul(ab, t))));
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best && bd < 0.45 * cell ? edgeKey(best) : null;
+}
+
 // ---------------------------------------------------------------- brudd
 
 function isBreak(e, p, seed) {
@@ -180,6 +402,8 @@ function isBreak(e, p, seed) {
   const mode = mode0 === 'islands' && !(rectGrid && e.x !== undefined) ? 'checker' : mode0;
   const every = Math.max(2, Math.round(p.breakEvery));
   const dirOk = (horizontal) => p.breakDirection === 'mixed' || (p.breakDirection === 'horizontal') === horizontal;
+
+  if (e.kind === 'm') return mode0 === 'random' && rand(seed, `m${e.mk}`) < p.breakChance;
 
   if (e.kind === 'c' || e.kind === 'r') {
     // Polart rutenett
@@ -395,23 +619,19 @@ function bezier(p0, p1, p2, p3, n) {
   return out;
 }
 
-export function generate({ boundsMm: b, params: p, rng }) {
+export function generate({ boundsMm: b, params: p, rng, shapeWall = null }) {
+  if (p.layout === 'spiral') return spiralLayers(b, p);
+  if (p.layout === 'key') return keyLayers(b, p);
   const seed = (rng.int(1, 2 ** 30) ^ 0x5bd1e995) >>> 0;
-  const { V, E, aspect } = buildBase(p, b);
+  const { V, E, aspect, place } = buildBase(p, b, shapeWall);
   for (const e of E) e.broken = isBreak(e, p, seed);
   cleanBreaks(V, E, p);
+  // Egne brudd fra trykk på arket: hver kant i listen snus (brudd ↔ kryss)
+  const edits = new Set(String(p.tapEdits || '').split(';').filter(Boolean));
+  if (edits.size) for (const e of E) if (edits.has(edgeKey(e))) e.broken = !e.broken;
 
-  // Skaler grunnrutenettet inn i tegneområdet (med plass til båndet ytterst)
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const [x, y] of V) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  // Plass til vendingene ytterst: omtrent en halv rute
-  let ul = 0;
-  for (const e of E) ul += len(sub(V[e.a], V[e.b]));
-  const pad = 0.6 * (ul / Math.max(1, E.length));
-  const s = Math.min(b.w / (x1 - x0 + 2 * pad), b.h / (y1 - y0 + 2 * pad));
-  const ox = b.x + (b.w - (x1 - x0) * s) / 2 - x0 * s;
-  const oy = b.y + (b.h - (y1 - y0) * s) / 2 - y0 * s;
-  for (const v of V) { v[0] = ox + v[0] * s; v[1] = oy + v[1] * s; }
+  if (place) for (const v of V) { v[0] = place.ox + v[0] * place.sc; v[1] = place.oy + v[1] * place.sc; }
+  else placeBase(V, E, b);
   void aspect;
 
   // Typisk kantlengde i mm (til båndbredde og kurver)
@@ -427,7 +647,7 @@ export function generate({ boundsMm: b, params: p, rng }) {
       const e = E[c.e];
       const d = unit(sub(V[e.b], V[e.a]));
       const diag = unit(add(d, rot(d)));
-      c.over = dot(diag, c.t) ** 2 > 0.5;
+      c.over = (dot(diag, c.t) ** 2 > 0.5) !== !!p.flipWeave;
     }
 
   const N = 24;
@@ -673,7 +893,7 @@ export function generate({ boundsMm: b, params: p, rng }) {
   let best = null;
   for (let attempt = 0; attempt < 7; attempt++) {
     const res = drawBands(bandW);
-    const n = countCrossings(res.main.concat(res.inner));
+    const n = countCrossings(res.main.concat(res.inner), { ends: true });
     if (!best || n < best.n) best = { ...res, n };
     if (n === 0) break;
     bandW *= 0.88;
@@ -685,7 +905,7 @@ export function generate({ boundsMm: b, params: p, rng }) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const pl of main.concat(inner)) for (const [x, y] of pl) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const k = Math.min(1, b.w / Math.max(1e-9, x1 - x0), b.h / Math.max(1e-9, y1 - y0));
-    if (k < 1 || x0 < b.x || y0 < b.y || x1 > b.x + b.w || y1 > b.y + b.h) {
+    if (!place && (k < 1 || x0 < b.x || y0 < b.y || x1 > b.x + b.w || y1 > b.y + b.h)) {
       const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
       const tx = b.x + b.w / 2, ty = b.y + b.h / 2;
       // Punktene kan være delt mellom polylinjer: flytt hvert punkt bare én gang
@@ -711,4 +931,225 @@ export function generate({ boundsMm: b, params: p, rng }) {
   }
   if (gridLines.length) layers.push({ layerIndex: layers.length, name: 'Rutenett', color: '#bbbbbb', polylines: gridLines });
   return layers;
+}
+
+// ---------------------------------------------------------------- spiraler (triskele)
+
+/** Skalerer og sentrerer polylinjer (enhetskoordinater) inn i tegneområdet. */
+function fitInto(b, pls, margin = 0) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const pl of pls) for (const [x, y] of pl) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const k = Math.min((b.w - 2 * margin) / Math.max(1e-9, x1 - x0), (b.h - 2 * margin) / Math.max(1e-9, y1 - y0));
+  const ox = b.x + b.w / 2 - ((x0 + x1) / 2) * k, oy = b.y + b.h / 2 - ((y0 + y1) / 2) * k;
+  return pls.map((pl) => pl.map(([x, y]) => [ox + x * k, oy + y * k]));
+}
+
+function offsetLine(pts, d) {
+  return pts.map((q, i) => {
+    const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)];
+    const n = rot(unit(sub(c, a)));
+    return add(q, mul(n, d));
+  });
+}
+
+/**
+ * Triskele og andre spiralornamenter (La Tène): n spiraler rundt midten, hver koblet inn til
+ * en felles nav-ring med en S-formet arm. Tegnes som bånd med samme antall streker som knutene.
+ */
+function spiralLayers(b, p) {
+  const n = Math.max(2, Math.round(p.spiralArms));
+  const turns = Math.max(0.5, p.spiralTurns);
+  const d = 0.5; // avstand fra midten til spiralsentrene
+  const Rs = d * Math.sin(Math.PI / n) * (n === 2 ? 0.62 : 0.8);
+  const Theta = turns * Math.PI * 2;
+  const pitch = Rs / turns;
+  const w = Math.min(0.8, Math.max(0.08, p.bandWidth)) * pitch;
+  const lines = Math.max(1, Math.round(p.linesInBand));
+  const fracs = lines === 1 ? [0] : Array.from({ length: lines }, (_, i) => -0.5 + i / (lines - 1));
+  const hubR = w * Math.max(0.9, 0.62 / Math.sin(Math.PI / n));
+  const swirl = Math.max(0, Math.min(1, p.spiralSwirl));
+  const out = [];
+  const th0 = Math.min(Theta * 0.5, Math.max(0.9 * Math.PI, (w * 1.2 * Theta) / Rs));
+  for (let k = 0; k < n; k++) {
+    const phi = -Math.PI / 2 + (k / n) * Math.PI * 2;
+    const c = [d * Math.cos(phi), d * Math.sin(phi)];
+    // Ytterste punkt på spiralen ligger mot midten, litt dreid så armen svinger inn
+    const toO = Math.atan2(-c[1], -c[0]);
+    const beta = toO - Theta - 0.5 - 0.6 * swirl;
+    const spiral = [];
+    const steps = Math.max(80, Math.round(turns * 90));
+    for (let i = 0; i <= steps; i++) {
+      const th = th0 + ((Theta - th0) * i) / steps;
+      const r = Rs * (th / Theta);
+      spiral.push([c[0] + r * Math.cos(beta + th), c[1] + r * Math.sin(beta + th)]);
+    }
+    // Armen fra spiralens ytterende inn til navet (kubisk Bézier med samme retning i skjøten)
+    const e = spiral[spiral.length - 1];
+    const te = unit(sub(e, spiral[spiral.length - 2]));
+    const ang = Math.atan2(c[1], c[0]) + (0.35 + 0.9 * swirl) * Math.PI / n;
+    const hub = [hubR * Math.cos(ang), hubR * Math.sin(ang)];
+    const th = [-Math.cos(ang), -Math.sin(ang)];
+    const L = len(sub(e, hub)) * 0.55;
+    const arm = bezier(e, add(e, mul(te, L)), sub(hub, mul(th, L)), hub, 40).slice(1);
+    const center = spiral.concat(arm);
+    const offs = fracs.map((fr) => offsetLine(center, fr * w));
+    for (const o of offs) out.push(o);
+    // Innerste ende: halvsirkel som lukker båndet
+    if (lines > 1) {
+      const a0 = center[0], t0 = unit(sub(center[1], center[0]));
+      const nrm = rot(t0);
+      const cap = [];
+      for (let i = 0; i <= 16; i++) {
+        const t = (i / 16) * Math.PI;
+        const dir = add(mul(nrm, Math.cos(t) * (w / 2)), mul(t0, -Math.sin(t) * (w / 2)));
+        cap.push(add(a0, dir));
+      }
+      out.push(cap);
+    }
+  }
+  // Navet: ring(er) som armene møtes i
+  const circle = (r, m = 96) => Array.from({ length: m + 1 }, (_, i) => [r * Math.cos((i / m) * Math.PI * 2), r * Math.sin((i / m) * Math.PI * 2)]);
+  const hubOut = hubR + (lines > 1 ? w / 2 : 0);
+  // Armene klippes mot navet, så strekene ender på navringen
+  const cut = (pl) => {
+    const res = [];
+    let cur = [];
+    for (const q of pl) {
+      if (len(q) < hubOut - 1e-9) { if (cur.length > 1) res.push(cur); cur = []; continue; }
+      cur.push(q);
+    }
+    if (cur.length > 1) res.push(cur);
+    return res;
+  };
+  const pls = out.flatMap(cut);
+  pls.push(circle(hubOut));
+  if (lines > 1) pls.push(circle(Math.max(w * 0.3, hubOut - w)));
+  if (p.spiralRing) {
+    let rMax = 0;
+    for (const pl of pls) for (const q of pl) rMax = Math.max(rMax, len(q));
+    const gap = w * 0.9;
+    pls.push(circle(rMax + gap, 240));
+    if (lines > 1) pls.push(circle(rMax + gap + w, 240));
+  }
+  return [{ layerIndex: 0, name: 'Spiraler', polylines: fitInto(b, pls) }];
+}
+
+// ---------------------------------------------------------------- nøkkelmønster (meander)
+
+/**
+ * Én periode av en meander med dybde D. Linjen følger en firkantspiral (avstand 2 mellom
+ * omdreiningene) inn på ytre spor og ut igjen på indre spor, så alle parallelle linjer får avstand 1.
+ * D = 1 er den klassiske greske nøkkelen. Returnerer punkter fra (−0.5, 0) til (w − 0.5, 0).
+ */
+export function meanderUnit(D, ext = 0.5) {
+  const B = D === 1 ? 1 : 1.5;
+  const A = 2 * D;
+  const T = B + 2 * D;
+  // Senterlinjen: stamme opp, så 2D sider som krymper med 2 for hvert par
+  const C = [[0, 0], [0, T]];
+  let l = 0, r = A, t = T, bt = B;
+  const dirs = [[1, 0], [0, -1], [-1, 0], [0, 1]];
+  for (let i = 0; i < 2 * D; i++) {
+    const [dx, dy] = dirs[i % 4];
+    const [x, y] = C[C.length - 1];
+    let nx = x, ny = y;
+    if (dx > 0) nx = r;
+    if (dx < 0) { l += 2; nx = l; }
+    if (dy < 0) ny = bt;
+    if (dy > 0) { t -= 2; ny = t; }
+    if (i % 4 === 1) { /* ned: neste høyreside blir 2 kortere */ r -= 2; }
+    if (i % 4 === 2) bt += 2;
+    C.push([nx, ny]);
+  }
+  // Forleng siste side litt, så vendingen ligger 1 fra nabosporet
+  const n = C.length;
+  const d = unit(sub(C[n - 1], C[n - 2]));
+  C[n - 1] = add(C[n - 1], mul(d, ext - 0.5));
+  // Venstre forskyvning (inn) og høyre (ut), med rette hjørner (gjæring)
+  const off = (pts, k) => {
+    const res = [];
+    for (let i = 0; i < pts.length; i++) {
+      const dPrev = i > 0 ? unit(sub(pts[i], pts[i - 1])) : null;
+      const dNext = i + 1 < pts.length ? unit(sub(pts[i + 1], pts[i])) : null;
+      const nPrev = dPrev ? rot(dPrev) : null, nNext = dNext ? rot(dNext) : null;
+      if (!dPrev) res.push(add(pts[i], mul(nNext, k)));
+      else if (!dNext) res.push(add(pts[i], mul(nPrev, k)));
+      else res.push(add(pts[i], mul(add(nPrev, nNext), k)));
+    }
+    return res;
+  };
+  const inn = off(C, 0.5);
+  const out = off(C, -0.5).reverse();
+  const pts = inn.concat(out);
+  return { w: A + 2, h: T + 0.5, pts };
+}
+
+function keyLayers(b, p) {
+  const D = Math.max(1, Math.round(p.keyDepth));
+  const unitPath = meanderUnit(D, D === 1 ? 0.5 : 1);
+  const W = unitPath.w, H = unitPath.h;
+  const rows = Math.max(1, Math.round(p.keyRows));
+  const pls = [];
+  const diag = !!p.keyDiagonal;
+  const borders = !!p.keyBorders;
+  const rowH = H + (borders ? 1.5 : 1.5);
+  const totH = rows * rowH + (borders ? 1 : 0);
+  // Skrått: mønsteret dreies 45° og må dekke hele diagonalen
+  const spanW = diag ? b.w + b.h : b.w;
+  const spanH = diag ? b.w + b.h : b.h;
+  let u = spanH / totH; // mm per enhet
+  let periods = Math.ceil(spanW / (W * u)) + 1;
+  if (!diag) {
+    // Rett: bare hele nøkler i bredden, sentrert
+    periods = Math.max(1, Math.floor(b.w / (W * u)));
+    u = Math.min(u, b.w / (periods * W));
+  }
+  for (let r = 0; r < rows; r++) {
+    const y0 = r * rowH + (borders ? 1 : 0.75);
+    const line = [];
+    for (let k = 0; k < periods; k++) for (const [x, y] of unitPath.pts) line.push([k * W + x, y0 + y]);
+    line.push([periods * W - 0.5, y0]);
+    pls.push(line);
+    if (borders) pls.push([[-0.5, y0 + H + 1], [periods * W - 0.5, y0 + H + 1]]);
+  }
+  if (borders) pls.push([[-0.5, 0], [periods * W - 0.5, 0]]);
+  const totW = periods * W;
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const ca = diag ? Math.SQRT1_2 : 1, sa = diag ? Math.SQRT1_2 : 0;
+  // Speil y, så nøklene står «oppreist» (y nedover i mm)
+  const mm = pls.map((pl) => pl.map(([x, y]) => {
+    const X = (x - totW / 2) * u, Y = (totH / 2 - y) * u;
+    return [cx + X * ca - Y * sa, cy + X * sa + Y * ca];
+  }));
+  return [{ layerIndex: 0, name: 'Nøkkelmønster', polylines: clipToRect(mm, b) }];
+}
+
+/** Klipper polylinjer til et rektangel (enkel parametrisk klipping per segment). */
+function clipToRect(pls, b) {
+  const out = [];
+  const inside = (q) => q[0] >= b.x && q[0] <= b.x + b.w && q[1] >= b.y && q[1] <= b.y + b.h;
+  for (const pl of pls) {
+    let cur = [];
+    for (let i = 0; i + 1 < pl.length; i++) {
+      const a = pl[i], c = pl[i + 1];
+      let t0 = 0, t1 = 1;
+      const dx = c[0] - a[0], dy = c[1] - a[1];
+      const clipT = (pp, qq) => {
+        if (Math.abs(pp) < 1e-12) return qq >= 0;
+        const r = qq / pp;
+        if (pp < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+        else { if (r < t0) return false; if (r < t1) t1 = r; }
+        return true;
+      };
+      if (clipT(-dx, a[0] - b.x) && clipT(dx, b.x + b.w - a[0]) && clipT(-dy, a[1] - b.y) && clipT(dy, b.y + b.h - a[1])) {
+        const A = [a[0] + dx * t0, a[1] + dy * t0], C = [a[0] + dx * t1, a[1] + dy * t1];
+        if (!cur.length) cur.push(A);
+        cur.push(C);
+        if (t1 < 1) { out.push(cur); cur = []; }
+      } else if (cur.length) { out.push(cur); cur = []; }
+    }
+    if (cur.length > 1) out.push(cur);
+    void inside;
+  }
+  return out.filter((pl) => pl.length > 1);
 }

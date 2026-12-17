@@ -259,6 +259,10 @@ label.link { color: var(--muted); text-decoration: underline; cursor: pointer; p
 #stage-tools .image-tools { display: none; }
 #stage-tools.has-image .image-tools { display: flex; }
 #stage-tools .brush-tools { display: none; }
+#stage-tools .knot-tools { display: none; }
+#stage-tools.has-knot .knot-tools { display: flex; }
+#stage-tools[data-tool='knot'] .line-tools .line-done { display: none; }
+#stage-tools[data-tool='knot'] #canvas-holder, #canvas-holder.knot-cursor { cursor: crosshair; }
 #stage-tools.has-image[data-tool='erase'] .brush-tools,
 #stage-tools.has-image[data-tool='restore'] .brush-tools { display: flex; }
 #stage-tools label { display: flex; align-items: center; gap: 6px; color: var(--muted); }

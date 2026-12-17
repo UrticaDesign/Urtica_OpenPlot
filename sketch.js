@@ -6,7 +6,7 @@ import { GENERATORS, getGenerator, defaultParams } from './generators/index.js';
 import { GLOBAL_SECTIONS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, defaultGlobals } from './core/settings.js';
 import { exportGcode, exportHPGL, exportDXF, exportLayerSVGs } from './core/exporters.js';
 import { buildZip } from './core/zip.js';
-import { runPipeline, DEFAULT_LAYER_COLORS } from './core/pipeline.js';
+import { runPipeline, DEFAULT_LAYER_COLORS, shapeWallFor } from './core/pipeline.js';
 import { FILENAME_PRESETS, exportSVG, buildFilename, DEFAULT_FILENAME_TEMPLATE } from './core/svgExporter.js';
 import { PAPER_BACKGROUNDS, PAPER_TYPES, DARK_PAPERS, defaultMargin } from './core/paper.js';
 import { PEN_TYPES, dipWells } from './core/penTypes.js';
@@ -25,6 +25,7 @@ import { computeStats } from './core/optimizer.js';
 import { THEMES, themeVars, themeColors } from './core/themes.js';
 import { harmonize, isHeavyValue } from './core/harmony.js';
 import { GROUPS, DESCRIPTIONS, groupOf } from './generators/catalog.js';
+import { edgeAt as celticEdgeAt } from './generators/celticKnot.js';
 import { ALGO_CREDITS, ENGINE_CREDITS, DATA_CREDITS, creditsFor } from './generators/credits.js';
 import { analyzeImage, describe as describeImageStats, suggestSettings, IMAGE_NEEDS } from './core/imageAnalysis.js';
 import { ringsFromImage, ringsFromSvgText } from './core/customShape.js';
@@ -332,6 +333,7 @@ async function recompute() {
   updateLegend();
   updateFilenamePreview();
   if (needsMap) updateMapStatus();
+  if (document.getElementById('stage-tools')) updateStageToolsVisibility();
   saveState();
   if (p5inst) p5inst.redraw();
 }
@@ -1421,6 +1423,7 @@ function buildGeneratorPanel() {
   const locks = keySet(state.locks, id);
   const userSet = keySet(state.userSet, id);
   for (const def of gen.meta.params) {
+    if (def.hidden) continue;
     const ctrl = buildControl(def, () => params[def.key], (v) => {
       params[def.key] = v;
       setKey(state.userSet, id, def.key, true);
@@ -3041,16 +3044,50 @@ function setTool(t) {
   tool = t;
   for (const b of document.querySelectorAll('#stage-tools [data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
   document.getElementById('stage-tools').dataset.tool = t;
+  document.getElementById('canvas-holder')?.classList.toggle('knot-cursor', t === 'knot');
   brushCursor = null;
   updateEraserButtons();
   requestRedraw();
+}
+
+/** Keltiske knuter med rutenett: kryssene kan slås av og på ved å trykke på arket. */
+function knotEditable() {
+  const gen = currentGenerator();
+  if (gen.meta.id !== 'celticKnot') return false;
+  const l = currentParams().layout;
+  return l !== 'spiral' && l !== 'key';
 }
 
 function updateStageToolsVisibility() {
   const el = document.getElementById('stage-tools');
   const img = stackUsesImage();
   el.classList.toggle('has-image', img);
+  const knot = knotEditable();
+  el.classList.toggle('has-knot', knot);
+  const kc = document.getElementById('knot-edit-count');
+  if (kc) {
+    const n = String(currentParams().tapEdits || '').split(';').filter(Boolean).length;
+    kc.textContent = n ? `${n} endret` : '';
+    document.getElementById('btn-knot-clear').disabled = !n;
+  }
   if (!img && (tool === 'image' || tool === 'erase' || tool === 'restore')) setTool('view');
+  if (!knot && tool === 'knot') setTool('view');
+}
+
+/** Trykk på et kryss: bruddet slås av eller på (trykk igjen for å angre, eller bruk Angre). */
+function knotTap(mm) {
+  if (!result || !knotEditable()) return;
+  const params = currentParams();
+  const b = result.paper.boundsMm;
+  const key = celticEdgeAt(params, b, mm, shapeWallFor(state.globals, b, state.globals.seed >>> 0));
+  if (!key) return;
+  const list = String(params.tapEdits || '').split(';').filter(Boolean);
+  const i = list.indexOf(key);
+  if (i >= 0) list.splice(i, 1);
+  else list.push(key);
+  params.tapEdits = list.join(';');
+  setKey(state.userSet, currentGenerator().meta.id, 'tapEdits', true);
+  scheduleRecompute();
 }
 
 function bindStageTools() {
@@ -3072,6 +3109,9 @@ function bindStageTools() {
     const panButton = e.pointerType === 'mouse' && (e.button === 1 || e.button === 2);
     if (tool === 'view' || panButton) {
       gesture = { type: 'pan', last: pt };
+    } else if (tool === 'knot') {
+      // Et kort trykk endrer krysset; drar man, flyttes visningen i stedet
+      gesture = { type: 'knot-tap', start: pt, last: pt };
     } else if (tool === 'image') {
       gesture = { type: 'move-image', start: pt, ox: state.globals.offsetXMm ?? 0, oy: state.globals.offsetYMm ?? 0, changed: false };
     } else if (tool === 'erase-lines' || tool === 'erase-whole') {
@@ -3128,6 +3168,9 @@ function bindStageTools() {
     pointers.set(e.pointerId, pt);
     if (!gesture) return;
     const { s } = viewTransform();
+    if (gesture.type === 'knot-tap' && Math.hypot(pt[0] - gesture.start[0], pt[1] - gesture.start[1]) > 8) {
+      gesture = { type: 'pan', last: gesture.last };
+    }
     if (gesture.type === 'pan') {
       view.panX += pt[0] - gesture.last[0];
       view.panY += pt[1] - gesture.last[1];
@@ -3188,6 +3231,9 @@ function bindStageTools() {
         gesture = imageGesture ? { type: 'idle-image', changed: true } : { type: 'idle' };
       }
       return;
+    }
+    if (gesture?.type === 'knot-tap') {
+      knotTap(screenToMm(gesture.start[0], gesture.start[1]));
     }
     if (gesture?.type === 'line-erase') {
       lineEraseHistory.push(gesture.before);
@@ -3260,6 +3306,11 @@ function bindStageTools() {
   document.getElementById('btn-erase-undo').addEventListener('click', eraserUndo);
   document.getElementById('btn-erase-clear').addEventListener('click', eraserClear);
   document.getElementById('btn-erase-done').addEventListener('click', () => setTool('view'));
+  document.getElementById('btn-knot-clear')?.addEventListener('click', () => {
+    if (!knotEditable()) return;
+    currentParams().tapEdits = '';
+    scheduleRecompute();
+  });
   updateZoomLabel();
   updateEraserButtons();
   updateStageToolsVisibility();
