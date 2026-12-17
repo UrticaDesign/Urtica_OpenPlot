@@ -11,6 +11,7 @@ export const GROUPS = [
   ['Kurver og tegnemaskiner', ['spirograph', 'lissajous', 'harmonograph', 'pintograph', 'cycloidMachine', 'epicycles', 'guilloche', 'chaosPendulum']],
   ['Natur, vekst og flyt', ['flowField', 'joyPlot', 'noiseTopo', 'differentialGrowth', 'spaceColonization', 'lSystem', 'reactionDiffusion']],
   ['Fysikk og 3D', ['attractors', 'chladni', 'fieldLines', 'wireframe3d', 'isometric']],
+  ['Pensel og maling', ['brushStrokes', 'enso', 'watercolorWash', 'brushDabs']],
   ['Fiktive verdener', ['landscape', 'fantasyMap', 'skyline', 'metroMap', 'cityMap']],
   ['Tekst, lyd og verktøy', ['textFrame', 'audioWave', 'penTest']],
 ];
@@ -40,6 +41,10 @@ export const DESCRIPTIONS = {
   figureGround: 'Alle bygninger som omriss med skravering.',
   gpxTrack: 'Turen din fra en GPX-fil oppå kart, med høydeprofil.',
   starMap: 'Stjernehimmelen over et sted på en bestemt dato og tid.',
+  brushStrokes: 'Korte, buede penselstrøk som følger et felt, med spisse ender og tørr pensel.',
+  enso: 'Sirkler malt i ett strøk, med åpning og tørre striper, som i zen-kalligrafi.',
+  watercolorWash: 'Myke akvarellflekker i flere lag, fylt med penselstrøk frem og tilbake.',
+  brushDabs: 'Duppmaling: korte trykk med pensel i spiral, ringer eller rader.',
   schotter: 'Rutenett av kvadrater som blir mer uorden nedover (etter Georg Nees, med uorden som hos Vera Molnár).',
   truchet: 'Fliser med buer eller diagonaler som danner sammenhengende mønstre.',
   tenPrint: 'Tilfeldige / og \\ som danner en labyrint (etter et kjent program fra 1982).',

@@ -432,3 +432,4 @@ body.ui-beginner .field-help.expert-only { display: none; }
 .beginner-only { display: none; }
 body.ui-beginner .beginner-only { display: block; }
 .seed-help { font-size: 0.85em; margin: 2px 0 8px; }
+.pen-notes { margin: 6px 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--overlay); color: var(--text); font-size: 0.88em; line-height: 1.4; border-left: 3px solid var(--accent); }

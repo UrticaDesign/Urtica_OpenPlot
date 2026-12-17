@@ -170,3 +170,37 @@ test('linjeviskelær: klipper under penselen og fjerner hele linjer ved klikk', 
   assert.equal(whole[0].polylines.length, 1);
   assert.equal(layers[0].polylines.length, 2, 'originalen er urørt');
 });
+
+test('nettverk-ruting: rutenett og kam tegnes med minst mulig løft og samme strek', async () => {
+  const { routeNetwork, improveOrder, bridgeGaps } = await import('../core/penRoute.js');
+  const grid = [];
+  for (let i = 0; i <= 10; i++) {
+    grid.push([[0, i * 10], [100, i * 10]]);
+    grid.push([[i * 10, 0], [i * 10, 100]]);
+  }
+  const len = (ls) => ls.reduce((s, pl) => s + pl.slice(1).reduce((a, p, k) => a + Math.hypot(p[0] - pl[k][0], p[1] - pl[k][1]), 0), 0);
+  const r = routeNetwork(grid, { crossings: true });
+  assert.equal(r.length, 18); // 36 T-kryss langs kanten gir 18 strøk
+  assert.ok(Math.abs(len(r) - len(grid)) < 1e-6);
+  const comb = [[[0, 0], [100, 0]]];
+  for (let i = 0; i <= 10; i++) comb.push([[i * 10, 0], [i * 10, 30]]);
+  assert.equal(routeNetwork(comb, {}).length, 10);
+  const lines = Array.from({ length: 40 }, (_, i) => [[(i * 37) % 100, (i * 53) % 100], [((i * 37) % 100) + 2, (i * 53) % 100]]);
+  assert.equal(improveOrder(lines).length, 40);
+  assert.equal(bridgeGaps([[[0, 0], [1, 0]], [[1.5, 0], [3, 0]], [[10, 0], [11, 0]]], 1).length, 2);
+});
+
+test('penntype og dypping: dypper ved start og etter valgt strekklengde, karene ligger på arket', async () => {
+  const { applyPenAfter, applyPenBefore, dipWells } = await import('../core/penTypes.js');
+  const paper = { widthMm: 210, heightMm: 297, boundsMm: { x: 20, y: 50, w: 170, h: 227 } };
+  const layers = [{ layerIndex: 0, polylines: [[[30, 100], [180, 100]], [[30, 120], [180, 120]]] }];
+  const g = { penType: 'brush', penTypeAffects: true, dipEnabled: true, dipEveryMm: 100, dipMotion: 'dip', dipRepeats: 1, dipWellPlacement: 'top', dipWellSizeMm: 30 };
+  const res = applyPenAfter(layers, g, paper);
+  assert.equal(res.dips, 3); // start + etter 100 mm + etter 200 mm
+  assert.equal(res.notes.length, 0);
+  const w = dipWells(g, paper, layers).list[0];
+  assert.ok(w.y - w.r >= 0 && w.y + w.r <= 50);
+  const before = applyPenBefore([{ layerIndex: 0, polylines: [[[0, 0], [0.1, 0]], [[0, 10], [0, 0]]] }], { penType: 'brush', penStrokeDirection: 'down', penMinStrokeMm: 1 });
+  assert.equal(before[0].polylines.length, 1);
+  assert.deepEqual(before[0].polylines[0][0], [0, 0]);
+});

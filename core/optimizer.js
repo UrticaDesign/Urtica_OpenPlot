@@ -3,6 +3,7 @@
 // Nearest Neighbor sti-sortering og plott-statistikk. DOM-fri.
 
 import { SpatialHash } from './spatialHash.js';
+import { routeNetwork, improveOrder, bridgeGaps } from './penRoute.js';
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -119,14 +120,14 @@ export function joinPolylines(polylines, toleranceMm = 0.1) {
  * Nearest Neighbor-sortering: velger alltid nærmeste ubrukte polylinje
  * (start- eller sluttpunkt) og snur den hvis sluttpunktet er nærmest.
  */
-export function sortPolylines(polylines, startPoint = [0, 0]) {
+export function sortPolylines(polylines, startPoint = [0, 0], allowReverse = true) {
   if (polylines.length < 2) return polylines.slice();
   const extent = estimateExtent(polylines);
   const hash = new SpatialHash(Math.max(1, extent / 64));
   const used = new Array(polylines.length).fill(false);
   const entries = polylines.map((pl, i) => [
     hash.insert(pl[0][0], pl[0][1], { i, end: 0 }),
-    hash.insert(pl[pl.length - 1][0], pl[pl.length - 1][1], { i, end: 1 }),
+    allowReverse ? hash.insert(pl[pl.length - 1][0], pl[pl.length - 1][1], { i, end: 1 }) : null,
   ]);
   const out = [];
   let pos = startPoint;
@@ -136,7 +137,7 @@ export function sortPolylines(polylines, startPoint = [0, 0]) {
     const { i, end } = hit.item;
     used[i] = true;
     hash.remove(entries[i][0]);
-    hash.remove(entries[i][1]);
+    if (entries[i][1]) hash.remove(entries[i][1]);
     const pl = end === 1 ? polylines[i].slice().reverse() : polylines[i];
     out.push(pl);
     pos = pl[pl.length - 1];
@@ -170,16 +171,54 @@ function estimateExtent(polylines) {
  */
 export function optimizeLayers(layers, opts = {}) {
   let pos = [0, 0];
+  const allowReverse = opts.allowReverse !== false;
+  const mode = opts.penLiftMode || 'ends';
   return layers.map((layer) => {
     let pls = cleanPolylines(layer.polylines);
     if (opts.enableDeduplication) pls = dedupePolylines(pls, opts.dedupeToleranceMm ?? 0.05);
-    if (opts.enableLineJoining) pls = joinPolylines(pls, opts.joinToleranceMm ?? 0.1);
-    if (opts.enablePathSorting) {
-      pls = sortPolylines(pls, pos);
-      if (pls.length) pos = pls[pls.length - 1][pls[pls.length - 1].length - 1];
+    if (opts.enableLineJoining) {
+      // Nettverk-ruting snur linjer, så den brukes bare når snuing er lov
+      if (allowReverse && (mode === 'network' || mode === 'network-cross')) {
+        pls = joinPolylines(pls, opts.joinToleranceMm ?? 0.1);
+        pls = routeNetwork(pls, { toleranceMm: opts.joinToleranceMm ?? 0.1, crossings: mode === 'network-cross' });
+      } else if (allowReverse) pls = joinPolylines(pls, opts.joinToleranceMm ?? 0.1);
+      else pls = joinForward(pls, opts.joinToleranceMm ?? 0.1);
     }
+    if (opts.enablePathSorting) {
+      pls = sortPolylines(pls, pos, allowReverse);
+      if (allowReverse && opts.sortQuality === 'better') pls = improveOrder(pls, { start: pos });
+    }
+    if ((opts.penDownGapMm ?? 0) > 0) pls = bridgeGaps(pls, opts.penDownGapMm);
+    if (pls.length) pos = pls[pls.length - 1][pls[pls.length - 1].length - 1];
     return { ...layer, polylines: pls };
   });
+}
+
+/** Slår sammen linjer bare når slutten av én møter starten av en annen (retningen beholdes). */
+export function joinForward(polylines, toleranceMm = 0.1) {
+  if (polylines.length < 2) return polylines.slice();
+  const tol = Math.max(1e-4, toleranceMm);
+  const hash = new SpatialHash(Math.max(tol * 4, 0.5));
+  const alive = new Array(polylines.length).fill(true);
+  const entries = polylines.map((pl, i) => hash.insert(pl[0][0], pl[0][1], { i }));
+  const out = [];
+  for (let i = 0; i < polylines.length; i++) {
+    if (!alive[i]) continue;
+    alive[i] = false;
+    hash.remove(entries[i]);
+    let chain = polylines[i].slice();
+    for (;;) {
+      const tip = chain[chain.length - 1];
+      const hit = hash.nearest(tip[0], tip[1], tol, (e) => alive[e.item.i]);
+      if (!hit) break;
+      const j = hit.item.i;
+      alive[j] = false;
+      hash.remove(entries[j]);
+      chain = chain.concat(polylines[j].slice(1));
+    }
+    out.push(chain);
+  }
+  return out;
 }
 
 /**

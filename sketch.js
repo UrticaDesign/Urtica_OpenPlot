@@ -9,6 +9,7 @@ import { buildZip } from './core/zip.js';
 import { runPipeline, DEFAULT_LAYER_COLORS } from './core/pipeline.js';
 import { exportSVG, buildFilename, DEFAULT_FILENAME_TEMPLATE } from './core/svgExporter.js';
 import { PAPER_BACKGROUNDS, PAPER_TYPES, DARK_PAPERS, defaultMargin } from './core/paper.js';
+import { PEN_TYPES, dipWells } from './core/penTypes.js';
 import { randomSeed } from './core/prng.js';
 import { saveFile } from './core/download.js';
 import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
@@ -1016,6 +1017,28 @@ function buildGlobalPanel() {
       det.insertBefore(prev, rs);
       det.addEventListener('toggle', updateFilenamePreview);
     }
+    if (section.title.startsWith('Penntype')) {
+      const pn = document.createElement('p');
+      pn.id = 'pen-notes';
+      pn.className = 'pen-notes';
+      pn.hidden = true;
+      det.insertBefore(pn, rs);
+      const fit = document.createElement('button');
+      fit.type = 'button';
+      fit.className = 'link dip-fit';
+      fit.textContent = '⇲ Gjør plass til karene i margen';
+      fit.title = 'Øker margen på siden der karene står, så de får plass utenfor tegningen';
+      fit.addEventListener('click', () => {
+        const g = state.globals;
+        const side = { top: 'marginTopMm', bottom: 'marginBottomMm', left: 'marginLeftMm', right: 'marginRightMm' }[g.dipWellPlacement];
+        if (!side) return;
+        if (g.linkMargins) setGlobal('linkMargins', false);
+        setGlobal(side, Math.min(120, (g.dipWellSizeMm ?? 30) + 10));
+        saveState();
+        scheduleRecompute();
+      });
+      det.insertBefore(fit, rs);
+    }
     if (section === EXPORT_SECTION) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1039,6 +1062,8 @@ function refreshGlobalRelevance() {
     refreshRelevance(det, state.globals, hide);
     det.hidden = beginner() && !!det._section?.advanced;
   }
+  const fit = document.querySelector('.dip-fit');
+  if (fit) fit.hidden = !state.globals.dipEnabled || state.globals.dipWellPlacement === 'custom';
 }
 
 /** Enkel visning (nybegynner) eller alle innstillinger. */
@@ -1061,6 +1086,21 @@ function onGlobalChange(key, value) {
   if (key === 'layerCount') refreshGenRelevance();
 
   if (key === 'paperType' && PAPER_TYPES[value]?.color) setGlobal('paperBackground', PAPER_TYPES[value].color);
+  if (key === 'penType') {
+    const t = PEN_TYPES[value];
+    if (t?.width) setGlobal('penWidthMm', t.width);
+    if (t?.minStroke != null) setGlobal('penMinStrokeMm', t.minStroke);
+    if (t?.passes) setGlobal('penPasses', t.passes);
+    if (t?.dip) {
+      setGlobal('dipEnabled', true);
+      setGlobal('dipEveryMm', t.dipEvery);
+      if (value === 'brush') {
+        setGlobal('dipWater', true);
+        setGlobal('dipSequence', 'rinse-on-layer');
+      }
+    } else if (value !== 'none') setGlobal('dipEnabled', false);
+    if (t && t.reverse === false && state.globals.penStrokeDirection === 'any') setGlobal('penStrokeDirection', 'down');
+  }
   if (key === 'paperFormat') {
     // Standardmarg per format (A5 15, A4 20, A3 25 mm)
     const m = defaultMargin(value);
@@ -1604,6 +1644,13 @@ function updateStats() {
   $('stat-travel').textContent = (t.travelMm / 1000).toFixed(1);
   $('stat-time').textContent = formatDuration(t.seconds);
   $('stat-ms').textContent = `${Math.round(result.timing.generateMs + result.timing.postMs)} ms`;
+  const pn = $('pen-notes');
+  if (pn) {
+    const notes = [...(result.notes || [])];
+    if (t.dips) notes.unshift(`Pennen dyppes ${t.dips} ganger.`);
+    pn.textContent = notes.join(' ');
+    pn.hidden = !notes.length;
+  }
 }
 
 function formatDuration(sec) {
@@ -2447,6 +2494,62 @@ function createSketch(holder) {
           }
         }
         ctx.setLineDash([]);
+      }
+
+      // Dyppekar (bare på skjermen): vann blått, maling i lagets farge
+      if (g.dipEnabled) {
+        const wells = dipWells(g, paper, layers).list;
+        ctx.save();
+        ctx.font = `${Math.max(2.2, 11 / s)}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        for (const w of wells) {
+          ctx.beginPath();
+          ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+          ctx.fillStyle = w.kind === 'water' ? 'rgba(90,150,230,0.25)' : 'rgba(200,120,60,0.18)';
+          if (w.kind === 'paint' && w.layer != null) {
+            const c = p.color(layerColor(w.layer));
+            c.setAlpha(60);
+            ctx.fillStyle = c.toString();
+          }
+          ctx.fill();
+          ctx.lineWidth = 1 / s;
+          ctx.strokeStyle = 'rgba(60,90,160,0.8)';
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(30,40,70,0.9)';
+          ctx.fillText(w.label, w.x, w.y + w.r + Math.max(3, 13 / s));
+        }
+        ctx.restore();
+      }
+
+      // Noder: punktene linjene består av (grønn = start, rød = slutt, blå = punkter underveis)
+      if (g.showNodes) {
+        const total = result.stats.total.points || 0;
+        const all = total <= 80000;
+        const r = Math.max(0.12, 1.6 / s);
+        ctx.save();
+        for (const layer of layers) {
+          for (const pl of layer.polylines) {
+            if (all) {
+              ctx.fillStyle = 'rgba(40,110,230,0.75)';
+              ctx.beginPath();
+              for (let i = 1; i < pl.length - 1; i++) {
+                ctx.moveTo(pl[i][0] + r * 0.7, pl[i][1]);
+                ctx.arc(pl[i][0], pl[i][1], r * 0.7, 0, Math.PI * 2);
+              }
+              ctx.fill();
+            }
+            ctx.fillStyle = 'rgba(30,170,80,0.9)';
+            ctx.beginPath();
+            ctx.arc(pl[0][0], pl[0][1], r, 0, Math.PI * 2);
+            ctx.fill();
+            const z = pl[pl.length - 1];
+            ctx.fillStyle = 'rgba(220,50,50,0.9)';
+            ctx.beginPath();
+            ctx.arc(z[0], z[1], r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
       }
 
       // Penselmarkør for viskelæret

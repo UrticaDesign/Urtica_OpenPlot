@@ -14,6 +14,7 @@ import { shapeRings, shapeOutline, clipToShape } from './shapes.js';
 import { applyStrokeEffects } from './strokeEffects.js';
 import { applyGlobalFill } from './globalFill.js';
 import { optimizeLayers, computeStats } from './optimizer.js';
+import { applyPenBefore, applyPenAfter, penAllowsReverse } from './penTypes.js';
 import { createImageSampler, IMAGE_PARAM_KEYS, fitBoundsToImage, cropRect } from './imageSampler.js';
 import { buildMapContext } from './mapContext.js';
 import { maskPolygon, clipToConvex, mapDecorations } from './mapGeometry.js';
@@ -213,16 +214,43 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     const reg = buildRegistrationMarks(paper, globals.regMarkSizeMm ?? 6, globals);
     layers = layers.map((l) => (l.polylines.length ? { ...l, polylines: l.polylines.concat(reg.map((pl) => pl.slice())) } : l));
   }
-  layers = optimizeLayers(layers, globals);
+  // Penntype: korte strøk og retning før optimaliseringen, flere strøk og dypping etterpå
+  layers = applyPenBefore(layers, globals);
+  layers = optimizeLayers(layers, { ...globals, allowReverse: penAllowsReverse(globals) });
+  const pen = applyPenAfter(layers, globals, paper);
+  layers = pen.layers;
   const stats = computeStats(layers, globals.plotSpeedMmPerSec ?? 50);
+  stats.total.dips = pen.dips;
   const t2 = now();
 
   return {
     paper,
     layers,
     stats,
+    notes: pen.notes,
     timing: { generateMs: t1 - t0, postMs: t2 - t1 },
   };
+}
+
+/**
+ * Formen med strekeffektene (forstyrrelser og hjørneavrunding) brukt på kanten,
+ * slik at både avgrensningen og kanten følger den forstyrrede formen.
+ */
+export function shapeRingsWithFx(globals, b, seed, grow = 0) {
+  const base = shapeRings(globals, b, seed, grow);
+  if (!base) return base;
+  const g2 = { ...globals, fxNodeType: 'none', fxMultiCount: 1, fxLayers: 'all', fxArea: 'all' };
+  for (const k of [1, 2, 3]) if (g2[`fx${k}Type`] === 'breaks') g2[`fx${k}Type`] = 'none';
+  const closed = base.map((r) => [...r, r[0]]);
+  const res = applyStrokeEffects([{ layerIndex: 0, polylines: closed }], g2, b, seed + 17, []);
+  const pls = res[0]?.polylines;
+  if (!pls || !pls.length) return base;
+  return pls
+    .filter((pl) => pl.length >= 4)
+    .map((pl) => {
+      const a = pl[0], z = pl[pl.length - 1];
+      return Math.hypot(a[0] - z[0], a[1] - z[1]) < 1e-6 ? pl.slice(0, -1) : pl;
+    });
 }
 
 /**
@@ -233,8 +261,10 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
 export function applyShape(layers, globals, b, seed, colors) {
   if (!globals.shapeType || globals.shapeType === 'none') return layers;
   const gap = Math.max(0, globals.shapeGapMm ?? 0);
-  const ringsIn = shapeRings(globals, b, seed, -gap);
-  const ringsOut = shapeRings(globals, b, seed, gap);
+  const fx = !!globals.shapeFx;
+  const rings = (grow) => (fx ? shapeRingsWithFx(globals, b, seed, grow) : shapeRings(globals, b, seed, grow));
+  const ringsIn = rings(-gap);
+  const ringsOut = rings(gap);
   if (!ringsIn) return layers;
   const mode = globals.shapeMode || 'inside';
   let out = [];
@@ -254,12 +284,17 @@ export function applyShape(layers, globals, b, seed, colors) {
     out.push({ layerIndex: idx, name: 'Bakgrunn (utenfor formen)', color: colors[idx % colors.length], polylines: extra });
   }
   if (globals.shapeOutline && globals.shapeOutline !== 'none') {
-    const base = shapeRings(globals, b, seed, 0);
-    const lines = shapeOutline(base);
+    const base = rings(0);
+    let lines = shapeOutline(base);
     if (globals.shapeOutline === 'double') {
       const g2 = Math.max(0.3, globals.shapeOutlineGapMm ?? 1.2);
       // Den andre streken legges mot mønsteret, eller utover når mønsteret ligger utenfor
-      lines.push(...shapeOutline(shapeRings(globals, b, seed, mode === 'outside' ? g2 : -g2)));
+      lines.push(...shapeOutline(rings(mode === 'outside' ? g2 : -g2)));
+    }
+    // Noder og doble streker på kanten (forstyrrelser og hjørner er allerede med i formen)
+    if (fx) {
+      const g3 = { ...globals, fx1Type: 'none', fx2Type: 'none', fx3Type: 'none', fxCornerMode: 'none', fxLayers: 'all', fxArea: 'all', fxNodeLayer: 'same' };
+      lines = applyStrokeEffects([{ layerIndex: 0, polylines: lines }], g3, b, seed + 17, colors)[0]?.polylines || lines;
     }
     if (globals.shapeOutlineLayer === 'own') {
       const idx = nextIdx();
