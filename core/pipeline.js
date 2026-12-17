@@ -9,6 +9,7 @@ import { clipLayers } from './clipper.js';
 import { buildFrame } from './frame.js';
 import { buildSignature } from './signature.js';
 import { distributeLayers } from './layerDistribution.js';
+import { shapeRings, shapeOutline, clipToShape } from './shapes.js';
 import { optimizeLayers, computeStats } from './optimizer.js';
 import { createImageSampler, IMAGE_PARAM_KEYS, fitBoundsToImage, cropRect } from './imageSampler.js';
 import { buildMapContext } from './mapContext.js';
@@ -118,6 +119,8 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     // Kartmaske: sirkel eller sekskant
     const mask = mapCtx ? maskPolygon(globals.maskShape, drawBounds) : null;
     if (mask) layers = layers.map((l) => ({ ...l, polylines: clipToConvex(l.polylines, mask) }));
+    // Form som avgrenser mønsteret (sirkel, hjerte, stjerne ...)
+    layers = applyShape(layers, globals, drawBounds, runSeed, colors);
     // Lagfordeling: linjene fordeles på pennene etter valgt regel
     if (globals.layerDistribution && globals.layerDistribution !== 'generator') {
       layers = distributeLayers(layers, globals.layerDistribution, layerCount, drawBounds, runSeed, colors);
@@ -213,6 +216,58 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   };
 }
 
+/**
+ * Klipper lagene mot valgt form. Lag med shapeArea (fra lagstabelen) bestemmer selv:
+ * 'inside', 'outside' eller 'all'; ellers gjelder globals.shapeMode.
+ * Kanten rundt formen legges på lag 1 eller eget lag.
+ */
+export function applyShape(layers, globals, b, seed, colors) {
+  if (!globals.shapeType || globals.shapeType === 'none') return layers;
+  const gap = Math.max(0, globals.shapeGapMm ?? 0);
+  const ringsIn = shapeRings(globals, b, seed, -gap);
+  const ringsOut = shapeRings(globals, b, seed, gap);
+  if (!ringsIn) return layers;
+  const mode = globals.shapeMode || 'inside';
+  let out = [];
+  const extra = [];
+  for (const l of layers) {
+    const area = l.shapeArea && l.shapeArea !== 'global' ? l.shapeArea : mode;
+    if (area === 'all') out.push(l);
+    else if (area === 'outside') out.push({ ...l, polylines: clipToShape(l.polylines, ringsOut, 'outside') });
+    else if (area === 'both') {
+      out.push({ ...l, polylines: clipToShape(l.polylines, ringsIn, 'inside') });
+      extra.push(...clipToShape(l.polylines, ringsOut, 'outside'));
+    } else out.push({ ...l, polylines: clipToShape(l.polylines, ringsIn, 'inside') });
+  }
+  const nextIdx = () => Math.min(MAX_LAYERS - 1, out.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
+  if (extra.length) {
+    const idx = nextIdx();
+    out.push({ layerIndex: idx, name: 'Bakgrunn (utenfor formen)', color: colors[idx % colors.length], polylines: extra });
+  }
+  if (globals.shapeOutline && globals.shapeOutline !== 'none') {
+    const base = shapeRings(globals, b, seed, 0);
+    const lines = shapeOutline(base);
+    if (globals.shapeOutline === 'double') {
+      const g2 = Math.max(0.3, globals.shapeOutlineGapMm ?? 1.2);
+      // Den andre streken legges mot mønsteret, eller utover når mønsteret ligger utenfor
+      lines.push(...shapeOutline(shapeRings(globals, b, seed, mode === 'outside' ? g2 : -g2)));
+    }
+    if (globals.shapeOutlineLayer === 'own') {
+      const idx = nextIdx();
+      out.push({ layerIndex: idx, name: 'Kant rundt formen', color: colors[idx % colors.length], polylines: lines });
+    } else {
+      let first = out.find((l) => l.layerIndex === 0);
+      if (!first) {
+        first = { layerIndex: 0, color: colors[0], polylines: [] };
+        out.unshift(first);
+      }
+      first.polylines = first.polylines.concat(lines);
+    }
+  }
+  out = out.filter((l) => l.polylines.length);
+  return out.sort((a, c) => a.layerIndex - c.layerIndex);
+}
+
 /** Kjører alle generatorene i stabelen i ett tegneområde og slår sammen lagene. */
 function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress }) {
   const rng = createRng(seed);
@@ -246,6 +301,7 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
           name: multi && entry.label ? `${entry.label}${layer.name ? ' – ' + layer.name : ''}` : name,
           // Generatorer kan gi egne farger (f.eks. fargeseparasjon); svart betyr «bruk standard»
           color: layer.color && layer.color.toLowerCase() !== '#000000' ? layer.color : colors[idx % colors.length],
+          shapeArea: entry.shapeArea,
           polylines: [],
         });
       }

@@ -17,6 +17,7 @@ import { PlotWorkerClient } from './core/workerClient.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
 import { loadImageFile, loadImageUrl, loadDemoImage } from './core/imageLoader.js';
 import { analyzeImage, describe as describeImageStats, suggestSettings } from './core/imageAnalysis.js';
+import { ringsFromImage, ringsFromSvgText } from './core/customShape.js';
 import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './core/imageEraser.js';
 import { MAP_SECTION } from './core/mapContext.js';
 import { MAP_PRESETS, getMapPreset } from './core/mapPresets.js';
@@ -181,9 +182,30 @@ function renderStack() {
       renderStack();
       scheduleRecompute();
     };
+    // Lagstabel + form: hvert lag kan tegnes inne i formen, utenfor den eller over hele området
+    let area = null;
+    if (state.globals.shapeType && state.globals.shapeType !== 'none') {
+      area = document.createElement('select');
+      area.className = 'stack-area';
+      area.title = 'Hvor dette laget tegnes i forhold til formen';
+      for (const [v, t] of [['global', 'Som valgt i Form'], ['inside', 'Inne i formen'], ['outside', 'Utenfor formen'], ['all', 'Hele området']]) {
+        const o = document.createElement('option');
+        o.value = v;
+        o.textContent = t;
+        area.append(o);
+      }
+      area.value = e.shapeArea || 'global';
+      area.addEventListener('click', (ev) => ev.stopPropagation());
+      area.addEventListener('change', () => {
+        e.shapeArea = area.value;
+        saveState();
+        scheduleRecompute();
+      });
+    }
     li.append(
       on,
       name,
+      ...(area ? [area] : []),
       mk('▲', 'Flytt opp (plottes tidligere)', () => move(-1), i === 0),
       mk('▼', 'Flytt ned (plottes senere)', () => move(1), i === state.stack.length - 1),
       mk('✕', 'Fjern laget', () => {
@@ -250,7 +272,7 @@ async function recompute() {
     stack: multi
       ? enabledStack().map((e) => {
           const g = getGenerator(e.generatorId);
-          return { generatorId: g.meta.id, params: { ...defaultParams(g), ...e.params }, label: g.meta.name };
+          return { generatorId: g.meta.id, params: { ...defaultParams(g), ...e.params }, label: g.meta.name, shapeArea: e.shapeArea || 'global' };
         })
       : null,
     globals: { ...state.globals },
@@ -881,6 +903,7 @@ function buildGlobalPanel() {
       globalControls.set(def.key, ctrl);
       det.append(ctrl);
       if (def.key === 'layerDistribution') det.append(buildPenColorSection());
+      if (def.key === 'shapeType') det.append(buildCustomShapeRow());
     }
     if (section === EXPORT_SECTION) {
       const btn = document.createElement('button');
@@ -941,6 +964,12 @@ function onGlobalChange(key, value) {
       setGlobal('radiusKm', p.radiusKm);
       setGlobal('scaleMode', 'radius');
     }
+  }
+
+  if (key === 'shapeType') renderStack();
+  if ((key === 'shapeImageThreshold' || key === 'shapeImageInvert') && shapeSourceImage) {
+    traceShapeImage();
+    return;
   }
 
   if (PREVIEW_ONLY_KEYS.has(key)) {
@@ -1145,6 +1174,88 @@ function layerColor(idx) {
   return c;
 }
 
+// ---------------------------------------------------------------- egen form
+// Kildebildet for en egen form holdes i minnet, så terskel og invertering kan endres etterpå
+let shapeSourceImage = null;
+
+function setShapeStatus(text) {
+  const el = document.getElementById('custom-shape-status');
+  if (el) el.textContent = text;
+}
+
+function describeCustomShape() {
+  const cs = state.globals.customShape;
+  if (!cs?.rings?.length) return 'Ingen egen form lastet opp ennå.';
+  const pts = cs.rings.reduce((n, r) => n + r.length, 0);
+  return `Egen form: ${cs.name} (${cs.rings.length} ${cs.rings.length === 1 ? 'omriss' : 'omriss'}, ${pts} punkter)`;
+}
+
+function useCustomShape(name, source, rings) {
+  if (!rings.length) {
+    setShapeStatus('Fant ingen form. Prøv en annen terskel eller en fil med tydelig silhuett.');
+    return;
+  }
+  state.globals.customShape = { name, source, rings };
+  setGlobal('shapeType', 'custom');
+  setShapeStatus(describeCustomShape());
+  scheduleRecompute();
+}
+
+function traceShapeImage() {
+  if (!shapeSourceImage) return;
+  const rings = ringsFromImage(shapeSourceImage, { threshold: state.globals.shapeImageThreshold ?? 0.5, invert: !!state.globals.shapeImageInvert });
+  useCustomShape(shapeSourceImage.name || 'bilde', 'image', rings);
+}
+
+async function handleShapeFile(file) {
+  try {
+    setShapeStatus('Leser formen …');
+    if (/svg/i.test(file.type) || /\.svg$/i.test(file.name)) {
+      const text = await file.text();
+      shapeSourceImage = null;
+      useCustomShape(file.name.replace(/\.[^.]+$/, ''), 'svg', ringsFromSvgText(text));
+    } else {
+      shapeSourceImage = await loadImageFile(file, 1200);
+      traceShapeImage();
+    }
+  } catch (err) {
+    console.error(err);
+    setShapeStatus('Kunne ikke lese filen: ' + (err?.message || err));
+  }
+}
+
+function buildCustomShapeRow() {
+  const wrap = document.createElement('div');
+  wrap.className = 'custom-shape';
+  const up = document.createElement('label');
+  up.className = 'link';
+  up.textContent = 'Last opp egen form (SVG eller bilde)';
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.svg,image/svg+xml,image/*';
+  inp.hidden = true;
+  inp.addEventListener('change', () => {
+    if (inp.files[0]) handleShapeFile(inp.files[0]);
+    inp.value = '';
+  });
+  up.append(inp);
+  const fromImg = document.createElement('button');
+  fromImg.type = 'button';
+  fromImg.className = 'link';
+  fromImg.textContent = 'Bruk bildet fra Bilde-seksjonen som form';
+  fromImg.addEventListener('click', async () => {
+    if (!currentImage) await ensureImage();
+    shapeSourceImage = effectiveImage();
+    traceShapeImage();
+  });
+  const st = document.createElement('div');
+  st.id = 'custom-shape-status';
+  st.className = 'hint';
+  st.textContent = describeCustomShape();
+  wrap.append(up, fromImg, st);
+  return wrap;
+}
+
 // ---------------------------------------------------------------- pennefarger
 // Egne pennefarger per lag (også hvit, gull, sølv og kobber). Endrer bare fargen i
 // forhåndsvisning og eksport, ikke linjene, så tegningen regnes ikke ut på nytt.
@@ -1314,7 +1425,7 @@ function exportMeta() {
     generator: state.generatorId,
     seed: g.seed,
     params: currentParams(),
-    stack: state.stack.length > 1 ? state.stack.map((e) => ({ generatorId: e.generatorId, params: e.params, enabled: e.enabled !== false })) : undefined,
+    stack: state.stack.length > 1 ? state.stack.map((e) => ({ generatorId: e.generatorId, params: e.params, enabled: e.enabled !== false, shapeArea: e.shapeArea })) : undefined,
     globals: g,
     created: new Date().toISOString(),
     app: 'penplotter-generator',
@@ -1480,7 +1591,7 @@ function applyPreset(preset) {
   state.globals = { ...state.globals, ...(preset.globals || {}) };
   const stack = (preset.stack || []).filter((e) => getGenerator(e.generatorId).meta.id === e.generatorId);
   if (stack.length > 1) {
-    state.stack = stack.map((e) => ({ generatorId: e.generatorId, params: { ...e.params }, enabled: e.enabled !== false }));
+    state.stack = stack.map((e) => ({ generatorId: e.generatorId, params: { ...e.params }, enabled: e.enabled !== false, shapeArea: e.shapeArea }));
     state.activeLayer = 0;
     const g0 = getGenerator(state.stack[0].generatorId);
     state.generatorId = g0.meta.id;

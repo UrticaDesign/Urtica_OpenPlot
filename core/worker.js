@@ -45,5 +45,5 @@ self.onmessage = (e) => {
 
 function toStack(stack) {
   if (!stack || !stack.length) return null;
-  return stack.map((e) => ({ generator: getGenerator(e.generatorId), params: e.params, label: e.label }));
+  return stack.map((e) => ({ generator: getGenerator(e.generatorId), params: e.params, label: e.label, shapeArea: e.shapeArea }));
 }
