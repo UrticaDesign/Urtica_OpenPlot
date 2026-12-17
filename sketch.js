@@ -270,6 +270,7 @@ async function recompute() {
   }
   clearTimeout(busyTimer);
   setBusy(false);
+  applyPenColors();
   updateStats();
   updateLegend();
   if (needsMap) updateMapStatus();
@@ -879,6 +880,7 @@ function buildGlobalPanel() {
       const ctrl = buildControl(def, () => state.globals[def.key], (v) => onGlobalChange(def.key, v));
       globalControls.set(def.key, ctrl);
       det.append(ctrl);
+      if (def.key === 'layerDistribution') det.append(buildPenColorSection());
     }
     if (section === EXPORT_SECTION) {
       const btn = document.createElement('button');
@@ -1143,7 +1145,155 @@ function layerColor(idx) {
   return c;
 }
 
+// ---------------------------------------------------------------- pennefarger
+// Egne pennefarger per lag (også hvit, gull, sølv og kobber). Endrer bare fargen i
+// forhåndsvisning og eksport, ikke linjene, så tegningen regnes ikke ut på nytt.
+const PEN_COLORS = [
+  ['', 'Automatisk'],
+  ['#111111', 'Sort'],
+  ['#555555', 'Grå'],
+  ['#d6336c', 'Rosa'],
+  ['#e03131', 'Rød'],
+  ['#f08c00', 'Oransje'],
+  ['#f2c200', 'Gul'],
+  ['#2b8a3e', 'Grønn'],
+  ['#0c8599', 'Turkis'],
+  ['#1c7ed6', 'Blå'],
+  ['#1b2a6b', 'Marineblå'],
+  ['#7048e8', 'Lilla'],
+  ['#8b5a2b', 'Brun'],
+  ['#ffffff', 'Hvit'],
+  ['#d4af37', 'Gull'],
+  ['#c0c0c0', 'Sølv'],
+  ['#b87333', 'Kobber'],
+];
+const PEN_PALETTES = {
+  metallic: { label: 'Gull, sølv og kobber på sort', colors: ['#d4af37', '#c0c0c0', '#b87333', '#ffffff'], paper: 'black' },
+  white: { label: 'Hvit penn på mørkeblått', colors: ['#ffffff', '#d4af37', '#c0c0c0'], paper: 'navy' },
+  cmy: { label: 'Turkis, rosa og gul', colors: ['#0c8599', '#d6336c', '#f2c200', '#111111'], paper: 'white' },
+};
+
+function penColors() {
+  return Array.isArray(state.globals.penColors) ? state.globals.penColors : [];
+}
+
+function applyPenColors() {
+  if (!result?.layers) return;
+  const pc = penColors();
+  for (const l of result.layers) {
+    if (l.autoColor === undefined) l.autoColor = l.color;
+    l.color = pc[l.layerIndex] || l.autoColor;
+  }
+}
+
+function setPenColor(idx, color) {
+  const pc = penColors().slice();
+  while (pc.length <= idx) pc.push('');
+  pc[idx] = color || '';
+  state.globals.penColors = pc;
+  applyPenColors();
+  saveState();
+  updateLegend();
+  p5inst?.redraw();
+}
+
+let penRowCount = -1;
+function buildPenColorRows(force = false) {
+  const root = document.getElementById('pen-colors');
+  if (!root) return;
+  const maxIdx = result?.layers?.reduce((m, l) => Math.max(m, l.layerIndex), -1) ?? -1;
+  const n = Math.min(12, Math.max(Math.round(state.globals.layerCount ?? 1), maxIdx + 1, 1));
+  const names = new Map((result?.layers || []).map((l) => [l.layerIndex, l.name]));
+  const key = n + '|' + [...names.values()].join(',') + '|' + penColors().join(',');
+  if (!force && key === penRowCount) return;
+  penRowCount = key;
+  root.innerHTML = '';
+  const pc = penColors();
+  for (let i = 0; i < n; i++) {
+    const row = document.createElement('div');
+    row.className = 'pen-row';
+    const lab = document.createElement('span');
+    lab.className = 'pen-label';
+    lab.textContent = `Penn ${i + 1}${names.get(i) ? ' · ' + names.get(i) : ''}`;
+    const sel = document.createElement('select');
+    const cur = pc[i] || '';
+    for (const [hex, name] of PEN_COLORS) {
+      const o = document.createElement('option');
+      o.value = hex;
+      o.textContent = name;
+      sel.append(o);
+    }
+    if (cur && !PEN_COLORS.some(([h]) => h === cur)) {
+      const o = document.createElement('option');
+      o.value = cur;
+      o.textContent = 'Egen farge';
+      sel.append(o);
+    }
+    sel.value = cur;
+    const pick = document.createElement('input');
+    pick.type = 'color';
+    pick.title = 'Velg en egen farge';
+    pick.value = cur || layerColor(i);
+    sel.addEventListener('change', () => {
+      setPenColor(i, sel.value);
+      pick.value = sel.value || layerColor(i);
+    });
+    pick.addEventListener('input', () => setPenColor(i, pick.value));
+    pick.addEventListener('change', () => buildPenColorRows(true));
+    row.append(lab, sel, pick);
+    root.append(row);
+  }
+}
+
+function applyPenPalette(id) {
+  const pal = PEN_PALETTES[id];
+  if (id === 'reset') {
+    state.globals.penColors = [];
+  } else if (pal) {
+    state.globals.penColors = pal.colors.slice();
+    if (pal.paper) setGlobal('paperBackground', pal.paper);
+  }
+  applyPenColors();
+  buildPenColorRows(true);
+  saveState();
+  updateLegend();
+  p5inst?.redraw();
+}
+
+function buildPenColorSection() {
+  const wrap = document.createElement('div');
+  wrap.className = 'pen-colors-wrap';
+  const title = document.createElement('div');
+  title.className = 'param-heading';
+  title.textContent = 'Pennefarger (forhåndsvisning og SVG)';
+  const rows = document.createElement('div');
+  rows.id = 'pen-colors';
+  const pal = document.createElement('select');
+  pal.className = 'pen-palette';
+  const first = document.createElement('option');
+  first.value = '';
+  first.textContent = 'Ferdige pennesett …';
+  pal.append(first);
+  for (const [id, p] of Object.entries(PEN_PALETTES)) {
+    const o = document.createElement('option');
+    o.value = id;
+    o.textContent = p.label;
+    pal.append(o);
+  }
+  const r = document.createElement('option');
+  r.value = 'reset';
+  r.textContent = 'Tilbake til automatiske farger';
+  pal.append(r);
+  pal.addEventListener('change', () => {
+    if (pal.value) applyPenPalette(pal.value);
+    pal.value = '';
+  });
+  wrap.append(title, rows, pal);
+  return wrap;
+}
+
 function updateLegend() {
+  buildPenColorRows();
   const el = document.getElementById('layer-legend');
   el.innerHTML = '';
   if (!result || result.layers.length < 2) return;
