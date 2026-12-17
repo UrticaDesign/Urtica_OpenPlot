@@ -17,6 +17,7 @@ import { PlotWorkerClient } from './core/workerClient.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
 import { loadImageFile, loadImageUrl, loadDemoImage } from './core/imageLoader.js';
 import { refreshRelevance, isRelevant } from './core/relevance.js';
+import { THEMES, themeVars, themeColors } from './core/themes.js';
 import { harmonize, isHeavyValue } from './core/harmony.js';
 import { GROUPS, DESCRIPTIONS, groupOf } from './generators/catalog.js';
 import { analyzeImage, describe as describeImageStats, suggestSettings } from './core/imageAnalysis.js';
@@ -1354,6 +1355,57 @@ function buildGeneratorSelect() {
   });
 }
 
+// ---------------------------------------------------------------- utseende
+
+const THEME_KEY = 'penplotter-theme';
+function loadTheme() {
+  try {
+    return JSON.parse(localStorage.getItem(THEME_KEY)) || { id: 'dark' };
+  } catch {
+    return { id: 'dark' };
+  }
+}
+function applyTheme(t) {
+  const vars = themeVars(themeColors(t.id, t.custom));
+  for (const [k, v] of Object.entries(vars)) document.documentElement.style.setProperty(k, v);
+}
+applyTheme(loadTheme());
+
+function buildThemeSection() {
+  const sel = document.getElementById('theme-select');
+  const box = document.getElementById('theme-custom');
+  if (!sel) return;
+  for (const [id, t] of [...Object.entries(THEMES), ['custom', { label: 'Egne farger' }]]) {
+    const o = document.createElement('option');
+    o.value = id;
+    o.textContent = t.label;
+    sel.append(o);
+  }
+  let theme = loadTheme();
+  const inputs = [...box.querySelectorAll('input[type=color]')];
+  const paint = () => {
+    sel.value = theme.id;
+    box.hidden = theme.id !== 'custom';
+    const c = themeColors(theme.id, theme.custom);
+    for (const inp of inputs) inp.value = c[inp.dataset.k];
+    applyTheme(theme);
+    try {
+      localStorage.setItem(THEME_KEY, JSON.stringify(theme));
+    } catch {}
+  };
+  sel.addEventListener('change', () => {
+    // Egne farger starter fra temaet du hadde
+    theme = sel.value === 'custom' ? { id: 'custom', custom: { ...themeColors(theme.id, theme.custom) } } : { id: sel.value, custom: theme.custom };
+    paint();
+  });
+  for (const inp of inputs)
+    inp.addEventListener('input', () => {
+      theme = { id: 'custom', custom: { ...themeColors(theme.id, theme.custom), [inp.dataset.k]: inp.value } };
+      paint();
+    });
+  paint();
+}
+
 function setSeed(seed) {
   const s = Math.max(1, Math.min(999999, Math.round(seed) || 1));
   state.globals.seed = s;
@@ -2535,6 +2587,7 @@ function init() {
     document.getElementById('canvas-holder').innerHTML =
       '<p style="padding:2rem;color:#f88">Klarte ikke å laste p5.js fra CDN. Sjekk nettforbindelsen.</p>';
   }
+  buildThemeSection();
   buildGeneratorSelect();
   buildGeneratorPanel();
   buildGlobalPanel();
