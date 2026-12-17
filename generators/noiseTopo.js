@@ -25,7 +25,7 @@ export const meta = {
     { key: 'gridResolutionMm', label: 'Oppløsning (mm)', type: 'range', min: 0.3, max: 4, step: 0.05, default: 0.8 },
     { key: 'smoothingPasses', label: 'Utjevning', type: 'range', min: 0, max: 4, step: 1, default: 2 },
     { key: 'minContourLengthMm', label: 'Fjern koter kortere enn (mm)', type: 'range', min: 0, max: 20, step: 0.5, default: 2 },
-    { key: 'indexContourEvery', label: 'Tellekurve hver n-te kote (0 = av)', type: 'range', min: 0, max: 10, step: 1, default: 5 },
+    { key: 'indexContourEvery', label: 'Tellekurve hver n-te kote (0 = av)', type: 'range', min: 0, max: 10, step: 1, default: 5, showIf: { layerMode: 'index-separate' } },
     { key: 'layerMode', label: 'Lag', type: 'select', options: ['single', 'index-separate', 'gradient-layers'], labels: { single: 'Ett lag', 'index-separate': 'Tellekurver på eget lag', 'gradient-layers': 'Høydebånd på tre lag' }, default: 'index-separate' },
   ],
 };

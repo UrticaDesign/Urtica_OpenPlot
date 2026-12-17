@@ -13,10 +13,10 @@ export const meta = {
   usesImage: true,
   params: [
     { key: 'direction', label: 'Linjene følger', type: 'select', options: ['contour', 'gradient', 'noise'], labels: { contour: 'Konturene i bildet', gradient: 'Fra lyst mot mørkt (gradient)', noise: 'Bare støyfelt' }, default: 'contour' },
-    { key: 'noiseMix', label: 'Innblanding av støy', type: 'range', min: 0, max: 1, step: 0.01, default: 0.12 },
+    { key: 'noiseMix', label: 'Innblanding av støy', type: 'range', min: 0, max: 1, step: 0.01, default: 0.12, showIf: { direction: '!noise' } },
     { key: 'noiseScaleMm', label: 'Støyens størrelse (mm)', type: 'range', min: 5, max: 200, step: 1, default: 40 },
     { key: 'angleOffsetDeg', label: 'Vri retningen (°)', type: 'range', min: -90, max: 90, step: 1, default: 0 },
-    { key: 'fieldBlurMm', label: 'Utjevning av feltet (mm)', type: 'range', min: 0.5, max: 15, step: 0.1, default: 4 },
+    { key: 'fieldBlurMm', label: 'Utjevning av feltet (mm)', type: 'range', min: 0.5, max: 15, step: 0.1, default: 4, showIf: { direction: '!noise' } },
     { type: 'heading', label: 'Tetthet' },
     { key: 'minSpacingMm', label: 'Tetteste avstand (mm), mørkt', type: 'range', min: 0.3, max: 5, step: 0.05, default: 0.7 },
     { key: 'maxSpacingMm', label: 'Videste avstand (mm), lyst', type: 'range', min: 0.5, max: 15, step: 0.1, default: 5 },

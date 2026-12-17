@@ -31,7 +31,7 @@ export function shadingParams(d, { angles = true, strokeLength = true, follow = 
     { type: 'heading', label: 'Håndtegnet uttrykk' },
     { key: 'handJitterMm', label: 'Håndskjelving (mm)', type: 'range', min: 0, max: 2, step: 0.05, default: d.handJitterMm ?? 0.1 },
     { key: 'wobbleAmplitudeMm', label: 'Wobble (mm)', type: 'range', min: 0, max: 2, step: 0.05, default: d.wobbleAmplitudeMm ?? 0.15 },
-    { key: 'wobbleFrequency', label: 'Wobble-frekvens', type: 'range', min: 0.02, max: 0.4, step: 0.01, default: d.wobbleFrequency ?? 0.1 },
+    { key: 'wobbleFrequency', label: 'Wobble-frekvens', type: 'range', min: 0.02, max: 0.4, step: 0.01, default: d.wobbleFrequency ?? 0.1, showIf: (p) => p.wobbleAmplitudeMm > 0 },
     { key: 'curvatureAmount', label: 'Bue i strøkene', type: 'range', min: 0, max: 1, step: 0.01, default: d.curvatureAmount ?? 0.15 },
     { key: 'angleJitterDeg', label: 'Vinkelvariasjon (°)', type: 'range', min: 0, max: 20, step: 0.5, default: d.angleJitterDeg ?? 3 },
   );

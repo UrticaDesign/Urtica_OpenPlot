@@ -18,9 +18,9 @@ export const meta = {
     { key: 'paddingMm', label: 'Luft mellom rutene (mm)', type: 'range', min: 0, max: 6, step: 0.1, default: 1 },
     { key: 'drawBorders', label: 'Tegn rammer', type: 'checkbox', default: true },
     { key: 'fillMode', label: 'Fyll', type: 'select', options: ['none', 'hatch', 'cross-hatch', 'concentric-rects', 'diagonals', 'mixed'], labels: { none: 'Ingen', hatch: 'Skravering', 'cross-hatch': 'Kryss-skravering', 'concentric-rects': 'Nøstede rektangler', diagonals: 'Diagonaler', mixed: 'Blandet' }, default: 'mixed' },
-    { key: 'emptyCellProbability', label: 'Andel tomme ruter', type: 'range', min: 0, max: 0.8, step: 0.01, default: 0.35 },
-    { key: 'hatchSpacingMinMm', label: 'Tettest skravering (mm)', type: 'range', min: 0.4, max: 2, step: 0.05, default: 0.8 },
-    { key: 'hatchSpacingMaxMm', label: 'Glissest skravering (mm)', type: 'range', min: 2, max: 8, step: 0.1, default: 3 },
+    { key: 'emptyCellProbability', label: 'Andel tomme ruter', type: 'range', min: 0, max: 0.8, step: 0.01, default: 0.35, showIf: { fillMode: '!none' } },
+    { key: 'hatchSpacingMinMm', label: 'Tettest skravering (mm)', type: 'range', min: 0.4, max: 2, step: 0.05, default: 0.8, showIf: { fillMode: '!none' } },
+    { key: 'hatchSpacingMaxMm', label: 'Glissest skravering (mm)', type: 'range', min: 2, max: 8, step: 0.1, default: 3, showIf: { fillMode: '!none' } },
     { key: 'layerAssignment', label: 'Lag', type: 'select', options: ['single', 'by-angle', 'by-depth', 'random'], labels: { single: 'Ett lag', 'by-angle': 'Etter vinkel', 'by-depth': 'Etter dybde', random: 'Tilfeldig' }, default: 'random' },
   ],
 };

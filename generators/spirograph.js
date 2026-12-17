@@ -15,13 +15,13 @@ export const meta = {
     { key: 'innerRadiusr', label: 'Liten radius r (rose: teller)', type: 'range', min: 2, max: 80, step: 1, default: 35 },
     { key: 'penOffsetD', label: 'Pennavstand d (rose: nevner)', type: 'range', min: 1, max: 100, step: 0.5, default: 50 },
     { key: 'autoClose', label: 'Lukk kurven automatisk', type: 'checkbox', default: true },
-    { key: 'rotations', label: 'Runder (når ikke automatisk)', type: 'range', min: 1, max: 150, step: 1, default: 35 },
+    { key: 'rotations', label: 'Runder (når ikke automatisk)', type: 'range', min: 1, max: 150, step: 1, default: 35, showIf: { autoClose: false } },
     { key: 'resolutionPerTurn', label: 'Punkter per runde', type: 'range', min: 36, max: 720, step: 6, default: 240 },
     { key: 'damping', label: 'Demping', type: 'range', min: 0, max: 0.02, step: 0.0002, default: 0 },
     { key: 'rotationOffsetDeg', label: 'Rotasjon (°)', type: 'range', min: 0, max: 360, step: 1, default: 0 },
     { key: 'layerCopies', label: 'Kopier (egne lag)', type: 'range', min: 1, max: 5, step: 1, default: 1 },
-    { key: 'dStepPerLayer', label: 'Endring i d per kopi', type: 'range', min: 0, max: 15, step: 0.5, default: 6 },
-    { key: 'phaseShiftPerCopyDeg', label: 'Fase per kopi (°)', type: 'range', min: 0, max: 90, step: 1, default: 0 },
+    { key: 'dStepPerLayer', label: 'Endring i d per kopi', type: 'range', min: 0, max: 15, step: 0.5, default: 6, showIf: (p) => p.layerCopies > 1 },
+    { key: 'phaseShiftPerCopyDeg', label: 'Fase per kopi (°)', type: 'range', min: 0, max: 90, step: 1, default: 0, showIf: (p) => p.layerCopies > 1 },
   ],
 };
 

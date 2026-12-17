@@ -20,7 +20,7 @@ export const meta = {
     { key: 'phaseShiftDeg', label: 'Faseforskyvning mellom tråder (°)', type: 'range', min: 0, max: 360, step: 1, default: 40 },
     { key: 'envelopeModulation', label: 'Modulasjon av bredden', type: 'range', min: 0, max: 1, step: 0.01, default: 0.35 },
     { key: 'envelopeLobes', label: 'Bølger i modulasjonen', type: 'range', min: 1, max: 24, step: 1, default: 6 },
-    { key: 'loopSize', label: 'Løkkestørrelse (trokoide)', type: 'range', min: 0.1, max: 1.5, step: 0.01, default: 0.6 },
+    { key: 'loopSize', label: 'Løkkestørrelse (trokoide)', type: 'range', min: 0.1, max: 1.5, step: 0.01, default: 0.6, showIf: { waveType: 'trochoid' } },
     { key: 'resolution', label: 'Punkter per tråd', type: 'range', min: 360, max: 3600, step: 10, default: 2400 },
     { key: 'bandsOnLayers', label: 'Hvert bånd på eget pennelag', type: 'checkbox', default: true },
   ],

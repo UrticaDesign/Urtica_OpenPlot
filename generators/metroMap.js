@@ -22,7 +22,7 @@ export const meta = {
     { key: 'stationStyle', label: 'Stasjoner', type: 'select', options: ['circles', 'ticks'], labels: { circles: 'Sirkler', ticks: 'Korte streker' }, default: 'ticks' },
     { key: 'stationRadiusMm', label: 'Stasjonsstørrelse (mm)', type: 'range', min: 0.6, max: 3, step: 0.05, default: 1.2 },
     { key: 'showStationLabels', label: 'Stasjonsnavn', type: 'checkbox', default: true },
-    { key: 'labelSizeMm', label: 'Tekststørrelse (mm)', type: 'range', min: 1, max: 4, step: 0.1, default: 1.7 },
+    { key: 'labelSizeMm', label: 'Tekststørrelse (mm)', type: 'range', min: 1, max: 4, step: 0.1, default: 1.7, showIf: (p) => p.showStationLabels || p.showLegend },
     { key: 'showLegend', label: 'Tegnforklaring', type: 'checkbox', default: true },
   ],
 };

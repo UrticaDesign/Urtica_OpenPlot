@@ -16,14 +16,14 @@ export const meta = {
     { key: 'lacunarity', label: 'Lakunaritet', type: 'range', min: 1.5, max: 3.0, step: 0.05, default: 2.0 },
     { key: 'xStepMm', label: 'X-steg (mm)', type: 'range', min: 0.3, max: 2.0, step: 0.05, default: 0.6 },
     { key: 'baselineEnvelope', label: 'Konvolutt', type: 'select', options: ['gaussian', 'tukey', 'cosine', 'flat'], default: 'gaussian' },
-    { key: 'edgeFalloff', label: 'Kantdemping', type: 'range', min: 0, max: 1, step: 0.01, default: 1 },
-    { key: 'falloffWidth', label: 'Dempingsbredde', type: 'range', min: 0.1, max: 0.5, step: 0.01, default: 0.18 },
+    { key: 'edgeFalloff', label: 'Kantdemping', type: 'range', min: 0, max: 1, step: 0.01, default: 1, showIf: { baselineEnvelope: '!flat' } },
+    { key: 'falloffWidth', label: 'Dempingsbredde', type: 'range', min: 0.1, max: 0.5, step: 0.01, default: 0.18, showIf: { baselineEnvelope: ['gaussian', 'tukey'] } },
     { key: 'peakBias', label: 'Topp-forsterkning', type: 'range', min: 0.5, max: 3.0, step: 0.05, default: 1.6 },
     { key: 'hiddenLineRemoval', label: 'Skjul bakre linjer', type: 'checkbox', default: true },
     { key: 'perspectiveTilt', label: 'Perspektiv', type: 'range', min: 0, max: 1, step: 0.01, default: 0 },
     { key: 'baselineJitterMm', label: 'Grunnlinje-jitter (mm)', type: 'range', min: 0, max: 3, step: 0.05, default: 0 },
     { key: 'smoothingPasses', label: 'Utjevning', type: 'range', min: 0, max: 3, step: 1, default: 0 },
-    { key: 'layerSplitMode', label: 'Lagfordeling', type: 'select', options: ['single', 'alternating', 'by-elevation'], default: 'single' },
+    { key: 'layerSplitMode', label: 'Lagfordeling', type: 'select', options: ['single', 'alternating', 'by-elevation'], default: 'single', showIf: (p) => (p.layerCount || 1) > 1 },
   ],
 };
 

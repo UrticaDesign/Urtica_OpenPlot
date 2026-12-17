@@ -16,8 +16,8 @@ export const meta = {
   needs: ['dem'],
   params: [
     { key: 'autoInterval', label: 'Automatisk ekvidistanse (passer til flatt og bratt land)', type: 'checkbox', default: true },
-    { key: 'autoContourCount', label: 'Automatisk: omtrent antall kotenivåer', type: 'range', min: 5, max: 60, step: 1, default: 20 },
-    { key: 'contourIntervalM', label: 'Ekvidistanse når automatikk er av (m)', type: 'range', min: 1, max: 200, step: 1, default: 50 },
+    { key: 'autoContourCount', label: 'Automatisk: omtrent antall kotenivåer', type: 'range', min: 5, max: 60, step: 1, default: 20, showIf: { autoInterval: true } },
+    { key: 'contourIntervalM', label: 'Ekvidistanse når automatikk er av (m)', type: 'range', min: 1, max: 200, step: 1, default: 50, showIf: { autoInterval: false } },
     { key: 'indexContourEvery', label: 'Tellekurve hver n-te kote (eget lag)', type: 'range', min: 3, max: 10, step: 1, default: 4 },
     { key: 'seaLevelContour', label: 'Strandlinje ved 0 m (eget lag)', type: 'checkbox', default: true },
     { key: 'gridResolutionMm', label: 'Oppløsning (mm)', type: 'range', min: 0.3, max: 3, step: 0.05, default: 0.6 },

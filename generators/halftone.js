@@ -13,13 +13,13 @@ export const meta = {
     { key: 'cellSizeMm', label: 'Cellestørrelse (mm)', type: 'range', min: 0.8, max: 20, step: 0.1, default: 3.5 },
     { key: 'gridType', label: 'Rutenett', type: 'select', options: ['square', 'hex', 'line-raster'], labels: { square: 'Kvadratisk', hex: 'Heksagonalt', 'line-raster': 'Linjeraster (tykke/tynne linjer)' }, default: 'hex' },
     { key: 'gridAngleDeg', label: 'Rutenettets vinkel (°)', type: 'range', min: 0, max: 90, step: 1, default: 15 },
-    { key: 'shape', label: 'Symbol', type: 'select', options: ['concentric-circles', 'spiral', 'diamond', 'square', 'parallel-bars'], labels: { 'concentric-circles': 'Konsentriske sirkler', spiral: 'Spiral', diamond: 'Rombe', square: 'Kvadrat', 'parallel-bars': 'Parallelle streker' }, default: 'concentric-circles' },
+    { key: 'shape', label: 'Symbol', type: 'select', options: ['concentric-circles', 'spiral', 'diamond', 'square', 'parallel-bars'], labels: { 'concentric-circles': 'Konsentriske sirkler', spiral: 'Spiral', diamond: 'Rombe', square: 'Kvadrat', 'parallel-bars': 'Parallelle streker' }, default: 'concentric-circles', showIf: { gridType: '!line-raster' } },
     { key: 'minSizeRatio', label: 'Minste størrelse (andel av cellen)', type: 'range', min: 0, max: 0.5, step: 0.01, default: 0.04 },
     { key: 'maxSizeRatio', label: 'Største størrelse (andel av cellen)', type: 'range', min: 0.3, max: 1.5, step: 0.01, default: 0.95 },
-    { key: 'ringSpacingMm', label: 'Linjeavstand inne i symbolet (mm)', type: 'range', min: 0.15, max: 2, step: 0.05, default: 0.4 },
+    { key: 'ringSpacingMm', label: 'Linjeavstand inne i symbolet (mm)', type: 'range', min: 0.15, max: 2, step: 0.05, default: 0.4, showIf: (p) => p.gridType === 'line-raster' || ['concentric-circles', 'spiral'].includes(p.shape) },
     { key: 'toneCurve', label: 'Tonekurve', type: 'range', min: 0.1, max: 5, step: 0.01, default: 1 },
     { key: 'whiteThreshold', label: 'Hopp over lyse celler (mørkhet under)', type: 'range', min: 0, max: 0.5, step: 0.005, default: 0.04 },
-    { key: 'staggerRows', label: 'Forskyv annenhver rad (kvadratisk)', type: 'checkbox', default: false },
+    { key: 'staggerRows', label: 'Forskyv annenhver rad (kvadratisk)', type: 'checkbox', default: false, showIf: { gridType: 'square' } },
   ],
 };
 

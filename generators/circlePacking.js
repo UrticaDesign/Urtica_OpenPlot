@@ -15,8 +15,8 @@ export const meta = {
     { key: 'boundaryShape', label: 'Form', type: 'select', options: ['rectangle', 'circle', 'triangle'], labels: { rectangle: 'Rektangel', circle: 'Sirkel', triangle: 'Trekant' }, default: 'rectangle' },
     { key: 'sizeGradientMode', label: 'Størrelse', type: 'select', options: ['uniform', 'radial-center', 'noise', 'top-to-bottom'], labels: { uniform: 'Fritt', 'radial-center': 'Store i midten', noise: 'Styrt av støy', 'top-to-bottom': 'Store øverst' }, default: 'uniform' },
     { key: 'innerStyle', label: 'Innmat', type: 'select', options: ['empty', 'concentric-rings', 'spiral', 'radial-spokes', 'parallel-hatch'], labels: { empty: 'Tom', 'concentric-rings': 'Konsentriske ringer', spiral: 'Spiral', 'radial-spokes': 'Eiker', 'parallel-hatch': 'Skravering' }, default: 'concentric-rings' },
-    { key: 'ringSpacingMm', label: 'Avstand i innmaten (mm)', type: 'range', min: 0.4, max: 4, step: 0.05, default: 1.2 },
-    { key: 'concentricRings', label: 'Maks antall ringer', type: 'range', min: 1, max: 30, step: 1, default: 8 },
+    { key: 'ringSpacingMm', label: 'Avstand i innmaten (mm)', type: 'range', min: 0.4, max: 4, step: 0.05, default: 1.2, showIf: { innerStyle: '!empty' } },
+    { key: 'concentricRings', label: 'Maks antall ringer', type: 'range', min: 1, max: 30, step: 1, default: 8, showIf: { innerStyle: 'concentric-rings' } },
     { key: 'layerBySize', label: 'Store og små sirkler på hvert sitt lag', type: 'checkbox', default: true },
   ],
 };

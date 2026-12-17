@@ -12,11 +12,11 @@ export const meta = {
   seedless: true, // samme tegning uansett seed
   params: [
     { key: 'pendulumMode', label: 'Pendel', type: 'select', options: ['double-pendulum', 'magnetic-pendulum'], labels: { 'double-pendulum': 'Dobbelpendel', 'magnetic-pendulum': 'Magnetpendel' }, default: 'magnetic-pendulum' },
-    { key: 'magnetCount', label: 'Antall magneter', type: 'range', min: 3, max: 6, step: 1, default: 3 },
+    { key: 'magnetCount', label: 'Antall magneter', type: 'range', min: 3, max: 6, step: 1, default: 3, showIf: { pendulumMode: 'magnetic-pendulum' } },
     { key: 'initialAngle1Deg', label: 'Startvinkel 1 (°)', type: 'range', min: -180, max: 180, step: 0.5, default: 120 },
     { key: 'initialAngle2Deg', label: 'Startvinkel 2 (°)', type: 'range', min: -180, max: 180, step: 0.5, default: -40 },
     { key: 'gravity', label: 'Tyngdekraft', type: 'range', min: 1, max: 20, step: 0.1, default: 9.8 },
-    { key: 'magnetStrength', label: 'Magnetstyrke', type: 'range', min: 0.5, max: 10, step: 0.1, default: 1.5 },
+    { key: 'magnetStrength', label: 'Magnetstyrke', type: 'range', min: 0.5, max: 10, step: 0.1, default: 1.5, showIf: { pendulumMode: 'magnetic-pendulum' } },
     { key: 'friction', label: 'Friksjon', type: 'range', min: 0.001, max: 0.05, step: 0.001, default: 0.003 },
     { key: 'steps', label: 'Antall steg', type: 'range', min: 2000, max: 25000, step: 100, default: 12000 },
     { key: 'dt', label: 'Tidssteg', type: 'range', min: 0.005, max: 0.02, step: 0.0005, default: 0.01 },

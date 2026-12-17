@@ -16,11 +16,11 @@ export const meta = {
   needs: ['gpx'],
   params: [
     { key: 'backgroundMode', label: 'Bakgrunn', type: 'select', options: ['topo-contours', 'street-map', 'coastline', 'none'], labels: { 'topo-contours': 'Høydekoter', 'street-map': 'Gatekart (OSM)', coastline: 'Kystlinje', none: 'Ingen' }, default: 'topo-contours' },
-    { key: 'contourIntervalM', label: 'Bakgrunn: ekvidistanse (m)', type: 'range', min: 1, max: 200, step: 1, default: 25 },
+    { key: 'contourIntervalM', label: 'Bakgrunn: ekvidistanse (m)', type: 'range', min: 1, max: 200, step: 1, default: 25, showIf: { backgroundMode: 'topo-contours' } },
     { key: 'doubleTrackLine', label: 'Dobbel strek for sporet', type: 'checkbox', default: false },
     { key: 'showStartEndMarkers', label: 'Start- og sluttmerke', type: 'checkbox', default: true },
     { key: 'showElevationProfile', label: 'Høydeprofil nederst', type: 'checkbox', default: true },
-    { key: 'profileHeightMm', label: 'Høydeprofilens høyde (mm)', type: 'range', min: 15, max: 45, step: 1, default: 22 },
+    { key: 'profileHeightMm', label: 'Høydeprofilens høyde (mm)', type: 'range', min: 15, max: 45, step: 1, default: 22, showIf: { showElevationProfile: true } },
   ],
 };
 

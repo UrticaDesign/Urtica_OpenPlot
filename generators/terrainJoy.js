@@ -14,7 +14,7 @@ export const meta = {
     { key: 'verticalExaggeration', label: 'Høydeoverdrivelse', type: 'range', min: 0.5, max: 8, step: 0.1, default: 2.5 },
     { key: 'viewAngleDeg', label: 'Se fra retning (°, 0 = sør)', type: 'range', min: 0, max: 360, step: 1, default: 0 },
     { key: 'skipSeaLevel', label: 'Skjul hav (bare fjellsilhuett)', type: 'checkbox', default: false },
-    { key: 'seaLevelThresholdM', label: 'Havnivå (m)', type: 'range', min: 0, max: 10, step: 0.5, default: 1 },
+    { key: 'seaLevelThresholdM', label: 'Havnivå (m)', type: 'range', min: 0, max: 10, step: 0.5, default: 1, showIf: { skipSeaLevel: true } },
     { key: 'smoothingPasses', label: 'Utjevning', type: 'range', min: 0, max: 3, step: 1, default: 1 },
     { key: 'hiddenLineRemoval', label: 'Skjul bakre linjer', type: 'checkbox', default: true },
   ],

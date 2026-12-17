@@ -15,9 +15,9 @@ export const meta = {
   category: 'Fysikk og felt',
   params: [
     { key: 'layout', label: 'Poler', type: 'select', options: ['random', 'dipole', 'quadrupole', 'ring', 'grid'], labels: { random: 'Tilfeldige', dipole: 'Dipol (+ −)', quadrupole: 'Kvadrupol', ring: 'Ring', grid: 'Rutenett' }, default: 'random' },
-    { key: 'poleCount', label: 'Antall poler (tilfeldig/ring/rutenett)', type: 'range', min: 2, max: 24, step: 1, default: 6 },
-    { key: 'positiveShare', label: 'Andel positive poler', type: 'range', min: 0, max: 1, step: 0.05, default: 0.5 },
-    { key: 'chargeVariation', label: 'Variasjon i ladning', type: 'range', min: 0, max: 1, step: 0.05, default: 0.3 },
+    { key: 'poleCount', label: 'Antall poler (tilfeldig/ring/rutenett)', type: 'range', min: 2, max: 24, step: 1, default: 6, showIf: { layout: ['random', 'ring', 'grid'] } },
+    { key: 'positiveShare', label: 'Andel positive poler', type: 'range', min: 0, max: 1, step: 0.05, default: 0.5, showIf: { layout: 'random' } },
+    { key: 'chargeVariation', label: 'Variasjon i ladning', type: 'range', min: 0, max: 1, step: 0.05, default: 0.3, showIf: { layout: ['random', 'ring', 'grid'] } },
     { key: 'linesPerCharge', label: 'Linjer per pol', type: 'range', min: 4, max: 96, step: 1, default: 28 },
     { key: 'falloff', label: 'Avtaking (2 = 1/r²)', type: 'range', min: 1, max: 3, step: 0.05, default: 2 },
     { key: 'stepMm', label: 'Steglengde (mm)', type: 'range', min: 0.2, max: 3, step: 0.05, default: 0.6 },

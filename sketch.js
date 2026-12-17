@@ -16,7 +16,7 @@ import { exportPDF, describeImage, dataUrlToBytes } from './core/pdfExporter.js'
 import { PlotWorkerClient } from './core/workerClient.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
 import { loadImageFile, loadImageUrl, loadDemoImage } from './core/imageLoader.js';
-import { refreshRelevance } from './core/relevance.js';
+import { refreshRelevance, isRelevant } from './core/relevance.js';
 import { harmonize, isHeavyValue } from './core/harmony.js';
 import { GROUPS, DESCRIPTIONS, groupOf } from './generators/catalog.js';
 import { analyzeImage, describe as describeImageStats, suggestSettings } from './core/imageAnalysis.js';
@@ -998,6 +998,7 @@ function refreshGlobalRelevance() {
 function onGlobalChange(key, value) {
   state.globals[key] = value;
   if (key === 'fileNameTemplate') updateFilenamePreview();
+  if (key === 'layerCount') refreshGenRelevance();
 
   if (key === 'paperFormat') {
     // Standardmarg per format (A5 15, A4 20, A3 25 mm)
@@ -1243,7 +1244,7 @@ function buildGeneratorPanel() {
       if (def.preset && gen.meta.presets?.[v]) {
         Object.assign(params, gen.meta.presets[v]);
         buildGeneratorPanel();
-      } else refreshRelevance(root, params);
+      } else refreshGenRelevance();
       scheduleRecompute();
     });
     if (def.key && def.type !== 'heading') {
@@ -1271,7 +1272,13 @@ function buildGeneratorPanel() {
     }
     root.append(ctrl);
   }
-  refreshRelevance(root, params);
+  refreshGenRelevance();
+}
+
+/** Skjuler innstillinger som ikke gjelder for det som er valgt. Antall lag (globalt) tas med. */
+function refreshGenRelevance() {
+  const root = document.getElementById('gen-params');
+  if (root) refreshRelevance(root, { layerCount: state.globals.layerCount, ...currentParams() });
 }
 
 const fold = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/å/g, 'a');
@@ -1776,7 +1783,8 @@ function formatParam(def, value) {
 }
 
 function paramRows(defs, values) {
-  return defs.filter((d) => d.key && !d.previewOnly).map((d) => [d.label, formatParam(d, values[d.key])]);
+  const ctx = { layerCount: state.globals.layerCount, ...values };
+  return defs.filter((d) => d.key && !d.previewOnly && isRelevant(d, ctx)).map((d) => [d.label, formatParam(d, values[d.key])]);
 }
 
 function downloadPDF() {

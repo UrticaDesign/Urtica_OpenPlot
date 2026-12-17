@@ -31,8 +31,8 @@ export const meta = {
     { key: 'shrinkToFit', label: 'Krymp teksten så den får plass', type: 'checkbox', default: true },
     { key: 'heading1', label: 'Ramme', type: 'heading' },
     { key: 'border', label: 'Ramme', type: 'select', options: ['none', 'single', 'double', 'corner-ticks', 'ornament', 'technical'], labels: { none: 'Ingen', single: 'Enkel', double: 'Dobbel', 'corner-ticks': 'Hjørnemerker', ornament: 'Ornamentkant (bølge)', technical: 'Teknisk tegning (soner og tittelfelt)' }, default: 'double' },
-    { key: 'borderGapMm', label: 'Avstand i dobbel ramme / ornament (mm)', type: 'range', min: 0.5, max: 20, step: 0.1, default: 3 },
-    { key: 'titleBlockText', label: 'Tittelfelt (teknisk ramme)', type: 'text', default: 'TITTEL\nTEGNET AV\nMÅLESTOKK 1:1' },
+    { key: 'borderGapMm', label: 'Avstand i dobbel ramme / ornament (mm)', type: 'range', min: 0.5, max: 20, step: 0.1, default: 3, showIf: { border: '!none' } },
+    { key: 'titleBlockText', label: 'Tittelfelt (teknisk ramme)', type: 'text', default: 'TITTEL\nTEGNET AV\nMÅLESTOKK 1:1', showIf: { border: 'technical' } },
     { key: 'layerMode', label: 'Lag', type: 'select', options: ['single', 'text-frame'], labels: { single: 'Ett lag', 'text-frame': 'Tekst og ramme hver for seg' }, default: 'text-frame' },
   ],
 };

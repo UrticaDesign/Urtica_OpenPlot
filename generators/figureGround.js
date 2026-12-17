@@ -12,9 +12,9 @@ export const meta = {
   needs: ['osm'],
   params: [
     { key: 'fillBuildingsWithHatch', label: 'Skraver byggene', type: 'checkbox', default: true },
-    { key: 'hatchSpacingMm', label: 'Skraveringsavstand (mm)', type: 'range', min: 0.3, max: 2.5, step: 0.05, default: 0.7 },
-    { key: 'hatchAngleMode', label: 'Skraveringsvinkel', type: 'select', options: ['fixed', 'align-to-building', 'random'], labels: { fixed: 'Fast', 'align-to-building': 'Langs byggets lengste vegg', random: 'Tilfeldig per bygg' }, default: 'align-to-building' },
-    { key: 'hatchAngleDeg', label: 'Fast vinkel (°)', type: 'range', min: 0, max: 180, step: 1, default: 45 },
+    { key: 'hatchSpacingMm', label: 'Skraveringsavstand (mm)', type: 'range', min: 0.3, max: 2.5, step: 0.05, default: 0.7, showIf: { fillBuildingsWithHatch: true } },
+    { key: 'hatchAngleMode', label: 'Skraveringsvinkel', type: 'select', options: ['fixed', 'align-to-building', 'random'], labels: { fixed: 'Fast', 'align-to-building': 'Langs byggets lengste vegg', random: 'Tilfeldig per bygg' }, default: 'align-to-building', showIf: { fillBuildingsWithHatch: true } },
+    { key: 'hatchAngleDeg', label: 'Fast vinkel (°)', type: 'range', min: 0, max: 180, step: 1, default: 45, showIf: { fillBuildingsWithHatch: true, hatchAngleMode: 'fixed' } },
     { key: 'includeStreetCenterlines', label: 'Gatenes midtlinjer (eget lag)', type: 'checkbox', default: false },
     { key: 'minBuildingSizeMm', label: 'Fjern bygg mindre enn (mm)', type: 'range', min: 0, max: 5, step: 0.1, default: 0.8 },
   ],

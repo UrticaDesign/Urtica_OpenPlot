@@ -26,7 +26,7 @@ export const meta = {
     { key: 'cornerRounding', label: 'Avrunding av hjørner', type: 'range', min: 0, max: 3, step: 1, default: 1 },
     { key: 'jitterMm', label: 'Tilfeldig skjelving (mm)', type: 'range', min: 0, max: 2, step: 0.05, default: 0 },
     { key: 'noiseDisplaceMm', label: 'Støyforskyvning (mm)', type: 'range', min: 0, max: 8, step: 0.1, default: 0 },
-    { key: 'noiseScale', label: 'Støyskala', type: 'range', min: 0.005, max: 0.08, step: 0.001, default: 0.02 },
+    { key: 'noiseScale', label: 'Støyskala', type: 'range', min: 0.005, max: 0.08, step: 0.001, default: 0.02, showIf: (p) => p.noiseDisplaceMm > 0 },
     { key: 'scaleRatio', label: 'Størrelse', type: 'range', min: 0.5, max: 1, step: 0.01, default: 0.96 },
     { key: 'rotationDeg', label: 'Rotasjon (°)', type: 'range', min: 0, max: 360, step: 1, default: 0 },
     { key: 'splitIntoLayers', label: 'Del i pennelag langs kurven', type: 'range', min: 1, max: 4, step: 1, default: 1 },

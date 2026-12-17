@@ -14,7 +14,7 @@ export const meta = {
     { key: 'maxSteps', label: 'Maks steg', type: 'range', min: 10, max: 250, step: 1, default: 120 },
     { key: 'stepLengthMm', label: 'Steglengde (mm)', type: 'range', min: 0.3, max: 3.0, step: 0.05, default: 0.8 },
     { key: 'noiseScale', label: 'Støyskala', type: 'range', min: 0.002, max: 0.05, step: 0.001, default: 0.012 },
-    { key: 'octaves', label: 'Oktaver', type: 'range', min: 1, max: 4, step: 1, default: 2 },
+    { key: 'octaves', label: 'Oktaver', type: 'range', min: 1, max: 4, step: 1, default: 2, showIf: { fieldType: '!sine-waves' } },
     { key: 'turbulence', label: 'Turbulens', type: 'range', min: 0.5, max: 8.0, step: 0.1, default: 2.0 },
     { key: 'angleOffsetDeg', label: 'Vinkelforskyvning (°)', type: 'range', min: 0, max: 360, step: 1, default: 0 },
     { key: 'angleQuantizeSteps', label: 'Vinkelkvantisering', type: 'select', options: [0, 4, 6, 8, 12], default: 0 },

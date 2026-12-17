@@ -17,7 +17,7 @@ export const meta = {
     { key: 'includeWater', label: 'Vann, elver og kyst', type: 'checkbox', default: true },
     { key: 'includeBuildings', label: 'Bygninger', type: 'checkbox', default: false },
     { key: 'doubleStrokeMajorRoads', label: 'Dobbel strek for store veier', type: 'checkbox', default: false },
-    { key: 'roadWidthMm', label: 'Bredde på doble veier (mm)', type: 'range', min: 0.4, max: 3, step: 0.05, default: 0.9 },
+    { key: 'roadWidthMm', label: 'Bredde på doble veier (mm)', type: 'range', min: 0.4, max: 3, step: 0.05, default: 0.9, showIf: { doubleStrokeMajorRoads: true } },
     { key: 'layerAssignment', label: 'Lag', type: 'select', options: ['by-type', 'single-layer'], labels: { 'by-type': 'Etter type (egen penn per type)', 'single-layer': 'Alt på ett lag' }, default: 'by-type' },
   ],
 };
