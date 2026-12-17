@@ -2,6 +2,8 @@
 // Matematiske knuter: torusknuter (p, q) og noen kjente knuter (kløverblad, åttetallsknute,
 // Lissajous-knute), tegnet ovenfra med luke der tråden går under, eller som et rør.
 
+import { tubeStrands } from '../core/tube.js';
+
 export const meta = {
   id: 'torusKnot',
   name: 'Matematiske knuter',
@@ -17,6 +19,7 @@ export const meta = {
     { key: 'lz', label: 'Frekvens z', type: 'range', min: 1, max: 9, step: 1, default: 7, showIf: { knot: 'lissajous' } },
     { key: 'style', label: 'Tegnes som', type: 'select', options: ['gaps', 'tube', 'line'], labels: { gaps: 'Linje med luke under kryss', tube: 'Rør (to kanter) med over og under', line: 'Bare linjen' }, default: 'gaps' },
     { key: 'gapMm', label: 'Luke / rørbredde (mm)', type: 'range', min: 0.5, max: 12, step: 0.1, default: 3, showIf: { style: ['gaps', 'tube'] } },
+    { key: 'airMm', label: 'Luft rundt kryssene (mm)', type: 'range', min: 0, max: 4, step: 0.05, default: 0.6, showIf: { style: 'tube' } },
     { key: 'tubeLines', label: 'Linjer i røret', type: 'range', min: 2, max: 9, step: 1, default: 2, showIf: { style: 'tube' } },
     { key: 'sizePct', label: 'Størrelse (%)', type: 'range', min: 10, max: 100, step: 1, default: 88 },
   ],
@@ -40,72 +43,11 @@ export function generate({ boundsMm: b, params: p }) {
   P.push(P[0]);
   const style = p.style || 'gaps';
   if (style === 'line') return [{ layerIndex: 0, name: 'Knute', polylines: [P.map(([x, y]) => [x, y])] }];
-  const gap = p.gapMm ?? 3;
-  // Finn kryssinger mellom segmentene og hvilken del som er under
-  const under = new Uint8Array(P.length);
-  const segs = P.length - 1;
-  const cell = Math.max(gap * 2, 4);
-  const grid = new Map();
-  for (let i = 0; i < segs; i++) {
-    const k = `${Math.floor(P[i][0] / cell)},${Math.floor(P[i][1] / cell)}`;
-    if (!grid.has(k)) grid.set(k, []);
-    grid.get(k).push(i);
-  }
-  const marks = []; // [segmentIndex, t] der tråden er under
-  for (let i = 0; i < segs; i++) {
-    const gx = Math.floor(P[i][0] / cell), gy = Math.floor(P[i][1] / cell);
-    for (let dx = -1; dx <= 1; dx++)
-      for (let dy = -1; dy <= 1; dy++)
-        for (const j of grid.get(`${gx + dx},${gy + dy}`) || []) {
-          if (j <= i + 1 || (i === 0 && j === segs - 1)) continue;
-          const x = intersect(P[i], P[i + 1], P[j], P[j + 1]);
-          if (!x) continue;
-          const zi = P[i][2] + (P[i + 1][2] - P[i][2]) * x.t;
-          const zj = P[j][2] + (P[j + 1][2] - P[j][2]) * x.u;
-          if (zi < zj) marks.push([i, x.t]);
-          else marks.push([j, x.u]);
-        }
-  }
-  // Arclengde for hvert punkt, så lukene kan måles i mm
-  const s = [0];
-  for (let i = 1; i < P.length; i++) s.push(s[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-  const total = s[s.length - 1];
-  const holes = marks.map(([i, t]) => s[i] + (s[i + 1] - s[i]) * t).sort((a, c) => a - c);
-  const isHole = (d) => holes.some((h) => Math.abs(h - d) < gap / 2 || Math.abs(h - d) > total - gap / 2);
-  if (style === 'gaps') {
-    const out = [];
-    let cur = [];
-    for (let i = 0; i < P.length; i++) {
-      if (isHole(s[i])) {
-        if (cur.length >= 2) out.push(cur);
-        cur = [];
-      } else cur.push([P[i][0], P[i][1]]);
-    }
-    if (cur.length >= 2) out.push(cur);
-    return [{ layerIndex: 0, name: 'Knute', polylines: out }];
-  }
-  // Rør: parallelle linjer; der røret går under, brytes alle linjene litt bredere
-  const L = Math.max(2, Math.round(p.tubeLines ?? 2));
-  const out = [];
-  const holeW = gap * 1.6;
-  const isTubeHole = (d) => holes.some((h) => Math.abs(h - d) < holeW / 2 || Math.abs(h - d) > total - holeW / 2);
-  for (let k = 0; k < L; k++) {
-    const off = (k / (L - 1) - 0.5) * gap;
-    let cur = [];
-    for (let i = 0; i < P.length; i++) {
-      const a = P[Math.max(0, i - 1)], c = P[Math.min(P.length - 1, i + 1)];
-      const dx = c[0] - a[0], dy = c[1] - a[1];
-      const Ln = Math.hypot(dx, dy) || 1;
-      if (isTubeHole(s[i])) {
-        if (cur.length >= 2) out.push(cur);
-        cur = [];
-        continue;
-      }
-      cur.push([P[i][0] - (dy / Ln) * off, P[i][1] + (dx / Ln) * off]);
-    }
-    if (cur.length >= 2) out.push(cur);
-  }
-  return [{ layerIndex: 0, name: 'Knute', polylines: out }];
+  // Over og under: kryssene finnes geometrisk, og strekene klippes mot kanten av den som går over
+  const closed = P.slice(0, -1);
+  if (style === 'gaps') return [{ layerIndex: 0, name: 'Knute', polylines: tubeStrands([closed], { width: 0, lines: 1, gap: p.gapMm ?? 3 }) }];
+  const polylines = tubeStrands([closed], { width: p.gapMm ?? 3, lines: Math.max(2, Math.round(p.tubeLines ?? 2)), gap: p.airMm ?? 0.6 });
+  return [{ layerIndex: 0, name: 'Knute', polylines }];
 }
 
 function knotPoint(p, t) {
@@ -119,14 +61,4 @@ function knotPoint(p, t) {
   const r = p.innerRatio ?? 0.45;
   const rr = 1 + r * Math.cos(Q * t);
   return [rr * Math.cos(P * t), rr * Math.sin(P * t), r * Math.sin(Q * t)];
-}
-
-function intersect(a, b, c, d) {
-  const r0 = b[0] - a[0], r1 = b[1] - a[1], s0 = d[0] - c[0], s1 = d[1] - c[1];
-  const den = r0 * s1 - r1 * s0;
-  if (Math.abs(den) < 1e-12) return null;
-  const t = ((c[0] - a[0]) * s1 - (c[1] - a[1]) * s0) / den;
-  const u = ((c[0] - a[0]) * r1 - (c[1] - a[1]) * r0) / den;
-  if (t < 0 || t > 1 || u < 0 || u > 1) return null;
-  return { t, u };
 }

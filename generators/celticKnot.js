@@ -7,6 +7,8 @@
 
 import { hashSeed } from '../core/prng.js';
 
+import { bisect, removeLoops, roundKinks, countCrossings } from '../core/tube.js';
+
 export const meta = {
   id: 'celticKnot',
   name: 'Keltiske knuter',
@@ -379,134 +381,6 @@ function traceStrands(V, E) {
         if (states.length) strands.push(states.map(([e, vv, ss, turn]) => ({ e, p: mid(e), t: tangent(e, vv, ss), v: vv, skip: turn ? turn.skip : [], ccw: turn ? turn.ccw : true, next: null })));
       }
   return strands;
-}
-
-/** Punktet mellom a (ute) og b (inne) der grensen går, funnet ved halvering. */
-function bisect(a, b, isInside) {
-  let lo = 0, hi = 1;
-  for (let k = 0; k < 14; k++) {
-    const m = (lo + hi) / 2;
-    if (isInside([a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m])) hi = m;
-    else lo = m;
-  }
-  return [a[0] + (b[0] - a[0]) * lo, a[1] + (b[1] - a[1]) * lo];
-}
-
-/**
- * Fjerner små løkker (svalehaler) som oppstår når kanten av et bredt bånd forskyves inn i en
- * trang sving. Returnerer [{ q, i }] der i er punktnummeret på senterlinjen.
- */
-function removeLoops(pl, win = 40) {
-  const out = pl.map((q, i) => ({ q, i }));
-  const segX = (a, b, c, d) => {
-    const r = sub(b, a), s2 = sub(d, c);
-    const den = cross(r, s2);
-    if (Math.abs(den) < 1e-12) return null;
-    const t = cross(sub(c, a), s2) / den;
-    const u = cross(sub(c, a), r) / den;
-    return t > 1e-9 && t < 1 - 1e-9 && u > 1e-9 && u < 1 - 1e-9 ? add(a, mul(r, t)) : null;
-  };
-  for (let i = 0; i + 1 < out.length; i++) {
-    for (let j = Math.min(out.length - 2, i + win); j >= i + 2; j--) {
-      const x = segX(out[i].q, out[i + 1].q, out[j].q, out[j + 1].q);
-      if (x) {
-        out.splice(i + 1, j - i, { q: x, i: out[i + 1].i });
-        break;
-      }
-    }
-  }
-  // Små pigger der kanten snur nesten helt (rester av en løkke som ikke krysset seg selv)
-  for (let pass = 0; pass < 4; pass++) {
-    let changed = false;
-    for (let i = 1; i + 1 < out.length; i++) {
-      const u = unit(sub(out[i].q, out[i - 1].q));
-      const w = unit(sub(out[i + 1].q, out[i].q));
-      if (dot(u, w) < -0.3) {
-        out.splice(i, 1);
-        changed = true;
-        i--;
-      }
-    }
-    if (!changed) break;
-  }
-  return out;
-}
-
-/**
- * Runder av skarpe knekker (der en løkke ble fjernet i en trang vending), så det indre hullet i
- * en sving blir en liten bue i stedet for en spiss. Virker på [{ q, i }].
- */
-function roundKinks(ring, d, minDeg = 30) {
-  const cosMax = Math.cos((minDeg * Math.PI) / 180);
-  const out = [];
-  let k = 0;
-  const n = ring.length;
-  const at = (from, dist, dir) => {
-    // Punkt en buelengde dist fra ring[from] i retning dir (±1)
-    let j = from, rest = dist;
-    while (true) {
-      const nj = j + dir;
-      if (nj < 0 || nj >= n) return { q: ring[j].q, j };
-      const seg = len(sub(ring[nj].q, ring[j].q));
-      if (seg >= rest) return { q: add(ring[j].q, mul(sub(ring[nj].q, ring[j].q), rest / (seg || 1))), j: nj };
-      rest -= seg;
-      j = nj;
-    }
-  };
-  while (k < n) {
-    if (k > 0 && k < n - 1) {
-      const u = unit(sub(ring[k].q, ring[k - 1].q)), w = unit(sub(ring[k + 1].q, ring[k].q));
-      if (dot(u, w) < cosMax) {
-        const A = at(k, d, -1), B = at(k, d, 1);
-        // Fjern punktene etter A som allerede er lagt ut
-        while (out.length && out[out.length - 1].k > A.j) out.pop();
-        const P = ring[k].q;
-        for (let t = 0; t <= 8; t++) {
-          const s = t / 8, r = 1 - s;
-          out.push({ q: [r * r * A.q[0] + 2 * r * s * P[0] + s * s * B.q[0], r * r * A.q[1] + 2 * r * s * P[1] + s * s * B.q[1]], i: ring[k].i, k });
-        }
-        k = B.j;
-        continue;
-      }
-    }
-    out.push({ ...ring[k], k });
-    k++;
-  }
-  return out;
-}
-
-/** Antall steder der to streker krysser hverandre (skal være 0 i en riktig tegnet knute). */
-function countCrossings(pls) {
-  const segs = [];
-  // Endestykkene hoppes over: der møter under-båndet over-båndets kant (berøring er riktig)
-  pls.forEach((pl, pi) => { for (let i = 1; i + 2 < pl.length; i++) segs.push([pl[i], pl[i + 1], pi, i]); });
-  const C = 2;
-  const grid = new Map();
-  const cells = (a, b) => {
-    const out = [];
-    for (let x = Math.floor(Math.min(a[0], b[0]) / C); x <= Math.floor(Math.max(a[0], b[0]) / C); x++)
-      for (let y = Math.floor(Math.min(a[1], b[1]) / C); y <= Math.floor(Math.max(a[1], b[1]) / C); y++) out.push(x * 100003 + y);
-    return out;
-  };
-  segs.forEach((sg, k) => { for (const c of cells(sg[0], sg[1])) { let l = grid.get(c); if (!l) grid.set(c, (l = [])); l.push(k); } });
-  let n = 0;
-  const done = new Set();
-  for (const l of grid.values())
-    for (let i = 0; i < l.length; i++)
-      for (let j = i + 1; j < l.length; j++) {
-        const A = segs[l[i]], B = segs[l[j]];
-        if (A[2] === B[2] && Math.abs(A[3] - B[3]) <= 1) continue;
-        const r = sub(A[1], A[0]), q = sub(B[1], B[0]);
-        const den = cross(r, q);
-        if (Math.abs(den) < 1e-12) continue;
-        const ca = sub(B[0], A[0]);
-        const t = cross(ca, q) / den, u = cross(ca, r) / den;
-        if (t > 1e-6 && t < 1 - 1e-6 && u > 1e-6 && u < 1 - 1e-6) {
-          const key = Math.min(l[i], l[j]) * 1e7 + Math.max(l[i], l[j]);
-          if (!done.has(key)) { done.add(key); n++; }
-        }
-      }
-  return n;
 }
 
 function bezier(p0, p1, p2, p3, n) {
