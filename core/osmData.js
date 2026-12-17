@@ -78,14 +78,25 @@ export function parseOsmXml(text) {
 /** Overpass-JSON med «out geom» (veier har geometry). */
 export function parseOverpassJson(obj) {
   const ways = [];
+  // geometry: [{lat, lon}] fra Overpass, eller kompakt g: [lat, lon, lat, lon, …] (forhåndshentede områder)
+  const coordsOf = (e) => {
+    if (e.g) {
+      const out = [];
+      for (let i = 0; i + 1 < e.g.length; i += 2) out.push([e.g[i], e.g[i + 1]]);
+      return out;
+    }
+    return e.geometry ? e.geometry.map((g) => [g.lat, g.lon]) : null;
+  };
   for (const el of obj.elements || []) {
-    if (el.type === 'way' && el.geometry) {
-      const w = makeWay(el.tags || {}, el.geometry.map((g) => [g.lat, g.lon]));
+    if (el.type === 'way') {
+      const c = coordsOf(el);
+      const w = c && makeWay(el.tags || {}, c);
       if (w) ways.push(w);
     } else if (el.type === 'relation' && el.members) {
       for (const mem of el.members) {
-        if (mem.type !== 'way' || !mem.geometry) continue;
-        const w = makeWay(el.tags || {}, mem.geometry.map((g) => [g.lat, g.lon]));
+        if (mem.type !== 'way') continue;
+        const c = coordsOf(mem);
+        const w = c && makeWay(el.tags || {}, c);
         if (w) ways.push(w);
       }
     }
