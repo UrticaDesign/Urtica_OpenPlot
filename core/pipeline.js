@@ -7,6 +7,8 @@ import { createNoise } from './noise.js';
 import { createPaper } from './paper.js';
 import { clipLayers } from './clipper.js';
 import { buildFrame } from './frame.js';
+import { buildSignature } from './signature.js';
+import { distributeLayers } from './layerDistribution.js';
 import { optimizeLayers, computeStats } from './optimizer.js';
 import { createImageSampler, IMAGE_PARAM_KEYS, fitBoundsToImage, cropRect } from './imageSampler.js';
 import { buildMapContext } from './mapContext.js';
@@ -116,6 +118,10 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     // Kartmaske: sirkel eller sekskant
     const mask = mapCtx ? maskPolygon(globals.maskShape, drawBounds) : null;
     if (mask) layers = layers.map((l) => ({ ...l, polylines: clipToConvex(l.polylines, mask) }));
+    // Lagfordeling: linjene fordeles på pennene etter valgt regel
+    if (globals.layerDistribution && globals.layerDistribution !== 'generator') {
+      layers = distributeLayers(layers, globals.layerDistribution, layerCount, drawBounds, runSeed, colors);
+    }
     if (mapCtx) {
       const extra = [];
       if (globals.maskOutline) extra.push(mask ? [...mask, mask[0]] : [[drawBounds.x, drawBounds.y], [drawBounds.x + drawBounds.w, drawBounds.y], [drawBounds.x + drawBounds.w, drawBounds.y + drawBounds.h], [drawBounds.x, drawBounds.y + drawBounds.h], [drawBounds.x, drawBounds.y]]);
@@ -162,6 +168,23 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
         const existing = layers.find((l) => l.layerIndex === idx);
         if (existing) existing.polylines = existing.polylines.concat(frame);
         else layers.push({ layerIndex: idx, name: 'Ramme', color: colors[idx % colors.length], polylines: frame });
+      }
+    }
+  }
+  // Signatur i margen (eget lag eller lag 1), også utenfor tegneområdet
+  if (globals.showSignature) {
+    const sig = buildSignature(paper, globals, seed);
+    if (sig.length) {
+      if (globals.signatureLayer === 'own') {
+        const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
+        layers.push({ layerIndex: idx, name: 'Signatur', color: colors[idx % colors.length], polylines: sig });
+      } else {
+        let first = layers.find((l) => l.layerIndex === 0);
+        if (!first) {
+          first = { layerIndex: 0, color: colors[0], polylines: [] };
+          layers.unshift(first);
+        }
+        first.polylines = first.polylines.concat(sig);
       }
     }
   }

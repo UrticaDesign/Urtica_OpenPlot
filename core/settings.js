@@ -1,6 +1,8 @@
 import { IMAGE_SECTION } from './imageSampler.js';
 import { MAP_SECTION } from './mapContext.js';
 import { WIDER_RANGES, widen } from './ranges.js';
+import { FONT_STYLES, FONT_STYLE_LABELS } from './strokeFont.js';
+import { DISTRIBUTIONS, DISTRIBUTION_LABELS } from './layerDistribution.js';
 
 // core/settings.js
 // Skjema for globale innstillinger (felles for alle generatorer). DOM-fritt.
@@ -24,6 +26,7 @@ export const GLOBAL_SECTIONS = [
     params: [
       { key: 'penWidthMm', label: 'Pennetykkelse (mm)', type: 'select', options: [0.25, 0.4, 0.5, 0.8, 1.0], default: 0.4 },
       { key: 'layerCount', label: 'Antall lag', type: 'range', min: 1, max: 6, step: 1, default: 1 },
+      { key: 'layerDistribution', label: 'Lagfordeling (hvilken penn tegner hva)', type: 'select', options: DISTRIBUTIONS, labels: DISTRIBUTION_LABELS, default: 'generator' },
       { key: 'monochromePreview', label: 'Vis alle lag i én farge', type: 'checkbox', default: false, previewOnly: true },
       { key: 'paperBackground', label: 'Papir', type: 'select', options: ['white', 'cream', 'kraft', 'navy', 'black'], labels: { white: 'Hvitt', cream: 'Krem', kraft: 'Kraftpapir', navy: 'Mørkeblått', black: 'Sort' }, default: 'white' },
       { key: 'showMarginGuide', label: 'Vis marg-guide', type: 'checkbox', default: true },
@@ -42,6 +45,19 @@ export const GLOBAL_SECTIONS = [
       { key: 'registrationMarks', label: 'Registreringsmerker i hjørnene (på hvert lag)', type: 'checkbox', default: false },
       { key: 'regMarkSizeMm', label: 'Størrelse på registreringsmerker (mm)', type: 'range', min: 3, max: 20, step: 0.5, default: 6 },
       { key: 'frameLayer', label: 'Rammens lag', type: 'select', options: ['own', 'first'], labels: { own: 'Eget lag (egen penn)', first: 'Samme som lag 1' }, default: 'own' },
+    ],
+  },
+  {
+    title: 'Signatur',
+    params: [
+      { key: 'showSignature', label: 'Skriv signatur i margen', type: 'checkbox', default: false },
+      { key: 'signatureText', label: 'Tekst ({dato}, {år} og {seed} fylles inn)', type: 'text', default: 'Urtica {år}' },
+      { key: 'includeSeedInSignature', label: 'Ta med seed-nummeret', type: 'checkbox', default: false },
+      { key: 'signatureFont', label: 'Skrift', type: 'select', options: FONT_STYLES, labels: FONT_STYLE_LABELS, default: 'script' },
+      { key: 'signatureSizeMm', label: 'Størrelse (mm)', type: 'range', min: 2, max: 12, step: 0.5, default: 4 },
+      { key: 'signaturePosition', label: 'Plassering', type: 'select', options: ['bottomRight', 'bottomCenter', 'bottomLeft'], labels: { bottomRight: 'Nederst til høyre', bottomCenter: 'Nederst i midten', bottomLeft: 'Nederst til venstre' }, default: 'bottomRight' },
+      { key: 'signatureGapMm', label: 'Avstand under motivet (mm)', type: 'range', min: 0, max: 30, step: 0.5, default: 4 },
+      { key: 'signatureLayer', label: 'Signaturens lag', type: 'select', options: ['first', 'own'], labels: { first: 'Samme som lag 1', own: 'Eget lag (egen penn)' }, default: 'first' },
     ],
   },
   {

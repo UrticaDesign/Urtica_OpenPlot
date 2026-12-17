@@ -4,7 +4,7 @@
 // hjørnemerker, ornamentkant eller teknisk tegningsramme med soner og tittelfelt.
 // Fungerer godt lagt oppå andre motiver med «Legg til lag».
 
-import { textPolylines, textWidth } from '../core/strokeFont.js';
+import { textPolylines, textWidth, FONT_STYLES, FONT_STYLE_LABELS } from '../core/strokeFont.js';
 import { DEG, TAU } from '../core/machine.js';
 import { clipPolyline } from '../core/clipper.js';
 
@@ -17,6 +17,8 @@ export const meta = {
   seedless: true,
   params: [
     { key: 'text', label: 'Tekst (flere linjer går fint)', type: 'text', default: 'PENPLOTTER\nSVG-GENERATOR' },
+    { key: 'fontStyle', label: 'Skrift', type: 'select', options: FONT_STYLES, labels: FONT_STYLE_LABELS, default: 'simplex' },
+    { key: 'keepCase', label: 'Små bokstaver slik de er skrevet', type: 'checkbox', default: true },
     { key: 'sizeMm', label: 'Tekststørrelse (mm)', type: 'range', min: 2, max: 80, step: 0.5, default: 14 },
     { key: 'lineSpacing', label: 'Linjeavstand', type: 'range', min: 1, max: 3, step: 0.05, default: 1.6 },
     { key: 'letterSpacingMm', label: 'Bokstavavstand (mm)', type: 'range', min: -2, max: 20, step: 0.1, default: 0.5 },
@@ -38,14 +40,15 @@ export const meta = {
 function textBlock(str, size, p) {
   const lines = String(str ?? '').split(/\r?\n/);
   const lh = size * p.lineSpacing;
-  const widths = lines.map((l) => textWidth(l, size) + p.letterSpacingMm * Math.max(0, [...l].length - 1));
+  const fo = { keepCase: p.keepCase !== false, style: p.fontStyle || 'simplex' };
+  const widths = lines.map((l) => textWidth(l, size, fo) + p.letterSpacingMm * Math.max(0, [...l].length - 1));
   const W = Math.max(0, ...widths);
   const H = size + lh * (lines.length - 1);
   // Lokale koordinater: øvre venstre hjørne i (0,0)
   const pls = [];
   lines.forEach((l, i) => {
     const x = p.align === 'center' ? W / 2 : p.align === 'right' ? W : 0;
-    pls.push(...textPolylines(l, x, size + i * lh, size, { align: p.align, letterSpacing: p.letterSpacingMm }));
+    pls.push(...textPolylines(l, x, size + i * lh, size, { align: p.align, letterSpacing: p.letterSpacingMm, ...fo }));
   });
   return { pls, W, H };
 }
