@@ -1141,9 +1141,10 @@ function buildSuggestRow(gen) {
 function updateSeedNote() {
   const el = document.getElementById('seed-note');
   if (!el) return;
-  const gens = [currentGenerator(), ...(state.stack.length > 1 ? enabledStack().map((e) => getGenerator(e.generatorId)) : [])];
-  // Seed virker hvis minst én generator bruker den, eller forstyrrelser er slått på
-  el.hidden = !gens.every((g) => g.meta.seedless);
+  const gens = [[currentGenerator(), currentParams()], ...(state.stack.length > 1 ? enabledStack().map((e) => [getGenerator(e.generatorId), e.params || {}]) : [])];
+  // Seed virker hvis minst én generator bruker den (seedless kan avhenge av innstillingene)
+  const seedless = ([g, p]) => (typeof g.meta.seedless === 'function' ? g.meta.seedless({ ...defaultParams(g), ...p }) : g.meta.seedless);
+  el.hidden = !gens.every(seedless);
 }
 
 const keySet = (obj, id) => new Set(obj[id] || []);
@@ -1292,6 +1293,7 @@ function buildGeneratorPanel() {
 function refreshGenRelevance() {
   const root = document.getElementById('gen-params');
   if (root) refreshRelevance(root, { layerCount: state.globals.layerCount, ...currentParams() });
+  updateSeedNote();
 }
 
 const fold = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/å/g, 'a');

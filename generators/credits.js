@@ -30,7 +30,7 @@ export const ALGO_CREDITS = {
   tenPrint: [['Commodore 64-programmet «10 PRINT CHR$(205.5+RND(1)); : GOTO 10» og boka av Nick Montfort m.fl. (2012)', 'https://10print.org/']],
   voronoi: [['Georgij Voronoj (1908): Voronoi-diagram', W('Voronoi_diagram')], DELAUNAY],
   mondrian: [['Inspirert av Piet Mondrian (1872–1944). Ingen av verkene hans er kopiert.', W('Piet_Mondrian')]],
-  spaceFilling: [['Giuseppe Peano (1890), David Hilbert (1891), Bill Gosper (1973) og Wacław Sierpiński', W('Space-filling_curve')], ['Gosper-kurven', W('Gosper_curve')]],
+  spaceFilling: [['Giuseppe Peano (1890), David Hilbert (1891), Bill Gosper (1973) og Wacław Sierpiński', W('Space-filling_curve')], ['Gosper-kurven', W('Gosper_curve')], ['Moore-kurven', W('Moore_curve')], ['Sierpinski-kurven', W('Sierpi%C5%84ski_curve')], ['Helge von Koch: Koch-snøfnugget (1904)', W('Koch_snowflake')], ['Kvadratisk Koch-kurve / Minkowski-pølse', W('Minkowski_sausage')], ['Paul Lévy: Lévy C-kurven', W('L%C3%A9vy_C_curve')], ['Dragekurven og terdragen', W('Dragon_curve')]],
   circlePacking: [['Sirkelpakking', W('Circle_packing')]],
   differentialGrowth: [['Anders Hoff (inconvergent): «Differential Line»', 'https://inconvergent.net/generative/differential-line/'], ['Jason Webb: eksperimenter med differensiell vekst', 'https://github.com/jasonwebb/2d-differential-growth-experiments']],
   spaceColonization: [['Runions, Lane og Prusinkiewicz: «Modeling Trees with a Space Colonization Algorithm» (2007)', 'http://algorithmicbotany.org/papers/colonization.egwnp2007.html'], ['Jason Webb: eksperimenter med romkolonisering', 'https://github.com/jasonwebb/2d-space-colonization-experiments']],

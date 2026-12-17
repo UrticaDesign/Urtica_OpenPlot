@@ -1,5 +1,8 @@
 // generators/schotter.js
-// Schotter / Vera Molnár: rutenett av figurer med økende uorden.
+// Schotter (etter Georg Nees, 1968) med uorden som hos Vera Molnár: rutenett av figurer med økende
+// uorden. Størrelse og fyll kan følge uorden, med egen variasjon.
+
+import { patternFill, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
 
 export const meta = {
   id: 'schotter',
@@ -8,18 +11,30 @@ export const meta = {
   params: [
     { key: 'cols', label: 'Kolonner', type: 'range', min: 4, max: 25, step: 1, default: 12 },
     { key: 'rows', label: 'Rader', type: 'range', min: 6, max: 36, step: 1, default: 22 },
-    { key: 'shapeType', label: 'Figur', type: 'select', options: ['square', 'nested-squares', 'rectangle', 'circle', 'octagon', 'triangle', 'cross'], default: 'square' },
+    { key: 'shapeType', label: 'Figur', type: 'select', options: ['square', 'nested-squares', 'rectangle', 'circle', 'octagon', 'triangle', 'cross'], labels: { square: 'Kvadrat', 'nested-squares': 'Kvadrater i kvadrater', rectangle: 'Rektangel', circle: 'Sirkel', octagon: 'Åttekant', triangle: 'Trekant', cross: 'Kors (bare streker)' }, default: 'square' },
     { key: 'cellPaddingMm', label: 'Celleluft (mm)', type: 'range', min: 0, max: 6, step: 0.1, default: 0 },
     { key: 'chaosFactor', label: 'Kaos', type: 'range', min: 0, max: 1.5, step: 0.01, default: 1 },
     { key: 'progressionCurve', label: 'Progresjon', type: 'select', options: ['linear', 'quadratic', 'cubic', 'radial-from-center', 'noise'], default: 'linear' },
     { key: 'maxRotationDeg', label: 'Maks rotasjon (°)', type: 'range', min: 0, max: 180, step: 1, default: 45 },
     { key: 'maxShiftMm', label: 'Maks forskyvning (mm)', type: 'range', min: 0, max: 25, step: 0.5, default: 5 },
     { key: 'sizeJitterRatio', label: 'Størrelsesvariasjon', type: 'range', min: 0, max: 0.5, step: 0.01, default: 0 },
+    { type: 'heading', label: 'Størrelse' },
+    { key: 'sizeProgression', label: 'Størrelsen endres med uorden', type: 'select', options: ['none', 'shrink', 'grow', 'wave'], labels: { none: 'Nei, lik størrelse', shrink: 'Krymper', grow: 'Vokser (overlapper)', wave: 'Bølger opp og ned' }, default: 'none' },
+    { key: 'sizeProgressionAmount', label: 'Hvor mye størrelsen endres', type: 'range', min: 0, max: 0.95, step: 0.01, default: 0.5, showIf: { sizeProgression: '!none' } },
     { key: 'cornerJitterMm', label: 'Hjørne-jitter (mm)', type: 'range', min: 0, max: 4, step: 0.05, default: 0 },
     { key: 'repeatsPerCell', label: 'Gjentakelser per celle', type: 'range', min: 1, max: 6, step: 1, default: 1 },
     { key: 'concentricInners', label: 'Konsentriske figurer', type: 'range', min: 1, max: 6, step: 1, default: 1 },
     { key: 'insetStepMm', label: 'Innrykk (mm)', type: 'range', min: 0.5, max: 4, step: 0.1, default: 1.5 },
     { key: 'skipProbability', label: 'Hopp over-sjanse', type: 'range', min: 0, max: 0.5, step: 0.01, default: 0 },
+    { type: 'heading', label: 'Fyll' },
+    { key: 'fillStyle', label: 'Fyll i figurene', type: 'select', options: ['none', ...FILL_PATTERNS, 'mixed'], labels: { none: 'Ingen fyll', ...FILL_LABELS, mixed: 'Blandet' }, default: 'none' },
+    { key: 'fillFollows', label: 'Hvilke figurer fylles', type: 'select', options: ['all', 'random', 'chaos', 'calm'], labels: { all: 'Alle', random: 'Tilfeldige', chaos: 'Flest der det er uorden', calm: 'Flest der det er rolig' }, default: 'chaos', showIf: { fillStyle: '!none' } },
+    { key: 'fillShare', label: 'Andel som fylles', type: 'range', min: 0, max: 1, step: 0.01, default: 0.6, showIf: (q) => q.fillStyle !== 'none' && q.fillFollows !== 'all' },
+    { key: 'fillSpacingMm', label: 'Avstand i fyllet (mm)', type: 'range', min: 0.3, max: 6, step: 0.05, default: 1, showIf: { fillStyle: '!none' } },
+    { key: 'fillSpacingVariation', label: 'Variasjon i tetthet', type: 'range', min: 0, max: 1, step: 0.01, default: 0.3, showIf: { fillStyle: '!none' } },
+    { key: 'fillAngleDeg', label: 'Vinkel (°)', type: 'range', min: -90, max: 90, step: 1, default: 45, showIf: { fillStyle: '!none' } },
+    { key: 'fillAngleVariationDeg', label: 'Variasjon i vinkel (°)', type: 'range', min: 0, max: 90, step: 1, default: 20, showIf: { fillStyle: '!none' } },
+    { key: 'fillOwnLayer', label: 'Fyllet på eget lag', type: 'checkbox', default: false, showIf: { fillStyle: '!none' } },
     { key: 'layerMode', label: 'Lagfordeling', type: 'select', options: ['single', 'by-row', 'by-repeat', 'random'], default: 'single' },
   ],
 };
@@ -103,7 +118,12 @@ export function generate({ boundsMm, params: p, rng, noise }) {
         const rot = ((rng.range(-1, 1) * p.maxRotationDeg * Math.PI) / 180) * amount;
         const sx = rng.range(-1, 1) * p.maxShiftMm * amount;
         const sy = rng.range(-1, 1) * p.maxShiftMm * amount;
-        const scale = 1 + rng.range(-1, 1) * p.sizeJitterRatio * amount;
+        let scale = 1 + rng.range(-1, 1) * p.sizeJitterRatio * amount;
+        const sa = p.sizeProgressionAmount ?? 0.5;
+        const tt = Math.min(1, amount);
+        if (p.sizeProgression === 'shrink') scale *= 1 - sa * tt;
+        else if (p.sizeProgression === 'grow') scale *= 1 + sa * tt;
+        else if (p.sizeProgression === 'wave') scale *= 1 - sa * 0.5 * (1 - Math.cos(tt * Math.PI * 3));
         const cos = Math.cos(rot);
         const sin = Math.sin(rot);
 
@@ -130,10 +150,21 @@ export function generate({ boundsMm, params: p, rng, noise }) {
               return [x + jx, y + jy];
             });
             if (closed && p.cornerJitterMm > 0) pts[pts.length - 1] = pts[0].slice();
-            push(
-              li,
-              pts.map(([x, y]) => [cx + sx + x * cos - y * sin, cy + sy + x * sin + y * cos])
-            );
+            const placed = pts.map(([x, y]) => [cx + sx + x * cos - y * sin, cy + sy + x * sin + y * cos]);
+            push(li, placed);
+            if (k === 0 && closed && p.fillStyle && p.fillStyle !== 'none') {
+              const share = p.fillShare ?? 0.6;
+              const f = p.fillFollows || 'chaos';
+              const tc = Math.min(1, amount);
+              const want = f === 'all' ? true : f === 'random' ? rng.random() < share : f === 'chaos' ? rng.random() < share * (0.15 + 1.7 * tc) : rng.random() < share * (0.15 + 1.7 * (1 - tc));
+              if (want) {
+                const pat = p.fillStyle === 'mixed' ? rng.pick(FILL_PATTERNS) : p.fillStyle;
+                const spv = (p.fillSpacingMm ?? 1) * (1 + (p.fillSpacingVariation ?? 0) * rng.range(-0.6, 1.2));
+                const ang = (((p.fillAngleDeg ?? 45) + rng.range(-1, 1) * (p.fillAngleVariationDeg ?? 0)) * Math.PI) / 180 + rot;
+                const fill = patternFill(placed, pat, Math.max(0.25, spv), ang, rng, noise, { insetMm: 0.3 });
+                for (const fp of fill) push(p.fillOwnLayer ? li + 1 : li, fp);
+              }
+            }
           }
         }
       }

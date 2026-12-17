@@ -10,7 +10,10 @@ export const meta = {
   name: 'Moiré og interferens',
   category: 'Flyt og felter',
   params: [
-    { key: 'patternType', label: 'Mønster', type: 'select', options: ['lines', 'circles', 'radial', 'grid', 'wave-lines'], labels: { lines: 'Parallelle linjer', circles: 'Konsentriske sirkler', radial: 'Stråler', grid: 'Rutenett', 'wave-lines': 'Bølgelinjer' }, default: 'circles' },
+    { key: 'patternType', label: 'Mønster', type: 'select', options: ['lines', 'circles', 'spiral', 'log-spiral', 'radial', 'grid', 'wave-lines'], labels: { lines: 'Parallelle linjer', circles: 'Konsentriske sirkler', spiral: 'Spiral (jevn avstand)', 'log-spiral': 'Logaritmisk spiral (vokser utover)', radial: 'Stråler', grid: 'Rutenett', 'wave-lines': 'Bølgelinjer' }, default: 'circles' },
+    { key: 'spiralArms', label: 'Antall spiralarmer', type: 'range', min: 1, max: 12, step: 1, default: 1, showIf: { patternType: ['spiral', 'log-spiral'] } },
+    { key: 'spiralAlternate', label: 'Annethvert lag snurrer motsatt vei', type: 'checkbox', default: true, showIf: { patternType: ['spiral', 'log-spiral'] } },
+    { key: 'spiralHoleMm', label: 'Hull i midten av spiralen (mm)', type: 'range', min: 0, max: 40, step: 0.5, default: 1, showIf: { patternType: ['spiral', 'log-spiral'] } },
     { key: 'moireLayers', label: 'Antall lag', type: 'range', min: 2, max: 4, step: 1, default: 2 },
     { key: 'lineSpacingMm', label: 'Linjeavstand (mm)', type: 'range', min: 0.5, max: 6, step: 0.05, default: 1.6, showIf: { patternType: '!radial' } },
     { key: 'offsetXMm', label: 'Forskyvning x per lag (mm)', type: 'range', min: -40, max: 40, step: 0.5, default: 9 },
@@ -50,6 +53,33 @@ export function generate({ boundsMm: b, params: p }) {
         base.push(pl);
       }
     }
+  } else if (p.patternType === 'spiral' || p.patternType === 'log-spiral') {
+    const arms = Math.max(1, Math.round(p.spiralArms ?? 1));
+    const hole = Math.max(0.3, p.spiralHoleMm ?? 1);
+    for (let a = 0; a < arms; a++) {
+      const a0 = (a / arms) * 2 * Math.PI;
+      const pl = [];
+      if (p.patternType === 'spiral') {
+        // r = hull + avstand·armer·θ/2π: nabolinjene ligger «linjeavstand» fra hverandre
+        const pitch = sp * arms;
+        for (let th = 0, r = hole; r <= R; ) {
+          pl.push([r * Math.cos(th + a0), r * Math.sin(th + a0)]);
+          th += Math.min(0.3, st / Math.max(r, 0.5));
+          r = hole + (pitch * th) / (2 * Math.PI);
+        }
+      } else {
+        // Logaritmisk: avstanden mellom omløpene vokser med radius
+        const g = Math.log(1 + (sp * arms) / 40) / (2 * Math.PI);
+        // Start der linjene ligger minst 0,4 mm fra hverandre, ellers blir midten en klatt
+        const r0 = Math.max(hole, 16 / sp);
+        for (let th = 0, r = r0; r <= R; ) {
+          pl.push([r * Math.cos(th + a0), r * Math.sin(th + a0)]);
+          th += Math.min(0.3, st / Math.max(r, 0.5));
+          r = r0 * Math.exp(g * th);
+        }
+      }
+      base.push(pl);
+    }
   } else if (p.patternType === 'circles') {
     for (let r = sp; r <= R; r += sp) {
       const n = Math.max(12, Math.ceil((2 * Math.PI * r) / st));
@@ -73,7 +103,9 @@ export function generate({ boundsMm: b, params: p }) {
     const ca = Math.cos(a);
     const sa = Math.sin(a);
     const pls = [];
-    for (const pl of base) for (const q of clipPolyline(pl.map(([x, y]) => [ox + (x * ca - y * sa) * k, oy + (x * sa + y * ca) * k]), b)) pls.push(q);
+    // Speilvendt spiral på annethvert lag gir det sterkeste moiré-mønsteret
+    const flip = (p.patternType === 'spiral' || p.patternType === 'log-spiral') && p.spiralAlternate !== false && i % 2 === 1 ? -1 : 1;
+    for (const pl of base) for (const q of clipPolyline(pl.map(([x, y0]) => { const y = y0 * flip; return [ox + (x * ca - y * sa) * k, oy + (x * sa + y * ca) * k]; }), b)) pls.push(q);
     layers.push({ layerIndex: p.separatePenLayers ? i : 0, name: p.separatePenLayers ? `Lag ${i + 1}` : 'Moiré', polylines: pls });
   }
   if (!p.separatePenLayers) return [{ layerIndex: 0, name: 'Moiré', polylines: layers.flatMap((l) => l.polylines) }];

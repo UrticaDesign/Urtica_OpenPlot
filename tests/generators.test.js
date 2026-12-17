@@ -24,7 +24,8 @@ for (const gen of GENERATORS.filter((g) => !g.meta.usesImage && !g.meta.usesMap 
           assert.ok(px >= x - 1e-6 && px <= x + w + 1e-6 && py >= y - 1e-6 && py <= y + h + 1e-6);
         }
     // Faste motiver (stjernekart, testark) er like for alle seeds
-    if (!gen.meta.seedless) {
+    const seedless = typeof gen.meta.seedless === 'function' ? gen.meta.seedless(params) : gen.meta.seedless;
+    if (!seedless) {
       const c = runPipeline({ generator: gen, params, globals: { ...globals, seed: 1235 } });
       assert.notDeepEqual(a.layers, c.layers);
     }

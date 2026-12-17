@@ -2,6 +2,8 @@
 // Vektor-halvtone / raster (Kategori 5C #11): rutenett (kvadratisk, heksagonalt eller linjeraster)
 // med symboler der størrelsen følger mørkheten. Symbolene tegnes som linjer pennen kan følge:
 // konsentriske sirkler, spiral, rombe, kvadrat eller parallelle streker.
+// Farge: CMYK eller CMY med klassiske rastervinkler (C 15°, M 75°, Y 0°, K 45°) og én penn per farge,
+// hver på sitt eget lag, så rastrene ikke danner moaré.
 
 export const meta = {
   id: 'halftone',
@@ -10,6 +12,12 @@ export const meta = {
   usesImage: true,
   seedless: true,
   params: [
+    { key: 'colorMode', label: 'Farger', type: 'select', options: ['mono', 'cmyk', 'cmy', 'k-plus-one'], labels: { mono: 'Én penn (gråtoner)', cmyk: 'CMYK: fire penner (cyan, magenta, gul, sort)', cmy: 'CMY: tre penner (uten sort)', 'k-plus-one': 'Sort + én farge' }, default: 'mono' },
+    { key: 'spotChannel', label: 'Fargen ved siden av sort', type: 'select', options: ['c', 'm', 'y'], labels: { c: 'Cyan (blå)', m: 'Magenta (rød)', y: 'Gul' }, default: 'm', showIf: { colorMode: 'k-plus-one' } },
+    { key: 'screenAngles', label: 'Rastervinkler', type: 'select', options: ['classic', 'spread', 'same'], labels: { classic: 'Klassiske trykkvinkler (C 15°, M 75°, Y 0°, K 45°)', spread: 'Jevnt spredt fra rutenettets vinkel', same: 'Samme vinkel (gir moaré med vilje)' }, default: 'classic', showIf: { colorMode: '!mono' } },
+    { key: 'blackStrength', label: 'Sort: styrke', type: 'range', min: 0, max: 1.5, step: 0.01, default: 1, showIf: { colorMode: ['cmyk', 'k-plus-one'] } },
+    { key: 'colorStrength', label: 'Farger: styrke', type: 'range', min: 0, max: 1.5, step: 0.01, default: 1, showIf: { colorMode: '!mono' } },
+    { key: 'channelOffsetMm', label: 'Forskyv fargene litt (mm, «feilregistrering»)', type: 'range', min: 0, max: 3, step: 0.05, default: 0, showIf: { colorMode: '!mono' } },
     { key: 'cellSizeMm', label: 'Cellestørrelse (mm)', type: 'range', min: 0.8, max: 20, step: 0.1, default: 3.5 },
     { key: 'gridType', label: 'Rutenett', type: 'select', options: ['square', 'hex', 'line-raster'], labels: { square: 'Kvadratisk', hex: 'Heksagonalt', 'line-raster': 'Linjeraster (tykke/tynne linjer)' }, default: 'hex' },
     { key: 'gridAngleDeg', label: 'Rutenettets vinkel (°)', type: 'range', min: 0, max: 90, step: 1, default: 15 },
@@ -79,21 +87,51 @@ function symbol(shape, cx, cy, r, spacing, angle) {
   return out;
 }
 
+const INK = { c: '#00a3e0', m: '#e6007e', y: '#f2c500', k: '#000000' };
+const NAMES = { c: 'Cyan', m: 'Magenta', y: 'Gul', k: 'Sort' };
+const CLASSIC = { c: 15, m: 75, y: 0, k: 45 };
+
 export function generate({ boundsMm: b, params: p, imageSampler: img, progress }) {
+  const mode = p.colorMode || 'mono';
+  if (mode === 'mono') {
+    return [{ layerIndex: 0, color: '#000000', name: p.gridType === 'line-raster' ? 'Raster' : 'Halvtone', polylines: screen(b, p, (x, y) => img.sampleDarkness(x, y), p.gridAngleDeg, progress) }];
+  }
+  const chans = mode === 'cmyk' ? ['c', 'm', 'y', 'k'] : mode === 'cmy' ? ['c', 'm', 'y'] : [p.spotChannel || 'm', 'k'];
+  const layers = [];
+  chans.forEach((ch, i) => {
+    const ang = p.screenAngles === 'same' ? p.gridAngleDeg : p.screenAngles === 'spread' ? p.gridAngleDeg + (i * 90) / chans.length : CLASSIC[ch] + (p.gridAngleDeg - 15);
+    const str = ch === 'k' ? p.blackStrength ?? 1 : p.colorStrength ?? 1;
+    const off = (p.channelOffsetMm || 0) * i;
+    const ox = off * Math.cos(i * 2.1), oy = off * Math.sin(i * 2.1);
+    let inkFn;
+    if (mode === 'cmy') {
+      // Uten sort: hver kanal tar også med sin del av det mørke
+      const rgb = { c: 'r', m: 'g', y: 'b' }[ch];
+      inkFn = (x, y) => 1 - img.sampleChannel(x, y, rgb);
+    } else inkFn = (x, y) => 1 - img.sampleChannel(x, y, ch);
+    const dark = (x, y) => Math.min(1, inkFn(x - ox, y - oy) * str);
+    const pl = screen(b, p, dark, ang, (t) => progress?.((i + t) / chans.length));
+    layers.push({ layerIndex: i, color: INK[ch], name: `${NAMES[ch]} (${Math.round(((ang % 180) + 180) % 180)}°)`, polylines: pl });
+  });
+  return layers.filter((l) => l.polylines.length);
+}
+
+/** Ett raster med gitt vinkel; darkness(x, y) gir blekkmengde 0..1 før tonekurven. */
+function screen(b, p, darkness, angleDeg, progress) {
   const cell = p.cellSizeMm;
-  const ang = (p.gridAngleDeg * Math.PI) / 180;
+  const ang = (angleDeg * Math.PI) / 180;
   const ca = Math.cos(ang);
   const sa = Math.sin(ang);
   const cx0 = b.x + b.w / 2;
   const cy0 = b.y + b.h / 2;
   const R = Math.hypot(b.w, b.h) / 2 + cell;
   const inside = (x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
-  const dark = (x, y) => Math.pow(Math.max(0, Math.min(1, img.sampleDarkness(x, y))), p.toneCurve);
+  const dark = (x, y) => Math.pow(Math.max(0, Math.min(1, darkness(x, y))), p.toneCurve);
   // Gjennomsnitt over cellen (3 × 3 prøver), så fine detaljer i bildet ikke gir tilfeldige utslag
   const cellDark = (x, y) => {
     let s = 0;
     const o = cell / 3;
-    for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) s += img.sampleDarkness(x + a * o, y + c * o);
+    for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) s += darkness(x + a * o, y + c * o);
     return Math.pow(Math.max(0, Math.min(1, s / 9)), p.toneCurve);
   };
   const out = [];
@@ -126,7 +164,7 @@ export function generate({ boundsMm: b, params: p, imageSampler: img, progress }
       }
       progress?.((j + 1) / rows);
     }
-    return [{ layerIndex: 0, color: '#000000', name: 'Raster', polylines: out }];
+    return out;
   }
 
   const hex = p.gridType === 'hex';
@@ -152,5 +190,5 @@ export function generate({ boundsMm: b, params: p, imageSampler: img, progress }
     out.push(...(j % 2 ? row.reverse() : row));
     if ((j & 3) === 0) progress?.((j + 1) / rows);
   }
-  return [{ layerIndex: 0, color: '#000000', name: 'Halvtone', polylines: out }];
+  return out;
 }
