@@ -316,6 +316,15 @@ export const EXPORT_SECTION = {
     { key: 'gcodeTravelFeed', label: 'Flyttehastighet (mm/min)', type: 'range', min: 100, max: 30000, step: 50, default: 6000, previewOnly: true, showIf: { exportFormat: 'gcode' } },
     { key: 'gcodeFlipY', label: 'Origo nede til venstre (vanlig for GRBL)', type: 'checkbox', default: true, previewOnly: true, showIf: { exportFormat: 'gcode' } },
     { key: 'gcodeLayers', label: 'Flere lag', type: 'select', options: ['pause', 'files'], labels: { pause: 'Én fil, pause (M0) for pennbytte', files: 'Én fil per lag (zip)' }, default: 'pause', previewOnly: true, showIf: { exportFormat: 'gcode' } },
+    { type: 'heading', label: 'Samlet nedlasting: kryss av formatene som skal med' },
+    { key: 'bundleSvg', label: 'SVG (som «Eksporter SVG»)', type: 'checkbox', default: true, previewOnly: true },
+    { key: 'bundlePng', label: 'PNG (bilde av forhåndsvisningen)', type: 'checkbox', default: false, previewOnly: true },
+    { key: 'bundlePdfSettings', label: 'PDF med innstillinger', type: 'checkbox', default: true, previewOnly: true },
+    { key: 'bundlePdf', label: 'PDF, bare tegningen', type: 'checkbox', default: false, previewOnly: true },
+    { key: 'bundleSvgLayers', label: 'Én SVG per lag', type: 'checkbox', default: false, previewOnly: true },
+    { key: 'bundleGcode', label: 'G-code', type: 'checkbox', default: false, previewOnly: true },
+    { key: 'bundleHpgl', label: 'HPGL', type: 'checkbox', default: false, previewOnly: true },
+    { key: 'bundleDxf', label: 'DXF', type: 'checkbox', default: false, previewOnly: true },
   ],
 };
 GLOBAL_SECTIONS.push(EXPORT_SECTION);

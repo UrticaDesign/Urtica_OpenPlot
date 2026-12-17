@@ -1105,8 +1105,16 @@ function buildGlobalPanel() {
       btn.id = 'btn-export-other';
       btn.className = 'primary export-other';
       btn.textContent = 'Last ned i valgt format';
-      btn.addEventListener('click', downloadOther);
+      btn.addEventListener('click', () => downloadOther());
+      // Knappen for samlet nedlasting legges under avkrysningene for formatene
+      const all = document.createElement('button');
+      all.type = 'button';
+      all.id = 'btn-export-bundle';
+      all.className = 'primary export-other';
+      all.textContent = 'Last ned valgte formater samlet (zip)';
+      all.addEventListener('click', () => downloadBundle());
       det.append(btn);
+      det.append(all);
     }
     root.append(det);
   });
@@ -2152,6 +2160,52 @@ function updateFilenamePreview() {
   if (el) el.textContent = `Eksempel: ${filename('svg')}`;
 }
 
+// Samlet nedlasting: mens «collector» er en liste, samles filene der i stedet for å lastes ned én og én
+let collector = null;
+function save(name, blob, mime) {
+  if (collector) {
+    collector.push({ name, data: blob });
+    return true;
+  }
+  return saveFile(name, blob, mime);
+}
+
+/** Alle valgte formater (topp og sidepanel) i én zip-fil. */
+const BUNDLE_FORMATS = [
+  ['bundleSvg', () => downloadSVG()],
+  ['bundlePng', () => downloadPNG()],
+  ['bundlePdfSettings', () => downloadPDF()],
+  ['bundlePdf', () => downloadOther('pdf')],
+  ['bundleSvgLayers', () => downloadOther('svg-layers')],
+  ['bundleGcode', () => downloadOther('gcode')],
+  ['bundleHpgl', () => downloadOther('hpgl')],
+  ['bundleDxf', () => downloadOther('dxf')],
+];
+async function downloadBundle() {
+  if (!result) return;
+  const g = state.globals;
+  const chosen = BUNDLE_FORMATS.filter(([k]) => g[k]);
+  if (!chosen.length) return;
+  collector = [];
+  try {
+    for (const [, run] of chosen) await run();
+    const files = [];
+    const used = new Set();
+    for (const f of collector) {
+      let name = f.name;
+      for (let i = 2; used.has(name); i++) name = f.name.replace(/(\.[^.]+)$/, `_${i}$1`);
+      used.add(name);
+      const data = f.data instanceof Blob ? new Uint8Array(await f.data.arrayBuffer()) : f.data;
+      files.push({ name, data });
+    }
+    collector = null;
+    const base = filename('x').replace(/\.x$/, '');
+    await saveFile(`${base}_samlet.zip`, new Blob([buildZip(files)], { type: 'application/zip' }), 'application/zip');
+  } finally {
+    collector = null;
+  }
+}
+
 function downloadSVG() {
   if (!result) return;
   const svg = exportSVG({
@@ -2161,17 +2215,18 @@ function downloadSVG() {
     meta: exportMeta(),
     background: exportBackground(),
   });
-  saveFile(filename('svg'), new Blob([svg], { type: 'image/svg+xml' }), 'image/svg+xml');
+  save(filename('svg'), new Blob([svg], { type: 'image/svg+xml' }), 'image/svg+xml');
 }
 
 /** G-code, HPGL, DXF eller én SVG per lag (zip), etter valget i «Eksport til andre formater». */
-function downloadOther() {
+function downloadOther(fmt) {
   if (!result) return;
-  const g = state.globals;
+  const g = { ...state.globals, exportFormat: typeof fmt === 'string' ? fmt : state.globals.exportFormat };
   const layers = exportLayers();
   const paper = result.paper;
   const base = filename('x').replace(/\.x$/, '');
-  const zip = (files) => saveFile(`${base}.zip`, new Blob([buildZip(files)], { type: 'application/zip' }), 'application/zip');
+  // I en samlet nedlasting legges filene rett i den store zip-filen
+  const zip = (files) => (collector ? files.forEach((f) => collector.push(f)) : saveFile(`${base}.zip`, new Blob([buildZip(files)], { type: 'application/zip' }), 'application/zip'));
   if (g.exportFormat === 'gcode') {
     const pen = {
       servo: [`M3 S${g.gcodePenUpS}`, `M3 S${g.gcodePenDownS}`],
@@ -2183,16 +2238,16 @@ function downloadOther() {
     if (g.gcodeLayers === 'files' && used.length > 1) {
       return zip(used.map((l) => ({ name: `${base}_lag${l.layerIndex + 1}.gcode`, data: exportGcode([l], paper, { ...opts, layerPause: false }) })));
     }
-    return saveFile(`${base}.gcode`, new Blob([exportGcode(layers, paper, { ...opts, layerPause: true })], { type: 'text/plain' }), 'text/plain');
+    return save(`${base}.gcode`, new Blob([exportGcode(layers, paper, { ...opts, layerPause: true })], { type: 'text/plain' }), 'text/plain');
   }
   if (g.exportFormat === 'pdf') {
     const bytes = exportPDF({ layers, paper, penWidthMm: g.penWidthMm, title: base, drawingOnly: true, background: exportBackground() });
-    return saveFile(`${base}.pdf`, new Blob([bytes], { type: 'application/pdf' }), 'application/pdf');
+    return save(collector ? `${base}_bare-tegningen.pdf` : `${base}.pdf`, new Blob([bytes], { type: 'application/pdf' }), 'application/pdf');
   }
-  if (g.exportFormat === 'hpgl') return saveFile(`${base}.plt`, new Blob([exportHPGL(layers, paper)], { type: 'text/plain' }), 'text/plain');
-  if (g.exportFormat === 'dxf') return saveFile(`${base}.dxf`, new Blob([exportDXF(layers, paper)], { type: 'application/dxf' }), 'application/dxf');
+  if (g.exportFormat === 'hpgl') return save(`${base}.plt`, new Blob([exportHPGL(layers, paper)], { type: 'text/plain' }), 'text/plain');
+  if (g.exportFormat === 'dxf') return save(`${base}.dxf`, new Blob([exportDXF(layers, paper)], { type: 'application/dxf' }), 'application/dxf');
   const files = exportLayerSVGs(layers, paper, { penWidthMm: g.penWidthMm, meta: exportMeta(), background: exportBackground(), baseName: base });
-  if (files.length === 1) return saveFile(files[0].name, new Blob([files[0].data], { type: 'image/svg+xml' }), 'image/svg+xml');
+  if (files.length === 1) return save(files[0].name, new Blob([files[0].data], { type: 'image/svg+xml' }), 'image/svg+xml');
   return zip(files);
 }
 
@@ -2267,7 +2322,7 @@ function downloadPDF() {
     sections,
     image,
   });
-  saveFile(filename('pdf'), new Blob([bytes], { type: 'application/pdf' }), 'application/pdf');
+  save(filename('pdf'), new Blob([bytes], { type: 'application/pdf' }), 'application/pdf');
 }
 
 // ---------------------------------------------------------------- lagrede oppsett
@@ -2518,7 +2573,7 @@ function bindPresetControls() {
 function downloadPNG() {
   if (!p5inst) return;
   const canvas = p5inst.canvas || document.querySelector('#canvas-holder canvas');
-  canvas.toBlob((blob) => blob && saveFile(filename('png'), blob, 'image/png'), 'image/png');
+  return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob && save(filename('png'), blob, 'image/png')), 'image/png'));
 }
 
 // Gjør nyttige funksjoner tilgjengelige for testing i konsollen

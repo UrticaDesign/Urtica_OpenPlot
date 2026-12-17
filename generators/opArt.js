@@ -169,11 +169,13 @@ function warpFn(b, p, rng, noise, img) {
     }
     case 'image': {
       // Mørke partier i bildet skyver linjene til siden (som et linjeportrett)
-      const th = ((p.waveAngleDeg ?? 90) * Math.PI) / 180;
+      // Forskyvningen går på tvers av valgt retning; mørket måles som et snitt over ca. 3 mm
+      const th = (((p.waveAngleDeg ?? 0) + 90) * Math.PI) / 180;
       const ux = Math.cos(th), uy = Math.sin(th);
+      const k = 1.5;
+      const dark = (x, y) => (img ? (img.sampleDarkness(x, y) * 2 + img.sampleDarkness(x + k, y) + img.sampleDarkness(x - k, y) + img.sampleDarkness(x, y + k) + img.sampleDarkness(x, y - k)) / 6 : 0);
       return (x, y) => {
-        const dk = img ? img.sampleDarkness(x, y) : 0;
-        const d = A * (1 + s) * dk;
+        const d = (A * Math.max(0.1, 1 + s) * dark(x, y)) / 2;
         return [x + ux * d, y + uy * d];
       };
     }

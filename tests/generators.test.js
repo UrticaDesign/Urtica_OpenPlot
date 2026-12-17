@@ -4,7 +4,7 @@ import { GENERATORS, defaultParams } from '../generators/index.js';
 import { runPipeline } from '../core/pipeline.js';
 import { defaultGlobals } from '../core/settings.js';
 
-for (const gen of GENERATORS.filter((g) => !g.meta.usesImage && !g.meta.usesMap && !g.meta.usesAudio)) {
+for (const gen of GENERATORS.filter((g) => !(typeof g.meta.usesImage === 'function' ? g.meta.usesImage(defaultParams(g)) : g.meta.usesImage) && !g.meta.usesMap && !g.meta.usesAudio)) {
   test(`${gen.meta.id}: deterministisk, innenfor marg, standardverdier gyldige`, () => {
     for (const def of gen.meta.params) {
       if (def.type === 'range') assert.ok(def.default >= def.min && def.default <= def.max, def.key);
