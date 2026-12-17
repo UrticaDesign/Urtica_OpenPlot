@@ -34,6 +34,7 @@ import { MAP_PRESETS, getMapPreset } from './core/mapPresets.js';
 import { lonLatToPixel } from './core/geoProjection.js';
 import { createDemoAudio } from './core/audioSampler.js';
 import { loadAudioFile, startRecording } from './core/audioLoader.js';
+import { parseSTL, parseOBJ } from './core/mesh3d.js';
 import { loadPresetDem, loadPresetOsm, fetchDem, fetchOsm, searchPlace, readMapFile } from './core/mapFetcher.js';
 
 const STORAGE_KEY = 'penplotter-generator:v1';
@@ -58,6 +59,7 @@ let liveMap = null; // hentet fra nettet: { key, dem, ways, name }
 let mapLoading = null;
 // Lyd (lydgeneratorene): demolyd til en fil lastes opp eller tas opp
 let currentAudio = null;
+let currentModel = null; // { id, name, triangles: Float32Array }
 let suggestion = null; // forslag ut fra bildet: { generatorId, imageId, text, undo: { params, globals } }
 let recording = null;
 
@@ -131,6 +133,11 @@ const enabledStack = () => state.stack.filter((e) => e.enabled !== false);
 /** Bruker noe i stabelen (eller det aktive laget) lyd? */
 function stackUsesAudio() {
   return currentGenerator().meta.usesAudio || enabledStack().some((e) => getGenerator(e.generatorId).meta.usesAudio);
+}
+
+/** Bruker noe i stabelen (eller det aktive laget) en 3D-modell? */
+function stackUsesModel() {
+  return currentGenerator().meta.usesModel || enabledStack().some((e) => getGenerator(e.generatorId).meta.usesModel);
 }
 
 /** Bruker noe i stabelen (eller det aktive laget) kart? */
@@ -299,6 +306,7 @@ async function recompute() {
     image: needsImage && currentImage ? effectiveImage() : null,
     mapData: needsMap ? mapData : null,
     audioData: needsAudio ? currentAudio : null,
+    modelData: stackUsesModel() ? currentModel : null,
   };
   // Vis fremdrift bare hvis beregningen tar litt tid
   clearTimeout(busyTimer);
@@ -472,6 +480,7 @@ function buildImagePanel() {
 function updateImagePanelVisibility() {
   document.getElementById('image-section').hidden = !stackUsesImage();
   document.getElementById('audio-section').hidden = !stackUsesAudio();
+  document.getElementById('model-section').hidden = !stackUsesModel();
   const usesMap = stackUsesMap();
   document.getElementById('map-section').hidden = !usesMap;
   if (usesMap) updateMapStatus();
@@ -553,6 +562,49 @@ function buildAudioPanel() {
   document.getElementById('btn-audio-demo').addEventListener('click', () => {
     setAudio(createDemoAudio());
     scheduleRecompute();
+  });
+}
+
+// ---------------------------------------------------------------- 3D-modell
+async function handleModelFile(file) {
+  if (!file) return;
+  const status = document.getElementById('model-status');
+  status.textContent = 'Leser 3D-filen …';
+  try {
+    const isObj = /\.obj$/i.test(file.name);
+    const triangles = isObj ? parseOBJ(await file.text()) : parseSTL(await file.arrayBuffer());
+    const n = triangles.length / 9;
+    if (n < 1) throw new Error('Fant ingen trekanter i filen.');
+    currentModel = { id: `${file.name}:${file.size}:${Date.now()}`, name: file.name, triangles };
+    document.getElementById('model-name').textContent = `${file.name} · ${n.toLocaleString('nb-NO')} trekanter`;
+    status.textContent = n > 200000 ? 'Stor modell: beregningen kan ta litt tid. Forenkle modellen (f.eks. i Blender eller en slicer) for raskere svar.' : '';
+    const params = currentParams();
+    if (currentGenerator().meta.id === 'meshModel' && params.source !== 'upload') {
+      params.source = 'upload';
+      buildGeneratorPanel();
+    }
+    scheduleRecompute();
+  } catch (err) {
+    status.textContent = `Kunne ikke lese filen: ${err.message}`;
+  }
+}
+
+function buildModelPanel() {
+  const input = document.getElementById('model-input');
+  input.addEventListener('change', () => {
+    handleModelFile(input.files[0]);
+    input.value = '';
+  });
+  const drop = document.getElementById('model-drop');
+  drop.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    drop.classList.add('over');
+  });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    handleModelFile(e.dataTransfer.files[0]);
   });
 }
 
@@ -3164,6 +3216,7 @@ function init() {
   buildImagePanel();
   buildMapPanel();
   buildAudioPanel();
+  buildModelPanel();
   updateImagePanelVisibility();
   bindTopControls();
   bindPresetControls();

@@ -14,7 +14,7 @@ export function createDepthBuffer(bounds, cellMm = 0.3) {
 }
 
 /** Fyller en trekant; punktene er [x, y, w] med w = 1/dybde (større = nærmere). */
-export function fillTriangle(buf, A, B, C) {
+export function fillTriangle(buf, A, B, C, shade) {
   const { W, H, cell, x0, y0 } = buf;
   const ax = (A[0] - x0) / cell, ay = (A[1] - y0) / cell;
   const bx = (B[0] - x0) / cell, by = (B[1] - y0) / cell;
@@ -38,7 +38,10 @@ export function fillTriangle(buf, A, B, C) {
       if (l0 < e || l1 < e || l2 < e) continue;
       const v = l0 * A[2] + l1 * B[2] + l2 * C[2];
       const k = j * W + i;
-      if (v > buf.w[k]) buf.w[k] = v;
+      if (v > buf.w[k]) {
+        buf.w[k] = v;
+        if (shade !== undefined && buf.shade) buf.shade[k] = typeof shade === 'number' ? shade : l0 * shade[0] + l1 * shade[1] + l2 * shade[2];
+      }
     }
   }
 }

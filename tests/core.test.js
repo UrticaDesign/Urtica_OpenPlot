@@ -204,3 +204,22 @@ test('penntype og dypping: dypper ved start og etter valgt strekklengde, karene 
   assert.equal(before[0].polylines.length, 1);
   assert.deepEqual(before[0].polylines[0][0], [0, 0]);
 });
+
+test('3D: konvekse legemer, STL og avrundet boks', async () => {
+  const { convexHull3d, builtinModel, parseSTL, roundedBox, renderMesh } = await import('../core/mesh3d.js');
+  const cube = [];
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) cube.push([x, y, z]);
+  assert.equal(convexHull3d(cube).length, 6);
+  const ball = builtinModel('truncatedIcosahedron');
+  assert.equal(ball.P.length / 3, 60);
+  // 12 femkanter (3 trekanter) + 20 sekskanter (4 trekanter)
+  assert.equal(ball.T.length / 3, 12 * 3 + 20 * 4);
+  const buf = new ArrayBuffer(84 + 50);
+  const dv = new DataView(buf);
+  dv.setUint32(80, 1, true);
+  [0, 0, 0, 1, 0, 0, 0, 1, 0].forEach((v, i) => dv.setFloat32(84 + 12 + i * 4, v, true));
+  assert.equal(parseSTL(buf).length, 9);
+  const box = roundedBox([0, 0, 0], [1, 1, 1], 0.2, 3);
+  const r = renderMesh(box, { x: 0, y: 0, w: 100, h: 100 }, { camera: { yawDeg: 30, elevationDeg: 30 }, edges: 'feature', featureDeg: 40, hatch: { levels: 2, spacingMm: 1, smooth: true } });
+  assert.ok(r.edges.length >= 1 && r.hatch.length > 10);
+});

@@ -5,6 +5,7 @@
 
 import { createDepthBuffer, fillPolygon, visibleRuns } from '../core/raster.js';
 import { DEG } from '../core/machine.js';
+import { roundedBox, renderMesh } from '../core/mesh3d.js';
 
 export const meta = {
   id: 'isometric',
@@ -18,11 +19,17 @@ export const meta = {
     { key: 'heightUnit', label: 'Blokkhøyde (andel av bredden)', type: 'range', min: 0.2, max: 2, step: 0.05, default: 0.5 },
     { key: 'noiseScale', label: 'Støyskala', type: 'range', min: 0.02, max: 0.5, step: 0.01, default: 0.12, showIf: { mode: ['noise-terrain', 'waves'] } },
     { key: 'emptyChance', label: 'Tomme felt', type: 'range', min: 0, max: 0.9, step: 0.01, default: 0.25, showIf: { mode: ['city', 'random-voxels'] } },
-    { key: 'mergeFlat', label: 'Slå sammen flater i samme plan', type: 'checkbox', default: true },
+    { key: 'rounding', label: 'Avrundede kanter (0 = skarpe)', type: 'range', min: 0, max: 0.5, step: 0.01, default: 0, help: 'Runde blokker: kantene blir buede, og skyggen følger buen.' },
+    { key: 'roundEach', label: 'Avrund', type: 'select', options: ['column', 'block'], labels: { column: 'Hver søyle', block: 'Hver enkelt blokk' }, default: 'column', showIf: { rounding: '!0' } },
+    { key: 'roundSmoothness', label: 'Jevnhet i buen', type: 'range', min: 2, max: 8, step: 1, default: 4, showIf: { rounding: '!0' } },
+    { key: 'mergeFlat', label: 'Slå sammen flater i samme plan', type: 'checkbox', default: true, showIf: { rounding: '0' } },
     { key: 'heading1', label: 'Skravering', type: 'heading' },
-    { key: 'shadeRightMm', label: 'Høyre sideflater, linjeavstand (0 = av)', type: 'range', min: 0, max: 5, step: 0.1, default: 1.2 },
-    { key: 'shadeLeftMm', label: 'Venstre sideflater, linjeavstand (0 = av)', type: 'range', min: 0, max: 5, step: 0.1, default: 0 },
-    { key: 'shadeTopMm', label: 'Toppflater, linjeavstand (0 = av)', type: 'range', min: 0, max: 5, step: 0.1, default: 0 },
+    { key: 'shadeRightMm', label: 'Høyre sideflater, linjeavstand (0 = av)', type: 'range', min: 0, max: 5, step: 0.1, default: 1.2, showIf: { rounding: '0' } },
+    { key: 'shadeLeftMm', label: 'Venstre sideflater, linjeavstand (0 = av)', type: 'range', min: 0, max: 5, step: 0.1, default: 0, showIf: { rounding: '0' } },
+    { key: 'shadeTopMm', label: 'Toppflater, linjeavstand (0 = av)', type: 'range', min: 0, max: 5, step: 0.1, default: 0, showIf: { rounding: '0' } },
+    { key: 'roundShadeMm', label: 'Skygge, linjeavstand (0 = av)', type: 'range', min: 0, max: 4, step: 0.05, default: 1, showIf: { rounding: '!0' } },
+    { key: 'roundShadeLevels', label: 'Skygge, tonetrinn (kryss)', type: 'range', min: 1, max: 4, step: 1, default: 2, showIf: { rounding: '!0' } },
+    { key: 'roundLightDeg', label: 'Lyset fra siden (°)', type: 'range', min: -180, max: 180, step: 1, default: -40, showIf: { rounding: '!0' } },
     { key: 'rotationDeg', label: 'Rotasjon av hele bildet (°)', type: 'range', min: -180, max: 180, step: 1, default: 0 },
     { key: 'layerMode', label: 'Lag', type: 'select', options: ['single', 'outline-shading'], labels: { single: 'Ett lag', 'outline-shading': 'Kanter og skravering hver for seg' }, default: 'outline-shading' },
   ],
@@ -69,6 +76,7 @@ function heights(p, rng, noise) {
 
 export function generate({ boundsMm: b, params: p, rng, noise }) {
   const H = heights(p, rng, noise);
+  if (p.rounding > 0) return roundedBlocks(H, b, p);
   const C = H.length;
   const R = H[0].length;
   const U = p.heightUnit;
@@ -178,4 +186,59 @@ export function generate({ boundsMm: b, params: p, rng, noise }) {
       { layerIndex: 1, name: 'Skravering', polylines: shadeLines },
     ].filter((l) => l.polylines.length);
   return [{ layerIndex: 0, name: 'Blokker', polylines: [...outline, ...shadeLines] }];
+}
+
+/** Avrundede blokker: hver søyle (eller blokk) som en avrundet boks i et trekantnett, tegnet med omriss og myk skygge. */
+function roundedBlocks(H, b, p) {
+  const C = H.length;
+  const R = H[0].length;
+  const U = p.heightUnit;
+  const boxes = [];
+  for (let i = 0; i < C; i++)
+    for (let j = 0; j < R; j++) {
+      const k = H[i][j];
+      if (k <= 0) continue;
+      if (p.roundEach === 'block') for (let z = 0; z < k; z++) boxes.push([[i, j, z * U], [i + 1, j + 1, (z + 1) * U]]);
+      else boxes.push([[i, j, 0], [i + 1, j + 1, k * U]]);
+    }
+  // Grunnflaten: tomme felt får en tynn plate så terrenget ikke svever
+  const steps = Math.max(2, Math.min(8, Math.round(p.roundSmoothness)));
+  const meshes = boxes.map(([lo, hi]) => roundedBox(lo, hi, p.rounding * Math.min(1, hi[2] - lo[2]), boxes.length > 600 ? Math.min(steps, 3) : steps));
+  // Slå sammen; bytt x og y (samme speilvending som de skarpe blokkene) og snu omløpet tilsvarende
+  let nP = 0;
+  let nT = 0;
+  for (const m of meshes) (nP += m.P.length), (nT += m.T.length);
+  const P = new Float32Array(nP);
+  const T = new Uint32Array(nT);
+  let po = 0;
+  let to = 0;
+  for (const m of meshes) {
+    for (let v = 0; v < m.P.length; v += 3) {
+      P[po + v] = m.P[v + 1];
+      P[po + v + 1] = m.P[v];
+      P[po + v + 2] = m.P[v + 2];
+    }
+    const base = po / 3;
+    for (let t = 0; t < m.T.length; t += 3) {
+      T[to + t] = m.T[t] + base;
+      T[to + t + 1] = m.T[t + 2] + base;
+      T[to + t + 2] = m.T[t + 1] + base;
+    }
+    po += m.P.length;
+    to += m.T.length;
+  }
+  const r = renderMesh({ P, T }, b, {
+    camera: { yawDeg: -135, elevationDeg: 35.264, rollDeg: p.rotationDeg, perspective: 0 },
+    edges: 'feature',
+    featureDeg: 50,
+    fill: 0.96,
+    hatch: p.roundShadeMm > 0 ? { levels: p.roundShadeLevels, spacingMm: p.roundShadeMm, angleDeg: 60, lightYawDeg: p.roundLightDeg, lightElevDeg: 40, ambient: 0.2, smooth: true } : null,
+    depthTol: 0.004,
+  });
+  if (p.layerMode === 'outline-shading')
+    return [
+      { layerIndex: 0, name: 'Kanter', polylines: r.edges },
+      { layerIndex: 1, name: 'Skravering', polylines: r.hatch },
+    ].filter((l) => l.polylines.length);
+  return [{ layerIndex: 0, name: 'Blokker', polylines: [...r.edges, ...r.hatch] }];
 }
