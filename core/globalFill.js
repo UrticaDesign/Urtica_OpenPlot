@@ -1,0 +1,216 @@
+// core/globalFill.js
+// Den globale «Fyll»-seksjonen: fyller lukkede former i tegningen, formen fra Form-seksjonen
+// eller hele tegneområdet med fyllmotoren. Vis bare design, bare fyll eller begge.
+
+import { createRng, hashSeed } from './prng.js';
+import { createNoise } from './noise.js';
+import { shapeRings } from './shapes.js';
+import { joinPolylines } from './optimizer.js';
+import { fillRings } from './fillEngine.js';
+import { isolines } from './marchingSquares.js';
+
+const closedOf = (pl) => pl.length >= 4 && Math.hypot(pl[0][0] - pl[pl.length - 1][0], pl[0][1] - pl[pl.length - 1][1]) < 0.05;
+
+function area(pl) {
+  let a = 0;
+  for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) a += (pl[j][0] + pl[i][0]) * (pl[j][1] - pl[i][1]);
+  return Math.abs(a / 2);
+}
+
+export function fillActive(g) {
+  return g.fillShow && g.fillShow !== 'design';
+}
+
+/** Innstillinger for fyllmotoren ut fra de globale verdiene. */
+export function fillOptions(g, extra = {}) {
+  return {
+    pattern: g.fillPattern || 'parallel',
+    angleDeg: g.fillAngleDeg ?? 45,
+    angleCount: g.fillAngleCount ?? 1,
+    crossAngleDeg: g.fillCrossAngleDeg ?? 90,
+    spacingMm: g.fillSpacingMm ?? 1.5,
+    spacingJitter: g.fillSpacingJitter ?? 0,
+    waveAmpMm: g.fillWaveAmpMm ?? 0.8,
+    waveLenMm: g.fillWaveLenMm ?? 5,
+    dotSizeMm: g.fillDotSizeMm ?? 0.4,
+    insetMm: g.fillInsetMm ?? 0,
+    ...extra,
+  };
+}
+
+export function applyGlobalFill(layers, g, b, seed = 1, colors = []) {
+  if (!fillActive(g)) return layers;
+  const rng = createRng(hashSeed(seed, 8811));
+  const noise = createNoise(hashSeed(seed, 8812));
+  const source = g.fillSource || 'closed';
+  const only = g.fillLayers && g.fillLayers !== 'all' ? Number(g.fillLayers) - 1 : null;
+  const fills = [];
+  // Hvilke områder som fylles
+  const regions = []; // { rings, area, cx, cy }
+  if (source === 'area') regions.push({ rings: [[[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h], [b.x, b.y]]], area: b.w * b.h, cx: b.x + b.w / 2, cy: b.y + b.h / 2 });
+  else if (source === 'shape') {
+    const rings = g.shapeType && g.shapeType !== 'none' ? shapeRings(g, b, seed, 0) : null;
+    if (rings) regions.push({ rings, area: b.w * b.h, cx: b.x + b.w / 2, cy: b.y + b.h / 2 });
+    else regions.push({ rings: [[[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h], [b.x, b.y]]], area: b.w * b.h, cx: b.x + b.w / 2, cy: b.y + b.h / 2 });
+  } else if (source === 'faces') {
+    regions.push(...faceRegions(layers, only, b, g));
+  } else {
+    const closed = [];
+    for (const l of layers) {
+      if (only !== null && l.layerIndex !== only) continue;
+      for (const pl of joinPolylines(l.polylines.filter((p) => p && p.length >= 2), 0.05)) if (closedOf(pl)) closed.push(pl);
+    }
+    const minA = g.fillMinAreaMm2 ?? 4;
+    let list = closed.map((pl) => {
+      let cx = 0, cy = 0;
+      for (const [x, y] of pl) {
+        cx += x;
+        cy += y;
+      }
+      return { rings: [pl], area: area(pl), cx: cx / pl.length, cy: cy / pl.length };
+    }).filter((r) => r.area >= minA);
+    if (g.fillHoles === 'evenodd' && list.length) list = [{ rings: list.map((r) => r.rings[0]), area: list.reduce((s, r) => s + r.area, 0), cx: b.x + b.w / 2, cy: b.y + b.h / 2, many: true }];
+    regions.push(...list);
+  }
+  if (!regions.length) return layers;
+  // Hvilke av områdene: alle, annenhver, tilfeldig andel, største eller minste
+  const which = g.fillWhich || 'all';
+  const share = (g.fillSharePct ?? 50) / 100;
+  let chosen = regions;
+  if (which === 'alternate') chosen = regions.filter((_, i) => i % 2 === 0);
+  else if (which === 'random') chosen = regions.filter(() => rng.random() < share);
+  else if (which === 'largest' || which === 'smallest') {
+    const sorted = [...regions].sort((p, q) => (which === 'largest' ? q.area - p.area : p.area - q.area));
+    chosen = sorted.slice(0, Math.max(1, Math.round(regions.length * share)));
+  }
+  const areas = regions.map((r) => r.area).sort((p, q) => p - q);
+  const aMin = areas[0] || 1;
+  const aMax = areas[areas.length - 1] || 1;
+  const vary = g.fillDensityVariation || 'none';
+  const steps = Math.max(2, Math.round(g.fillToneSteps ?? 4));
+  const strength = g.fillDensityRange ?? 0.6; // hvor mye tettheten kan variere
+  const angleMode = g.fillAngleMode || 'fixed';
+  let budget = 400000;
+  chosen.forEach((r, i) => {
+    if (budget <= 0) return;
+    // Tetthet 0..1 etter valgt regel
+    let t = 0.5;
+    if (vary === 'random') t = rng.random();
+    else if (vary === 'size') t = aMax > aMin ? Math.log(r.area / aMin) / Math.log(aMax / aMin) : 0.5;
+    else if (vary === 'position') t = (r.cy - b.y) / b.h;
+    else if (vary === 'center') t = 1 - Math.min(1, Math.hypot(r.cx - (b.x + b.w / 2), r.cy - (b.y + b.h / 2)) / (Math.hypot(b.w, b.h) / 2));
+    else if (vary === 'steps') t = Math.floor(rng.random() * steps) / (steps - 1);
+    const density = vary === 'none' ? 1 : Math.max(0.15, 1 + (t - 0.5) * 2 * strength);
+    let angle = g.fillAngleDeg ?? 45;
+    if (angleMode === 'random') angle += rng.range(-180, 180);
+    else if (angleMode === 'alternate') angle += (i % 2) * (g.fillAngleStepDeg ?? 90);
+    else if (angleMode === 'jitter') angle += rng.range(-1, 1) * (g.fillAngleStepDeg ?? 15);
+    const lines = fillRings(r.rings, fillOptions(g, { density, angleDeg: angle }), rng, noise);
+    budget -= lines.length;
+    fills.push(...lines);
+  });
+  const show = g.fillShow;
+  let out = layers;
+  if (show === 'fill') {
+    // Bare fyll: designet fjernes (på lagene som fylles)
+    out = layers.map((l) => (only === null || l.layerIndex === only ? { ...l, polylines: [] } : l));
+  }
+  if (!fills.length) return out;
+  if (g.fillLayer === 'own') {
+    const idx = Math.min(11, out.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
+    return [...out, { layerIndex: idx, name: 'Fyll', color: colors[idx % colors.length] || '#111111', polylines: fills }];
+  }
+  const target = only ?? 0;
+  const has = out.some((l) => l.layerIndex === target);
+  if (!has) return [...out, { layerIndex: target, name: 'Fyll', color: colors[target % colors.length] || '#111111', polylines: fills }];
+  return out.map((l) => (l.layerIndex === target ? { ...l, polylines: [...l.polylines, ...fills] } : l));
+}
+
+/**
+ * Rommene mellom strekene: strekene tegnes inn i et rutenett, og hvert sammenhengende tomt
+ * område blir en form. Virker for alle tegninger, også der cellene består av løse streker.
+ */
+function faceRegions(layers, only, b, g) {
+  const lines = [];
+  for (const l of layers) if (only === null || l.layerIndex === only) for (const pl of l.polylines) if (pl && pl.length >= 2) lines.push(pl);
+  if (!lines.length) return [];
+  let cell = Math.max(0.2, g.fillFaceResolutionMm ?? 0.35);
+  while ((b.w / cell) * (b.h / cell) > 2.2e6) cell *= 1.25;
+  const W = Math.ceil(b.w / cell) + 2;
+  const H = Math.ceil(b.h / cell) + 2;
+  const x0 = b.x - cell;
+  const y0 = b.y - cell;
+  const wall = new Uint8Array(W * H);
+  const mark = (x, y) => {
+    const i = Math.floor((x - x0) / cell);
+    const j = Math.floor((y - y0) / cell);
+    if (i >= 0 && j >= 0 && i < W && j < H) wall[j * W + i] = 1;
+  };
+  for (const pl of lines)
+    for (let k = 1; k < pl.length; k++) {
+      const [ax, ay] = pl[k - 1];
+      const [bx, by] = pl[k];
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (cell * 0.5)));
+      for (let t = 0; t <= n; t++) mark(ax + ((bx - ax) * t) / n, ay + ((by - ay) * t) / n);
+    }
+  // Kanten av tegneområdet er også en vegg
+  for (let i = 0; i < W; i++) wall[i] = wall[(H - 1) * W + i] = 1;
+  for (let j = 0; j < H; j++) wall[j * W] = wall[j * W + W - 1] = 1;
+  // Merk sammenhengende tomme områder (4-naboskap)
+  const label = new Int32Array(W * H).fill(-1);
+  const faces = [];
+  const stack = new Int32Array(W * H);
+  for (let start = 0; start < W * H; start++) {
+    if (wall[start] || label[start] >= 0) continue;
+    const id = faces.length;
+    let sp = 0;
+    stack[sp++] = start;
+    label[start] = id;
+    let n = 0, i0 = W, i1 = 0, j0 = H, j1 = 0, touches = false;
+    while (sp) {
+      const c = stack[--sp];
+      n++;
+      const i = c % W;
+      const j = (c / W) | 0;
+      if (i < i0) i0 = i;
+      if (i > i1) i1 = i;
+      if (j < j0) j0 = j;
+      if (j > j1) j1 = j;
+      if (i <= 1 || j <= 1 || i >= W - 2 || j >= H - 2) touches = true;
+      for (const d of [c - 1, c + 1, c - W, c + W]) {
+        if (!wall[d] && label[d] < 0) {
+          label[d] = id;
+          stack[sp++] = d;
+        }
+      }
+    }
+    faces.push({ id, n, i0, i1, j0, j1, touches });
+  }
+  const total = (W - 2) * (H - 2);
+  const minCells = Math.max(4, (g.fillMinAreaMm2 ?? 4) / (cell * cell));
+  // Bakgrunnen (det store rommet rundt alt) tas bare med når brukeren vil
+  let bgId = -1;
+  if (!g.fillBackground) {
+    let best = null;
+    for (const f of faces) if (f.touches && (!best || f.n > best.n)) best = f;
+    if (best && best.n > total * 0.25) bgId = best.id;
+  }
+  const out = [];
+  for (const f of faces) {
+    if (f.n < minCells || f.id === bgId) continue;
+    // Konturen rundt området, fra en utskåret maske
+    const cw = f.i1 - f.i0 + 1;
+    const ch = f.j1 - f.j0 + 1;
+    const data = new Float32Array(cw * ch);
+    for (let j = 0; j < ch; j++)
+      for (let i = 0; i < cw; i++) data[j * cw + i] = label[(f.j0 + j) * W + f.i0 + i] === f.id ? 1 : 0;
+    const grid = { cols: cw, rows: ch, data, cellMm: cell, x0: x0 + f.i0 * cell, y0: y0 + f.j0 * cell };
+    // Utvid litt mot strekene (halv celle), så fyllet går helt inntil
+    const rings = isolines(grid, 0.5, { padValue: 0 }).filter((r) => r.length >= 4);
+    if (!rings.length) continue;
+    const cx = x0 + ((f.i0 + f.i1) / 2 + 0.5) * cell;
+    const cy = y0 + ((f.j0 + f.j1) / 2 + 0.5) * cell;
+    out.push({ rings, area: f.n * cell * cell, cx, cy });
+  }
+  return out;
+}

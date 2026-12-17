@@ -11,6 +11,7 @@ import { buildSignature } from './signature.js';
 import { distributeLayers } from './layerDistribution.js';
 import { shapeRings, shapeOutline, clipToShape } from './shapes.js';
 import { applyStrokeEffects } from './strokeEffects.js';
+import { applyGlobalFill } from './globalFill.js';
 import { optimizeLayers, computeStats } from './optimizer.js';
 import { createImageSampler, IMAGE_PARAM_KEYS, fitBoundsToImage, cropRect } from './imageSampler.js';
 import { buildMapContext } from './mapContext.js';
@@ -116,6 +117,8 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
       mapCtx,
       progress: (f) => report((c + f) / runs),
     });
+    // Fyll: lukkede former, formen eller hele området (design, fyll eller begge)
+    layers = applyGlobalFill(layers, globals, drawBounds, runSeed, colors);
     // Streffekter (forstyrrelser, avrunding, noder, doble streker) for alle algoritmer
     layers = applyStrokeEffects(layers, globals, drawBounds, runSeed, colors);
     if (globals.enableClipping !== false) layers = clipLayers(layers, drawBounds);

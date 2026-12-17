@@ -341,3 +341,23 @@ export function insetRings(region, d) {
   if (!grid) return region;
   return isolines(grid, d, { padValue: 0 }).filter((r) => r.length >= 4);
 }
+
+// ---------------------------------------------------------------- for algoritmer med egen skravering
+
+/** Mønstre algoritmene kan bruke i tillegg til sin egen skravering. */
+export const EXTRA_FILLS = ['wavy', 'zigzag', 'concentric', 'spiral', 'grain', 'dots', 'circles', 'truchet', 'stipple'];
+export const EXTRA_FILL_LABELS = Object.fromEntries(EXTRA_FILLS.map((k) => [k, FILL_LABELS[k]]));
+
+/** Fyller én lukket form (polygon) med et mønster. Avstand i mm, vinkel i radianer. */
+export function patternFill(poly, pattern, spacing, angleRad = 0, rng = null, noise = null, extra = {}) {
+  const ring = poly.length && (poly[0][0] !== poly[poly.length - 1][0] || poly[0][1] !== poly[poly.length - 1][1]) ? [...poly, poly[0]] : poly;
+  return fillRings([ring], {
+    pattern,
+    spacingMm: spacing,
+    angleDeg: (angleRad * 180) / Math.PI,
+    waveAmpMm: spacing * 0.45,
+    waveLenMm: spacing * 4,
+    dotSizeMm: pattern === 'circles' ? spacing * 0.6 : Math.min(0.5, spacing * 0.35),
+    ...extra,
+  }, rng, noise);
+}

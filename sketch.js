@@ -97,7 +97,9 @@ function loadState() {
   return base;
 }
 
+let skipSave = false; // settes når brukeren har bedt om å glemme lagrede data
 function saveState() {
+  if (skipSave) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
@@ -1371,6 +1373,28 @@ function applyTheme(t) {
 }
 applyTheme(loadTheme());
 
+// Personvern: slett alt programmet har lagret i nettleseren (to trykk for å bekrefte).
+function buildPrivacySection() {
+  const btn = document.getElementById('btn-forget-local');
+  const status = document.getElementById('privacy-status');
+  if (!btn) return;
+  let armed = false;
+  btn.addEventListener('click', () => {
+    if (!armed) {
+      armed = true;
+      btn.textContent = 'Trykk igjen for å slette innstillinger, lagrede oppsett, tema og siste bilde';
+      setTimeout(() => { armed = false; btn.textContent = 'Glem alt som er lagret på denne enheten'; }, 6000);
+      return;
+    }
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('penplotter')) keys.push(k); }
+    keys.forEach((k) => localStorage.removeItem(k));
+    skipSave = true;
+    status.textContent = `Slettet ${keys.length} lagrede elementer. Siden lastes på nytt …`;
+    setTimeout(() => location.reload(), 900);
+  });
+}
+
 function buildThemeSection() {
   const sel = document.getElementById('theme-select');
   const box = document.getElementById('theme-custom');
@@ -1745,6 +1769,8 @@ function updateLegend() {
 // ---------------------------------------------------------------- eksport
 function exportMeta() {
   const g = state.globals;
+  // Personvern: uten metadata får filen bare tittel og appnavn (ingen steder, tekster eller innstillinger).
+  if (g.exportMetadata === false) return { title: 'penplotter', app: 'penplotter-generator' };
   return {
     title: `${state.generatorId} ${g.paperFormat} seed ${g.seed}`,
     generator: state.generatorId,
@@ -2588,6 +2614,7 @@ function init() {
       '<p style="padding:2rem;color:#f88">Klarte ikke å laste p5.js fra CDN. Sjekk nettforbindelsen.</p>';
   }
   buildThemeSection();
+  buildPrivacySection();
   buildGeneratorSelect();
   buildGeneratorPanel();
   buildGlobalPanel();

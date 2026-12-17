@@ -74,6 +74,7 @@
           <input id="image-input" type="file" accept="image/*" />
         </label>
         <button id="btn-demo-image" type="button" class="link">Bruk demobilde (ammonitt)</button>
+        <p class="muted privacy-note">🔒 Bildet blir i nettleseren og sendes ikke noe sted. Et lite miniatyrbilde av siste bilde huskes på denne enheten. Tenk over hvem som er på bildet før du deler tegningen.</p>
         <details class="sub">
           <summary>Bildejustering (beskjæring, bakgrunn, tone …)</summary>
           <div id="image-params"></div>
@@ -92,6 +93,7 @@
           <button id="btn-audio-demo" type="button" class="link">Bruk demolyd</button>
         </div>
         <p id="audio-status" class="muted status"></p>
+        <p class="muted privacy-note">🔒 Opptak og lydfiler blir i nettleseren og lagres ikke. Spør før du tar opp andres stemmer.</p>
       </section>
 
       <section class="group" id="map-section" hidden>
@@ -108,6 +110,7 @@
         </div>
         <p id="map-file-row" class="muted" hidden><span id="map-file-name"></span> <button id="btn-map-file-clear" type="button" class="link">Fjern fil</button></p>
         <p id="map-status" class="muted status"></p>
+        <p class="muted privacy-note">🔒 Stedssøk og «Hent kartdata» sender søkeordet eller kartutsnittet til OpenStreetMap. Opplastede kartfiler blir i nettleseren. Et GPX-spor eller et kart over hjemstedet kan vise hvor du bor og ferdes: tenk over det før du deler tegningen.</p>
         <details class="sub">
           <summary>Område, målestokk, form og pynt</summary>
           <div id="map-params"></div>
@@ -126,6 +129,18 @@
           <label class="color-field"><input type="color" data-k="accent" /><span>Uthevingsfarge</span></label>
         </div>
         <p class="muted">Gjelder bare programmet, ikke tegningen. Velg «Egne farger» for å bygge videre på temaet du har.</p>
+      </details>
+      <details class="group" id="privacy-section">
+        <summary>Personvern og nettvett</summary>
+        <ul class="privacy-list muted">
+          <li>Programmet kjører i nettleseren din. Bilder, lyd, opptak og kartfiler sendes ikke til noen server.</li>
+          <li>Unntak: stedssøk og «Hent kartdata» spør OpenStreetMap. Talegjenkjenning (når den kommer) kan sende lyden til Google, Microsoft eller Apple, avhengig av nettleseren.</li>
+          <li>SVG-filen inneholder vanligvis alle innstillingene, også kartsted, stjernekartets sted og dato, signatur og tekst du har skrevet. Slå det av under «Filnavn» før du deler filer offentlig.</li>
+          <li>Del aldri bilder av andre uten lov, og vær varsom med kart, spor og stjernekart som avslører hjemsted, adresse eller viktige datoer.</li>
+          <li>Innstillinger, lagrede oppsett, tema og siste bilde huskes bare på denne enheten.</li>
+        </ul>
+        <button id="btn-forget-local" type="button" class="link">Glem alt som er lagret på denne enheten</button>
+        <p id="privacy-status" class="muted status"></p>
       </details>
       <details class="group" id="preset-section">
         <summary>Lagrede oppsett</summary>

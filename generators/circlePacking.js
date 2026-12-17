@@ -1,3 +1,4 @@
+import { patternFill, EXTRA_FILL_LABELS } from '../core/fillEngine.js';
 // generators/circlePacking.js
 // Sirkelpakking (Kategori 4 #4): sirkler med størst mulig radius som ikke overlapper hverandre eller
 // kanten, i et rektangel, en sirkel eller en trekant. Innmat: ringer, spiral, eiker eller skravering.
@@ -14,7 +15,7 @@ export const meta = {
     { key: 'maxAttempts', label: 'Forsøk', type: 'range', min: 500, max: 60000, step: 500, default: 20000 },
     { key: 'boundaryShape', label: 'Form', type: 'select', options: ['rectangle', 'circle', 'triangle'], labels: { rectangle: 'Rektangel', circle: 'Sirkel', triangle: 'Trekant' }, default: 'rectangle' },
     { key: 'sizeGradientMode', label: 'Størrelse', type: 'select', options: ['uniform', 'radial-center', 'noise', 'top-to-bottom'], labels: { uniform: 'Fritt', 'radial-center': 'Store i midten', noise: 'Styrt av støy', 'top-to-bottom': 'Store øverst' }, default: 'uniform' },
-    { key: 'innerStyle', label: 'Innmat', type: 'select', options: ['empty', 'concentric-rings', 'spiral', 'radial-spokes', 'parallel-hatch'], labels: { empty: 'Tom', 'concentric-rings': 'Konsentriske ringer', spiral: 'Spiral', 'radial-spokes': 'Eiker', 'parallel-hatch': 'Skravering' }, default: 'concentric-rings' },
+    { key: 'innerStyle', label: 'Innmat', type: 'select', options: ['empty', 'concentric-rings', 'spiral', 'radial-spokes', 'parallel-hatch', 'wavy', 'zigzag', 'grain', 'dots', 'circles', 'truchet', 'stipple', 'cross', 'mixed'], labels: { empty: 'Tom', 'concentric-rings': 'Konsentriske ringer', spiral: 'Spiral', 'radial-spokes': 'Eiker', 'parallel-hatch': 'Skravering', ...EXTRA_FILL_LABELS, cross: 'Kryss-skravering', mixed: 'Blandet' }, default: 'concentric-rings' },
     { key: 'ringSpacingMm', label: 'Avstand i innmaten (mm)', type: 'range', min: 0.4, max: 4, step: 0.05, default: 1.2, showIf: { innerStyle: '!empty' } },
     { key: 'concentricRings', label: 'Maks antall ringer', type: 'range', min: 1, max: 30, step: 1, default: 8, showIf: { innerStyle: 'concentric-rings' } },
     { key: 'layerBySize', label: 'Store og små sirkler på hvert sitt lag', type: 'checkbox', default: true },
@@ -90,9 +91,12 @@ export function generate({ boundsMm: b, params: p, rng, noise }) {
     const out = p.layerBySize && r < split ? small : big;
     out.push(ring(x, y, r));
     const sp = p.ringSpacingMm;
-    if (p.innerStyle === 'concentric-rings') {
+    const style = p.innerStyle === 'mixed' ? rng.pick(['concentric-rings', 'spiral', 'radial-spokes', 'parallel-hatch', 'wavy', 'dots', 'grain', 'truchet']) : p.innerStyle;
+    if (['wavy', 'zigzag', 'grain', 'dots', 'circles', 'truchet', 'stipple', 'cross'].includes(style)) {
+      out.push(...patternFill(ring(x, y, r), style, sp, rng.range(0, Math.PI), rng, noise, { insetMm: 0.3 }));
+    } else if (style === 'concentric-rings') {
       for (let k = 1; k <= p.concentricRings && r - k * sp > sp * 0.5; k++) out.push(ring(x, y, r - k * sp));
-    } else if (p.innerStyle === 'spiral' && r > sp * 1.5) {
+    } else if (style === 'spiral' && r > sp * 1.5) {
       const turns = r / sp;
       const n = Math.ceil(turns * 36);
       const a0 = rng.range(0, 2 * Math.PI);
@@ -101,13 +105,13 @@ export function generate({ boundsMm: b, params: p, rng, noise }) {
         const rr = r * (1 - t) - sp * 0.3;
         return [x + Math.max(0, rr) * Math.cos(a0 + t * turns * 2 * Math.PI), y + Math.max(0, rr) * Math.sin(a0 + t * turns * 2 * Math.PI)];
       }));
-    } else if (p.innerStyle === 'radial-spokes') {
+    } else if (style === 'radial-spokes') {
       const n = Math.max(4, Math.round((2 * Math.PI * r) / (sp * 2.5)));
       for (let k = 0; k < n; k++) {
         const a = (k / n) * 2 * Math.PI;
         out.push([[x + r * 0.25 * Math.cos(a), y + r * 0.25 * Math.sin(a)], [x + (r - 0.4) * Math.cos(a), y + (r - 0.4) * Math.sin(a)]]);
       }
-    } else if (p.innerStyle === 'parallel-hatch') {
+    } else if (style === 'parallel-hatch') {
       const a = rng.range(0, Math.PI);
       for (let o = -r + sp; o < r; o += sp) {
         const h = Math.sqrt(r * r - o * o) - 0.3;

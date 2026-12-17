@@ -5,6 +5,7 @@ import { FONT_STYLES, FONT_STYLE_LABELS } from './strokeFont.js';
 import { DISTRIBUTIONS, DISTRIBUTION_LABELS } from './layerDistribution.js';
 import { SHAPES, SHAPE_LABELS } from './shapes.js';
 import { DEFAULT_FILENAME_TEMPLATE } from './svgExporter.js';
+import { FILL_PATTERNS, FILL_LABELS } from './fillEngine.js';
 import { DISTURBANCES, DISTURBANCE_LABELS, NODE_TYPES, NODE_LABELS } from './strokeEffects.js';
 
 // core/settings.js
@@ -78,6 +79,38 @@ export const GLOBAL_SECTIONS = [
       { key: 'fxMultiEnds', label: 'Endene', type: 'select', options: ['open', 'closed', 'continuous'], labels: { open: 'Åpne', closed: 'Lukket (strekene bindes sammen til en kontur)', continuous: 'Én sammenhengende strek fram og tilbake' }, default: 'open', showIf: (g) => g.fxMultiCount > 1 },
       { key: 'fxMultiCrossings', label: 'Der strekene krysser hverandre', type: 'select', options: ['overlap', 'gap'], labels: { overlap: 'Tegn over hverandre', gap: 'Luke i den siste (vevd)' }, default: 'overlap', showIf: (g) => g.fxMultiCount > 1 },
       { key: 'fxMultiCrossGapMm', label: 'Ekstra luft ved kryssing (mm)', type: 'range', min: 0, max: 5, step: 0.1, default: 0.6, showIf: (g) => g.fxMultiCount > 1 && g.fxMultiCrossings === 'gap' },
+    ],
+  },
+  {
+    title: 'Fyll og skravering',
+    params: [
+      { key: 'fillShow', label: 'Vis', type: 'select', options: ['design', 'both', 'fill'], labels: { design: 'Bare design (ingen fyll)', both: 'Design og fyll', fill: 'Bare fyll' }, default: 'design' },
+      { key: 'fillSource', label: 'Hva fylles', type: 'select', options: ['faces', 'closed', 'shape', 'area'], labels: { faces: 'Rommene mellom strekene', closed: 'Lukkede former i tegningen', shape: 'Formen fra Form-seksjonen', area: 'Hele tegneområdet' }, default: 'faces', showIf: { fillShow: '!design' } },
+      { key: 'fillLayers', label: 'Fra lag', type: 'select', options: ['all', '1', '2', '3', '4', '5', '6'], labels: { all: 'Alle lag', 1: 'Lag 1', 2: 'Lag 2', 3: 'Lag 3', 4: 'Lag 4', 5: 'Lag 5', 6: 'Lag 6' }, default: 'all', showIf: { fillShow: '!design' } },
+      { key: 'fillWhich', label: 'Hvilke former', type: 'select', options: ['all', 'alternate', 'random', 'largest', 'smallest'], labels: { all: 'Alle', alternate: 'Annenhver', random: 'Tilfeldig andel', largest: 'De største', smallest: 'De minste' }, default: 'all', showIf: { fillShow: '!design', fillSource: 'closed' } },
+      { key: 'fillSharePct', label: 'Andel (%)', type: 'range', min: 1, max: 100, step: 1, default: 50, showIf: { fillShow: '!design', fillSource: ['faces', 'closed'], fillWhich: ['random', 'largest', 'smallest'] } },
+      { key: 'fillHoles', label: 'Former inni former', type: 'select', options: ['each', 'evenodd'], labels: { each: 'Hver form fylles for seg', evenodd: 'Hull blir tomme (annenhver ring)' }, default: 'each', showIf: { fillShow: '!design', fillSource: 'closed' } },
+      { key: 'fillMinAreaMm2', label: 'Minste form som fylles (mm²)', type: 'range', min: 0, max: 400, step: 1, default: 4, showIf: { fillShow: '!design', fillSource: ['faces', 'closed'] } },
+      { key: 'fillBackground', label: 'Fyll også rommet rundt alt (bakgrunnen)', type: 'checkbox', default: false, showIf: { fillShow: '!design', fillSource: 'faces' } },
+      { key: 'fillFaceResolutionMm', label: 'Nøyaktighet for rommene (mm, lavere = finere)', type: 'range', min: 0.2, max: 1.5, step: 0.05, default: 0.35, showIf: { fillShow: '!design', fillSource: 'faces' } },
+      { type: 'heading', label: 'Mønster', showIf: { fillShow: '!design' } },
+      { key: 'fillPattern', label: 'Fyllmønster', type: 'select', options: FILL_PATTERNS, labels: FILL_LABELS, default: 'parallel', showIf: { fillShow: '!design' } },
+      { key: 'fillSpacingMm', label: 'Avstand (mm)', type: 'range', min: 0.2, max: 15, step: 0.05, default: 1.5, showIf: { fillShow: '!design' } },
+      { key: 'fillAngleDeg', label: 'Vinkel (°)', type: 'range', min: -180, max: 180, step: 1, default: 45, showIf: { fillShow: '!design', fillPattern: ['parallel', 'cross', 'wavy', 'zigzag', 'grain', 'dots', 'circles'] } },
+      { key: 'fillAngleCount', label: 'Antall retninger', type: 'range', min: 1, max: 4, step: 1, default: 1, showIf: { fillShow: '!design', fillPattern: ['cross', 'parallel', 'wavy', 'zigzag'] } },
+      { key: 'fillCrossAngleDeg', label: 'Vinkel mellom retningene (°)', type: 'range', min: 5, max: 175, step: 1, default: 90, showIf: (g) => g.fillShow !== 'design' && (g.fillPattern === 'cross' || (['parallel', 'wavy', 'zigzag'].includes(g.fillPattern) && g.fillAngleCount > 1)) },
+      { key: 'fillAngleMode', label: 'Vinkel per form', type: 'select', options: ['fixed', 'alternate', 'jitter', 'random'], labels: { fixed: 'Lik for alle', alternate: 'Annenhver dreid', jitter: 'Litt variasjon', random: 'Helt tilfeldig' }, default: 'fixed', showIf: { fillShow: '!design', fillPattern: '!concentric' } },
+      { key: 'fillAngleStepDeg', label: 'Dreiing / variasjon (°)', type: 'range', min: 1, max: 180, step: 1, default: 90, showIf: { fillShow: '!design', fillAngleMode: ['alternate', 'jitter'] } },
+      { key: 'fillSpacingJitter', label: 'Ujevn avstand', type: 'range', min: 0, max: 0.9, step: 0.01, default: 0, showIf: { fillShow: '!design', fillPattern: ['parallel', 'cross', 'wavy', 'zigzag', 'dots', 'circles'] } },
+      { key: 'fillWaveAmpMm', label: 'Bølgehøyde (mm)', type: 'range', min: 0, max: 10, step: 0.05, default: 0.8, showIf: { fillShow: '!design', fillPattern: ['wavy', 'zigzag', 'grain'] } },
+      { key: 'fillWaveLenMm', label: 'Bølgelengde (mm)', type: 'range', min: 0.5, max: 60, step: 0.1, default: 5, showIf: { fillShow: '!design', fillPattern: ['wavy', 'zigzag', 'grain'] } },
+      { key: 'fillDotSizeMm', label: 'Prikk- eller sirkelstørrelse (mm)', type: 'range', min: 0.1, max: 10, step: 0.05, default: 0.4, showIf: { fillShow: '!design', fillPattern: ['dots', 'circles', 'stipple'] } },
+      { key: 'fillInsetMm', label: 'Luft mot kanten (mm)', type: 'range', min: 0, max: 10, step: 0.1, default: 0, showIf: { fillShow: '!design' } },
+      { type: 'heading', label: 'Tetthet', showIf: { fillShow: '!design' } },
+      { key: 'fillDensityVariation', label: 'Tettheten varierer', type: 'select', options: ['none', 'random', 'steps', 'size', 'position', 'center'], labels: { none: 'Lik overalt', random: 'Tilfeldig per form', steps: 'I trinn (tonetrapp)', size: 'Etter størrelse (små tettest)', position: 'Fra topp til bunn', center: 'Tettest i midten' }, default: 'none', showIf: { fillShow: '!design' } },
+      { key: 'fillToneSteps', label: 'Antall trinn', type: 'range', min: 2, max: 8, step: 1, default: 4, showIf: { fillShow: '!design', fillDensityVariation: 'steps' } },
+      { key: 'fillDensityRange', label: 'Hvor mye tettheten varierer', type: 'range', min: 0, max: 0.95, step: 0.01, default: 0.6, showIf: { fillShow: '!design', fillDensityVariation: '!none' } },
+      { key: 'fillLayer', label: 'Fyllets lag', type: 'select', options: ['same', 'own'], labels: { same: 'Samme som designet', own: 'Eget lag (egen penn)' }, default: 'own', showIf: { fillShow: '!design' } },
     ],
   },
   {
@@ -160,6 +193,7 @@ GLOBAL_SECTIONS.push({
   title: 'Filnavn',
   params: [
     { key: 'fileNameTemplate', label: 'Mal for filnavn', type: 'text', singleLine: true, default: DEFAULT_FILENAME_TEMPLATE, previewOnly: true },
+    { key: 'exportMetadata', label: 'Lagre innstillingene inne i SVG-filen (kan inneholde steder og tekst du har skrevet)', type: 'checkbox', default: true, previewOnly: true },
   ],
 });
 

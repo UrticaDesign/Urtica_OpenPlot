@@ -5,6 +5,7 @@
 import { delaunay } from '../core/delaunay.js';
 import { clipHalfPlane, centroid, inset, hatchConvex, closed, area } from '../core/convex.js';
 import { chaikin } from '../core/polyline.js';
+import { patternFill, EXTRA_FILLS, EXTRA_FILL_LABELS } from '../core/fillEngine.js';
 
 export const meta = {
   id: 'voronoi',
@@ -20,6 +21,7 @@ export const meta = {
     { key: 'ringSpacingMm', label: 'Avstand mellom ringer (mm)', type: 'range', min: 0.4, max: 5, step: 0.1, default: 1.5, showIf: (p) => (p.mode === 'dual-nested' || p.insetMm > 0) && p.nestedRings > 0 },
     { key: 'cornerRounding', label: 'Avrunding av hjørner', type: 'range', min: 0, max: 3, step: 1, default: 0 },
     { key: 'cellHatching', label: 'Skraver cellene', type: 'checkbox', default: false },
+    { key: 'cellFillPattern', label: 'Mønster i cellene', type: 'select', options: ['parallel', ...EXTRA_FILLS, 'mixed'], labels: { parallel: 'Parallelle linjer', ...EXTRA_FILL_LABELS, mixed: 'Blandet' }, default: 'parallel', showIf: { cellHatching: true } },
     { key: 'hatchSpacingMm', label: 'Skraveringsavstand (mm)', type: 'range', min: 0.4, max: 4, step: 0.05, default: 1.2, showIf: { cellHatching: true } },
     { key: 'hatchAngleMode', label: 'Skraveringsvinkel', type: 'select', options: ['fixed', 'random-per-cell', 'radial'], labels: { fixed: 'Fast 45°', 'random-per-cell': 'Tilfeldig per celle', radial: 'Ut fra midten' }, default: 'random-per-cell', showIf: { cellHatching: true } },
     { key: 'hatchDensityByArea', label: 'Tettere skravering i små celler', type: 'checkbox', default: false, showIf: { cellHatching: true } },
@@ -135,7 +137,8 @@ export function generate({ boundsMm: b, params: p, rng, noise }) {
       if (p.hatchAngleMode === 'random-per-cell') ang = rng.range(0, Math.PI);
       else if (p.hatchAngleMode === 'radial') ang = Math.atan2(pts[i][1] - cy, pts[i][0] - cx);
       const sp = p.hatchDensityByArea ? p.hatchSpacingMm * Math.max(0.5, Math.min(2.5, Math.sqrt(Math.abs(area(base)) / meanArea))) : p.hatchSpacingMm;
-      const lines = hatchConvex(inset(base, 0.3), ang, sp, rng.range(0, sp));
+      const pat = p.cellFillPattern === 'mixed' ? rng.pick(['parallel', ...EXTRA_FILLS]) : p.cellFillPattern || 'parallel';
+      const lines = pat === 'parallel' ? hatchConvex(inset(base, 0.3), ang, sp, rng.range(0, sp)) : patternFill(inset(base, 0.3), pat, sp, ang, rng, noise);
       (p.layerMode === 'edges-and-hatch' ? hatch : target).push(...lines);
     }
   });
