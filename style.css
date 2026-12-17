@@ -448,3 +448,7 @@ body.ui-beginner .beginner-only { display: block; }
 .speech-btn { align-self: flex-start; }
 .speech-btn.active { background: var(--accent); color: var(--on-accent); }
 .speech-note { font-size: 11px; color: var(--text-2); line-height: 1.35; }
+
+/* Språkvalg */
+.lang-pick { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.lang-pick select { padding: 2px 4px; }

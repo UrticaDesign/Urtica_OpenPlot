@@ -246,6 +246,7 @@ export const GLOBAL_SECTIONS = [
       { key: 'showSignature', label: 'Skriv signatur i margen', type: 'checkbox', default: false },
       { key: 'signatureSource', label: 'Signaturen er', type: 'select', options: ['text', 'svg'], labels: { text: 'Skrevet tekst (plotterskrift)', svg: 'Håndskrevet (opplastet SVG)' }, default: 'text', showIf: { showSignature: true }, help: 'Håndskrevet: skriv navnet i en tegneapp (f.eks. på iPad med Apple Pencil), lagre som SVG, og last den opp her.' },
       { key: 'signatureText', label: 'Tekst ({dato}, {år} og {seed} fylles inn)', type: 'text', default: 'Urtica {år}', showIf: { showSignature: true, signatureSource: 'text' } },
+      { key: 'signatureDateFormat', label: 'Datoformat for {dato}', type: 'select', options: ['auto', 'dmy', 'long', 'iso'], labels: { auto: 'Følger språket (17.12.2026 / 17 December 2026)', dmy: 'Dag.måned.år (17.12.2026)', long: 'Med månedsnavn (17. desember 2026)', iso: 'År-måned-dag (2026-12-17)' }, default: 'auto', showIf: { showSignature: true, signatureSource: 'text' } },
       { key: 'includeSeedInSignature', label: 'Ta med seed-nummeret', type: 'checkbox', default: false, showIf: { showSignature: true, signatureSource: 'text' } },
       { key: 'signatureFont', label: 'Skrift', type: 'select', options: FONT_STYLES, labels: FONT_STYLE_LABELS, default: 'script', showIf: { showSignature: true, signatureSource: 'text' } },
       { key: 'signatureSizeMm', label: 'Størrelse (mm)', type: 'range', min: 2, max: 12, step: 0.5, default: 4, showIf: { showSignature: true } },

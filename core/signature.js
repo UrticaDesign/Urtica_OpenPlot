@@ -3,10 +3,12 @@
 // DOM-fri; brukes av core/pipeline.js etter klipping, siden signaturen ligger utenfor tegneområdet.
 
 import { textPolylines, textWidth } from './strokeFont.js';
+import { formatDate } from './i18n.js';
 
 /** Signaturteksten slik den skrives: egen tekst + ev. seed, med {date} og {seed} som flettefelt. */
 export function signatureString(globals, seed, date = new Date()) {
-  const d = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  // Datoen skrives slik det er vanlig på språket som er valgt, eller i et fast format
+  const d = formatDate(date, globals.signatureDateFormat || 'auto', globals.uiLang || 'nb');
   let s = String(globals.signatureText ?? '').replace(/\s+/g, ' ').trim();
   s = s.replace(/\{seed\}/gi, String(seed)).replace(/\{dato\}|\{date\}/gi, d).replace(/\{år\}|\{year\}/gi, String(date.getFullYear()));
   if (globals.includeSeedInSignature) s = s ? `${s} · ${seed}` : `Seed ${seed}`;

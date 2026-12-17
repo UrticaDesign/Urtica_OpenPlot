@@ -2,6 +2,8 @@
 // Hovedkontroller: p5.js i instansmodus, dynamisk parameter-UI, seed-kontroll og eksport.
 // p5 brukes kun til forhåndsvisning (og PNG). SVG bygges direkte fra polylinjene.
 
+import { setLang, getLang, LANGS, LANG_NAMES } from './core/i18n.js';
+import { translateDocument } from './core/i18nDom.js';
 import { GENERATORS, getGenerator, defaultParams } from './generators/index.js';
 import { GLOBAL_SECTIONS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, defaultGlobals } from './core/settings.js';
 import { exportGcode, exportHPGL, exportDXF, exportLayerSVGs } from './core/exporters.js';
@@ -311,7 +313,7 @@ async function recompute() {
           return { generatorId: g.meta.id, params: { ...defaultParams(g), ...e.params }, label: g.meta.name, shapeArea: e.shapeArea || 'global' };
         })
       : null,
-    globals: { ...state.globals },
+    globals: { ...state.globals, uiLang: getLang() },
     image: needsImage && currentImage ? effectiveImage() : null,
     mapData: needsMap ? mapData : null,
     audioData: needsAudio ? currentAudio : null,
@@ -3343,8 +3345,45 @@ function init() {
   bindUiLevel();
   bindStackControls();
   bindStageTools();
+  bindLanguage();
   if (typeof window.p5 === 'function') p5inst = createSketch(document.getElementById('canvas-holder'));
   recompute();
+}
+
+/** Språkvalg øverst: norsk, dansk eller engelsk. Huskes på enheten. */
+function bindLanguage() {
+  let lang = 'nb';
+  try {
+    lang = localStorage.getItem('penplotter-lang') || (navigator.language || '').slice(0, 2);
+  } catch {}
+  if (lang === 'no' || lang === 'nn') lang = 'nb';
+  if (!LANGS.includes(lang)) lang = 'nb';
+  const sel = document.getElementById('lang-select');
+  if (sel) {
+    sel.innerHTML = '';
+    for (const l of LANGS) {
+      const o = document.createElement('option');
+      o.value = l;
+      o.textContent = LANG_NAMES[l];
+      sel.append(o);
+    }
+    sel.value = lang;
+    sel.addEventListener('change', () => {
+      try {
+        localStorage.setItem('penplotter-lang', sel.value);
+      } catch {}
+      applyLanguage(sel.value);
+      // Signaturens dato følger språket
+      if (state.globals.showSignature) scheduleRecompute();
+    });
+  }
+  applyLanguage(lang);
+}
+
+function applyLanguage(lang) {
+  setLang(lang);
+  document.documentElement.lang = lang;
+  translateDocument();
 }
 
 init();
