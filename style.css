@@ -399,3 +399,8 @@ input[type='search'] { font: inherit; background: var(--panel-2); color: var(--t
 .credits-list h3 { font-size: 0.78em; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 12px 0 4px; font-weight: 600; }
 .credits-list ul { margin: 0; padding-left: 1.1em; font-size: 0.84em; line-height: 1.4; color: var(--text-2); }
 .credits-list li { margin-bottom: 4px; }
+/* Linjeviskelær (alle algoritmer) */
+#stage-tools.has-image .line-tools .line-view,
+#stage-tools.has-image .line-tools .line-done { display: none; }
+#stage-tools[data-tool='erase-lines'] .brush-tools,
+#stage-tools[data-tool='erase-whole'] .brush-tools { display: flex; }

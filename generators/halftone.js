@@ -5,6 +5,8 @@
 // Farge: CMYK eller CMY med klassiske rastervinkler (C 15°, M 75°, Y 0°, K 45°) og én penn per farge,
 // hver på sitt eget lag, så rastrene ikke danner moaré.
 
+import { TONE_PARAMS, makeTone } from '../core/toneControls.js';
+
 export const meta = {
   id: 'halftone',
   name: 'Vektor-halvtone',
@@ -25,9 +27,10 @@ export const meta = {
     { key: 'minSizeRatio', label: 'Minste størrelse (andel av cellen)', type: 'range', min: 0, max: 0.5, step: 0.01, default: 0.04 },
     { key: 'maxSizeRatio', label: 'Største størrelse (andel av cellen)', type: 'range', min: 0.3, max: 1.5, step: 0.01, default: 0.95 },
     { key: 'ringSpacingMm', label: 'Linjeavstand inne i symbolet (mm)', type: 'range', min: 0.15, max: 2, step: 0.05, default: 0.4, showIf: (p) => p.gridType === 'line-raster' || ['concentric-circles', 'spiral'].includes(p.shape) },
-    { key: 'toneCurve', label: 'Tonekurve', type: 'range', min: 0.1, max: 5, step: 0.01, default: 1 },
+    { key: 'toneCurve', label: 'Tonekurve (høyere = lysere midttoner)', type: 'range', min: 0.1, max: 5, step: 0.01, default: 1 },
     { key: 'whiteThreshold', label: 'Hopp over lyse celler (mørkhet under)', type: 'range', min: 0, max: 0.5, step: 0.005, default: 0.04 },
     { key: 'staggerRows', label: 'Forskyv annenhver rad (kvadratisk)', type: 'checkbox', default: false, showIf: { gridType: 'square' } },
+    ...TONE_PARAMS,
   ],
 };
 
@@ -126,13 +129,14 @@ function screen(b, p, darkness, angleDeg, progress) {
   const cy0 = b.y + b.h / 2;
   const R = Math.hypot(b.w, b.h) / 2 + cell;
   const inside = (x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
-  const dark = (x, y) => Math.pow(Math.max(0, Math.min(1, darkness(x, y))), p.toneCurve);
+  const tone = makeTone(p);
+  const dark = (x, y) => Math.pow(tone(darkness(x, y)), p.toneCurve);
   // Gjennomsnitt over cellen (3 × 3 prøver), så fine detaljer i bildet ikke gir tilfeldige utslag
   const cellDark = (x, y) => {
     let s = 0;
     const o = cell / 3;
     for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) s += darkness(x + a * o, y + c * o);
-    return Math.pow(Math.max(0, Math.min(1, s / 9)), p.toneCurve);
+    return Math.pow(tone(s / 9), p.toneCurve);
   };
   const out = [];
 

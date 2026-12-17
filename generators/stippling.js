@@ -5,6 +5,7 @@
 
 import { sampleGrid } from '../core/edgeTrace.js';
 import { weightedStipple } from '../core/stipple.js';
+import { TONE_PARAMS, makeTone } from '../core/toneControls.js';
 
 export const meta = {
   id: 'stippling',
@@ -17,27 +18,95 @@ export const meta = {
     { key: 'densityResolutionMm', label: 'Oppløsning på tonen (mm)', type: 'range', min: 0.25, max: 3, step: 0.05, default: 0.6 },
     { key: 'toneCurve', label: 'Tonekurve (høyere = mer kontrast)', type: 'range', min: 0.3, max: 4, step: 0.05, default: 1.4 },
     { key: 'whiteThreshold', label: 'Ingen punkter der mørkhet er under', type: 'range', min: 0, max: 0.5, step: 0.005, default: 0.04 },
+    ...TONE_PARAMS,
     { type: 'heading', label: 'Punktene' },
-    { key: 'dotStyle', label: 'Punktform', type: 'select', options: ['circle', 'tick', 'cross'], labels: { circle: 'Liten sirkel', tick: 'Kort strek', cross: 'Kryss' }, default: 'circle' },
+    { key: 'dotStyle', label: 'Punktform', type: 'select', options: ['circle', 'spiral', 'loop', 'point', 'tick', 'cross'], labels: { circle: 'Liten sirkel', spiral: 'Liten spiral (fyller som en prikk, fin med blyant)', loop: 'Dobbel sirkel (tettere prikk)', point: 'Bare et trykk (pennen ned og opp)', tick: 'Kort strek', cross: 'Kryss' }, default: 'circle' },
     { key: 'dotSizeMinMm', label: 'Minste punkt (mm)', type: 'range', min: 0, max: 2, step: 0.05, default: 0.15 },
     { key: 'dotSizeMaxMm', label: 'Største punkt (mm)', type: 'range', min: 0, max: 4, step: 0.05, default: 0.5 },
+    { key: 'spiralTurns', label: 'Spiral: antall runder', type: 'range', min: 1, max: 6, step: 0.5, default: 2.5, showIf: { dotStyle: 'spiral' } },
     { key: 'tickAngleDeg', label: 'Strekvinkel (°)', type: 'range', min: 0, max: 180, step: 1, default: 45, showIf: { dotStyle: ['tick', 'cross'] } },
     { key: 'angleJitterDeg', label: 'Vinkelvariasjon (°)', type: 'range', min: 0, max: 90, step: 1, default: 20, showIf: { dotStyle: ['tick', 'cross'] } },
+    { type: 'heading', label: 'Rens bakgrunnen' },
+    { key: 'cleanBackground', label: 'Fjern løse prikker i lyse områder (støv, urenheter)', type: 'checkbox', default: true },
+    { key: 'cleanLightness', label: 'Fjern prikker der omgivelsen er lysere enn (mørkhet under)', type: 'range', min: 0, max: 0.4, step: 0.005, default: 0.08, showIf: { cleanBackground: true } },
+    { key: 'cleanRadiusMm', label: 'Nabo-radius (mm, minst; øker av seg selv når punktene er glisne)', type: 'range', min: 0.5, max: 8, step: 0.1, default: 2.5, showIf: { cleanBackground: true } },
+    { key: 'cleanMinNeighbors', label: 'Fjern prikker med færre naboer enn', type: 'range', min: 0, max: 8, step: 1, default: 2, showIf: { cleanBackground: true } },
   ],
 };
 
+/** Fjerner ensomme prikker og prikker i lyse omgivelser. Brukes også av TSP-kunst. */
+export function cleanPoints(pts, p, img, grid = null) {
+  if (!p.cleanBackground || pts.length < 3) return pts;
+  // Radius minst ~2,2 × typisk punktavstand, så glisne men ekte områder ikke forsvinner
+  let spacing = 0;
+  if (grid) {
+    let w = 0;
+    for (const v of grid.data) w += v;
+    spacing = Math.sqrt((w * grid.cellMm * grid.cellMm) / pts.length);
+  }
+  const R = Math.max(p.cleanRadiusMm ?? 2.5, spacing * 2.2);
+  const R2 = R * R;
+  const cell = new Map();
+  const key = (x, y) => `${Math.floor(x / R)},${Math.floor(y / R)}`;
+  for (const q of pts) { const k = key(q[0], q[1]); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(q); }
+  const need = Math.round(p.cleanMinNeighbors ?? 2);
+  const lim = p.cleanLightness ?? 0.08;
+  return pts.filter(([x, y]) => {
+    // Omgivelsens mørkhet (snitt av 9 prøver i radius R)
+    let s = 0;
+    for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) s += img.sampleDarkness(x + a * R * 0.7, y + c * R * 0.7);
+    if (s / 9 < lim) return false;
+    if (need <= 0) return true;
+    let n = 0;
+    const gx = Math.floor(x / R), gy = Math.floor(y / R);
+    for (let a = gx - 1; a <= gx + 1; a++)
+      for (let c = gy - 1; c <= gy + 1; c++)
+        for (const q of cell.get(`${a},${c}`) || []) {
+          if ((q[0] - x) ** 2 + (q[1] - y) ** 2 <= R2 && (q[0] !== x || q[1] !== y)) n++;
+          if (n >= need) return true;
+        }
+    return false;
+  });
+}
+
 /** Tonen som punktene fordeles etter (0..1, 0 = ingen punkter). */
 export function densityGrid(boundsMm, img, p) {
+  const tone = makeTone(p);
   const grid = sampleGrid(boundsMm, p.densityResolutionMm, (x, y) => img.sampleDarkness(x, y));
   const d = grid.data;
   for (let i = 0; i < d.length; i++) {
-    const v = Math.max(0, Math.min(1, d[i]));
+    const v = tone(d[i]);
     d[i] = v < p.whiteThreshold ? 0 : Math.pow(v, p.toneCurve);
   }
   return grid;
 }
 
-function dotShape(style, x, y, r, angle) {
+function dotShape(style, x, y, r, angle, turns = 2.5) {
+  if (style === 'point') return [[[x, y], [x + 0.05, y]]];
+  if (style === 'spiral') {
+    // Liten spiral innenfra og ut: dekker som en fylt prikk
+    const rr = Math.max(r, 0.12);
+    const n = Math.max(12, Math.ceil(turns * 14));
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const a = angle + t * turns * Math.PI * 2;
+      pts.push([x + rr * t * Math.cos(a), y + rr * t * Math.sin(a)]);
+    }
+    return [pts];
+  }
+  if (style === 'loop') {
+    const rr = Math.max(r, 0.1);
+    const n = Math.max(14, Math.ceil(rr * 40));
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const a = angle + t * Math.PI * 4;
+      const q = rr * (t < 0.5 ? 1 : 0.55);
+      pts.push([x + q * Math.cos(a), y + q * Math.sin(a)]);
+    }
+    return [pts];
+  }
   if (style === 'tick') {
     const c = Math.cos(angle) * Math.max(r, 0.08);
     const s = Math.sin(angle) * Math.max(r, 0.08);
@@ -62,7 +131,7 @@ function dotShape(style, x, y, r, angle) {
 export function generate({ boundsMm, params: p, imageSampler: img, rng, progress }) {
   progress?.(0.02);
   const grid = densityGrid(boundsMm, img, p);
-  const pts = weightedStipple(grid, Math.round(p.pointCount), Math.round(p.iterations), rng, (f) => progress?.(0.05 + 0.85 * f));
+  const pts = cleanPoints(weightedStipple(grid, Math.round(p.pointCount), Math.round(p.iterations), rng, (f) => progress?.(0.05 + 0.85 * f)), p, img, grid);
   const lo = Math.min(p.dotSizeMinMm, p.dotSizeMaxMm);
   const hi = Math.max(p.dotSizeMinMm, p.dotSizeMaxMm);
   const out = [];
@@ -70,7 +139,7 @@ export function generate({ boundsMm, params: p, imageSampler: img, rng, progress
   const jit = (p.angleJitterDeg * Math.PI) / 180;
   for (const [x, y, d] of pts) {
     const r = (lo + (hi - lo) * Math.max(0, Math.min(1, d))) / 2;
-    out.push(...dotShape(p.dotStyle, x, y, r, base + rng.range(-1, 1) * jit));
+    out.push(...dotShape(p.dotStyle, x, y, r, base + rng.range(-1, 1) * jit, p.spiralTurns));
   }
   progress?.(1);
   return [{ layerIndex: 0, color: '#000000', name: 'Punkter', polylines: out }];

@@ -17,6 +17,8 @@ import { PlotWorkerClient } from './core/workerClient.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
 import { loadImageFile, loadImageUrl, loadDemoImage } from './core/imageLoader.js';
 import { refreshRelevance, isRelevant } from './core/relevance.js';
+import { applyEraseMarks } from './core/lineEraser.js';
+import { computeStats } from './core/optimizer.js';
 import { THEMES, themeVars, themeColors } from './core/themes.js';
 import { harmonize, isHeavyValue } from './core/harmony.js';
 import { GROUPS, DESCRIPTIONS, groupOf } from './generators/catalog.js';
@@ -38,7 +40,8 @@ const CROP_KEYS = ['cropLeftPct', 'cropRightPct', 'cropTopPct', 'cropBottomPct']
 
 // ---------------------------------------------------------------- tilstand
 const state = loadState();
-let result = null; // { paper, layers, stats, timing }
+let result = null; // { paper, layers, stats, timing } – med linjeviskelæret brukt
+let rawResult = null; // det generatoren ga, før linjeviskelæret
 let p5inst = null;
 let recomputeQueued = false;
 const client = new PlotWorkerClient();
@@ -297,11 +300,12 @@ async function recompute() {
   clearTimeout(busyTimer);
   busyTimer = setTimeout(() => setBusy(true, 0), 150);
   try {
-    result = await client.run(request, (v) => setBusy(true, v));
+    rawResult = await client.run(request, (v) => setBusy(true, v));
+    deriveResult();
   } catch (err) {
     if (err && err.cancelled) return; // erstattet av en nyere jobb eller avbrutt
     console.error('[penplotter] Feil i generator:', err);
-    result = null;
+    result = rawResult = null;
   }
   clearTimeout(busyTimer);
   setBusy(false);
@@ -415,7 +419,7 @@ async function handleImageFile(file) {
     const img = await loadImageFile(file);
     setImage(img);
     rememberImage(img);
-    scheduleRecompute();
+    if (!autoSuggestForImage()) scheduleRecompute();
   } catch (err) {
     document.getElementById('image-name').textContent = `Kunne ikke lese bildet: ${err.message}`;
   }
@@ -1344,12 +1348,32 @@ function switchGenerator(newId) {
     return;
   }
   state.generatorId = newId;
+  // Viskede linjer hører til tegningen som var; ny algoritme starter uten
+  if (state.globals.eraseMarks?.length) {
+    state.globals.eraseMarks = [];
+    lineEraseHistory.length = 0;
+  }
   syncActiveLayer();
   buildGeneratorPanel();
   renderStack();
   updateImagePanelVisibility();
   applyAutoOrientation();
-  scheduleRecompute();
+  // Verktøyene til den valgte algoritmen åpnes
+  const genDet = document.getElementById('gen-title')?.closest('details');
+  if (genDet) genDet.open = true;
+  if (!autoSuggestForImage()) scheduleRecompute();
+}
+
+/** Bruker «Foreslå innstillinger» av seg selv første gang et opplastet bilde møter en bildealgoritme. */
+const autoTuned = new Set();
+function autoSuggestForImage() {
+  const gen = currentGenerator();
+  if (!gen.meta.usesImage || state.globals.imageAutoSuggest === false || !currentImage || currentImage.name === 'demo') return false;
+  const key = `${currentImage.id}:${gen.meta.id}`;
+  if (autoTuned.has(key)) return false;
+  autoTuned.add(key);
+  suggestFromImage();
+  return true;
 }
 
 function buildGeneratorSelect() {
@@ -1500,9 +1524,12 @@ function bindTopControls() {
   document.getElementById('btn-cancel').addEventListener('click', cancelCompute);
 
   window.addEventListener('keydown', (e) => {
-    const tag = document.activeElement?.tagName;
-    if (tag === 'INPUT' && document.activeElement.type !== 'range' && document.activeElement.type !== 'checkbox') return;
-    if (tag === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+    // Snarveier bare når man ikke skriver i et felt (tekstfelt, tekstområde, nedtrekk, redigerbart)
+    const el = e.target instanceof Element ? e.target : document.activeElement;
+    const tag = el?.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
+    if (tag === 'INPUT' && el.type !== 'range' && el.type !== 'checkbox') return;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
     if (e.key === 'r' || e.key === 'R') setSeed(randomSeed());
     if (e.key === 's' || e.key === 'S') downloadSVG();
   });
@@ -1680,6 +1707,18 @@ const PEN_PALETTES = {
 
 function penColors() {
   return Array.isArray(state.globals.penColors) ? state.globals.penColors : [];
+}
+
+/** Bruker linjeviskelærets merker på det generatoren ga (raskt, uten ny beregning). */
+function deriveResult() {
+  if (!rawResult) return;
+  const marks = state.globals.eraseMarks || [];
+  if (!marks.length) {
+    result = rawResult;
+    return;
+  }
+  const layers = applyEraseMarks(rawResult.layers, marks);
+  result = { ...rawResult, layers, stats: computeStats(layers, state.globals.plotSpeedMmPerSec ?? 50) };
 }
 
 function applyPenColors() {
@@ -2223,9 +2262,9 @@ function createSketch(holder) {
       }
 
       // Penselmarkør for viskelæret
-      if (brushCursor && (tool === 'erase' || tool === 'restore')) {
+      if (brushCursor && (tool === 'erase' || tool === 'restore' || tool === 'erase-lines' || tool === 'erase-whole')) {
         p.noFill();
-        p.stroke(tool === 'erase' ? 'rgba(220,40,40,0.9)' : 'rgba(40,140,220,0.9)');
+        p.stroke(tool === 'restore' ? 'rgba(40,140,220,0.9)' : 'rgba(220,40,40,0.9)');
         p.strokeWeight(1.5 / s);
         p.circle(brushCursor[0], brushCursor[1], brushMm());
       }
@@ -2238,7 +2277,7 @@ function createSketch(holder) {
 // Zoom/flytt forhåndsvisningen (to fingre, musehjul eller knapper), flytt/zoom selve bildet,
 // og viskelær som maler bort deler av bildet før det går til generatorene.
 const view = { zoom: 1, panX: 0, panY: 0 };
-let tool = 'view'; // 'view' | 'image' | 'erase' | 'restore'
+let tool = 'view'; // 'view' | 'image' | 'erase' | 'restore' | 'erase-lines' | 'erase-whole'
 let brushCursor = null; // [xMm, yMm]
 let redrawQueued = false;
 
@@ -2420,7 +2459,44 @@ function paintAt(aMm, bMm, value) {
   eraser.version++;
 }
 
+const lineEraseHistory = [];
+const lineTool = () => tool === 'erase-lines' || tool === 'erase-whole';
+
+function addEraseMark(mm, refresh = true) {
+  const marks = (state.globals.eraseMarks ||= []);
+  const whole = tool === 'erase-whole';
+  // Klikk for hele linjer: liten treffsone (minst 1,5 mm) så det er lett å treffe én linje
+  const r = whole ? Math.max(0.75, brushMm() / 4) : brushMm() / 2;
+  marks.push([Number(mm[0].toFixed(2)), Number(mm[1].toFixed(2)), Number(r.toFixed(2)), whole ? 1 : 0]);
+  if (refresh) refreshAfterErase();
+}
+
+function refreshAfterErase() {
+  deriveResult();
+  applyPenColors();
+  updateStats();
+  updateEraserButtons();
+  requestRedraw();
+}
+
+function lineEraseUndo() {
+  const prev = lineEraseHistory.pop();
+  if (!prev) return;
+  state.globals.eraseMarks = prev;
+  refreshAfterErase();
+  saveState();
+}
+
+function lineEraseClear() {
+  if (!state.globals.eraseMarks?.length) return;
+  lineEraseHistory.push(state.globals.eraseMarks.slice());
+  state.globals.eraseMarks = [];
+  refreshAfterErase();
+  saveState();
+}
+
 function eraserUndo() {
+  if (lineTool()) return lineEraseUndo();
   const prev = eraser.history.pop();
   if (!prev) return;
   eraser.mask.data.set(prev);
@@ -2433,6 +2509,7 @@ function eraserUndo() {
 }
 
 function eraserClear() {
+  if (lineTool()) return lineEraseClear();
   if (!eraser.mask || eraser.mask.count === 0) return;
   eraser.history.push(eraser.mask.data.slice());
   eraser.mask.data.fill(0);
@@ -2447,6 +2524,11 @@ function eraserClear() {
 function updateEraserButtons() {
   const u = document.getElementById('btn-erase-undo');
   const c = document.getElementById('btn-erase-clear');
+  if (lineTool()) {
+    if (u) u.disabled = !lineEraseHistory.length;
+    if (c) c.disabled = !state.globals.eraseMarks?.length;
+    return;
+  }
   if (u) u.disabled = !eraser.history.length;
   if (c) c.disabled = !eraser.mask || eraser.mask.count === 0;
 }
@@ -2456,6 +2538,7 @@ function setTool(t) {
   for (const b of document.querySelectorAll('#stage-tools [data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
   document.getElementById('stage-tools').dataset.tool = t;
   brushCursor = null;
+  updateEraserButtons();
   requestRedraw();
 }
 
@@ -2463,7 +2546,7 @@ function updateStageToolsVisibility() {
   const el = document.getElementById('stage-tools');
   const img = stackUsesImage();
   el.classList.toggle('has-image', img);
-  if (!img && tool !== 'view') setTool('view');
+  if (!img && (tool === 'image' || tool === 'erase' || tool === 'restore')) setTool('view');
 }
 
 function bindStageTools() {
@@ -2487,6 +2570,13 @@ function bindStageTools() {
       gesture = { type: 'pan', last: pt };
     } else if (tool === 'image') {
       gesture = { type: 'move-image', start: pt, ox: state.globals.offsetXMm ?? 0, oy: state.globals.offsetYMm ?? 0, changed: false };
+    } else if (tool === 'erase-lines' || tool === 'erase-whole') {
+      const mm = screenToMm(pt[0], pt[1]);
+      const before = (state.globals.eraseMarks || []).slice();
+      gesture = { type: 'line-erase', last: mm, before };
+      addEraseMark(mm);
+      brushCursor = mm;
+      requestRedraw();
     } else {
       if (!eraser.mask) return;
       const snapshot = eraser.mask.data.slice();
@@ -2545,6 +2635,19 @@ function bindStageTools() {
       setGlobal('offsetYMm', gesture.oy + (pt[1] - gesture.start[1]) / s);
       gesture.changed = true;
       requestRedraw();
+    } else if (gesture.type === 'line-erase') {
+      const mm = screenToMm(pt[0], pt[1]);
+      // Fyll inn merker langs strøket så det ikke blir hull
+      const step = Math.max(0.3, brushMm() / 4);
+      const d = Math.hypot(mm[0] - gesture.last[0], mm[1] - gesture.last[1]);
+      if (d >= step) {
+        const n = Math.ceil(d / step);
+        for (let k = 1; k <= n; k++) addEraseMark([gesture.last[0] + ((mm[0] - gesture.last[0]) * k) / n, gesture.last[1] + ((mm[1] - gesture.last[1]) * k) / n], false);
+        gesture.last = mm;
+        refreshAfterErase();
+      }
+      brushCursor = mm;
+      requestRedraw();
     } else if (gesture.type === 'paint') {
       const mm = screenToMm(pt[0], pt[1]);
       paintAt(gesture.last, mm, gesture.value);
@@ -2581,6 +2684,12 @@ function bindStageTools() {
         gesture = imageGesture ? { type: 'idle-image', changed: true } : { type: 'idle' };
       }
       return;
+    }
+    if (gesture?.type === 'line-erase') {
+      lineEraseHistory.push(gesture.before);
+      if (lineEraseHistory.length > 30) lineEraseHistory.shift();
+      updateEraserButtons();
+      saveState();
     }
     if (gesture?.type === 'paint') {
       eraser.history.push(gesture.snapshot);

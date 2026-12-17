@@ -103,13 +103,25 @@ export function analyzeImage(image, globals = {}) {
   const cx = sw > 0 ? sx / sw / W : 0.5;
   const cy = sw > 0 ? sy / sw / H : 0.5;
 
+  // Motivet alene (når bakgrunnen er jevn): et lyst ark rundt et mørkt motiv skal ikke gjøre at
+  // hele bildet regnes som «lyst», og antall punkter/streker skal følge motivets flate.
+  let subN = 0, subSum = 0;
+  if (plainBackground) {
+    const lim = borderMean - 0.08;
+    for (let i = 0; i < N; i++) if (L[i] < lim) (subN++, (subSum += L[i]));
+  }
+  const subjectFrac = plainBackground ? subN / N : 1;
+  const subjectMean = plainBackground && subN ? subSum / subN : mean;
+  // Andel av flaten som skal ha blekk (0..1): motivets størrelse × hvor mørkt det er
+  const inkCoverage = plainBackground ? subjectFrac * clamp((borderMean - subjectMean) / Math.max(0.2, borderMean), 0.15, 1) : 1 - mean;
+
   const range = q(0.98) - q(0.02);
   // Strektegning: mest papir, lite mellomtoner, og blekket ligger langs kanter
   const ink = 1 - whiteFrac;
   const lineArt = whiteFrac > 0.45 && midFrac < 0.3 && edgeDensity > ink * 0.25;
   const colorful = chroma > 0.18;
-  const highKey = !lineArt && mean > 0.68;
-  const lowKey = mean < 0.38;
+  const highKey = !lineArt && subjectMean > 0.68;
+  const lowKey = subjectMean < 0.38;
   const flat = !lineArt && range < 0.55;
 
   let kind = 'photo';
@@ -123,7 +135,7 @@ export function analyzeImage(image, globals = {}) {
     width: img.width, height: img.height, aspect: img.width / img.height,
     mean, std, range, p02: q(0.02), p50: q(0.5), p98: q(0.98),
     whiteFrac, darkFrac, midFrac, edgeDensity, straightness, chroma,
-    borderMean, plainBackground, paperTone, cx, cy,
+    borderMean, plainBackground, paperTone, cx, cy, subjectFrac, subjectMean, inkCoverage,
     lineArt, colorful, highKey, lowKey, flat, kind,
   };
 }
@@ -248,8 +260,10 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
       break;
     case 'stippling':
     case 'tspArt': {
-      const n = area * ink * (st.lineArt ? 0.2 : 0.3);
-      p.pointCount = Math.round(clamp(id === 'tspArt' ? n * 0.6 : n, 800, id === 'tspArt' ? 12000 : 20000) / 100) * 100;
+      // Omtrent 1 punkt per mm² helt sort flate (stipling), litt færre for TSP så linja ikke blir en klatt
+      const cov = clamp(st.inkCoverage ?? ink, 0.03, 0.9);
+      const n = area * cov * (st.lineArt ? 0.55 : 0.9);
+      p.pointCount = Math.round(clamp(id === 'tspArt' ? n * 0.6 : n, 1500, id === 'tspArt' ? 12000 : 20000) / 100) * 100;
       p.toneCurve = round(st.highKey ? 1 : st.lowKey ? 1.9 : 1.4, 0.05);
       p.whiteThreshold = st.highKey ? 0.02 : 0.04;
       notes.push(`${p.pointCount.toLocaleString('nb-NO')} punkter ut fra arkstørrelse og hvor mørkt bildet er.`);

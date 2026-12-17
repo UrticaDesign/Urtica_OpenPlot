@@ -132,9 +132,14 @@ test('stippling og TSP: punkter der det er mørkt, TSP gir én linje', async () 
   const left = dots.filter((pl) => pl[0][0] < cx).length;
   assert.ok(dots.length > 300 && left > dots.length * 0.9, `punktene ligger i det mørke feltet (${left}/${dots.length})`);
   const tsp = getGenerator('tspArt');
-  const b = runPipeline({ generator: tsp, params: { ...defaultParams(tsp), pointCount: 400, iterations: 5 }, globals, inputs: { image } });
+  const b = runPipeline({ generator: tsp, params: { ...defaultParams(tsp), pointCount: 400, iterations: 5, lineMode: 'one', cleanBackground: false }, globals, inputs: { image } });
   assert.equal(b.layers[0].polylines.length, 1);
   assert.ok(b.layers[0].polylines[0].length >= 390);
+  // Flere linjer: hvert område får sin linje, og ingen linje krysser det hvite feltet
+  const c = runPipeline({ generator: tsp, params: { ...defaultParams(tsp), pointCount: 400, iterations: 5, lineMode: 'several', lineCount: 3 }, globals, inputs: { image } });
+  assert.ok(c.layers.flatMap((l) => l.polylines).length >= 3);
+  const right = c.layers.flatMap((l) => l.polylines).flat().filter(([x]) => x > cx + 5).length;
+  assert.equal(right, 0, 'ingen streker over det hvite feltet');
 });
 
 test('delaunay: n punkter i konveks posisjon gir 2n-2-h trekanter, alle med tom omsirkel', async () => {

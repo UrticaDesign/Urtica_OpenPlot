@@ -159,3 +159,14 @@ test('fase 5: papirformater uten US, eget format, alle rammestiler og registreri
   assert.deepEqual(edge[0], [5, 5]);
   for (const st of REG_STYLES) assert.ok(buildRegistrationMarks(paper, 6, { regMarkStyle: st, regMarkPositions: 'corners-sides' }).length >= 8, st);
 });
+
+test('linjeviskelær: klipper under penselen og fjerner hele linjer ved klikk', async () => {
+  const { applyEraseMarks } = await import('../core/lineEraser.js');
+  const layers = [{ layerIndex: 0, polylines: [[[0, 0], [10, 0]], [[0, 5], [10, 5]]] }];
+  const cut = applyEraseMarks(layers, [[5, 0, 1, false]]);
+  assert.equal(cut[0].polylines.length, 3);
+  assert.ok(cut[0].polylines.every((pl) => pl.every(([x, y]) => y !== 0 || Math.abs(x - 5) >= 0.99)));
+  const whole = applyEraseMarks(layers, [[5, 5, 0.5, true]]);
+  assert.equal(whole[0].polylines.length, 1);
+  assert.equal(layers[0].polylines.length, 2, 'originalen er urørt');
+});

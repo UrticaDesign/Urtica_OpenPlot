@@ -13,6 +13,7 @@ import { toLuminance, toChannel, gaussianBlur, sharpen, adjustTone, sobel, diffe
 export const IMAGE_SECTION = {
   title: 'Bilde & forbehandling',
   params: [
+    { key: 'imageAutoSuggest', label: '✨ Tilpass innstillingene automatisk til nye bilder', type: 'checkbox', default: true },
     { key: 'fitAreaToImage', label: 'Tilpass tegneområdet til bildets format', type: 'checkbox', default: true },
     { key: 'autoOrientation', label: 'Velg stående/liggende etter bildet', type: 'checkbox', default: true },
     { key: 'linkCrop', label: '🔒 Lås beskjæringen (alle sider likt)', type: 'checkbox', default: false },
