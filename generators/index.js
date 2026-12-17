@@ -7,6 +7,13 @@ import * as brushStrokes from './brushStrokes.js';
 import * as enso from './enso.js';
 import * as watercolorWash from './watercolorWash.js';
 import * as brushDabs from './brushDabs.js';
+import * as mathCurves from './mathCurves.js';
+import * as modularCircle from './modularCircle.js';
+import * as fractals from './fractals.js';
+import * as torusKnot from './torusKnot.js';
+import * as maze from './maze.js';
+import * as cellularAutomaton from './cellularAutomaton.js';
+import * as crossStitch from './crossStitch.js';
 import * as schotter from './schotter.js';
 import * as squiggleCam from './squiggleCam.js';
 import * as photoSketch from './photoSketch.js';
@@ -71,7 +78,7 @@ import * as opArt from './opArt.js';
 import * as tessellation from './tessellation.js';
 import * as celticKnot from './celticKnot.js';
 import * as textFrame from './textFrame.js';
-export const GENERATORS = [joyPlot, flowField, schotter, noiseTopo, moire, spirograph, lissajous, truchet, tenPrint, voronoi, mondrian, spaceFilling, circlePacking, differentialGrowth, spaceColonization, lSystem, reactionDiffusion, wireframe3d, isometric, attractors, chladni, fieldLines, opArt, tessellation, celticKnot, textFrame, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, crossHatching, flowHatching, greedyLines, scribbleSketch, imageTopography, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, starMap, audioWave, penTest, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum, landscape, fantasyMap, skyline, metroMap, cityMap, brushStrokes, enso, watercolorWash, brushDabs];
+export const GENERATORS = [joyPlot, flowField, schotter, noiseTopo, moire, spirograph, lissajous, truchet, tenPrint, voronoi, mondrian, spaceFilling, circlePacking, differentialGrowth, spaceColonization, lSystem, reactionDiffusion, wireframe3d, isometric, attractors, chladni, fieldLines, opArt, tessellation, celticKnot, textFrame, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, crossHatching, flowHatching, greedyLines, scribbleSketch, imageTopography, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, starMap, audioWave, penTest, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum, landscape, fantasyMap, skyline, metroMap, cityMap, brushStrokes, enso, watercolorWash, brushDabs, mathCurves, modularCircle, fractals, torusKnot, maze, cellularAutomaton, crossStitch];
 for (const g of GENERATORS) widen(g.meta.params, WIDER_RANGES[g.meta.id]);
 
 export function getGenerator(id) {
