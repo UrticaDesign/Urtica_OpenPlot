@@ -173,3 +173,18 @@ for (const gen of MAP_GENS) {
       }
   });
 }
+
+test('kart: kildehenvisning følger dataene generatoren faktisk bruker', async () => {
+  const { mapCreditText } = await import('../core/mapGeometry.js');
+  assert.equal(mapCreditText(new Set()), '');
+  assert.match(mapCreditText(new Set(['osm'])), /OPENSTREETMAP/);
+  assert.match(mapCreditText(new Set(['dem'])), /KARTVERKET/);
+  const topo = GENERATORS.find((g) => g.meta.id === 'topoContours');
+  const street = GENERATORS.find((g) => g.meta.id === 'streetMap');
+  const count = (r) => r.layers.find((l) => l.name === 'Kartinfo')?.polylines.length || 0;
+  const on = runPipeline({ generator: topo, params: defaultParams(topo), globals: mapGlobals, inputs: { mapData } });
+  const off = runPipeline({ generator: topo, params: defaultParams(topo), globals: { ...mapGlobals, showMapCredit: false }, inputs: { mapData } });
+  assert.ok(count(on) > count(off) + 20);
+  const st = runPipeline({ generator: street, params: defaultParams(street), globals: mapGlobals, inputs: { mapData } });
+  assert.ok(count(st) > 0);
+});

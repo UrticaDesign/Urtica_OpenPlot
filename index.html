@@ -37,6 +37,7 @@
           <select id="generator-select"></select>
         </label>
         <p id="generator-desc" class="muted gen-desc"></p>
+        <p id="generator-credits" class="muted gen-credits"></p>
         <label class="field checkbox keep-switch" title="Når du bytter algoritme, legges den nye oppå som et eget lag i stedet for å erstatte den du har">
           <input id="keep-on-switch" type="checkbox" />
           <span>Behold forrige algoritme som lag når du bytter</span>
@@ -141,6 +142,11 @@
         </ul>
         <button id="btn-forget-local" type="button" class="link">Glem alt som er lagret på denne enheten</button>
         <p id="privacy-status" class="muted status"></p>
+      </details>
+      <details class="group" id="credits-section">
+        <summary>Takk og kilder</summary>
+        <p class="muted credits-intro">Algoritmene er skrevet fra bunnen av i dette prosjektet, men bygger på ideer, forskning og kunst fra mange. Takk til alle under. Data og kode fra andre brukes etter lisensene deres.</p>
+        <div id="credits-list" class="credits-list"></div>
       </details>
       <details class="group" id="preset-section">
         <summary>Lagrede oppsett</summary>

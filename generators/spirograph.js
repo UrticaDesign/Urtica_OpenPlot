@@ -6,7 +6,7 @@ import { fitToBounds, TAU, DEG } from '../core/machine.js';
 
 export const meta = {
   id: 'spirograph',
-  name: 'Spirograf og rosekurver',
+  name: 'Rosetter og rosekurver (hypotrokoider)',
   category: 'Geometri og matte',
   seedless: true,
   params: [
@@ -74,5 +74,5 @@ export function generate({ boundsMm: b, params: p }) {
     copies.push(pl);
   }
   const fitted = fitToBounds(copies, b, 0.96);
-  return fitted.map((pl, i) => ({ layerIndex: i, name: copies.length > 1 ? `Kopi ${i + 1}` : 'Spirograf', polylines: [pl] }));
+  return fitted.map((pl, i) => ({ layerIndex: i, name: copies.length > 1 ? `Kopi ${i + 1}` : 'Rosett', polylines: [pl] }));
 }

@@ -129,3 +129,14 @@ test('filnavn fra mal og relevante innstillinger', async () => {
   assert.equal(isRelevant({ showIf: { on: true } }, { on: false }), false);
   assert.equal(isRelevant({ showIf: (p) => p.n > 1 }, { n: 2 }), true);
 });
+
+test('takk og kilder: hver algoritme har minst én kilde med tekst', async () => {
+  const { GENERATORS } = await import('../generators/index.js');
+  const { ALGO_CREDITS, DATA_CREDITS } = await import('../generators/credits.js');
+  for (const g of GENERATORS) {
+    const c = ALGO_CREDITS[g.meta.id];
+    assert.ok(Array.isArray(c) && c.length > 0, `mangler kilde for ${g.meta.id}`);
+    for (const [text, url] of c) { assert.ok(text.length > 5, g.meta.id); assert.ok(/^https?:\/\//.test(url), `${g.meta.id}: ${url}`); }
+  }
+  assert.ok(DATA_CREDITS.some(([t]) => /OpenStreetMap/.test(t)));
+});

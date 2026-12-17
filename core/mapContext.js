@@ -27,6 +27,7 @@ export const MAP_SECTION = {
     { key: 'showCoordinates', label: 'Koordinater', type: 'checkbox', default: true },
     { key: 'showScaleBar', label: 'Målestokklinje', type: 'checkbox', default: true },
     { key: 'showNorthArrow', label: 'Nordpil', type: 'checkbox', default: false },
+    { key: 'showMapCredit', label: 'Kildehenvisning for kartdata (kreves av lisensene)', type: 'checkbox', default: true },
   ],
 };
 

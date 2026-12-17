@@ -7,7 +7,7 @@
 
 export const meta = {
   id: 'squiggleCam',
-  name: 'SquiggleCam (bølgelinjer)',
+  name: 'Bølgelinjer (etter SquiggleCam)',
   category: 'Bilde til plotter',
   usesImage: true,
   seedless: true,

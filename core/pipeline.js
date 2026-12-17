@@ -95,7 +95,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   };
 
   const usesMap = entries.some((e) => e.generator.meta.usesMap);
-  const mapCtx = usesMap && inputs.mapData ? buildMapContext(inputs.mapData, globals, drawBounds) : null;
+  const mapCtx = usesMap && inputs.mapData ? trackSources(buildMapContext(inputs.mapData, globals, drawBounds)) : null;
   if (usesMap && !mapCtx) {
     return { paper, layers: [], stats: computeStats([]), timing: { generateMs: 0, postMs: 0 }, missingMap: true };
   }
@@ -134,7 +134,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     if (mapCtx) {
       const extra = [];
       if (globals.maskOutline) extra.push(mask ? [...mask, mask[0]] : [[drawBounds.x, drawBounds.y], [drawBounds.x + drawBounds.w, drawBounds.y], [drawBounds.x + drawBounds.w, drawBounds.y + drawBounds.h], [drawBounds.x, drawBounds.y + drawBounds.h], [drawBounds.x, drawBounds.y]]);
-      extra.push(...mapDecorations(mapCtx.view, paper, drawBounds, { ...globals, title: mapCtx.name }));
+      extra.push(...mapDecorations(mapCtx.view, paper, drawBounds, { ...globals, title: mapCtx.name, sources: mapCtx.usedSources }));
       if (extra.length) {
         const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
         layers.push({ layerIndex: idx, name: 'Kartinfo', color: colors[idx % colors.length], polylines: extra });
@@ -386,4 +386,17 @@ export function buildRegistrationMarks(paper, sizeMm = 6) {
 
 function now() {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
+}
+
+/** Noterer hvilke kartdata generatoren faktisk leser, så kildehenvisningen på kartet blir riktig. */
+function trackSources(ctx) {
+  const used = new Set();
+  const out = Object.create(null);
+  for (const k of Object.keys(ctx)) {
+    if (k === 'elevation' || k === 'dem') Object.defineProperty(out, k, { enumerable: true, get() { if (ctx[k]) used.add('dem'); return ctx[k]; } });
+    else if (k === 'ways') Object.defineProperty(out, k, { enumerable: true, get() { if (ctx[k]?.length) used.add('osm'); return ctx[k]; } });
+    else out[k] = ctx[k];
+  }
+  out.usedSources = used;
+  return out;
 }

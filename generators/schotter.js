@@ -3,7 +3,7 @@
 
 export const meta = {
   id: 'schotter',
-  name: 'Schotter / Vera Molnár',
+  name: 'Schotter (Georg Nees) og uorden',
   category: 'Geometri og matte',
   params: [
     { key: 'cols', label: 'Kolonner', type: 'range', min: 4, max: 25, step: 1, default: 12 },

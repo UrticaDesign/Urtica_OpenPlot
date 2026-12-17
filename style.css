@@ -391,3 +391,11 @@ input[type='search'] { font: inherit; background: var(--panel-2); color: var(--t
 .privacy-note { font-size: 0.82em; margin: 6px 0 0; line-height: 1.35; }
 .privacy-list { margin: 4px 0 8px; padding-left: 1.1em; font-size: 0.86em; line-height: 1.4; }
 .privacy-list li { margin-bottom: 4px; }
+
+/* Takk og kilder */
+.gen-credits { font-size: 0.8em; line-height: 1.35; margin: -2px 0 8px; }
+.gen-credits a, .credits-list a, .privacy-list a { color: var(--text-2); text-decoration: underline; text-decoration-color: var(--muted); }
+.credits-intro { font-size: 0.86em; line-height: 1.4; }
+.credits-list h3 { font-size: 0.78em; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 12px 0 4px; font-weight: 600; }
+.credits-list ul { margin: 0; padding-left: 1.1em; font-size: 0.84em; line-height: 1.4; color: var(--text-2); }
+.credits-list li { margin-bottom: 4px; }

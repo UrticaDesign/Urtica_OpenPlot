@@ -1,0 +1,107 @@
+// generators/credits.js
+// Takk og kilder: hvem algoritmene, ideene og dataene kommer fra, med lenker.
+// Algoritmene er skrevet fra bunnen av i dette prosjektet. Ideer og matematiske metoder er ikke
+// beskyttet av opphavsrett, men de som fant dem opp og forklarte dem, skal krediteres.
+// Data og kode fra andre er brukt etter lisensene deres (se DATA_CREDITS og LICENSES/).
+
+const W = (page) => `https://en.wikipedia.org/wiki/${page}`;
+
+const PERLIN = ['Ken Perlin: Perlin-støy (1983) og simplex-støy', W('Perlin_noise')];
+const MARCHING = ['Lorensen og Cline: Marching Squares, 2D-utgaven av Marching Cubes (1987)', W('Marching_squares')];
+const DELAUNAY = ['Boris Delaunay (1934) og Bowyer–Watson-algoritmen (1981)', W('Delaunay_triangulation')];
+const HIDDEN = ['Skjult linjefjerning med dybdebuffer (Wolfgang Straßer og Ed Catmull, 1974)', W('Z-buffering')];
+const SOBEL = ['Kantdeteksjon: Sobel (1968), Marr–Hildreth/DoG (1980) og John Canny (1986)', W('Canny_edge_detector')];
+const HATCH = ['Skravering etter tone: tradisjonell grafikk og kobberstikk', W('Hatching')];
+const RK4 = ['Runge–Kutta-integrasjon (Carl Runge og Martin Kutta, ca. 1900)', W('Runge%E2%80%93Kutta_methods')];
+
+/** id → liste med [tekst, lenke] */
+export const ALGO_CREDITS = {
+  joyPlot: [
+    ['Harold D. Craft: plott av pulsaren CP 1919 (1970), kjent fra Peter Savilles omslag til «Unknown Pleasures» (1979). Algoritmen lager egne linjer og gjenskaper ikke omslaget.', W('PSR_B1919%2B21')],
+    PERLIN,
+  ],
+  flowField: [PERLIN, ['Tyler Hobbs: essayet «Flow Fields» om strømningsfelt i generativ kunst', 'https://www.tylerxhobbs.com/words/flow-fields'], ['Jobard og Lefer: jevnt fordelte strømlinjer (1997)', W('Streamlines,_streaklines,_and_pathlines')]],
+  schotter: [['Georg Nees: «Schotter» (1968), en av de første datamaskintegningene', W('Georg_Nees')], ['Vera Molnár: «(Des)Ordres» og annen tidlig algoritmisk kunst', W('Vera_Moln%C3%A1r')]],
+  noiseTopo: [PERLIN, MARCHING, ['Inigo Quilez: domenevridning (domain warping)', 'https://iquilezles.org/articles/warp/']],
+  moire: [['Moiré-mønstre: interferens mellom to linjemønstre', W('Moir%C3%A9_pattern')]],
+  spirograph: [['Hypotrokoider og epitrokoider (matematikk fra 1600-tallet)', W('Hypotrochoid')], ['Guido Grandi: rosekurver (1723)', W('Rose_(mathematics)')], ['Denys Fisher laget tegneleken Spirograph (1965). Spirograph er et registrert varemerke som tilhører en annen eier; dette programmet er ikke knyttet til det.', W('Spirograph')]],
+  lissajous: [['Jules Antoine Lissajous (1857) og Nathaniel Bowditch (1815)', W('Lissajous_curve')]],
+  truchet: [['Sébastien Truchet (1704) og Cyril Stanley Smith (1987)', W('Truchet_tiles')]],
+  tenPrint: [['Commodore 64-programmet «10 PRINT CHR$(205.5+RND(1)); : GOTO 10» og boka av Nick Montfort m.fl. (2012)', 'https://10print.org/']],
+  voronoi: [['Georgij Voronoj (1908): Voronoi-diagram', W('Voronoi_diagram')], DELAUNAY],
+  mondrian: [['Inspirert av Piet Mondrian (1872–1944). Ingen av verkene hans er kopiert.', W('Piet_Mondrian')]],
+  spaceFilling: [['Giuseppe Peano (1890), David Hilbert (1891), Bill Gosper (1973) og Wacław Sierpiński', W('Space-filling_curve')], ['Gosper-kurven', W('Gosper_curve')]],
+  circlePacking: [['Sirkelpakking', W('Circle_packing')]],
+  differentialGrowth: [['Anders Hoff (inconvergent): «Differential Line»', 'https://inconvergent.net/generative/differential-line/'], ['Jason Webb: eksperimenter med differensiell vekst', 'https://github.com/jasonwebb/2d-differential-growth-experiments']],
+  spaceColonization: [['Runions, Lane og Prusinkiewicz: «Modeling Trees with a Space Colonization Algorithm» (2007)', 'http://algorithmicbotany.org/papers/colonization.egwnp2007.html'], ['Jason Webb: eksperimenter med romkolonisering', 'https://github.com/jasonwebb/2d-space-colonization-experiments']],
+  lSystem: [['Aristid Lindenmayer (1968) og boka «The Algorithmic Beauty of Plants» (Prusinkiewicz og Lindenmayer, 1990)', 'http://algorithmicbotany.org/papers/#abop'], ['L-system', W('L-system')]],
+  reactionDiffusion: [['Alan Turing: «The Chemical Basis of Morphogenesis» (1952)', W('Turing_pattern')], ['Gray–Scott-modellen og Karl Sims sin veiledning', 'https://www.karlsims.com/rd.html'], MARCHING],
+  wireframe3d: [HIDDEN],
+  isometric: [['Isometrisk projeksjon', W('Isometric_projection')], HIDDEN],
+  attractors: [['Edward Lorenz (1963), Otto Rössler (1976), René Thomas og flere', W('Lorenz_system')], ['Paul Bourke: Clifford- og de Jong-attraktorer', 'https://paulbourke.net/fractals/clifford/'], RK4],
+  chladni: [['Ernst Chladni (1787): klangfigurer på vibrerende plater', W('Ernst_Chladni')]],
+  fieldLines: [['Michael Faraday: feltlinjer', W('Field_line')], RK4],
+  opArt: [['Inspirert av op-art (Bridget Riley, Victor Vasarely m.fl.). Ingen verk er kopiert.', W('Op_art')]],
+  tessellation: [['Roger Penrose: Penrose-fliser (1974). Patentet (1979) er utløpt.', W('Penrose_tiling')], ['Jeff Preshing: forklaring av Robinson-trekanter', 'https://preshing.com/20110831/penrose-tiling-explained/'], ['E. H. Hankin (1925) og Craig S. Kaplan: islamske stjernemønstre fra polygoner', 'https://cs.uwaterloo.ca/~csk/publications/Papers/kaplan_2005.pdf']],
+  celticKnot: [['George Bain (1951), Peter Cromwell og Christian Mercat: keltiske knuter som medialgraf', W('Celtic_knot')]],
+  textFrame: [['Egen énstrekskrift, inspirert av Allen V. Hersheys plotterskrifter (1967). Ingen Hershey-data er brukt.', W('Hershey_fonts')]],
+  photoSketch: [SOBEL, HATCH],
+  vectorize: [MARCHING, ['Stuart Lloyd: k-means-gruppering av farger (1957)', W('K-means_clustering')]],
+  centerline: [['Skjelettering (tynning) av strektegninger', W('Topological_skeleton')], SOBEL],
+  squiggleCam: [['Maksim Surguy: SquiggleCam, som navnet og ideen kommer fra. Koden her er skrevet på nytt.', 'https://github.com/msurguy/SquiggleCam']],
+  spiralPortrait: [['Spiralportretter er en kjent penplotter-teknikk; arkimedisk spiral', W('Archimedean_spiral')]],
+  concentricRings: [['Konsentriske ringer modulert av bildet (penplotter-tradisjon)', W('Halftone')]],
+  halftone: [['Halvtone: William Fox Talbot (1852) og trykketeknikken', W('Halftone')]],
+  stippling: [['Adrian Secord: «Weighted Voronoi Stippling» (2002)', 'https://www.cs.ubc.ca/labs/imager/tr/2002/secord2002b/'], ['Stuart Lloyd: Lloyd-relaksering', W('Lloyd%27s_algorithm')]],
+  tspArt: [['Robert Bosch og Craig S. Kaplan: TSP-kunst (2005)', 'https://archive.bridgesmathart.org/2005/bridges2005-301.html'], ['Handelsreisendes problem', W('Travelling_salesman_problem')]],
+  imageFlow: [['Jobard og Lefer: jevnt fordelte strømlinjer (1997)', W('Streamlines,_streaklines,_and_pathlines')], PERLIN],
+  stringArt: [['Petros Vrellis: «A New Way to Knit» (2016), strengkunst med datamaskin', 'https://artof01.com/vrellis/works/knit.html'], ['Strengkunst', W('String_art')]],
+  lowPoly: [DELAUNAY],
+  crossHatching: [HATCH],
+  flowHatching: [HATCH],
+  greedyLines: [['Grådig linjesøk, som i strengkunst og «linedraw»-verktøy for plottere', W('Greedy_algorithm')]],
+  scribbleSketch: [HATCH],
+  imageTopography: [MARCHING],
+  topoContours: [MARCHING, ['Høydedata fra Kartverket, Copernicus og USGS (se «Takk og kilder»)', 'https://registry.opendata.aws/terrain-tiles/']],
+  terrainJoy: [['Ridge lines som i Joy Plot', W('PSR_B1919%2B21')], ['Høydedata fra Kartverket, Copernicus og USGS (se «Takk og kilder»)', 'https://registry.opendata.aws/terrain-tiles/']],
+  coastline: [MARCHING, ['Høydedata fra Kartverket, Copernicus og USGS (se «Takk og kilder»)', 'https://registry.opendata.aws/terrain-tiles/']],
+  streetMap: [['Kartdata © OpenStreetMap-bidragsytere (ODbL)', 'https://www.openstreetmap.org/copyright']],
+  figureGround: [['Giambattista Nolli: figur-grunn-kartet over Roma (1748)', W('Giambattista_Nolli')], ['Kartdata © OpenStreetMap-bidragsytere (ODbL)', 'https://www.openstreetmap.org/copyright']],
+  gpxTrack: [['GPX-formatet (TopoGrafix)', 'https://www.topografix.com/gpx.asp'], ['Kartdata © OpenStreetMap-bidragsytere (ODbL)', 'https://www.openstreetmap.org/copyright']],
+  starMap: [['Olaf Frohn: d3-celestial (BSD-3), som stjernene, stjernebildene og Melkeveien er hentet fra', 'https://github.com/ofrohn/d3-celestial'], ['ESA: Hipparcos-katalogen', 'https://www.cosmos.esa.int/web/hipparcos'], ['Jean Meeus: «Astronomical Algorithms» (stjernetid og koordinater)', W('Jean_Meeus')]],
+  audioWave: [['Web Audio API (W3C)', 'https://www.w3.org/TR/webaudio/'], ['Spektrogram og Fourier-transform', W('Spectrogram')]],
+  penTest: [['Nonius-skala: Pierre Vernier (1631)', W('Vernier_scale')]],
+  harmonograph: [['Hugh Blackburn (1844) og harmonografen', W('Harmonograph')]],
+  pintograph: [['Pintograf (lissajous-tegnemaskin)', W('Harmonograph')]],
+  cycloidMachine: [['Cycloid Drawing Machine av Joe Freedman (2015)', 'https://www.kickstarter.com/projects/1765367532/cycloid-drawing-machine'], ['Guilloché', W('Guilloch%C3%A9')]],
+  epicycles: [['Ptolemaios: episykler; Fourier-rekker', W('Deferent_and_epicycle')], ['Peter Maurer: Maurer-roser (1987)', W('Maurer_rose')]],
+  guilloche: [['Guilloché: graveringsmønstre på urskiver og pengesedler', W('Guilloch%C3%A9')]],
+  chaosPendulum: [['Dobbelpendel', W('Double_pendulum')], RK4],
+  landscape: [PERLIN, ['Ridge lines og skjult linjefjerning', W('Hidden-line_removal')]],
+  fantasyMap: [PERLIN, MARCHING, ['Martin O\'Leary: «Generating fantasy maps»', 'https://mewo2.com/notes/terrain/']],
+  skyline: [['Skjult linjefjerning med horisontmetoden', W('Hidden-line_removal')]],
+  metroMap: [['Harry Beck: London Underground-kartet (1931), oktilineære linjer', W('Harry_Beck')]],
+  cityMap: [['Watabou: «Medieval Fantasy City Generator», inspirasjon til genererte byer', 'https://watabou.github.io/'], PERLIN],
+};
+
+/** Felles motorer som brukes av mange algoritmer. */
+export const ENGINE_CREDITS = [
+  ['Tommy Ettinger: Mulberry32 tilfeldighetsgenerator (CC0, fri bruk)', 'https://gist.github.com/tommyettinger/46a874533244883189143505d203312c'],
+  ['Cohen–Sutherland linjeklipping (1967)', W('Cohen%E2%80%93Sutherland_algorithm')],
+  ['Ramer–Douglas–Peucker forenkling av linjer (1972–73)', W('Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm')],
+  PERLIN,
+  MARCHING,
+];
+
+/** Data og kode fra andre, med lisens. */
+export const DATA_CREDITS = [
+  ['p5.js (Processing Foundation), LGPL-2.1: forhåndsvisningen på skjermen', 'https://p5js.org/'],
+  ['d3-celestial av Olaf Frohn, BSD-3-Clause: stjernedata, stjernebilder og Melkeveien (lisensteksten ligger i LICENSES/)', 'https://github.com/ofrohn/d3-celestial'],
+  ['Høydedata fra Terrain Tiles (Tilezen/Mapzen) på AWS Open Data: «Norway terrain data © Kartverket» (CC BY 4.0); «Europe terrain data produced using Copernicus data and information funded by the European Union – EU-DEM layers»; SRTM og GMTED2010 «courtesy of the U.S. Geological Survey»; ETOPO1 (NOAA)', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md'],
+  ['OpenStreetMap: kartdata © OpenStreetMap-bidragsytere, lisens ODbL. Stedssøk med Nominatim og gatedata med Overpass følger bruksreglene deres.', 'https://www.openstreetmap.org/copyright'],
+  ['Demolyden er laget av programmet selv. Demobildet (ammonitt-gravyr) er lastet opp av eieren av prosjektet.', ''],
+];
+
+export function creditsFor(id) {
+  return ALGO_CREDITS[id] || [];
+}

@@ -85,6 +85,14 @@ function niceLength(m) {
  * Kartpynt under og ved tegneområdet. Returnerer polylinjer.
  * o: { showTitle, title, showCoordinates, showScaleBar, showNorthArrow }
  */
+/** Kort kildetekst for kartdata som faktisk er brukt ('osm', 'dem'). */
+export function mapCreditText(sources) {
+  const parts = [];
+  if (sources?.has?.('osm')) parts.push('KARTDATA (C) OPENSTREETMAP-BIDRAGSYTERE, ODBL');
+  if (sources?.has?.('dem')) parts.push('HØYDEDATA: KARTVERKET, COPERNICUS EU-DEM, USGS');
+  return parts.join(' · ');
+}
+
 export function mapDecorations(view, paper, b, o) {
   const out = [];
   const below = paper.heightMm - (b.y + b.h);
@@ -92,6 +100,12 @@ export function mapDecorations(view, paper, b, o) {
   const room = below >= 9;
   let y = room ? b.y + b.h + Math.min(8, below * 0.55) : b.y + b.h - 3;
   const size = Math.max(2.2, Math.min(5, (room ? below : 12) * 0.3));
+  // Kildehenvisning: OSM (ODbL) og høydedata (Kartverket CC BY 4.0, Copernicus EU-DEM, USGS) krever kreditering
+  const credit = o.showMapCredit !== false ? mapCreditText(o.sources) : '';
+  if (credit) {
+    out.push(...textPolylines(credit, b.x + b.w, b.y + b.h + (room ? 2.6 : -1.2), 1.5, { align: 'right' }));
+    if (room) y += 2;
+  }
   if (o.showTitle && o.title) {
     out.push(...textPolylines(o.title.toUpperCase(), b.x + b.w / 2, y, size, { align: 'center', letterSpacing: size * 0.25 }));
     y += size * 0.9 + 2;

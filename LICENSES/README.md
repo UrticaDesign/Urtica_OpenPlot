@@ -1,0 +1,13 @@
+# Lisenser og kildehenvisninger for data og kode fra andre
+
+| Hva | Hvor i prosjektet | Lisens / vilkår | Kreditering |
+|---|---|---|---|
+| p5.js 1.11 | lastes fra CDN i index.html | LGPL-2.1 | https://p5js.org/ |
+| d3-celestial (stjerner, stjernebilder, Melkeveien) | core/starData.js | BSD-3-Clause, se d3-celestial-BSD-3-Clause.txt | Olaf Frohn |
+| Terrain Tiles (høydedata) | assets/maps/*.dem.png, core/mapFetcher.js | Kildene krever kreditering, se https://github.com/tilezen/joerd/blob/master/docs/attribution.md | «Norway terrain data © Kartverket» (CC BY 4.0); «Europe terrain data produced using Copernicus data and information funded by the European Union – EU-DEM layers»; SRTM og GMTED2010 «courtesy of the U.S. Geological Survey»; ETOPO1 (NOAA) |
+| OpenStreetMap (gater, vann, bygninger) | core/mapFetcher.js, opplastede filer | ODbL 1.0 | «© OpenStreetMap-bidragsytere», https://www.openstreetmap.org/copyright. Tegnede kart får kildehenvisningen automatisk (kan slås av, men bør stå på når kartet deles). |
+| Nominatim og Overpass | core/mapFetcher.js | Bruksregler: https://operations.osmfoundation.org/policies/nominatim/ | Bare enkeltsøk på brukerens initiativ |
+| Mulberry32 | core/prng.js | CC0 (Tommy Ettinger) | https://gist.github.com/tommyettinger/46a874533244883189143505d203312c |
+
+Alle algoritmer er skrevet på nytt i dette prosjektet. Personene og verkene de bygger på er kreditert,
+med lenker, i `generators/credits.js` og under «Takk og kilder» i programmet.

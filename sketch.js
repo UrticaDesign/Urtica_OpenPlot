@@ -20,6 +20,7 @@ import { refreshRelevance, isRelevant } from './core/relevance.js';
 import { THEMES, themeVars, themeColors } from './core/themes.js';
 import { harmonize, isHeavyValue } from './core/harmony.js';
 import { GROUPS, DESCRIPTIONS, groupOf } from './generators/catalog.js';
+import { ALGO_CREDITS, ENGINE_CREDITS, DATA_CREDITS, creditsFor } from './generators/credits.js';
 import { analyzeImage, describe as describeImageStats, suggestSettings } from './core/imageAnalysis.js';
 import { ringsFromImage, ringsFromSvgText } from './core/customShape.js';
 import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './core/imageEraser.js';
@@ -1230,6 +1231,15 @@ function buildGeneratorPanel() {
   document.getElementById('gen-title').textContent = gen.meta.name;
   const desc = document.getElementById('generator-desc');
   if (desc) desc.textContent = DESCRIPTIONS[id] || '';
+  const cred = document.getElementById('generator-credits');
+  if (cred) {
+    cred.innerHTML = '';
+    const list = creditsFor(id);
+    if (list.length) {
+      cred.append('Bygger på: ');
+      list.forEach((c, i) => { if (i) cred.append(' · '); cred.append(creditLink(c)); });
+    }
+  }
   const root = document.getElementById('gen-params');
   root.innerHTML = '';
   root.append(buildDiceRow());
@@ -1372,6 +1382,39 @@ function applyTheme(t) {
   for (const [k, v] of Object.entries(vars)) document.documentElement.style.setProperty(k, v);
 }
 applyTheme(loadTheme());
+
+/** Lenke (eller ren tekst) til en kilde: [tekst, url]. */
+function creditLink([text, url]) {
+  if (!url) return document.createTextNode(text);
+  const a = document.createElement('a');
+  a.href = url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.textContent = text;
+  return a;
+}
+
+// Takk og kilder: alle algoritmer, felles motorer og data med lenker.
+function buildCreditsSection() {
+  const root = document.getElementById('credits-list');
+  if (!root) return;
+  const add = (title, items) => {
+    const h = document.createElement('h3');
+    h.textContent = title;
+    const ul = document.createElement('ul');
+    for (const it of items) {
+      const li = document.createElement('li');
+      if (it.name) { const b = document.createElement('b'); b.textContent = it.name + ': '; li.append(b); it.items.forEach((c, i) => { if (i) li.append(' · '); li.append(creditLink(c)); }); }
+      else li.append(creditLink(it));
+      ul.append(li);
+    }
+    root.append(h, ul);
+  };
+  add('Data og kode fra andre', DATA_CREDITS);
+  add('Felles byggesteiner', ENGINE_CREDITS);
+  const algos = GENERATORS.filter((g) => ALGO_CREDITS[g.meta.id]).map((g) => ({ name: g.meta.name, items: ALGO_CREDITS[g.meta.id] }));
+  add('Algoritmene', algos);
+}
 
 // Personvern: slett alt programmet har lagret i nettleseren (to trykk for å bekrefte).
 function buildPrivacySection() {
@@ -2615,6 +2658,7 @@ function init() {
   }
   buildThemeSection();
   buildPrivacySection();
+  buildCreditsSection();
   buildGeneratorSelect();
   buildGeneratorPanel();
   buildGlobalPanel();
