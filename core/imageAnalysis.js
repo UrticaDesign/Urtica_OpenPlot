@@ -327,3 +327,25 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
   }
   return { params, globals, notes };
 }
+
+/** Hva slags bilde hver bildealgoritme liker best (vises i panelet og i veiledningen). */
+export const IMAGE_NEEDS = {
+  photoSketch: 'Beste bilde: tydelige kanter og rolig bakgrunn. Uskarpe foto gir rotete streker.',
+  centerline: 'Beste bilde: strektegning, gravyr eller håndskrift med mørke linjer på lys bakgrunn.',
+  vectorize: 'Beste bilde: tydelige flater og kanter, få farger. Logoer, silhuetter og illustrasjoner.',
+  stippling: 'Beste bilde: tydelig lys og skygge og ren hvit bakgrunn. Grå, strukturert bakgrunn gir prikker overalt (bruk rens av løse prikker).',
+  tspArt: 'Beste bilde: sterk kontrast og ren bakgrunn. Motivet bør fylle bildet.',
+  halftone: 'Beste bilde: myke overganger med både mørke og lyse partier. Bleke bilder: hev svartpunktet i tonekurven.',
+  spiralPortrait: 'Beste bilde: ansikt eller motiv midt i bildet, sterk kontrast.',
+  concentricRings: 'Beste bilde: motiv midt i bildet, sterk kontrast.',
+  squiggleCam: 'Beste bilde: portrett eller motiv med store mørke og lyse felt.',
+  crossHatching: 'Beste bilde: myke overganger og tydelig lys.',
+  flowHatching: 'Beste bilde: tydelig form og lys, gjerne et portrett eller en gjenstand.',
+  imageFlow: 'Beste bilde: tydelige former og retninger (hår, bølger, ved).',
+  stringArt: 'Beste bilde: enkelt motiv med mørke omriss, gjerne portrett, beskåret tett.',
+  greedyLines: 'Beste bilde: enkelt motiv med sterk kontrast.',
+  lowPoly: 'Beste bilde: de fleste motiver. Svært lyse bilder blir tomme.',
+  imageTopography: 'Beste bilde: myke overganger, gjerne ansikt eller landskap.',
+  scribbleSketch: 'Beste bilde: de fleste motiver med tydelig lys og skygge.',
+  crossStitch: 'Beste bilde: lite motiv med få tonetrinn, gjerne ikon eller silhuett.',
+};

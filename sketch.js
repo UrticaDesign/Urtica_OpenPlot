@@ -26,7 +26,7 @@ import { THEMES, themeVars, themeColors } from './core/themes.js';
 import { harmonize, isHeavyValue } from './core/harmony.js';
 import { GROUPS, DESCRIPTIONS, groupOf } from './generators/catalog.js';
 import { ALGO_CREDITS, ENGINE_CREDITS, DATA_CREDITS, creditsFor } from './generators/credits.js';
-import { analyzeImage, describe as describeImageStats, suggestSettings } from './core/imageAnalysis.js';
+import { analyzeImage, describe as describeImageStats, suggestSettings, IMAGE_NEEDS } from './core/imageAnalysis.js';
 import { ringsFromImage, ringsFromSvgText } from './core/customShape.js';
 import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './core/imageEraser.js';
 import { MAP_SECTION } from './core/mapContext.js';
@@ -1224,6 +1224,12 @@ function buildSuggestRow(gen) {
     });
   });
   wrap.append(btn);
+  if (IMAGE_NEEDS[gen.meta.id]) {
+    const need = document.createElement('p');
+    need.className = 'muted field-help image-need';
+    need.textContent = IMAGE_NEEDS[gen.meta.id];
+    wrap.append(need);
+  }
   if (suggestion && suggestion.generatorId === gen.meta.id) {
     const note = document.createElement('p');
     note.className = 'muted suggest-note';
