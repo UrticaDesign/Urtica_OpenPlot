@@ -113,3 +113,19 @@ test('ramme: enkel, dobbel og hjørnemerker, innenfor arket, eget lag', async ()
   const svg = exportSVG({ layers: r.layers, paper: r.paper });
   assert.match(svg, /inkscape:label="2 Ramme"/);
 });
+
+test('filnavn fra mal og relevante innstillinger', async () => {
+  const { buildFilename } = await import('../core/svgExporter.js');
+  const d = new Date(2026, 11, 17, 10, 5, 3);
+  assert.equal(
+    buildFilename({ generatorId: 'celticKnot', names: ['Keltiske knuter'], format: 'A4', orientation: 'portrait', seed: 7, date: d, template: '{algoritme}_{format}-{retning}_seed{seed}_{dato}_{tid}' }),
+    'keltiske-knuter_A4-staende_seed7_2026-12-17_100503.svg'
+  );
+  assert.equal(buildFilename({ generatorId: 'x', names: ['Spirograf'], format: 'A3', orientation: 'landscape', seed: 3, date: d, template: '{navn}_{algoritme}_{stil}_seed{seed}' }), 'spirograf_seed3.svg');
+  const { isRelevant } = await import('../core/relevance.js');
+  assert.equal(isRelevant({ showIf: { a: 'x' } }, { a: 'x' }), true);
+  assert.equal(isRelevant({ showIf: { a: ['x', 'y'] } }, { a: 'z' }), false);
+  assert.equal(isRelevant({ showIf: { a: '!none' } }, { a: 'none' }), false);
+  assert.equal(isRelevant({ showIf: { on: true } }, { on: false }), false);
+  assert.equal(isRelevant({ showIf: (p) => p.n > 1 }, { n: 2 }), true);
+});

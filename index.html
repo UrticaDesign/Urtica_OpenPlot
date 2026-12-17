@@ -33,7 +33,13 @@
         <h2>Generator</h2>
         <label class="field">
           <span>Algoritme</span>
+          <input id="generator-search" type="search" placeholder="Søk etter algoritme …" autocomplete="off" />
           <select id="generator-select"></select>
+        </label>
+        <p id="generator-desc" class="muted gen-desc"></p>
+        <label class="field checkbox keep-switch" title="Når du bytter algoritme, legges den nye oppå som et eget lag i stedet for å erstatte den du har">
+          <input id="keep-on-switch" type="checkbox" />
+          <span>Behold forrige algoritme som lag når du bytter</span>
         </label>
         <div class="seed-row">
           <label class="field">
@@ -56,7 +62,7 @@
       <details class="group" id="gen-section">
         <summary id="gen-title">Parametere</summary>
         <div id="gen-params"></div>
-        <button id="btn-reset-params" type="button" class="link">Tilbakestill parametere</button>
+        <button id="btn-reset-params" type="button" class="link">↺ Nullstill algoritmen (også låser og egne endringer)</button>
       </details>
 
       <section class="group" id="image-section" hidden>
@@ -132,9 +138,11 @@
 
     <main id="stage">
       <div id="busy" class="busy" hidden>
-        <span>Beregner …</span>
+        <span>Beregner <b id="busy-pct"></b></span>
         <div class="bar"><div id="busy-bar"></div></div>
+        <span id="busy-time" class="busy-time"></span>
         <button id="btn-cancel" type="button">Avbryt</button>
+        <p id="busy-warn" class="busy-warn" hidden>Dette tar tid. Innstillinger merket ⚠ gjør beregningen tung; senk dem, eller trykk Avbryt.</p>
       </div>
       <div id="canvas-holder"></div>
       <div id="stage-tools" data-tool="view">

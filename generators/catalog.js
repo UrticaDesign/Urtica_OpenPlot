@@ -1,0 +1,88 @@
+// generators/catalog.js
+// Hvordan algoritmene vises i listen: grupper i fast rekkefølge (bildene først) og en kort
+// beskrivelse av hver. Gruppene her overstyrer meta.category, så listen kan ryddes uten å
+// endre hver generatorfil.
+
+export const GROUPS = [
+  ['Bilde: strek og skisse', ['photoSketch', 'centerline', 'vectorize', 'scribbleSketch', 'greedyLines', 'crossHatching', 'flowHatching', 'imageFlow', 'imageTopography']],
+  ['Bilde: tone og én strek', ['halftone', 'stippling', 'squiggleCam', 'spiralPortrait', 'concentricRings', 'tspArt', 'stringArt', 'lowPoly']],
+  ['Kart, steder og himmel', ['topoContours', 'terrainJoy', 'coastline', 'streetMap', 'figureGround', 'gpxTrack', 'starMap']],
+  ['Geometri, fliser og ornament', ['schotter', 'truchet', 'tenPrint', 'mondrian', 'tessellation', 'celticKnot', 'opArt', 'moire', 'spaceFilling', 'voronoi', 'circlePacking']],
+  ['Kurver og tegnemaskiner', ['spirograph', 'lissajous', 'harmonograph', 'pintograph', 'cycloidMachine', 'epicycles', 'guilloche', 'chaosPendulum']],
+  ['Natur, vekst og flyt', ['flowField', 'joyPlot', 'noiseTopo', 'differentialGrowth', 'spaceColonization', 'lSystem', 'reactionDiffusion']],
+  ['Fysikk og 3D', ['attractors', 'chladni', 'fieldLines', 'wireframe3d', 'isometric']],
+  ['Verdener og landskap', ['landscape', 'fantasyMap', 'skyline', 'metroMap', 'cityMap']],
+  ['Tekst, lyd og verktøy', ['textFrame', 'audioWave', 'penTest']],
+];
+
+export const DESCRIPTIONS = {
+  photoSketch: 'Foto blir en håndtegnet skisse: kontur, skygge og detaljer rundt et fokuspunkt.',
+  centerline: 'Strektegninger, gravyrer og håndskrift blir én linje midt i hver strek, med ny skravering om du vil.',
+  vectorize: 'Flater og toner blir omriss med skravering: terskel, tonenivåer, kanter eller fargeseparasjon.',
+  scribbleSketch: 'Løse, kruslete strøk som bygger opp tonen som en rask blyantskisse.',
+  greedyLines: 'Lange rette linjer som legges der bildet er mørkest, til tonen er nådd.',
+  crossHatching: 'Klassisk skravering i flere lag og vinkler etter hvor mørkt bildet er.',
+  flowHatching: 'Skravering som følger formene og konturene i bildet.',
+  imageFlow: 'Strømlinjer som følger bildet, tettere der det er mørkt.',
+  imageTopography: 'Bildet som høydekart med koter for hvert tonenivå.',
+  halftone: 'Rutenett av symboler som blir større der bildet er mørkt.',
+  stippling: 'Tusenvis av punkter, tettest der bildet er mørkt.',
+  squiggleCam: 'Bølgelinjer som svinger mer i mørke partier.',
+  spiralPortrait: 'Én spiral som bølger eller blir tykkere i mørke partier.',
+  concentricRings: 'Ringer rundt et senter, bølgete eller brutte etter tonen.',
+  tspArt: 'Hele bildet som én sammenhengende linje uten pennløft.',
+  stringArt: 'Spiker og én tråd som går fram og tilbake og danner bildet.',
+  lowPoly: 'Bildet delt i trekanter med skravering etter tonen.',
+  topoContours: 'Ekte høydekoter fra terrengdata.',
+  terrainJoy: 'Ekte terreng som tettliggende linjer, der fjellene skjuler det bak.',
+  coastline: 'Kystlinjen med bølgelinjer ut fra land.',
+  streetMap: 'Gater, vann og jernbane fra OpenStreetMap.',
+  figureGround: 'Alle bygninger som omriss med skravering.',
+  gpxTrack: 'Turen din fra en GPX-fil oppå kart, med høydeprofil.',
+  starMap: 'Stjernehimmelen over et sted på en bestemt dato og tid.',
+  schotter: 'Rutenett av kvadrater som blir mer uorden nedover (Georg Nees, Vera Molnár).',
+  truchet: 'Fliser med buer eller diagonaler som danner sammenhengende mønstre.',
+  tenPrint: 'Tilfeldige / og \\ som danner en labyrint (etter et kjent program fra 1982).',
+  mondrian: 'Arket deles rekursivt i felt med skravering.',
+  tessellation: 'Penrose-fliser og islamske stjernemønstre.',
+  celticKnot: 'Flettverk og knuter der båndene går over og under hverandre.',
+  opArt: 'Linjer som bukter seg og gir optiske bevegelser.',
+  moire: 'Overlappende linjemønstre som danner interferens.',
+  spaceFilling: 'Én linje som fyller flaten uten å krysse seg selv: Hilbert, Peano, Gosper m.fl.',
+  voronoi: 'Celler rundt punkter, og trekantnettet mellom dem.',
+  circlePacking: 'Sirkler som fyller flaten uten å overlappe, med fyll i hver sirkel.',
+  spirograph: 'Spirografer og rosekurver fra rullende hjul.',
+  lissajous: 'Kurver fra to svingninger på tvers av hverandre.',
+  harmonograph: 'Pendeltegninger: dempede pendler som tegner én lang strek.',
+  pintograph: 'Tegnemaskin med to roterende skiver og stenger.',
+  cycloidMachine: 'Tannhjul i tannhjul, som en guilloché-maskin.',
+  epicycles: 'Sirkler på sirkler, Maurer-roser og planetbaner.',
+  guilloche: 'Bånd og rosetter som på pengesedler.',
+  chaosPendulum: 'Dobbeltpendel og magnetpendel med kaotiske spor.',
+  flowField: 'Linjer som følger et usynlig støyfelt.',
+  joyPlot: 'Tettliggende fjellrygger der de fremre skjuler de bakre.',
+  noiseTopo: 'Topografiske koter fra et oppdiktet terreng.',
+  differentialGrowth: 'En linje som vokser og bukter seg som korall eller hjernevev.',
+  spaceColonization: 'Trær, røtter og nerver som vokser mot lyset.',
+  lSystem: 'Planter og fraktaler fra enkle regler.',
+  reactionDiffusion: 'Turing-mønstre som korall, labyrinter og flekker.',
+  attractors: 'Baner fra kaotiske systemer: Lorenz, Aizawa m.fl.',
+  chladni: 'Mønstrene sand danner på en vibrerende plate.',
+  fieldLines: 'Magnetiske eller elektriske feltlinjer rundt poler.',
+  wireframe3d: '3D-former som trådmodell med skjulte linjer fjernet.',
+  isometric: 'Isometriske blokker, byer og trapper.',
+  landscape: 'Fjell, sol og vann i perspektiv.',
+  fantasyMap: 'Oppdiktede øyer og riker med kyst, fjell og elver.',
+  skyline: 'Bysilhuett med hus, tårn og vinduer.',
+  metroMap: 'Oppdiktet T-banekart med linjer og stasjoner.',
+  cityMap: 'Oppdiktet bykart med gater, kvartaler og parker.',
+  textFrame: 'Tekst i plotterskrift og rammer, også teknisk tegningsramme.',
+  audioWave: 'Lyd som bølge, vinylspiral eller 3D-spektrogram.',
+  penTest: 'Testark for nye penner og papir.',
+};
+
+/** Gruppen en algoritme hører til (faller tilbake til meta.category). */
+export function groupOf(meta) {
+  for (const [name, ids] of GROUPS) if (ids.includes(meta.id)) return name;
+  return meta.category || 'Annet';
+}

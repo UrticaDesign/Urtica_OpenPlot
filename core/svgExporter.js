@@ -78,11 +78,58 @@ export function exportSVG({ layers, paper, penWidthMm = 0.5, meta = null, decima
   return lines.join('\n');
 }
 
-/** {generator}_{format}_{orientering}_seed{seed}.{ext} */
-export function buildFilename({ generatorId, format, orientation, seed, ext = 'svg', date = null }) {
-  // Med dato får hver nedlasting et unikt navn (ÅÅÅÅMMDD-TTMMSS, lokal tid)
-  const stamp = date ? `_${timestamp(date)}` : '';
-  return `${generatorId}_${format}_${orientation}_seed${seed}${stamp}.${ext}`;
+export const DEFAULT_FILENAME_TEMPLATE = '{algoritme}_{format}-{retning}_seed{seed}_{dato}_{tid}';
+
+/** Gjør en tekst trygg som filnavn: små bokstaver, æøå → ae/o/a, bindestrek mellom ord. */
+export function slugify(t, max = 40) {
+  const s = String(t ?? '')
+    .toLowerCase()
+    .replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\(.*?\)/g, ' ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return s.slice(0, max).replace(/-+$/, '');
+}
+
+/**
+ * Filnavn fra en mal. Felt: {algoritme} {id} {stil} {format} {retning} {seed} {dato} {tid} {lag} {navn}.
+ * Tomme felt fjernes sammen med skilletegnet foran.
+ * Uten mal: {id}_{format}_{orientering}_seed{seed}[_ÅÅÅÅMMDD-TTMMSS] (gammelt format).
+ */
+export function buildFilename({ generatorId, format, orientation, seed, ext = 'svg', date = null, template = null, names = null, style = '', layers = 0, setupName = '' }) {
+  if (!template) {
+    // Med dato får hver nedlasting et unikt navn (ÅÅÅÅMMDD-TTMMSS, lokal tid)
+    const stamp = date ? `_${timestamp(date)}` : '';
+    return `${generatorId}_${format}_${orientation}_seed${seed}${stamp}.${ext}`;
+  }
+  const d = date || new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  const list = (names && names.length ? names : [generatorId]).map((n) => slugify(n, 28)).filter(Boolean);
+  const algo = list.length > 3 ? `${list.slice(0, 3).join('+')}+${list.length - 3}` : list.join('+');
+  const fields = {
+    algoritme: algo,
+    id: generatorId,
+    stil: slugify(style, 24),
+    format: String(format ?? ''),
+    retning: orientation === 'landscape' ? 'liggende' : 'staende',
+    seed: String(seed ?? ''),
+    dato: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
+    tid: `${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`,
+    lag: layers > 0 ? `${layers}lag` : '',
+    navn: slugify(setupName, 30),
+  };
+  let name = String(template)
+    .replace(/[\\/:*?"<>|\n\r\t]+/g, '-')
+    // Felt som er tomme, tar med seg skilletegnet foran (f.eks. «_{stil}»)
+    .replace(/([_\-. ]?)([^{}_\-. ]*)\{(\w+)\}/g, (m, sep, pre, key) => {
+      if (!(key in fields)) return m;
+      return fields[key] ? `${sep}${pre}${fields[key]}` : '';
+    })
+    .replace(/\s+/g, '-')
+    .replace(/^[_\-.]+|[_\-.]+$/g, '');
+  if (!name) name = `${generatorId}_${fields.dato}_${fields.tid}`;
+  return `${name.slice(0, 150)}.${ext}`;
 }
 
 export function timestamp(d) {

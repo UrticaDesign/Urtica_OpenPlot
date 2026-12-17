@@ -7,7 +7,7 @@ import { GLOBAL_SECTIONS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, defaultGlobals } fr
 import { exportGcode, exportHPGL, exportDXF, exportLayerSVGs } from './core/exporters.js';
 import { buildZip } from './core/zip.js';
 import { runPipeline, DEFAULT_LAYER_COLORS } from './core/pipeline.js';
-import { exportSVG, buildFilename } from './core/svgExporter.js';
+import { exportSVG, buildFilename, DEFAULT_FILENAME_TEMPLATE } from './core/svgExporter.js';
 import { PAPER_BACKGROUNDS, defaultMargin } from './core/paper.js';
 import { randomSeed } from './core/prng.js';
 import { saveFile } from './core/download.js';
@@ -16,6 +16,9 @@ import { exportPDF, describeImage, dataUrlToBytes } from './core/pdfExporter.js'
 import { PlotWorkerClient } from './core/workerClient.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
 import { loadImageFile, loadImageUrl, loadDemoImage } from './core/imageLoader.js';
+import { refreshRelevance } from './core/relevance.js';
+import { harmonize, isHeavyValue } from './core/harmony.js';
+import { GROUPS, DESCRIPTIONS, groupOf } from './generators/catalog.js';
 import { analyzeImage, describe as describeImageStats, suggestSettings } from './core/imageAnalysis.js';
 import { ringsFromImage, ringsFromSvgText } from './core/customShape.js';
 import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './core/imageEraser.js';
@@ -57,6 +60,9 @@ function loadState() {
     globals: defaultGlobals(),
     stack: null, // lagstabel: [{ generatorId, params, enabled }]
     activeLayer: 0,
+    locks: {}, // låste innstillinger per algoritme: { id: [nøkler] }
+    userSet: {}, // innstillinger brukeren selv har endret: { id: [nøkler] }
+    keepOnSwitch: false,
   };
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -64,6 +70,9 @@ function loadState() {
       base.generatorId = saved.generatorId || base.generatorId;
       base.paramsByGenerator = saved.paramsByGenerator || {};
       base.globals = { ...base.globals, ...(saved.globals || {}) };
+      base.locks = saved.locks || {};
+      base.userSet = saved.userSet || {};
+      base.keepOnSwitch = !!saved.keepOnSwitch;
       if (Array.isArray(saved.stack) && saved.stack.length) {
         base.stack = saved.stack.filter((e) => getGenerator(e.generatorId).meta.id === e.generatorId);
         base.activeLayer = Math.min(base.stack.length - 1, Math.max(0, saved.activeLayer | 0));
@@ -295,15 +304,38 @@ async function recompute() {
   applyPenColors();
   updateStats();
   updateLegend();
+  updateFilenamePreview();
   if (needsMap) updateMapStatus();
   saveState();
   if (p5inst) p5inst.redraw();
 }
 
+let busyStart = 0;
+let busyTick = null;
 function setBusy(on, value = 0) {
   const el = document.getElementById('busy');
+  if (on && el.hidden) {
+    busyStart = performance.now();
+    clearInterval(busyTick);
+    busyTick = setInterval(() => {
+      const s = (performance.now() - busyStart) / 1000;
+      document.getElementById('busy-time').textContent = `${s.toFixed(0)} s`;
+      document.getElementById('busy-warn').hidden = s < 4;
+    }, 250);
+  }
+  if (!on) {
+    clearInterval(busyTick);
+    document.getElementById('busy-warn').hidden = true;
+    document.getElementById('busy-time').textContent = '';
+  }
   el.hidden = !on;
-  if (on) document.getElementById('busy-bar').style.width = `${Math.round(value * 100)}%`;
+  if (on) {
+    // Algoritmer som ikke melder fremdrift får en løpende stripe
+    const known = value > 0;
+    el.classList.toggle('indeterminate', !known);
+    document.getElementById('busy-bar').style.width = known ? `${Math.round(value * 100)}%` : '35%';
+    document.getElementById('busy-pct').textContent = known ? `${Math.round(value * 100)} %` : '…';
+  }
 }
 
 function cancelCompute() {
@@ -755,6 +787,7 @@ function buildControl(def, getValue, onChange) {
   const wrap = document.createElement('label');
   wrap.className = 'field';
   wrap.dataset.key = def.key;
+  wrap._def = def;
   const title = document.createElement('span');
   title.textContent = def.label;
 
@@ -762,6 +795,7 @@ function buildControl(def, getValue, onChange) {
     const h = document.createElement('h3');
     h.className = 'param-heading';
     h.textContent = def.label;
+    h._def = def;
     return h;
   }
   const value = getValue();
@@ -853,8 +887,15 @@ function buildControl(def, getValue, onChange) {
     wrap.append(title, input);
     wrap._set = (v) => (input.value = String(v));
   } else if (def.type === 'text') {
-    input = document.createElement('textarea');
-    input.rows = Math.min(6, Math.max(2, String(value ?? '').split('\n').length + 1));
+    if (def.singleLine) {
+      input = document.createElement('input');
+      input.type = 'text';
+      input.autocapitalize = 'off';
+      input.autocomplete = 'off';
+    } else {
+      input = document.createElement('textarea');
+      input.rows = Math.min(6, Math.max(2, String(value ?? '').split('\n').length + 1));
+    }
     input.spellcheck = false;
     input.className = 'param-text';
     input.value = String(value ?? '');
@@ -891,6 +932,7 @@ const globalControls = new Map();
 function buildGlobalPanel() {
   const root = document.getElementById('global-params');
   root.innerHTML = '';
+  globalSections.length = 0;
   GLOBAL_SECTIONS.forEach((section, i) => {
     const det = document.createElement('details');
     det.className = 'group';
@@ -898,12 +940,41 @@ function buildGlobalPanel() {
     const sum = document.createElement('summary');
     sum.textContent = section.title;
     det.append(sum);
+    globalSections.push(det);
     for (const def of section.params) {
-      const ctrl = buildControl(def, () => state.globals[def.key], (v) => onGlobalChange(def.key, v));
+      const ctrl = buildControl(def, () => state.globals[def.key], (v) => {
+        onGlobalChange(def.key, v);
+        refreshGlobalRelevance();
+      });
       globalControls.set(def.key, ctrl);
       det.append(ctrl);
       if (def.key === 'layerDistribution') det.append(buildPenColorSection());
       if (def.key === 'shapeType') det.append(buildCustomShapeRow());
+    }
+    const rs = document.createElement('button');
+    rs.type = 'button';
+    rs.className = 'link section-reset';
+    rs.textContent = '↺ Nullstill seksjonen';
+    rs.addEventListener('click', () => {
+      const defs = defaultGlobals();
+      for (const def of section.params) if (def.key && def.key in defs) setGlobal(def.key, defs[def.key]);
+      if (section.params.some((d) => d.key === 'shapeType')) state.globals.customShape = null;
+      if (section.params.some((d) => d.key === 'layerDistribution')) state.globals.penColors = [];
+      applyPenColors();
+      saveState();
+      scheduleRecompute();
+    });
+    det.append(rs);
+    if (section.title === 'Filnavn') {
+      const help = document.createElement('p');
+      help.className = 'muted filename-help';
+      help.innerHTML = 'Felt du kan bruke: <code>{algoritme}</code> <code>{stil}</code> <code>{format}</code> <code>{retning}</code> <code>{seed}</code> <code>{dato}</code> <code>{tid}</code> <code>{lag}</code> <code>{navn}</code> (lagret oppsett) og <code>{id}</code>. Tomme felt hoppes over.';
+      const prev = document.createElement('p');
+      prev.id = 'filename-preview';
+      prev.className = 'filename-preview';
+      det.insertBefore(help, rs);
+      det.insertBefore(prev, rs);
+      det.addEventListener('toggle', updateFilenamePreview);
     }
     if (section === EXPORT_SECTION) {
       const btn = document.createElement('button');
@@ -916,10 +987,17 @@ function buildGlobalPanel() {
     }
     root.append(det);
   });
+  refreshGlobalRelevance();
+}
+
+const globalSections = [];
+function refreshGlobalRelevance() {
+  for (const det of globalSections) refreshRelevance(det, state.globals);
 }
 
 function onGlobalChange(key, value) {
   state.globals[key] = value;
+  if (key === 'fileNameTemplate') updateFilenamePreview();
 
   if (key === 'paperFormat') {
     // Standardmarg per format (A5 15, A4 20, A3 25 mm)
@@ -982,9 +1060,17 @@ function onGlobalChange(key, value) {
   }
 }
 
+let relevanceQueued = false;
 function setGlobal(key, value) {
   state.globals[key] = value;
   globalControls.get(key)?._set(value);
+  if (!relevanceQueued) {
+    relevanceQueued = true;
+    queueMicrotask(() => {
+      relevanceQueued = false;
+      refreshGlobalRelevance();
+    });
+  }
 }
 
 // ---------------------------------------------------------------- forslag ut fra bildet
@@ -1055,40 +1141,163 @@ function updateSeedNote() {
   el.hidden = !gens.every((g) => g.meta.seedless);
 }
 
+const keySet = (obj, id) => new Set(obj[id] || []);
+function setKey(obj, id, key, on) {
+  const set = keySet(obj, id);
+  if (on) set.add(key);
+  else set.delete(key);
+  obj[id] = [...set];
+}
+
+function heavyNote(wrap, def, v) {
+  const heavy = isHeavyValue(def, v);
+  wrap.classList.toggle('heavy', heavy);
+  let note = wrap.querySelector('.heavy-note');
+  if (heavy && !note) {
+    note = document.createElement('small');
+    note.className = 'heavy-note';
+    note.textContent = '⚠ Høy verdi: beregningen kan ta tid';
+    wrap.append(note);
+  } else if (!heavy && note) note.remove();
+}
+
+/** Terningen: nye harmoniske innstillinger. Låste og egne endringer beholdes. */
+function rollDice() {
+  const gen = currentGenerator();
+  const id = gen.meta.id;
+  const keep = new Set([...keySet(state.locks, id), ...keySet(state.userSet, id)]);
+  const res = harmonize(gen.meta, currentParams(), { keep });
+  state.paramsByGenerator[id] = res.params;
+  buildGeneratorPanel();
+  const note = document.getElementById('dice-note');
+  if (note) {
+    const kept = keep.size ? ` ${keep.size} innstilling${keep.size === 1 ? '' : 'er'} du har låst eller endret, ble beholdt.` : '';
+    note.textContent = `Nye innstillinger${res.preset ? ` med stilen «${gen.meta.params.find((d) => d.preset)?.labels?.[res.preset] || res.preset}»` : ''}.${kept}`;
+  }
+  scheduleRecompute();
+}
+
+function resetGenerator() {
+  const gen = currentGenerator();
+  state.paramsByGenerator[gen.meta.id] = defaultParams(gen);
+  state.locks[gen.meta.id] = [];
+  state.userSet[gen.meta.id] = [];
+  buildGeneratorPanel();
+  scheduleRecompute();
+}
+
+function buildDiceRow() {
+  const row = document.createElement('div');
+  row.className = 'dice-row';
+  const dice = document.createElement('button');
+  dice.type = 'button';
+  dice.className = 'dice-btn';
+  dice.textContent = '🎲 Tilfeldig design';
+  dice.title = 'Nye, harmoniske innstillinger. Det du har låst (🔒) eller endret selv, beholdes.';
+  dice.addEventListener('click', rollDice);
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.textContent = '↺ Nullstill';
+  reset.title = 'Tilbake til standardinnstillingene for denne algoritmen';
+  reset.addEventListener('click', resetGenerator);
+  const forget = document.createElement('button');
+  forget.type = 'button';
+  forget.className = 'link';
+  forget.textContent = 'Glem mine endringer';
+  forget.title = 'Terningen kan da endre alt som ikke er låst';
+  forget.addEventListener('click', () => {
+    state.userSet[state.generatorId] = [];
+    buildGeneratorPanel();
+    saveState();
+  });
+  const note = document.createElement('p');
+  note.id = 'dice-note';
+  note.className = 'muted dice-note';
+  const n = keySet(state.userSet, state.generatorId).size + keySet(state.locks, state.generatorId).size;
+  note.textContent = n ? `Terningen beholder ${n} innstilling${n === 1 ? '' : 'er'} du har låst eller endret (merket med prikk).` : 'Trykk 🔒 ved en innstilling for å låse den.';
+  row.append(dice, reset, forget, note);
+  return row;
+}
+
 function buildGeneratorPanel() {
   updateSeedNote();
   const gen = currentGenerator();
+  const id = gen.meta.id;
   document.getElementById('gen-title').textContent = gen.meta.name;
+  const desc = document.getElementById('generator-desc');
+  if (desc) desc.textContent = DESCRIPTIONS[id] || '';
   const root = document.getElementById('gen-params');
   root.innerHTML = '';
+  root.append(buildDiceRow());
   if (gen.meta.usesImage) root.append(buildSuggestRow(gen));
   const params = currentParams();
+  const locks = keySet(state.locks, id);
+  const userSet = keySet(state.userSet, id);
   for (const def of gen.meta.params) {
-    root.append(
-      buildControl(def, () => params[def.key], (v) => {
-        params[def.key] = v;
-        // Stil-presets fyller inn mange parametere på én gang
-        if (def.preset && gen.meta.presets?.[v]) {
-          Object.assign(params, gen.meta.presets[v]);
-          buildGeneratorPanel();
-        }
-        scheduleRecompute();
-      })
-    );
+    const ctrl = buildControl(def, () => params[def.key], (v) => {
+      params[def.key] = v;
+      setKey(state.userSet, id, def.key, true);
+      ctrl.classList.add('user-set');
+      if (def.type === 'range') heavyNote(ctrl, def, v);
+      // Stil-presets fyller inn mange parametere på én gang
+      if (def.preset && gen.meta.presets?.[v]) {
+        Object.assign(params, gen.meta.presets[v]);
+        buildGeneratorPanel();
+      } else refreshRelevance(root, params);
+      scheduleRecompute();
+    });
+    if (def.key && def.type !== 'heading') {
+      const lock = document.createElement('button');
+      lock.type = 'button';
+      lock.className = 'lock-btn';
+      const paint = () => {
+        const on = keySet(state.locks, id).has(def.key);
+        lock.textContent = on ? '🔒' : '🔓';
+        lock.title = on ? 'Låst: terningen endrer ikke denne' : 'Lås, så terningen ikke endrer denne';
+        ctrl.classList.toggle('locked', on);
+      };
+      lock.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        setKey(state.locks, id, def.key, !keySet(state.locks, id).has(def.key));
+        paint();
+        saveState();
+      });
+      paint();
+      ctrl.prepend(lock);
+      if (userSet.has(def.key)) ctrl.classList.add('user-set');
+      if (locks.has(def.key)) ctrl.classList.add('locked');
+      if (def.type === 'range') heavyNote(ctrl, def, params[def.key]);
+    }
+    root.append(ctrl);
   }
+  refreshRelevance(root, params);
 }
 
-function buildGeneratorSelect() {
+const fold = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/å/g, 'a');
+
+function fillGeneratorOptions(filter = '') {
   const sel = document.getElementById('generator-select');
-  const byCat = new Map();
-  for (const g of GENERATORS) {
-    if (!byCat.has(g.meta.category)) byCat.set(g.meta.category, []);
-    byCat.get(g.meta.category).push(g);
+  sel.innerHTML = '';
+  const q = fold(filter.trim());
+  const byGroup = new Map(GROUPS.map(([name]) => [name, []]));
+  const order = new Map(GROUPS.flatMap(([, ids]) => ids).map((id, i) => [id, i]));
+  const gens = [...GENERATORS].sort((a, b) => (order.get(a.meta.id) ?? 999) - (order.get(b.meta.id) ?? 999));
+  let shown = 0;
+  for (const g of gens) {
+    const group = groupOf(g.meta);
+    const hay = fold(`${g.meta.name} ${DESCRIPTIONS[g.meta.id] || ''} ${group} ${g.meta.id}`);
+    const match = !q || q.split(/\s+/).every((w) => hay.includes(w));
+    if (!match && g.meta.id !== state.generatorId) continue;
+    if (!byGroup.has(group)) byGroup.set(group, []);
+    byGroup.get(group).push(g);
+    if (match) shown++;
   }
-  for (const [cat, gens] of byCat) {
+  for (const [name, list] of byGroup) {
+    if (!list.length) continue;
     const og = document.createElement('optgroup');
-    og.label = cat;
-    for (const g of gens) {
+    og.label = name;
+    for (const g of list) {
       const o = document.createElement('option');
       o.value = g.meta.id;
       o.textContent = g.meta.name;
@@ -1097,14 +1306,44 @@ function buildGeneratorSelect() {
     sel.append(og);
   }
   sel.value = state.generatorId;
-  sel.addEventListener('change', () => {
-    state.generatorId = sel.value;
+  return shown;
+}
+
+function switchGenerator(newId) {
+  if (newId === state.generatorId) return;
+  if (state.keepOnSwitch) {
+    // Behold det forrige som lag: den nye algoritmen legges oppå i stabelen
     syncActiveLayer();
-    buildGeneratorPanel();
-    renderStack();
-    updateImagePanelVisibility();
+    const g = getGenerator(newId);
+    state.stack.splice(state.activeLayer + 1, 0, { generatorId: g.meta.id, params: { ...(state.paramsByGenerator[g.meta.id] || defaultParams(g)) }, enabled: true });
+    activateLayer(state.activeLayer + 1);
     applyAutoOrientation();
     scheduleRecompute();
+    return;
+  }
+  state.generatorId = newId;
+  syncActiveLayer();
+  buildGeneratorPanel();
+  renderStack();
+  updateImagePanelVisibility();
+  applyAutoOrientation();
+  scheduleRecompute();
+}
+
+function buildGeneratorSelect() {
+  const sel = document.getElementById('generator-select');
+  fillGeneratorOptions();
+  sel.addEventListener('change', () => switchGenerator(sel.value));
+  const search = document.getElementById('generator-search');
+  search.addEventListener('input', () => {
+    const n = fillGeneratorOptions(search.value);
+    search.classList.toggle('no-match', !!search.value && n === 0);
+  });
+  const keep = document.getElementById('keep-on-switch');
+  keep.checked = !!state.keepOnSwitch;
+  keep.addEventListener('change', () => {
+    state.keepOnSwitch = keep.checked;
+    saveState();
   });
 }
 
@@ -1121,12 +1360,12 @@ function bindTopControls() {
   seedInput.addEventListener('change', () => setSeed(parseInt(seedInput.value, 10)));
   document.getElementById('btn-seed-prev').addEventListener('click', () => setSeed(state.globals.seed - 1));
   document.getElementById('btn-seed-next').addEventListener('click', () => setSeed(state.globals.seed + 1));
-  document.getElementById('btn-seed-random').addEventListener('click', () => setSeed(randomSeed()));
-  document.getElementById('btn-reset-params').addEventListener('click', () => {
-    state.paramsByGenerator[state.generatorId] = defaultParams(currentGenerator());
-    buildGeneratorPanel();
-    scheduleRecompute();
+  document.getElementById('btn-seed-random').addEventListener('click', () => {
+    // Algoritmer uten tilfeldighet: terningen gir nye harmoniske innstillinger i stedet
+    if (!document.getElementById('seed-note').hidden) rollDice();
+    else setSeed(randomSeed());
   });
+  document.getElementById('btn-reset-params').addEventListener('click', resetGenerator);
   document.getElementById('btn-svg').addEventListener('click', downloadSVG);
   document.getElementById('btn-png').addEventListener('click', downloadPNG);
   document.getElementById('btn-pdf').addEventListener('click', downloadPDF);
@@ -1459,6 +1698,17 @@ function exportMeta() {
   };
 }
 
+function filenameFields() {
+  const entries = state.stack.length > 1 ? state.stack.filter((e) => e.enabled !== false) : [{ generatorId: state.generatorId }];
+  const names = entries.map((e) => getGenerator(e.generatorId).meta.name);
+  const gen = currentGenerator();
+  const styleDef = gen.meta.params.find((d) => d.preset);
+  const styleVal = styleDef ? currentParams()[styleDef.key] : '';
+  const style = styleVal && styleVal !== 'custom' ? styleDef.labels?.[styleVal] || styleVal : '';
+  const used = result?.layers ? result.layers.filter((l) => l.polylines?.length).length : 0;
+  return { names, style, layers: used, setupName: document.getElementById('preset-select')?.value || '' };
+}
+
 function filename(ext) {
   return buildFilename({
     generatorId: state.generatorId,
@@ -1467,7 +1717,15 @@ function filename(ext) {
     seed: state.globals.seed,
     ext,
     date: new Date(),
+    template: state.globals.fileNameTemplate || DEFAULT_FILENAME_TEMPLATE,
+    ...filenameFields(),
   });
+}
+
+/** Viser hvordan filnavnet blir, under malen i «Filnavn». */
+function updateFilenamePreview() {
+  const el = document.getElementById('filename-preview');
+  if (el) el.textContent = `Eksempel: ${filename('svg')}`;
 }
 
 function downloadSVG() {
