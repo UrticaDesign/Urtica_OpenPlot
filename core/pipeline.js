@@ -10,6 +10,7 @@ import { buildFrame } from './frame.js';
 import { buildSignature } from './signature.js';
 import { distributeLayers } from './layerDistribution.js';
 import { shapeRings, shapeOutline, clipToShape } from './shapes.js';
+import { applyStrokeEffects } from './strokeEffects.js';
 import { optimizeLayers, computeStats } from './optimizer.js';
 import { createImageSampler, IMAGE_PARAM_KEYS, fitBoundsToImage, cropRect } from './imageSampler.js';
 import { buildMapContext } from './mapContext.js';
@@ -115,6 +116,8 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
       mapCtx,
       progress: (f) => report((c + f) / runs),
     });
+    // Streffekter (forstyrrelser, avrunding, noder, doble streker) for alle algoritmer
+    layers = applyStrokeEffects(layers, globals, drawBounds, runSeed, colors);
     if (globals.enableClipping !== false) layers = clipLayers(layers, drawBounds);
     // Kartmaske: sirkel eller sekskant
     const mask = mapCtx ? maskPolygon(globals.maskShape, drawBounds) : null;

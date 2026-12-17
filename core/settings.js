@@ -5,6 +5,7 @@ import { FONT_STYLES, FONT_STYLE_LABELS } from './strokeFont.js';
 import { DISTRIBUTIONS, DISTRIBUTION_LABELS } from './layerDistribution.js';
 import { SHAPES, SHAPE_LABELS } from './shapes.js';
 import { DEFAULT_FILENAME_TEMPLATE } from './svgExporter.js';
+import { DISTURBANCES, DISTURBANCE_LABELS, NODE_TYPES, NODE_LABELS } from './strokeEffects.js';
 
 // core/settings.js
 // Skjema for globale innstillinger (felles for alle generatorer). DOM-fritt.
@@ -29,6 +30,54 @@ export const GLOBAL_SECTIONS = [
       { key: 'shapeOutline', label: 'Kant rundt formen', type: 'select', options: ['none', 'single', 'double'], labels: { none: 'Ingen', single: 'Enkel strek', double: 'Dobbel strek' }, default: 'single', showIf: { shapeType: '!none' } },
       { key: 'shapeOutlineGapMm', label: 'Avstand dobbel kant (mm)', type: 'range', min: 0.3, max: 8, step: 0.1, default: 1.2, showIf: { shapeType: '!none', shapeOutline: 'double' } },
       { key: 'shapeOutlineLayer', label: 'Kantens lag', type: 'select', options: ['first', 'own'], labels: { first: 'Samme som lag 1', own: 'Eget lag (egen penn)' }, default: 'first', showIf: { shapeType: '!none', shapeOutline: '!none' } },
+    ],
+  },
+  {
+    title: 'Streker: forstyrrelser, hjørner og noder',
+    params: [
+      { key: 'fxLayers', label: 'Gjelder for', type: 'select', options: ['all', '1', '2', '3', '4', '5', '6'], labels: { all: 'Alle lag', 1: 'Bare lag 1', 2: 'Bare lag 2', 3: 'Bare lag 3', 4: 'Bare lag 4', 5: 'Bare lag 5', 6: 'Bare lag 6' }, default: 'all' },
+      { type: 'heading', label: 'Forstyrrelse 1' },
+      { key: 'fx1Type', label: 'Type', type: 'select', options: DISTURBANCES, labels: DISTURBANCE_LABELS, default: 'none' },
+      { key: 'fx1Strength', label: 'Styrke (mm)', type: 'range', min: -10, max: 10, step: 0.05, default: 2, showIf: { fx1Type: '!none' } },
+      { key: 'fx1ScaleMm', label: 'Skala / bølgelengde (mm)', type: 'range', min: 0.5, max: 200, step: 0.5, default: 30, showIf: { fx1Type: '!none' } },
+      { key: 'fx1AngleDeg', label: 'Retning (°)', type: 'range', min: -180, max: 180, step: 1, default: 0, showIf: { fx1Type: 'waves' } },
+      { type: 'heading', label: 'Forstyrrelse 2', showIf: { fx1Type: '!none' } },
+      { key: 'fx2Type', label: 'Type', type: 'select', options: DISTURBANCES, labels: DISTURBANCE_LABELS, default: 'none', showIf: (g) => g.fx1Type !== 'none' || g.fx2Type !== 'none' },
+      { key: 'fx2Strength', label: 'Styrke (mm)', type: 'range', min: -10, max: 10, step: 0.05, default: 1, showIf: { fx2Type: '!none' } },
+      { key: 'fx2ScaleMm', label: 'Skala / bølgelengde (mm)', type: 'range', min: 0.5, max: 200, step: 0.5, default: 8, showIf: { fx2Type: '!none' } },
+      { key: 'fx2AngleDeg', label: 'Retning (°)', type: 'range', min: -180, max: 180, step: 1, default: 0, showIf: { fx2Type: 'waves' } },
+      { type: 'heading', label: 'Forstyrrelse 3', showIf: { fx2Type: '!none' } },
+      { key: 'fx3Type', label: 'Type', type: 'select', options: DISTURBANCES, labels: DISTURBANCE_LABELS, default: 'none', showIf: (g) => g.fx2Type !== 'none' || g.fx3Type !== 'none' },
+      { key: 'fx3Strength', label: 'Styrke (mm)', type: 'range', min: -10, max: 10, step: 0.05, default: 1, showIf: { fx3Type: '!none' } },
+      { key: 'fx3ScaleMm', label: 'Skala / bølgelengde (mm)', type: 'range', min: 0.5, max: 200, step: 0.5, default: 15, showIf: { fx3Type: '!none' } },
+      { key: 'fx3AngleDeg', label: 'Retning (°)', type: 'range', min: -180, max: 180, step: 1, default: 0, showIf: { fx3Type: 'waves' } },
+      { key: 'fxArea', label: 'Hvor forstyrrelsene virker', type: 'select', options: ['all', 'shape-inside', 'shape-outside', 'center', 'edges', 'top', 'bottom', 'patches'], labels: { all: 'Overalt', 'shape-inside': 'Bare inne i formen', 'shape-outside': 'Bare utenfor formen', center: 'Mest i midten', edges: 'Mest mot kantene', top: 'Mest øverst', bottom: 'Mest nederst', patches: 'I tilfeldige flekker' }, default: 'all', showIf: (g) => [1, 2, 3].some((k) => g[`fx${k}Type`] && g[`fx${k}Type`] !== 'none') },
+      { key: 'fxCenterXPct', label: 'Midtpunkt sideveis (%)', type: 'range', min: 0, max: 100, step: 1, default: 50, showIf: (g) => [1, 2, 3].some((k) => ['swirl', 'lens', 'ripples'].includes(g[`fx${k}Type`])) || ['center', 'edges'].includes(g.fxArea) },
+      { key: 'fxCenterYPct', label: 'Midtpunkt opp/ned (%)', type: 'range', min: 0, max: 100, step: 1, default: 50, showIf: (g) => [1, 2, 3].some((k) => ['swirl', 'lens', 'ripples'].includes(g[`fx${k}Type`])) || ['center', 'edges'].includes(g.fxArea) },
+      { type: 'heading', label: 'Avrunding av hjørner' },
+      { key: 'fxCornerMode', label: 'Avrunding', type: 'select', options: ['none', 'fixed', 'random'], labels: { none: 'Av', fixed: 'Fast radius', random: 'Tilfeldig radius innen et intervall' }, default: 'none' },
+      { key: 'fxCornerStyle', label: 'Hjørneform', type: 'select', options: ['arc', 'chamfer', 'scallop'], labels: { arc: 'Rund bue', chamfer: 'Avfaset (skrå kant)', scallop: 'Innbuet' }, default: 'arc', showIf: { fxCornerMode: '!none' } },
+      { key: 'fxCornerRadiusMm', label: 'Radius (mm), minste ved tilfeldig', type: 'range', min: 0.1, max: 30, step: 0.1, default: 2, showIf: { fxCornerMode: '!none' } },
+      { key: 'fxCornerRadiusMaxMm', label: 'Største radius (mm)', type: 'range', min: 0.1, max: 60, step: 0.1, default: 6, showIf: { fxCornerMode: 'random' } },
+      { key: 'fxCornerMinAngleDeg', label: 'Bare hjørner som svinger mer enn (°)', type: 'range', min: 1, max: 170, step: 1, default: 25, showIf: { fxCornerMode: '!none' } },
+      { key: 'fxCornerSharePct', label: 'Andel av hjørnene som rundes (%)', type: 'range', min: 0, max: 100, step: 1, default: 100, showIf: { fxCornerMode: '!none' } },
+      { key: 'fxCornerReach', label: 'Hvor langt buen kan gå inn i sidene', type: 'range', min: 0.1, max: 1, step: 0.01, default: 1, showIf: { fxCornerMode: '!none' } },
+      { type: 'heading', label: 'Noder i streken' },
+      { key: 'fxNodeType', label: 'Nodetype', type: 'select', options: NODE_TYPES, labels: NODE_LABELS, default: 'none' },
+      { key: 'fxNodeWhere', label: 'Hvor', type: 'select', options: ['corners', 'ends', 'corners-ends', 'all'], labels: { corners: 'I hjørnene', ends: 'I endene av strekene', 'corners-ends': 'I hjørner og ender', all: 'I alle knekkpunkter' }, default: 'corners', showIf: { fxNodeType: '!none' } },
+      { key: 'fxNodeSizeMm', label: 'Størrelse (mm)', type: 'range', min: 0.2, max: 10, step: 0.1, default: 1.2, showIf: { fxNodeType: '!none' } },
+      { key: 'fxNodeMinAngleDeg', label: 'Bare hjørner som svinger mer enn (°)', type: 'range', min: 1, max: 170, step: 1, default: 30, showIf: { fxNodeType: '!none', fxNodeWhere: ['corners', 'corners-ends'] } },
+      { key: 'fxNodeSharePct', label: 'Andel som får node (%)', type: 'range', min: 0, max: 100, step: 1, default: 100, showIf: { fxNodeType: '!none' } },
+      { key: 'fxNodeLayer', label: 'Nodenes lag', type: 'select', options: ['same', 'own'], labels: { same: 'Samme som streken', own: 'Eget lag (egen penn)' }, default: 'same', showIf: { fxNodeType: ['dots', 'circles', 'ticks', 'cross', 'squares'] } },
+      { type: 'heading', label: 'Doble og flere streker' },
+      { key: 'fxMultiCount', label: 'Antall streker (1 = vanlig)', type: 'range', min: 1, max: 8, step: 1, default: 1 },
+      { key: 'fxMultiSpacingMm', label: 'Avstand mellom strekene (mm)', type: 'range', min: 0.1, max: 10, step: 0.05, default: 0.8, showIf: (g) => g.fxMultiCount > 1 },
+      { key: 'fxMultiSide', label: 'Plassering', type: 'select', options: ['center', 'left', 'right'], labels: { center: 'Rundt den opprinnelige streken', left: 'På den ene siden', right: 'På den andre siden' }, default: 'center', showIf: (g) => g.fxMultiCount > 1 },
+      { key: 'fxMultiJitterMm', label: 'Skjelving i hver strek (mm)', type: 'range', min: 0, max: 3, step: 0.05, default: 0, showIf: (g) => g.fxMultiCount > 1 },
+      { key: 'fxMultiTrimMm', label: 'Kortere ender for hver ekstra strek (mm)', type: 'range', min: 0, max: 10, step: 0.1, default: 0, showIf: (g) => g.fxMultiCount > 1 },
+      { key: 'fxMultiEnds', label: 'Endene', type: 'select', options: ['open', 'closed', 'continuous'], labels: { open: 'Åpne', closed: 'Lukket (strekene bindes sammen til en kontur)', continuous: 'Én sammenhengende strek fram og tilbake' }, default: 'open', showIf: (g) => g.fxMultiCount > 1 },
+      { key: 'fxMultiCrossings', label: 'Der strekene krysser hverandre', type: 'select', options: ['overlap', 'gap'], labels: { overlap: 'Tegn over hverandre', gap: 'Luke i den siste (vevd)' }, default: 'overlap', showIf: (g) => g.fxMultiCount > 1 },
+      { key: 'fxMultiCrossGapMm', label: 'Ekstra luft ved kryssing (mm)', type: 'range', min: 0, max: 5, step: 0.1, default: 0.6, showIf: (g) => g.fxMultiCount > 1 && g.fxMultiCrossings === 'gap' },
     ],
   },
   {
