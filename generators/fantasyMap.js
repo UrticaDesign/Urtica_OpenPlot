@@ -117,55 +117,203 @@ export function generate({ boundsMm: b, params: p, rng, noise }) {
     }
   }
 
-  // Fjell: poisson-aktig spredning i høylandet, tegnet som små topper med skygge til høyre
+  // Fjell: tette fjellkjeder i høylandet, tegnet bakfra og fram slik at fjellene foran dekker
+  // dem bak. Lyssiden til venstre er åpen, skyggesiden til høyre skraveres, de høyeste får snø.
   const mountains = [];
   const peaks = [];
-  const high = sea + (1 - sea) * 0.35;
-  const tries = Math.round(b.w * b.h * 0.02 * p.mountainDensity);
+  const high = sea + (1 - sea) * 0.38;
+  const tries = Math.round(b.w * b.h * 0.035 * p.mountainDensity);
   for (let t = 0; t < tries; t++) {
     const x = rng.range(b.x + 4, b.x + b.w - 4);
     const y = rng.range(b.y + 6, b.y + b.h - 2);
     const h = H(x, y);
-    if (h < high + rng.range(0, 0.15)) continue;
-    const size = 2.5 + Math.min(4, (h - high) * 14) * rng.range(0.7, 1.2);
-    if (peaks.some(([px, py, ps]) => Math.abs(px - x) < (ps + size) * 0.55 && Math.abs(py - y) < (ps + size) * 0.45)) continue;
-    peaks.push([x, y, size]);
+    if (h < high + rng.range(0, 0.1)) continue;
+    const size = 2.6 + Math.min(6, (h - high) * 18) * rng.range(0.75, 1.2);
+    if (peaks.some(([px, py, ps]) => Math.abs(px - x) < (ps + size) * 0.33 && Math.abs(py - y) < (ps + size) * 0.22)) continue;
+    peaks.push([x, y, size, h]);
   }
-  peaks.sort((a, c) => a[1] - c[1]);
-  for (const [x, y, size] of peaks) {
-    const w = size * 0.75;
-    const top = [x + rng.range(-0.15, 0.15) * w, y - size];
-    mountains.push([[x - w, y], [x - w * 0.45, y - size * 0.55], top, [x + w * 0.4, y - size * 0.5], [x + w, y]]);
-    // Skygge: korte streker parallelt med høyre flanke
-    for (let k = 1; k <= 3; k++) {
-      const f = k / 4.2;
-      mountains.push([[top[0] + (x + w - top[0]) * f * 0.35, top[1] + (y - top[1]) * f * 0.9], [top[0] + (x + w - top[0]) * (0.25 + f * 0.6), y - 0.2]]);
+  // Åser i overgangen mellom lavland og fjell
+  const hills = [];
+  for (let t = 0; t < tries * 0.6; t++) {
+    const x = rng.range(b.x + 4, b.x + b.w - 4);
+    const y = rng.range(b.y + 6, b.y + b.h - 2);
+    const h = H(x, y);
+    if (h < high - 0.08 || h >= high + 0.02) continue;
+    const size = rng.range(1.6, 2.6);
+    if (peaks.some(([px, py, ps]) => Math.hypot(px - x, py - y) < ps * 0.9) || hills.some(([px, py]) => Math.hypot(px - x, py - y) < 4)) continue;
+    hills.push([x, y, size]);
+  }
+  const occluders = [];
+  const pip = (x, y, poly) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
     }
+    return c;
+  };
+  const hidden = (x, y) => occluders.some((o) => x > o.x0 && x < o.x1 && y > o.y0 && y < o.y1 && pip(x, y, o.poly));
+  // Tegner en linje, men bare bitene som ikke ligger bak et fjell foran
+  const drawVisible = (pl, target) => {
+    const pts = [];
+    for (let i = 0; i + 1 < pl.length; i++) {
+      const [ax, ay] = pl[i], [bx, by] = pl[i + 1];
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 0.3));
+      for (let k = i ? 1 : 0; k <= n; k++) pts.push([ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n]);
+    }
+    let cur = [];
+    for (const q of pts) {
+      if (!hidden(q[0], q[1])) cur.push(q);
+      else { if (cur.length > 1) target.push(simplify(cur, 0.05)); cur = []; }
+    }
+    if (cur.length > 1) target.push(simplify(cur, 0.05));
+  };
+  const addOccluder = (poly) => {
+    const xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]);
+    occluders.push({ poly, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
+  };
+  const symbols = [
+    ...peaks.map(([x, y, size, h]) => ({ kind: 'm', x, y, size, h })),
+    ...hills.map(([x, y, size]) => ({ kind: 'h', x, y, size })),
+  ].sort((a, c) => c.y - a.y); // forfra (nederst på kartet) og bakover
+  for (const m of symbols) {
+    const { x, y, size } = m;
+    if (m.kind === 'h') {
+      // Ås: en lav bue med et par skyggestreker
+      const w = size * 1.3;
+      const arc = [];
+      for (let k = 0; k <= 10; k++) {
+        const a = Math.PI + (k / 10) * Math.PI;
+        arc.push([x + w * Math.cos(a), y + size * 0.55 * Math.sin(a)]);
+      }
+      drawVisible(arc, mountains);
+      for (let k = 1; k <= 2; k++) drawVisible([[x + w * (0.2 + k * 0.22), y - size * 0.4 * (1 - k * 0.3)], [x + w * (0.1 + k * 0.22), y - 0.1]], mountains);
+      addOccluder([...arc, [x + w, y + 0.2], [x - w, y + 0.2]]);
+      continue;
+    }
+    const w = size * rng.range(0.7, 0.95);
+    const tx = x + rng.range(-0.18, 0.18) * w;
+    const top = [tx, y - size];
+    const twin = rng.random() < 0.3;
+    // Omriss: venstre flanke med en skulder, toppen (eventuelt to topper), høyre flanke
+    const left = [[x - w, y], [x - w * 0.55, y - size * rng.range(0.4, 0.55)], [tx - w * 0.2, y - size * 0.82]];
+    const right = twin
+      ? [[tx + w * 0.22, y - size * 0.72], [tx + w * 0.42, y - size * 0.86], [x + w * 0.62, y - size * 0.45], [x + w, y]]
+      : [[x + w * 0.45, y - size * rng.range(0.45, 0.6)], [x + w, y]];
+    const outline = [...left, top, ...right];
+    drawVisible(outline, mountains);
+    // Midtrygg fra toppen ned mot foten
+    const ridgeEnd = [tx + w * 0.12, y - size * 0.05];
+    drawVisible([top, [tx + w * 0.05, y - size * 0.55], ridgeEnd], mountains);
+    // Skravering på skyggesiden: streker fra ryggen ut mot høyre flanke
+    const strokes = Math.max(3, Math.round(size * 0.9));
+    const along = (pl, f) => {
+      const L = [];
+      let tot = 0;
+      for (let i = 1; i < pl.length; i++) { const d = Math.hypot(pl[i][0] - pl[i - 1][0], pl[i][1] - pl[i - 1][1]); L.push(d); tot += d; }
+      let r = f * tot;
+      for (let i = 1; i < pl.length; i++) {
+        if (r <= L[i - 1]) { const t = r / (L[i - 1] || 1); return [pl[i - 1][0] + (pl[i][0] - pl[i - 1][0]) * t, pl[i - 1][1] + (pl[i][1] - pl[i - 1][1]) * t]; }
+        r -= L[i - 1];
+      }
+      return pl[pl.length - 1];
+    };
+    const ridge = [top, [tx + w * 0.05, y - size * 0.55], ridgeEnd];
+    const flank = [top, ...right];
+    for (let k = 1; k <= strokes; k++) {
+      const f = k / (strokes + 1);
+      const a = along(ridge, f * 0.95), c = along(flank, Math.min(0.98, f * 1.05));
+      drawVisible([[a[0] + 0.25, a[1] + 0.15], [c[0] - 0.2, c[1] + 0.05]], mountains);
+    }
+    // Snø på de høyeste: en takket snøgrense
+    if (m.h > high + (1 - high) * 0.45) {
+      const sy = y - size * 0.68;
+      const lx = tx - (w * 0.2 + (x - w * 0.55 - (tx - w * 0.2)) * 0) - w * 0.28, rx = tx + w * 0.3;
+      const zig = [];
+      const n = 5;
+      for (let k = 0; k <= n; k++) zig.push([lx + ((rx - lx) * k) / n, sy + (k % 2 ? 0.9 : 0) + rng.range(-0.2, 0.2)]);
+      drawVisible(zig, mountains);
+    }
+    addOccluder([...outline, [x + w, y + 0.3], [x - w, y + 0.3]]);
   }
 
-  // Elver: fra høye punkter, bratteste vei ned til havet
+  // Elver: fra fjellene ned til havet langs avstanden til kysten (ingen groper å bli fanget i).
+  // Elver som møter en annen elv, renner sammen med den.
   const rivers = [];
-  const starts = peaks.slice().sort(() => rng.random() - 0.5).slice(0, Math.round(p.riverCount) * 2);
-  for (const [sx, sy] of starts) {
-    if (rivers.length >= Math.round(p.riverCount)) break;
-    let x = sx + rng.range(-1, 1);
-    let y = sy + 1;
-    const path = [[x, y]];
-    for (let step = 0; step < 900; step++) {
-      const e = 0.8;
-      const gx = H(x + e, y) - H(x - e, y);
-      const gy = H(x, y + e) - H(x, y - e);
-      const gl = Math.hypot(gx, gy);
-      if (gl < 1e-4) break; // flatt platå: elva gir opp (forkastes under)
-      const wob = noise.simplex2(x * 0.08, y * 0.08) * 0.6;
-      const dx = -gx / gl;
-      const dy = -gy / gl;
-      x += (dx * Math.cos(wob) - dy * Math.sin(wob)) * 0.7;
-      y += (dx * Math.sin(wob) + dy * Math.cos(wob)) * 0.7;
-      path.push([x, y]);
-      if (H(x, y) < sea || x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h) break;
+  {
+    const { cols, rows } = grid;
+    const land = new Float32Array(cols * rows);
+    for (let i = 0; i < land.length; i++) land[i] = grid.data[i] >= sea ? 1e9 : 0;
+    const d1 = res, d2 = res * Math.SQRT2;
+    for (let pass = 0; pass < 2; pass++) {
+      const fwd = pass === 0;
+      for (let jj = 0; jj < rows; jj++)
+        for (let ii = 0; ii < cols; ii++) {
+          const j = fwd ? jj : rows - 1 - jj, i = fwd ? ii : cols - 1 - ii;
+          const k = j * cols + i;
+          let v = land[k];
+          const sgn = fwd ? -1 : 1;
+          const i2 = i + sgn, j2 = j + sgn;
+          if (i2 >= 0 && i2 < cols) v = Math.min(v, land[k + sgn] + d1);
+          if (j2 >= 0 && j2 < rows) {
+            v = Math.min(v, land[k + sgn * cols] + d1);
+            if (i2 >= 0 && i2 < cols) v = Math.min(v, land[k + sgn * cols + sgn] + d2);
+            if (i - sgn >= 0 && i - sgn < cols) v = Math.min(v, land[k + sgn * cols - sgn] + d2);
+          }
+          land[k] = v;
+        }
     }
-    if (H(x, y) < sea && path.length > 25) rivers.push(...clipPolyline(chaikin(simplify(path, 0.3), 2), b));
+    const used = new Uint8Array(cols * rows);
+    const want = Math.round(p.riverCount);
+    // Kilder: i foten av fjellene (der elvene kommer til syne), langt fra kysten
+    const srcs = [];
+    for (let t = 0; t < 3000 && srcs.length < want * 6; t++) {
+      const x = rng.range(b.x + 5, b.x + b.w - 5), y = rng.range(b.y + 5, b.y + b.h - 5);
+      const h = H(x, y);
+      if (h < high - 0.06 || h > high + 0.03) continue;
+      srcs.push([x, y]);
+    }
+    let made = 0;
+    for (const [sx, sy] of srcs) {
+      if (made >= want) break;
+      let i = Math.round((sx - grid.x0) / res - 0.5), j = Math.round((sy - grid.y0) / res - 0.5);
+      if (i < 1 || j < 1 || i >= cols - 1 || j >= rows - 1) continue;
+      if (land[j * cols + i] < 15) continue; // for nær kysten
+      if (used[j * cols + i]) continue;
+      const path = [];
+      let joined = false;
+      for (let step = 0; step < 4000; step++) {
+        const k = j * cols + i;
+        path.push([grid.x0 + (i + 0.5) * res, grid.y0 + (j + 0.5) * res]);
+        if (land[k] <= 0) break;
+        if (used[k] && step > 3) { joined = true; break; }
+        let best = null, bv = Infinity;
+        for (let dj = -1; dj <= 1; dj++)
+          for (let di = -1; di <= 1; di++) {
+            if (!di && !dj) continue;
+            const ni = i + di, nj = j + dj;
+            if (ni < 0 || nj < 0 || ni >= cols || nj >= rows) continue;
+            const nv = land[nj * cols + ni];
+            if (nv >= land[k]) continue;
+            const wob = nv + res * 1.6 * noise.simplex2(ni * res * 0.05 + 7, nj * res * 0.05 - 3);
+            if (wob < bv) { bv = wob; best = [ni, nj]; }
+          }
+        if (!best) break;
+        [i, j] = best;
+      }
+      if (path.length < 20) continue;
+      made++;
+      for (const [px, py] of path) {
+        const ii = Math.round((px - grid.x0) / res - 0.5), jj = Math.round((py - grid.y0) / res - 0.5);
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const q = (jj + dj) * cols + ii + di; if (q >= 0 && q < used.length) used[q] = 1; }
+      }
+      void joined;
+      const smoothPath = chaikin(simplify(path, res * 0.8), 3);
+      // Elver skjules bak fjellsymbolene
+      const vis = [];
+      drawVisible(smoothPath, vis);
+      for (const pl of vis) rivers.push(...clipPolyline(pl, b));
+    }
   }
 
   // Skog: klynger av små trekroner i lavlandet, styrt av en egen støy

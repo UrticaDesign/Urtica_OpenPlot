@@ -23,6 +23,8 @@ export const meta = {
     { key: 'hatchSpacingMm', label: 'Avstand i skraveringen (mm)', type: 'range', min: 0.4, max: 2.5, step: 0.05, default: 0.8, showIf: { shadeSideFaces: true } },
     { key: 'perspectiveMode', label: 'Perspektiv', type: 'select', options: ['orthographic', 'two-point'], labels: { orthographic: 'Rett forfra (ortografisk)', 'two-point': 'Perspektiv med sidevegger' }, default: 'orthographic' },
     { key: 'groundPct', label: 'Bakkelinje (% fra bunnen)', type: 'range', min: 0, max: 40, step: 1, default: 8 },
+    { key: 'foreground', label: 'Forgrunn', type: 'select', options: ['ground', 'water'], labels: { ground: 'Bakke (lette streker)', water: 'Vann med speiling av byen' }, default: 'ground', showIf: (p) => p.groundPct > 3 },
+    { key: 'skyObject', label: 'På himmelen', type: 'select', options: ['none', 'sun', 'moon', 'moonStars'], labels: { none: 'Ingenting', sun: 'Sol (ringer)', moon: 'Månesigd', moonStars: 'Månesigd og stjerner' }, default: 'none' },
   ],
 };
 
@@ -38,7 +40,7 @@ function pointInPoly(x, y, poly) {
   return inside;
 }
 
-export function generate({ boundsMm: b, params: p, rng }) {
+export function generate({ boundsMm: b, params: p, rng, noise }) {
   const cols = Math.ceil(b.w / STEP) + 2;
   const G = b.y + b.h * (1 - p.groundPct / 100);
   const horizon = new Float32Array(cols).fill(G + 1e-3);
@@ -306,7 +308,29 @@ export function generate({ boundsMm: b, params: p, rng }) {
   }
   // Bakkelinje
   out.front.push([[b.x, G], [b.x + b.w, G]]);
-  if (p.groundPct > 3) {
+  if (p.groundPct > 3 && p.foreground === 'water') {
+    // Speiling: korte vannrette streker der det speilede bybildet ligger, brutt opp av bølger
+    let d = 0.9;
+    let k = 0;
+    while (G + d < b.y + b.h - 0.3) {
+      const y = G + d;
+      let cur = [];
+      for (let c = 0; c < cols; c++) {
+        const x = b.x + c * STEP;
+        const mirrored = horizon[c] <= G - d * 1.05;
+        const wave = noise ? noise.simplex2(x * 0.11 + k * 3.7, k * 0.9) : rng.range(-1, 1);
+        const gap = wave > 0.45 - k * 0.012;
+        if (mirrored && !gap && x <= b.x + b.w) cur.push([x, y]);
+        else {
+          if (cur.length > 1 && cur[cur.length - 1][0] - cur[0][0] > 0.6) out.back.push(k % 2 ? cur.reverse() : cur);
+          cur = [];
+        }
+      }
+      if (cur.length > 1) out.back.push(cur);
+      k++;
+      d += 0.8 + d * 0.06;
+    }
+  } else if (p.groundPct > 3) {
     // Noen lette streker i forgrunnen
     for (let k = 1; k <= 3; k++) {
       const y = G + ((b.y + b.h - G) * k) / 4;
@@ -317,6 +341,36 @@ export function generate({ boundsMm: b, params: p, rng }) {
         x += len + rng.range(2, 8);
       }
     }
+  }
+  // Sol eller måne bak byen (skjules der byggene står foran)
+  if (p.skyObject && p.skyObject !== 'none') {
+    const R = Math.min(b.w, b.h) * 0.07;
+    const sx = b.x + b.w * 0.72, sy = b.y + Math.max(R + 6, (G - b.y) * 0.22);
+    const arcPts = (r, a0, a1, ox = 0) => Array.from({ length: 61 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / 60; return [sx + ox + r * Math.cos(a), sy + r * Math.sin(a)]; });
+    const sky = [];
+    if (p.skyObject === 'sun') for (let r = R; r > 0.4; r -= 0.9) sky.push(arcPts(r, 0, Math.PI * 2));
+    else {
+      // Sigd: ytre bue og en indre bue forskjøvet mot høyre
+      const off = R * 0.45;
+      const cosA = (off / 2) / R;
+      const a = Math.acos(Math.max(-1, Math.min(1, cosA)));
+      sky.push(arcPts(R, a, Math.PI * 2 - a));
+      sky.push(arcPts(R, Math.PI * 2 - a + 0, a + 0, 0).map(([x, y]) => [x, y]).slice(0, 1));
+      const inner = Array.from({ length: 61 }, (_, i) => {
+        const t = Math.PI - a + ((2 * a - 2 * Math.PI) * -i) / 60;
+        return [sx + off + R * Math.cos(t), sy + R * Math.sin(t)];
+      }).filter(([x, y]) => Math.hypot(x - sx, y - sy) <= R + 1e-6);
+      if (inner.length > 1) sky.push(inner);
+      if (p.skyObject === 'moonStars') {
+        for (let t = 0; t < 40; t++) {
+          const x = rng.range(b.x + 3, b.x + b.w - 3), y = rng.range(b.y + 3, G - 10);
+          if (Math.hypot(x - sx, y - sy) < R * 1.6) continue;
+          const r = rng.range(0.5, 1.3);
+          sky.push([[x - r, y], [x + r, y]], [[x, y - r], [x, y + r]]);
+        }
+      }
+    }
+    for (const pl of sky) for (const q of clipVisible(pl)) out.back.push(q);
   }
   const clip = (arr) => arr.flatMap((pl) => clipPolyline(pl, b));
   return [
