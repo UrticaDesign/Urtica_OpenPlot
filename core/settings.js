@@ -87,6 +87,8 @@ export const GLOBAL_SECTIONS = [
       { key: 'fxNodeMinAngleDeg', label: 'Bare hjørner som svinger mer enn (°)', type: 'range', min: 1, max: 170, step: 1, default: 30, showIf: { fxNodeType: '!none', fxNodeWhere: ['corners', 'corners-ends'] } },
       { key: 'fxNodeSharePct', label: 'Andel som får node (%)', type: 'range', min: 0, max: 100, step: 1, default: 100, showIf: { fxNodeType: '!none' } },
       { key: 'fxNodeLayer', label: 'Nodenes lag', type: 'select', options: ['same', 'own'], labels: { same: 'Samme som streken', own: 'Eget lag (egen penn)' }, default: 'same', showIf: { fxNodeType: ['dots', 'circles', 'ticks', 'cross', 'squares'] } },
+      { type: 'heading', label: 'Tykkere strek' },
+      { key: 'fxThickMm', label: 'Strektykkelse (mm, 0 = pennens egen)', type: 'range', min: 0, max: 6, step: 0.05, default: 0, help: 'Streken tegnes som flere parallelle streker så tett at de flyter sammen til én tykk linje. Avstanden regnes ut fra pennetykkelsen under Penn (høyst 70 % av pennens bredde), og strekene tegnes fram og tilbake uten penneløft.' },
       { type: 'heading', label: 'Doble og flere streker' },
       { key: 'fxMultiCount', label: 'Antall streker (1 = vanlig)', type: 'range', min: 1, max: 8, step: 1, default: 1 },
       { key: 'fxMultiSpacingMm', label: 'Avstand mellom strekene (mm)', type: 'range', min: 0.1, max: 10, step: 0.05, default: 0.8, showIf: (g) => g.fxMultiCount > 1 },

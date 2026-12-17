@@ -1,6 +1,7 @@
 // generators/index.js
 // Register over alle generatorer. Nye generatorer legges til her.
 
+import { NAMES } from './catalog.js';
 import * as joyPlot from './joyPlot.js';
 import * as flowField from './flowField.js';
 import * as brushStrokes from './brushStrokes.js';
@@ -79,8 +80,10 @@ import * as opArt from './opArt.js';
 import * as tessellation from './tessellation.js';
 import * as celticKnot from './celticKnot.js';
 import * as textFrame from './textFrame.js';
-export const GENERATORS = [joyPlot, flowField, schotter, noiseTopo, moire, spirograph, lissajous, truchet, tenPrint, voronoi, mondrian, spaceFilling, circlePacking, differentialGrowth, spaceColonization, lSystem, reactionDiffusion, wireframe3d, meshModel, isometric, attractors, chladni, fieldLines, opArt, tessellation, celticKnot, textFrame, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, crossHatching, flowHatching, greedyLines, scribbleSketch, imageTopography, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, starMap, audioWave, penTest, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum, landscape, fantasyMap, skyline, metroMap, cityMap, brushStrokes, enso, watercolorWash, brushDabs, mathCurves, modularCircle, fractals, torusKnot, maze, cellularAutomaton, crossStitch];
+export const GENERATORS = [mathCurves, joyPlot, flowField, schotter, noiseTopo, moire, spirograph, lissajous, truchet, tenPrint, voronoi, mondrian, spaceFilling, circlePacking, differentialGrowth, spaceColonization, lSystem, reactionDiffusion, wireframe3d, meshModel, isometric, attractors, chladni, fieldLines, opArt, tessellation, celticKnot, textFrame, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, crossHatching, flowHatching, greedyLines, scribbleSketch, imageTopography, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, starMap, audioWave, penTest, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum, landscape, fantasyMap, skyline, metroMap, cityMap, brushStrokes, enso, watercolorWash, brushDabs, modularCircle, fractals, torusKnot, maze, cellularAutomaton, crossStitch];
 for (const g of GENERATORS) widen(g.meta.params, WIDER_RANGES[g.meta.id]);
+// Presise visningsnavn fra katalogen
+for (const g of GENERATORS) if (NAMES[g.meta.id]) g.meta.name = NAMES[g.meta.id];
 
 export function getGenerator(id) {
   return GENERATORS.find((g) => g.meta.id === id) || GENERATORS[0];

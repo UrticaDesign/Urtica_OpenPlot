@@ -149,9 +149,15 @@ function mapNeeds() {
   return new Set(gens.flatMap((g) => g.meta.needs || []));
 }
 
+/** Bruker generatoren bilde med disse innstillingene? (usesImage kan være en funksjon av innstillingene) */
+function needsImage(gen, params) {
+  const u = gen.meta.usesImage;
+  return typeof u === 'function' ? !!u(params || {}) : !!u;
+}
+
 /** Bruker noe i stabelen (eller det aktive laget) bilde? */
 function stackUsesImage() {
-  return currentGenerator().meta.usesImage || enabledStack().some((e) => getGenerator(e.generatorId).meta.usesImage);
+  return needsImage(currentGenerator(), currentParams()) || enabledStack().some((e) => needsImage(getGenerator(e.generatorId), e.params));
 }
 
 function activateLayer(i) {
@@ -1402,7 +1408,7 @@ function buildGeneratorPanel() {
   const root = document.getElementById('gen-params');
   root.innerHTML = '';
   root.append(buildDiceRow());
-  if (gen.meta.usesImage) root.append(buildSuggestRow(gen));
+  if (needsImage(gen, currentParams())) root.append(buildSuggestRow(gen));
   const params = currentParams();
   const locks = keySet(state.locks, id);
   const userSet = keySet(state.userSet, id);
@@ -1523,7 +1529,7 @@ function switchGenerator(newId) {
 const autoTuned = new Set();
 function autoSuggestForImage() {
   const gen = currentGenerator();
-  if (!gen.meta.usesImage || state.globals.imageAutoSuggest === false || !currentImage || currentImage.name === 'demo') return false;
+  if (!needsImage(gen, currentParams()) || state.globals.imageAutoSuggest === false || !currentImage || currentImage.name === 'demo') return false;
   const key = `${currentImage.id}:${gen.meta.id}`;
   if (autoTuned.has(key)) return false;
   autoTuned.add(key);

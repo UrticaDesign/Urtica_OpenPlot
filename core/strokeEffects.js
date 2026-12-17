@@ -44,8 +44,21 @@ export function hasStrokeEffects(g) {
     [1, 2, 3].some((k) => g[`fx${k}Type`] && g[`fx${k}Type`] !== 'none' && g[`fx${k}Strength`] !== 0) ||
     (g.fxCornerMode && g.fxCornerMode !== 'none') ||
     (g.fxNodeType && g.fxNodeType !== 'none') ||
-    (g.fxMultiCount ?? 1) > 1
+    (g.fxMultiCount ?? 1) > 1 ||
+    thickPlan(g) !== null
   );
+}
+
+/**
+ * Tykk strek: hvor mange parallelle streker og hvor tett, ut fra ønsket tykkelse og pennens bredde.
+ * Avstanden er høyst 70 % av pennebredden, så strekene overlapper og ser ut som én linje.
+ */
+export function thickPlan(g) {
+  const T = g.fxThickMm ?? 0;
+  const pw = Math.max(0.05, Number(g.penWidthMm ?? 0.4));
+  if (!(T > pw * 1.05)) return null;
+  const count = Math.min(40, Math.ceil((T - pw) / (0.7 * pw)) + 1);
+  return { count, spacing: (T - pw) / (count - 1) };
 }
 
 /**
@@ -53,6 +66,8 @@ export function hasStrokeEffects(g) {
  */
 export function applyStrokeEffects(layers, g, b, seed = 1, colors = []) {
   if (!hasStrokeEffects(g)) return layers;
+  const tp = thickPlan(g);
+  if (tp) g = { ...g, fxMultiCount: tp.count, fxMultiSpacingMm: tp.spacing, fxMultiEnds: 'continuous', fxMultiSide: 'center', fxMultiJitterMm: 0, fxMultiTrimMm: 0, fxMultiCrossings: 'overlap' };
   const rng = createRng(hashSeed(seed, 7771));
   const noise = createNoise(hashSeed(seed, 7772));
   const only = g.fxLayers && g.fxLayers !== 'all' ? Number(g.fxLayers) - 1 : null;
@@ -607,7 +622,7 @@ function trimLine(pl, start, end) {
 }
 
 function multiLines(lines, g, rng, noise) {
-  const count = Math.max(1, Math.min(8, Math.round(g.fxMultiCount ?? 2)));
+  const count = Math.max(1, Math.min(40, Math.round(g.fxMultiCount ?? 2)));
   const gap = Math.max(0.05, g.fxMultiSpacingMm ?? 0.8);
   const side = g.fxMultiSide || 'center';
   const jitter = g.fxMultiJitterMm ?? 0;

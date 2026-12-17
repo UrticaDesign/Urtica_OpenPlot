@@ -52,7 +52,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   // Lagstabel: flere generatorer oppå hverandre, hver med egne innstillinger og egne lag.
   // Uten stabel er det én oppføring (generator + params).
   const entries = (stack && stack.length ? stack : [{ generator, params }]).filter((e) => e && e.generator);
-  const usesImage = entries.some((e) => e.generator.meta.usesImage);
+  const usesImage = entries.some(needsImage);
   const t0 = now();
   const paper = createPaper({
     format: globals.paperFormat,
@@ -273,7 +273,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
 export function shapeRingsWithFx(globals, b, seed, grow = 0) {
   const base = shapeRings(globals, b, seed, grow);
   if (!base) return base;
-  const g2 = { ...globals, fxNodeType: 'none', fxMultiCount: 1, fxLayers: 'all', fxArea: 'all' };
+  const g2 = { ...globals, fxNodeType: 'none', fxMultiCount: 1, fxThickMm: 0, fxLayers: 'all', fxArea: 'all' };
   for (const k of [1, 2, 3]) if (g2[`fx${k}Type`] === 'breaks') g2[`fx${k}Type`] = 'none';
   const closed = base.map((r) => [...r, r[0]]);
   const res = applyStrokeEffects([{ layerIndex: 0, polylines: closed }], g2, b, seed + 17, []);
@@ -346,6 +346,12 @@ export function applyShape(layers, globals, b, seed, colors) {
   return out.sort((a, c) => a.layerIndex - c.layerIndex);
 }
 
+/** Bruker denne generatoren bilde med disse innstillingene? (usesImage kan være en funksjon) */
+function needsImage(e) {
+  const u = e.generator.meta.usesImage;
+  return typeof u === 'function' ? !!u(e.params || {}) : !!u;
+}
+
 /** Kjører alle generatorene i stabelen i ett tegneområde og slår sammen lagene. */
 function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress }) {
   const rng = createRng(seed);
@@ -362,7 +368,7 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       params: { ...entry.params, layerCount },
       rng: k === 0 ? rng : createRng(hashSeed(seed, 1000 + k)),
       noise,
-      imageSampler: entry.generator.meta.usesImage ? imageSampler : null,
+      imageSampler: needsImage(entry) ? imageSampler : null,
       progress: (f) => progress((k + Math.max(0, Math.min(1, f))) / entries.length),
       mapData: entry.generator.meta.usesMap ? mapCtx : null,
       audioData: entry.generator.meta.usesAudio ? inputs.audioData ?? null : null,
