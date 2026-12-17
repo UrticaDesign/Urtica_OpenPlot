@@ -6,13 +6,14 @@ import { createRng, hashSeed } from './prng.js';
 import { createNoise } from './noise.js';
 import { createPaper } from './paper.js';
 import { clipLayers } from './clipper.js';
-import { buildFrame, buildRegistrationMarks } from './frame.js';
+import { buildFrame, buildRegistrationMarks, buildPrintMarks } from './frame.js';
 export { buildRegistrationMarks };
 import { buildSignature } from './signature.js';
 import { distributeLayers } from './layerDistribution.js';
 import { shapeRings, shapeOutline, clipToShape } from './shapes.js';
 import { applyStrokeEffects } from './strokeEffects.js';
 import { applyGlobalFill } from './globalFill.js';
+import { exhibitBounds, exhibitPanels, applyPanels } from './exhibit.js';
 import { optimizeLayers, computeStats } from './optimizer.js';
 import { applyPenBefore, applyPenAfter, penAllowsReverse } from './penTypes.js';
 import { createImageSampler, IMAGE_PARAM_KEYS, fitBoundsToImage, cropRect } from './imageSampler.js';
@@ -66,9 +67,16 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     },
   });
 
+  // Utstillingsoppsett: optisk midte, passepartout, gyllent snitt eller kvadrat
+  if (globals.exhibitLayout && globals.exhibitLayout !== 'none') {
+    const nb = exhibitBounds(paper, paper.boundsMm, globals);
+    paper.boundsMm = nb;
+    paper.margins = { top: nb.y, left: nb.x, right: paper.widthMm - nb.x - nb.w, bottom: paper.heightMm - nb.y - nb.h };
+  }
+
   // Flere kopier på ett ark (multi-up): arket deles i celler, og tegningen lages i første celle
   const grid = multiUpCells(paper.boundsMm, globals);
-  const cell0 = grid.cells[0];
+  const cell0 = grid.base || grid.cells[0];
   let drawBounds = cell0;
 
   // Bildegeneratorer: tilpass tegneområdet til bildets format (ingenting av bildet kuttes)
@@ -131,6 +139,8 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     if (mask) layers = layers.map((l) => ({ ...l, polylines: clipToConvex(l.polylines, mask) }));
     // Form som avgrenser mønsteret (sirkel, hjerte, stjerne ...)
     layers = applyShape(layers, globals, drawBounds, runSeed, colors);
+    // Paneler (diptyk, triptyk, rutenett): ett motiv delt opp med luft imellom
+    layers = applyPanels(layers, exhibitPanels(drawBounds, globals), !!globals.exhibitPanelOutline);
     // Lagfordeling: linjene fordeles på pennene etter valgt regel
     if (globals.layerDistribution && globals.layerDistribution !== 'generator') {
       layers = distributeLayers(layers, globals.layerDistribution, layerCount, drawBounds, runSeed, colors);
@@ -153,13 +163,25 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   if (grid.cells.length === 1) layers = copies[0];
   else {
     const byIdx = new Map();
+    const ccx = cell0.x + cell0.w / 2, ccy = cell0.y + cell0.h / 2;
     grid.cells.forEach((cell, k) => {
-      const dx = cell.x - cell0.x;
-      const dy = cell.y - cell0.y;
+      const t = grid.transforms?.[k];
+      let move;
+      if (!t || (!t.rot && t.scale === 1 && !t.mirror)) {
+        const dx = (t ? t.cx - cell0.w / 2 : cell.x) - cell0.x;
+        const dy = (t ? t.cy - cell0.h / 2 : cell.y) - cell0.y;
+        move = ([x, y]) => [x + dx, y + dy];
+      } else {
+        const c = Math.cos(t.rot), s2 = Math.sin(t.rot), m = t.mirror ? -1 : 1;
+        move = ([x, y]) => {
+          const u = (x - ccx) * t.scale * m, v = (y - ccy) * t.scale;
+          return [t.cx + u * c - v * s2, t.cy + u * s2 + v * c];
+        };
+      }
       for (const l of copies[variants ? k : 0]) {
         if (!byIdx.has(l.layerIndex)) byIdx.set(l.layerIndex, { ...l, polylines: [] });
-        const t = byIdx.get(l.layerIndex);
-        for (const pl of l.polylines) t.polylines.push(pl.map(([x, y]) => [x + dx, y + dy]));
+        const tl = byIdx.get(l.layerIndex);
+        for (const pl of l.polylines) tl.polylines.push(pl.map(move));
       }
     });
     layers = [...byIdx.values()].sort((a, b) => a.layerIndex - b.layerIndex);
@@ -169,7 +191,11 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   if (globals.showFrame) {
     const frame = buildFrame(paper, globals);
     if (frame.length) {
-      if (globals.frameLayer === 'first') {
+      if (globals.frameInFile === false) {
+        // Bare på skjermen: eget lag som ikke tas med i filene
+        const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
+        layers.push({ layerIndex: idx, name: 'Ramme (bare på skjermen)', color: colors[idx % colors.length], polylines: frame, screenOnly: true });
+      } else if (globals.frameLayer === 'first') {
         let first = layers.find((l) => l.layerIndex === 0);
         if (!first) {
           first = { layerIndex: 0, color: colors[0], polylines: [] };
@@ -202,11 +228,19 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     }
   }
   // Skjæremerker for multi-up: eget lag, plottes til slutt
-  if (grid.cells.length > 1 && globals.cutMarks) {
+  if (grid.cells.length > 1 && globals.cutMarks && grid.layout === 'grid' && grid.cells.length === grid.cols * grid.rows) {
     const marks = buildCutMarks(grid, paper);
     if (marks.length) {
       const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
       layers.push({ layerIndex: idx, name: 'Skjæremerker', color: colors[idx % colors.length], polylines: marks });
+    }
+  }
+  // Beskjærings-, midt- og brettemerker: eget lag
+  if (globals.cropMarksOn || globals.centerMarksOn || (globals.foldMarks && globals.foldMarks !== 'none')) {
+    const pm = buildPrintMarks(paper, globals);
+    if (pm.length) {
+      const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
+      layers.push({ layerIndex: idx, name: 'Merker', color: colors[idx % colors.length], polylines: pm });
     }
   }
   // Registreringsmerker: samme kors i hvert hjørne på hvert lag, så pennene treffer hverandre
@@ -219,7 +253,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   layers = optimizeLayers(layers, { ...globals, allowReverse: penAllowsReverse(globals) });
   const pen = applyPenAfter(layers, globals, paper);
   layers = pen.layers;
-  const stats = computeStats(layers, globals.plotSpeedMmPerSec ?? 50);
+  const stats = computeStats(layers.filter((l) => !l.screenOnly), globals.plotSpeedMmPerSec ?? 50);
   stats.total.dips = pen.dips;
   const t2 = now();
 
@@ -359,15 +393,73 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
 
 /** Deler tegneområdet i kolonner × rader med mellomrom. */
 export function multiUpCells(b, g = {}) {
-  const cols = Math.max(1, Math.min(8, Math.round(g.multiUpCols ?? 1)));
-  const rows = Math.max(1, Math.min(8, Math.round(g.multiUpRows ?? 1)));
-  if (cols * rows === 1) return { cols, rows, gap: 0, cells: [b] };
+  const cols = Math.max(1, Math.min(12, Math.round(g.multiUpCols ?? 1)));
+  const rows = Math.max(1, Math.min(12, Math.round(g.multiUpRows ?? 1)));
+  const layout = g.multiUpLayout || 'grid';
+  const count = Math.max(1, Math.round(g.multiUpCount ?? 6));
+  const special = ['random', 'circle', 'cascade'].includes(layout);
+  if (cols * rows === 1 && !special) return { cols, rows, gap: 0, cells: [b], layout: 'grid' };
+  if (special && count === 1) return { cols, rows, gap: 0, cells: [b], layout: 'grid' };
   const gap = Math.max(0, g.multiUpGapMm ?? 6);
-  const w = (b.w - gap * (cols - 1)) / cols;
-  const h = (b.h - gap * (rows - 1)) / rows;
+  const w = Math.max(1, (b.w - gap * (cols - 1)) / cols);
+  const h = Math.max(1, (b.h - gap * (rows - 1)) / rows);
   const cells = [];
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push({ x: b.x + c * (w + gap), y: b.y + r * (h + gap), w: Math.max(1, w), h: Math.max(1, h) });
-  return { cols, rows, gap, cells, bounds: b };
+  const tf = []; // per kopi: { cx, cy, rot, scale, mirror }
+  const rng = createRng(hashSeed((g.seed ?? 1) >>> 0, 6100));
+  if (layout === 'random') {
+    // Spredt: tilfeldige plasser, med variasjon i størrelse og rotasjon
+    const sj = Math.max(0, Math.min(0.9, g.multiUpScaleJitter ?? 0.3));
+    const rj = g.multiUpRotJitterDeg ?? 20;
+    const placed = [];
+    for (let t = 0; t < count * 200 && cells.length < count; t++) {
+      const sc = 1 - sj * rng.random();
+      const cw = w * sc, ch = h * sc;
+      const x = b.x + rng.random() * Math.max(0, b.w - cw), y = b.y + rng.random() * Math.max(0, b.h - ch);
+      const r = Math.hypot(cw, ch) / 2;
+      if (g.multiUpOverlap === false && placed.some(([px, py, pr]) => Math.hypot(px - (x + cw / 2), py - (y + ch / 2)) < (pr + r) * 0.7)) continue;
+      placed.push([x + cw / 2, y + ch / 2, r]);
+      cells.push({ x, y, w: cw, h: ch });
+      tf.push({ cx: x + cw / 2, cy: y + ch / 2, rot: ((rng.random() * 2 - 1) * rj * Math.PI) / 180, scale: sc, mirror: false });
+    }
+  } else if (layout === 'circle') {
+    // Rundt en sirkel, hver kopi vendt mot midten
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    const R = Math.max(0, Math.min(b.w - w, b.h - h) / 2);
+    for (let k = 0; k < count; k++) {
+      const a = -Math.PI / 2 + (k / count) * Math.PI * 2;
+      const x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
+      cells.push({ x: x - w / 2, y: y - h / 2, w, h });
+      tf.push({ cx: x, cy: y, rot: g.multiUpRotateCopies === false ? 0 : a + Math.PI / 2, scale: 1, mirror: false });
+    }
+  } else if (layout === 'cascade') {
+    // Trapp: hver kopi litt forskjøvet og mindre
+    const shrink = 1 - Math.max(0, Math.min(0.2, g.multiUpScaleJitter ?? 0.08));
+    for (let k = 0; k < count; k++) {
+      const t = count > 1 ? k / (count - 1) : 0;
+      const sc = Math.pow(shrink, k);
+      const x = b.x + w / 2 + t * (b.w - w), y = b.y + h / 2 + t * (b.h - h);
+      cells.push({ x: x - (w * sc) / 2, y: y - (h * sc) / 2, w: w * sc, h: h * sc });
+      tf.push({ cx: x, cy: y, rot: 0, scale: sc, mirror: false });
+    }
+  } else {
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        let x = b.x + c * (w + gap), y = b.y + r * (h + gap);
+        let rot = 0, mirror = false;
+        if (layout === 'brick' && r % 2 === 1) {
+          x += (w + gap) / 2;
+          if (x + w > b.x + b.w + 0.01) continue; // den siste i forskjøvet rad får ikke plass
+        }
+        if (layout === 'mirror') mirror = (r + c) % 2 === 1;
+        if (layout === 'rotate') rot = Math.abs(w - h) < 0.01 ? ((r + c) % 4) * (Math.PI / 2) : ((r + c) % 2) * Math.PI;
+        cells.push({ x, y, w, h });
+        tf.push({ cx: x + w / 2, cy: y + h / 2, rot, scale: 1, mirror });
+      }
+  }
+  if (!cells.length) return { cols, rows, gap: 0, cells: [b], layout: 'grid' };
+  // Tegningen lages i en celle med samme størrelse som alle (før skalering) og flyttes ut
+  const first = { x: b.x, y: b.y, w, h };
+  return { cols, rows, gap, cells, bounds: b, layout, transforms: tf, base: layout === 'grid' ? null : first };
 }
 
 /** Skjæremerker: korte streker ved hver skjærelinje, utenfor tegningen og midt i mellomrommene. */

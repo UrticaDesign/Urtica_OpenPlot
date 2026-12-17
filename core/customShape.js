@@ -82,7 +82,7 @@ export function ringsFromImage(image, { threshold = 0.5, invert = false, smooth 
  * Omrisset av alle figurene i en SVG-fil. Krever nettleseren (bruker SVG-geometri og
  * transformasjoner direkte), så den kalles fra hovedtråden.
  */
-export function ringsFromSvgText(text, doc = globalThis.document) {
+export function ringsFromSvgText(text, doc = globalThis.document, { raw = false } = {}) {
   const host = doc.createElement('div');
   host.style.cssText = 'position:absolute;left:-10000px;top:0;width:1000px;height:1000px;overflow:hidden;visibility:hidden';
   host.innerHTML = text.replace(/<\?xml[^>]*>/i, '').replace(/<!DOCTYPE[^>]*>/i, '').replace(/<script[\s\S]*?<\/script>/gi, '');
@@ -110,15 +110,17 @@ export function ringsFromSvgText(text, doc = globalThis.document) {
         const pt = [p.x, p.y];
         // Et hopp betyr en ny delbane (M-kommando) i samme sti
         if (prev && Math.hypot(pt[0] - prev[0], pt[1] - prev[1]) > step * 3) {
-          if (cur.length >= 3) rings.push(cur);
+          if (cur.length >= (raw ? 2 : 3)) rings.push(cur);
           cur = [];
         }
         cur.push(pt);
         prev = pt;
       }
-      if (cur.length >= 3) rings.push(cur);
+      if (cur.length >= (raw ? 2 : 3)) rings.push(cur);
     }
     if (!rings.length) throw new Error('Fant ingen figurer i SVG-filen');
+    // Rå streker (signatur): åpne linjer beholdes, uten skalering
+    if (raw) return rings;
     return normalizeRings(rings, { minAreaFrac: 0.0002 });
   } finally {
     host.remove();

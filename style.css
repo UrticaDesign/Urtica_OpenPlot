@@ -433,3 +433,8 @@ body.ui-beginner .field-help.expert-only { display: none; }
 body.ui-beginner .beginner-only { display: block; }
 .seed-help { font-size: 0.85em; margin: 2px 0 8px; }
 .pen-notes { margin: 6px 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--overlay); color: var(--text); font-size: 0.88em; line-height: 1.4; border-left: 3px solid var(--accent); }
+.signature-row { margin: 0 0 10px; }
+.signature-row .sig-upload { cursor: pointer; display: block; margin-bottom: 4px; }
+.signature-row .sig-status { display: block; }
+.sig-pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin-top: 6px; }
+.sig-pad button { padding: 6px 0; font-size: 1.05em; min-width: 0; }

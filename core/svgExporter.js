@@ -80,6 +80,27 @@ export function exportSVG({ layers, paper, penWidthMm = 0.5, meta = null, decima
 
 export const DEFAULT_FILENAME_TEMPLATE = '{algoritme}_{format}-{retning}_seed{seed}_{dato}_{tid}';
 
+/** Ferdige maler for filnavn. 'custom' = egen mal. */
+export const FILENAME_PRESETS = {
+  standard: DEFAULT_FILENAME_TEMPLATE,
+  short: '{algoritme}_seed{seed}',
+  dateFirst: '{dato}_{tid}_{algoritme}_seed{seed}',
+  exhibition: '{tittel}_{år}_{algoritme}',
+  plotting: '{algoritme}_{format}_{penn}_{papir}_{lag}_seed{seed}',
+  setup: '{navn}_{algoritme}_{dato}',
+  archive: '{år}/{dato}_{algoritme}_{stil}_{format}-{retning}_seed{seed}',
+};
+export const FILENAME_PRESET_LABELS = {
+  standard: 'Standard: algoritme, format, seed, dato og tid',
+  short: 'Kort: algoritme og seed',
+  dateFirst: 'Dato først (sorteres etter tid)',
+  exhibition: 'Utstilling: tittel, år og algoritme',
+  plotting: 'Plotting: format, penn, papir og lag',
+  setup: 'Lagret oppsett: navn og dato',
+  archive: 'Arkiv: år, dato, stil og alt',
+  custom: 'Egen mal',
+};
+
 /** Gjør en tekst trygg som filnavn: små bokstaver, æøå → ae/o/a, bindestrek mellom ord. */
 export function slugify(t, max = 40) {
   const s = String(t ?? '')
@@ -97,7 +118,7 @@ export function slugify(t, max = 40) {
  * Tomme felt fjernes sammen med skilletegnet foran.
  * Uten mal: {id}_{format}_{orientering}_seed{seed}[_ÅÅÅÅMMDD-TTMMSS] (gammelt format).
  */
-export function buildFilename({ generatorId, format, orientation, seed, ext = 'svg', date = null, template = null, names = null, style = '', layers = 0, setupName = '' }) {
+export function buildFilename({ generatorId, format, orientation, seed, ext = 'svg', date = null, template = null, names = null, style = '', layers = 0, setupName = '', title = '', pen = '', paperType = '' }) {
   if (!template) {
     // Med dato får hver nedlasting et unikt navn (ÅÅÅÅMMDD-TTMMSS, lokal tid)
     const stamp = date ? `_${timestamp(date)}` : '';
@@ -118,11 +139,15 @@ export function buildFilename({ generatorId, format, orientation, seed, ext = 's
     tid: `${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`,
     lag: layers > 0 ? `${layers}lag` : '',
     navn: slugify(setupName, 30),
+    tittel: slugify(title, 40),
+    år: String(d.getFullYear()),
+    penn: slugify(pen, 20),
+    papir: slugify(paperType, 20),
   };
   let name = String(template)
-    .replace(/[\\/:*?"<>|\n\r\t]+/g, '-')
+    .replace(/[\\/:*?"<>|\n\r\t]+/g, '_')
     // Felt som er tomme, tar med seg skilletegnet foran (f.eks. «_{stil}»)
-    .replace(/([_\-. ]?)([^{}_\-. ]*)\{(\w+)\}/g, (m, sep, pre, key) => {
+    .replace(/([_\-. ]?)([^{}_\-. ]*)\{([\wæøå]+)\}/g, (m, sep, pre, key) => {
       if (!(key in fields)) return m;
       return fields[key] ? `${sep}${pre}${fields[key]}` : '';
     })

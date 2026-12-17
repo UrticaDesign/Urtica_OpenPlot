@@ -96,14 +96,16 @@ export function mapCreditText(sources) {
 export function mapDecorations(view, paper, b, o) {
   const out = [];
   const below = paper.heightMm - (b.y + b.h);
+  // Teksten følger størrelsen på kartet: A4-tegneområde = 1, A3 ≈ 1,4, A5 ≈ 0,7 (pluss brukerens egen skala)
+  const k = Math.max(0.45, Math.min(4, Math.sqrt((b.w * b.h) / (170 * 257)))) * Math.max(0.3, o.mapTextScale ?? 1);
   // Teksten legges i margen under kartet; er margen for smal, legges den nederst i kartet
-  const room = below >= 9;
+  const room = below >= 9 * Math.min(1.5, k);
   let y = room ? b.y + b.h + Math.min(8, below * 0.55) : b.y + b.h - 3;
-  const size = Math.max(2.2, Math.min(5, (room ? below : 12) * 0.3));
+  const size = Math.max(2.2 * k, Math.min(5 * k, (room ? below : 12 * k) * 0.3));
   // Kildehenvisning: OSM (ODbL) og høydedata (Kartverket CC BY 4.0, Copernicus EU-DEM, USGS) krever kreditering
   const credit = o.showMapCredit !== false ? mapCreditText(o.sources) : '';
   if (credit) {
-    out.push(...textPolylines(credit, b.x + b.w, b.y + b.h + (room ? 2.6 : -1.2), 1.5, { align: 'right' }));
+    out.push(...textPolylines(credit, b.x + b.w, b.y + b.h + (room ? 2.6 * Math.min(1.6, k) : -1.2), Math.max(1.2, 1.5 * Math.min(1.6, k)), { align: 'right' }));
     if (room) y += 2;
   }
   if (o.showTitle && o.title) {
@@ -115,26 +117,26 @@ export function mapDecorations(view, paper, b, o) {
   }
   if (o.showScaleBar) {
     // Under kartet til venstre på koordinatlinjen når det er plass, ellers nederst i kartet
-    const maxMm = Math.max(8, Math.min(40, room ? b.w / 2 - 32 : b.w * 0.3));
+    const maxMm = Math.max(8, Math.min(40 * k, room ? b.w / 2 - 32 * k : b.w * 0.3));
     const meters = niceLength(maxMm * view.metersPerMm);
     const len = meters * view.mmPerMeter;
     const x0 = room ? b.x : b.x + 4;
     const y0 = room ? y : b.y + b.h - 5;
-    out.push([[x0, y0 - 1.2], [x0, y0], [x0 + len, y0], [x0 + len, y0 - 1.2]]);
-    out.push([[x0 + len / 2, y0], [x0 + len / 2, y0 - 0.8]]);
+    out.push([[x0, y0 - 1.2 * k], [x0, y0], [x0 + len, y0], [x0 + len, y0 - 1.2 * k]]);
+    out.push([[x0 + len / 2, y0], [x0 + len / 2, y0 - 0.8 * k]]);
     const label = meters >= 1000 ? `${meters / 1000} KM` : `${meters} M`;
-    out.push(...textPolylines(label, x0 + len + 1.5, y0 + 0.2, 2.2));
+    out.push(...textPolylines(label, x0 + len + 1.5 * k, y0 + 0.2 * k, 2.2 * k));
   }
   if (o.showNorthArrow) {
-    const s = 7;
-    const cx = b.x + b.w - 7;
-    const cy = b.y + 9;
+    const s = 7 * k;
+    const cx = b.x + b.w - 7 * k;
+    const cy = b.y + 9 * k;
     // Pilen dreies like mye som kartet, så den alltid peker mot nord
     const rotDeg = (view.rotationDeg * Math.PI) / 180;
     const R = ([x, y]) => [cx + x * Math.cos(rotDeg) - y * Math.sin(rotDeg), cy + x * Math.sin(rotDeg) + y * Math.cos(rotDeg)];
     out.push([R([0, -s / 2]), R([s * 0.28, s / 2]), R([0, s * 0.25]), R([-s * 0.28, s / 2]), R([0, -s / 2])]);
     out.push([R([0, -s / 2]), R([0, s * 0.25])]);
-    out.push(...textPolylines('N', 0, 0, 2.6, { align: 'center' }).map((pl) => pl.map(([x, y]) => R([x, y - s / 2 - 1.2]))));
+    out.push(...textPolylines('N', 0, 0, 2.6 * k, { align: 'center' }).map((pl) => pl.map(([x, y]) => R([x, y - s / 2 - 1.2 * k]))));
   }
   return out;
 }

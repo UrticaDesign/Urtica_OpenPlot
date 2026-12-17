@@ -6,8 +6,9 @@ import { DISTRIBUTIONS, DISTRIBUTION_LABELS } from './layerDistribution.js';
 import { SHAPES, SHAPE_LABELS } from './shapes.js';
 import { PAPER_FORMAT_IDS, PAPER_FORMAT_LABELS, PAPER_TYPE_IDS, PAPER_TYPE_LABELS, PAPER_TYPE_HELP, PAPER_COLOR_IDS, PAPER_COLOR_LABELS } from './paper.js';
 import { FRAME_STYLES, FRAME_STYLE_LABELS, REG_STYLES, REG_STYLE_LABELS } from './frame.js';
-import { DEFAULT_FILENAME_TEMPLATE } from './svgExporter.js';
+import { DEFAULT_FILENAME_TEMPLATE, FILENAME_PRESETS, FILENAME_PRESET_LABELS } from './svgExporter.js';
 import { FILL_PATTERNS, FILL_LABELS } from './fillEngine.js';
+import { EXHIBIT_LAYOUTS, EXHIBIT_LABELS } from './exhibit.js';
 import { PEN_TYPE_IDS, PEN_TYPE_LABELS, PEN_TYPE_HELP } from './penTypes.js';
 import { DISTURBANCES, DISTURBANCE_LABELS, NODE_TYPES, NODE_LABELS } from './strokeEffects.js';
 
@@ -141,6 +142,18 @@ export const GLOBAL_SECTIONS = [
       { key: 'marginRightMm', label: 'Marg høyre (mm)', type: 'range', min: 0, max: 120, step: 0.5, default: 20, showIf: { linkMargins: false } },
       { key: 'marginBottomMm', label: 'Marg bunn (mm)', type: 'range', min: 0, max: 120, step: 0.5, default: 20, showIf: { linkMargins: false } },
       { key: 'marginLeftMm', label: 'Marg venstre (mm)', type: 'range', min: 0, max: 120, step: 0.5, default: 20, showIf: { linkMargins: false } },
+      { type: 'heading', label: 'Utstilling og vegg' },
+      { key: 'exhibitLayout', label: 'Oppsett', type: 'select', options: EXHIBIT_LAYOUTS, labels: EXHIBIT_LABELS, default: 'none', help: 'Til innramming og vegg. Konvensjonelle oppsett flytter motivet; de kreative deler det i paneler. Prøv også Form (sirkel, bue) for et vindu.' },
+      { key: 'exhibitBottomRatio', label: 'Bunnmarg i forhold til toppmarg', type: 'range', min: 1, max: 2.5, step: 0.05, default: 1.3, showIf: { exhibitLayout: ['optical', 'passepartout', 'square'] } },
+      { key: 'exhibitMarginPct', label: 'Margbredde (% av korteste side)', type: 'range', min: 5, max: 35, step: 0.5, default: 18, showIf: { exhibitLayout: 'passepartout' } },
+      { key: 'exhibitMotifPct', label: 'Motivets størrelse (%)', type: 'range', min: 20, max: 100, step: 1, default: 55, showIf: { exhibitLayout: ['golden', 'square'] } },
+      { key: 'exhibitPanelCount', label: 'Antall paneler', type: 'range', min: 2, max: 8, step: 1, default: 3, showIf: { exhibitLayout: ['panels', 'stagger'] } },
+      { key: 'exhibitPanelDirection', label: 'Retning', type: 'select', options: ['side', 'stacked'], labels: { side: 'Side om side', stacked: 'Over hverandre' }, default: 'side', showIf: { exhibitLayout: ['panels', 'stagger'] } },
+      { key: 'exhibitPanelCols', label: 'Paneler bortover', type: 'range', min: 1, max: 6, step: 1, default: 2, showIf: { exhibitLayout: 'panel-grid' } },
+      { key: 'exhibitPanelRows', label: 'Paneler nedover', type: 'range', min: 1, max: 6, step: 1, default: 2, showIf: { exhibitLayout: 'panel-grid' } },
+      { key: 'exhibitPanelGapMm', label: 'Luft mellom panelene (mm)', type: 'range', min: 0, max: 40, step: 0.5, default: 8, showIf: { exhibitLayout: ['panels', 'stagger', 'panel-grid'] } },
+      { key: 'exhibitStaggerMm', label: 'Forskyvning (mm)', type: 'range', min: 0, max: 80, step: 0.5, default: 15, showIf: { exhibitLayout: 'stagger' } },
+      { key: 'exhibitPanelOutline', label: 'Kant rundt hvert panel', type: 'checkbox', default: false, showIf: { exhibitLayout: ['panels', 'stagger', 'panel-grid'] } },
       { type: 'heading', label: 'Papirtype og farge' },
       { key: 'paperType', label: 'Papirtype', type: 'select', options: PAPER_TYPE_IDS, labels: PAPER_TYPE_LABELS, helpByValue: PAPER_TYPE_HELP, default: 'copy' },
       { key: 'paperBackground', label: 'Papirfarge (vises på skjermen)', type: 'select', options: PAPER_COLOR_IDS, labels: PAPER_COLOR_LABELS, default: 'white', help: 'Fargen brukes bare i visningen. Mørkt papir lagres også som bakgrunn i SVG-filen.' },
@@ -190,6 +203,7 @@ export const GLOBAL_SECTIONS = [
     title: 'Ramme & merker',
     params: [
       { key: 'showFrame', label: 'Vis ramme', type: 'checkbox', default: false },
+      { key: 'frameInFile', label: 'Ta med rammen i filen (av = bare synlig på skjermen)', type: 'checkbox', default: true, showIf: { showFrame: true }, help: 'Slå av for å se hvordan tegningen tar seg ut med ramme, uten at rammen plottes.' },
       { key: 'frameStyle', label: 'Rammestil', type: 'select', options: FRAME_STYLES, labels: FRAME_STYLE_LABELS, default: 'single', showIf: { showFrame: true } },
       { key: 'frameTarget', label: 'Rammen ligger', type: 'select', options: ['motif', 'paper'], labels: { motif: 'Rundt tegneområdet (margen)', paper: 'Langs arkkanten' }, default: 'motif', showIf: { showFrame: true } },
       { key: 'frameOffsetMm', label: 'Avstand (mm): utover fra margen, eller inn fra arkkanten', type: 'range', min: 0, max: 40, step: 0.5, default: 3, showIf: { showFrame: true } },
@@ -210,6 +224,15 @@ export const GLOBAL_SECTIONS = [
       { key: 'regMarkPlace', advanced: true, label: 'Avstand fra kanten', type: 'select', options: ['margin', 'edge'], labels: { margin: 'Midt i margen', edge: 'Fast avstand fra arkkanten' }, default: 'margin', showIf: { registrationMarks: true } },
       { key: 'regMarkEdgeMm', advanced: true, label: 'Avstand fra arkkanten (mm)', type: 'range', min: 2, max: 40, step: 0.5, default: 8, showIf: { registrationMarks: true, regMarkPlace: 'edge' } },
       { key: 'regMarkSizeMm', label: 'Størrelse (mm)', type: 'range', min: 3, max: 20, step: 0.5, default: 6, showIf: { registrationMarks: true } },
+      { type: 'heading', label: 'Andre merker (beskjæring, midte, bretting)' },
+      { key: 'cropMarksOn', label: 'Beskjæringsmerker i hjørnene av motivet', type: 'checkbox', default: false, help: 'Viser hvor arket skal kuttes, f.eks. for kort eller til en ramme.' },
+      { key: 'cropMarkBleedMm', label: 'Kutt utenfor motivet (mm)', type: 'range', min: 0, max: 20, step: 0.5, default: 0, showIf: { cropMarksOn: true } },
+      { key: 'centerMarksOn', label: 'Midtmerker på arkkantene', type: 'checkbox', default: false, help: 'Små streker midt på hver kant, til å sentrere arket i en ramme eller et passepartout.' },
+      { key: 'foldMarks', label: 'Brettemerker (falsemerker)', type: 'select', options: ['none', 'half', 'thirds', 'quarters'], labels: { none: 'Ingen', half: 'På midten (kort)', thirds: 'I tre (folder)', quarters: 'I fire' }, default: 'none' },
+      { key: 'foldDirection', label: 'Brettelinjen går', type: 'select', options: ['auto', 'vertical', 'horizontal'], labels: { auto: 'Automatisk (over den lange siden)', vertical: 'Loddrett', horizontal: 'Vannrett' }, default: 'auto', showIf: { foldMarks: '!none' } },
+      { key: 'foldLine', label: 'Stiplet brettelinje over hele arket', type: 'checkbox', default: false, showIf: { foldMarks: '!none' } },
+      { key: 'printMarkLengthMm', label: 'Merkenes lengde (mm)', type: 'range', min: 1, max: 15, step: 0.5, default: 5, showIf: (g) => g.cropMarksOn || g.centerMarksOn || (g.foldMarks && g.foldMarks !== 'none') },
+      { key: 'printMarkOffsetMm', label: 'Avstand fra motivet (mm)', type: 'range', min: 0, max: 15, step: 0.5, default: 3, showIf: { cropMarksOn: true } },
       { key: 'frameLayer', advanced: true, label: 'Rammens lag', type: 'select', options: ['own', 'first'], labels: { own: 'Eget lag (egen penn)', first: 'Samme som lag 1' }, default: 'own', showIf: (g) => g.showFrame || g.registrationMarks },
     ],
   },
@@ -217,11 +240,15 @@ export const GLOBAL_SECTIONS = [
     title: 'Signatur',
     params: [
       { key: 'showSignature', label: 'Skriv signatur i margen', type: 'checkbox', default: false },
-      { key: 'signatureText', label: 'Tekst ({dato}, {år} og {seed} fylles inn)', type: 'text', default: 'Urtica {år}', showIf: { showSignature: true } },
-      { key: 'includeSeedInSignature', label: 'Ta med seed-nummeret', type: 'checkbox', default: false, showIf: { showSignature: true } },
-      { key: 'signatureFont', label: 'Skrift', type: 'select', options: FONT_STYLES, labels: FONT_STYLE_LABELS, default: 'script', showIf: { showSignature: true } },
+      { key: 'signatureSource', label: 'Signaturen er', type: 'select', options: ['text', 'svg'], labels: { text: 'Skrevet tekst (plotterskrift)', svg: 'Håndskrevet (opplastet SVG)' }, default: 'text', showIf: { showSignature: true }, help: 'Håndskrevet: skriv navnet i en tegneapp (f.eks. på iPad med Apple Pencil), lagre som SVG, og last den opp her.' },
+      { key: 'signatureText', label: 'Tekst ({dato}, {år} og {seed} fylles inn)', type: 'text', default: 'Urtica {år}', showIf: { showSignature: true, signatureSource: 'text' } },
+      { key: 'includeSeedInSignature', label: 'Ta med seed-nummeret', type: 'checkbox', default: false, showIf: { showSignature: true, signatureSource: 'text' } },
+      { key: 'signatureFont', label: 'Skrift', type: 'select', options: FONT_STYLES, labels: FONT_STYLE_LABELS, default: 'script', showIf: { showSignature: true, signatureSource: 'text' } },
       { key: 'signatureSizeMm', label: 'Størrelse (mm)', type: 'range', min: 2, max: 12, step: 0.5, default: 4, showIf: { showSignature: true } },
       { key: 'signaturePosition', label: 'Plassering', type: 'select', options: ['bottomRight', 'bottomCenter', 'bottomLeft'], labels: { bottomRight: 'Nederst til høyre', bottomCenter: 'Nederst i midten', bottomLeft: 'Nederst til venstre' }, default: 'bottomRight', showIf: { showSignature: true } },
+      { key: 'signatureOffsetXMm', label: 'Flytt sideveis (mm)', type: 'range', min: -100, max: 100, step: 0.5, default: 0, showIf: { showSignature: true } },
+      { key: 'signatureOffsetYMm', label: 'Flytt opp/ned (mm)', type: 'range', min: -100, max: 100, step: 0.5, default: 0, showIf: { showSignature: true } },
+      { key: 'signatureAngleDeg', label: 'Vinkel (°)', type: 'range', min: -90, max: 90, step: 1, default: 0, showIf: { showSignature: true } },
       { key: 'signatureGapMm', label: 'Avstand under motivet (mm)', type: 'range', min: 0, max: 30, step: 0.5, default: 4, showIf: { showSignature: true } },
       { key: 'signatureLayer', advanced: true, label: 'Signaturens lag', type: 'select', options: ['first', 'own'], labels: { first: 'Samme som lag 1', own: 'Eget lag (egen penn)' }, default: 'first', showIf: { showSignature: true } },
     ],
@@ -229,11 +256,17 @@ export const GLOBAL_SECTIONS = [
   {
     title: 'Flere kopier på arket',
     params: [
-      { key: 'multiUpCols', label: 'Kolonner', type: 'range', min: 1, max: 8, step: 1, default: 1 },
-      { key: 'multiUpRows', label: 'Rader', type: 'range', min: 1, max: 8, step: 1, default: 1 },
+      { key: 'multiUpLayout', label: 'Oppstilling', type: 'select', options: ['grid', 'brick', 'mirror', 'rotate', 'random', 'circle', 'cascade'], labels: { grid: 'Rutenett', brick: 'Forskjøvet (som murstein)', mirror: 'Rutenett, annenhver speilvendt', rotate: 'Rutenett, annenhver rotert', random: 'Tilfeldig spredt', circle: 'I ring', cascade: 'Trapp (diagonalt, mindre og mindre)' }, default: 'grid' },
+      { key: 'multiUpCols', label: 'Kolonner (bestemmer også størrelsen på kopiene)', type: 'range', min: 1, max: 12, step: 1, default: 1 },
+      { key: 'multiUpRows', label: 'Rader (bestemmer også størrelsen på kopiene)', type: 'range', min: 1, max: 12, step: 1, default: 1 },
+      { key: 'multiUpCount', label: 'Antall kopier', type: 'range', min: 1, max: 60, step: 1, default: 6, showIf: { multiUpLayout: ['random', 'circle', 'cascade'] } },
+      { key: 'multiUpScaleJitter', label: 'Variasjon i størrelse', type: 'range', min: 0, max: 0.9, step: 0.01, default: 0.3, showIf: { multiUpLayout: ['random', 'cascade'] } },
+      { key: 'multiUpRotJitterDeg', label: 'Variasjon i rotasjon (°)', type: 'range', min: 0, max: 180, step: 1, default: 20, showIf: { multiUpLayout: 'random' } },
+      { key: 'multiUpOverlap', label: 'Kopiene kan overlappe', type: 'checkbox', default: false, showIf: { multiUpLayout: 'random' } },
+      { key: 'multiUpRotateCopies', label: 'Vend kopiene mot midten', type: 'checkbox', default: true, showIf: { multiUpLayout: 'circle' } },
       { key: 'multiUpGapMm', label: 'Mellomrom (mm)', type: 'range', min: 0, max: 40, step: 0.5, default: 6, showIf: (g) => g.multiUpCols > 1 || g.multiUpRows > 1 },
-      { key: 'multiUpVariants', label: 'Ny variant i hver kopi (ny seed)', type: 'checkbox', default: false, showIf: (g) => g.multiUpCols > 1 || g.multiUpRows > 1 },
-      { key: 'cutMarks', label: 'Skjæremerker (eget lag)', type: 'checkbox', default: true, showIf: (g) => g.multiUpCols > 1 || g.multiUpRows > 1 },
+      { key: 'multiUpVariants', label: 'Ny variant i hver kopi (ny seed)', type: 'checkbox', default: false, showIf: (g) => g.multiUpCols > 1 || g.multiUpRows > 1 || ['random', 'circle', 'cascade'].includes(g.multiUpLayout) },
+      { key: 'cutMarks', label: 'Skjæremerker (eget lag)', type: 'checkbox', default: true, showIf: (g) => (g.multiUpCols > 1 || g.multiUpRows > 1) && (g.multiUpLayout || 'grid') === 'grid' },
     ],
   },
   {
@@ -259,7 +292,9 @@ export const GLOBAL_SECTIONS = [
 GLOBAL_SECTIONS.push({
   title: 'Filnavn',
   params: [
-    { key: 'fileNameTemplate', label: 'Mal for filnavn', type: 'text', singleLine: true, default: DEFAULT_FILENAME_TEMPLATE, previewOnly: true },
+    { key: 'fileNamePreset', label: 'Mal', type: 'select', options: [...Object.keys(FILENAME_PRESETS), 'custom'], labels: FILENAME_PRESET_LABELS, default: 'standard', previewOnly: true },
+    { key: 'fileTitle', label: 'Tittel på verket (brukes i {tittel})', type: 'text', singleLine: true, default: '', previewOnly: true, showIf: (g) => g.fileNamePreset === 'exhibition' || /\{tittel\}/.test(g.fileNameTemplate || '') },
+    { key: 'fileNameTemplate', label: 'Egen mal for filnavn', type: 'text', singleLine: true, default: DEFAULT_FILENAME_TEMPLATE, previewOnly: true, showIf: { fileNamePreset: 'custom' } },
     { key: 'exportMetadata', advanced: true, label: 'Lagre innstillingene inne i SVG-filen (kan inneholde steder og tekst du har skrevet)', type: 'checkbox', default: true, previewOnly: true },
   ],
 });
@@ -269,7 +304,7 @@ export const EXPORT_SECTION = {
   title: 'Eksport til andre formater',
   advanced: true,
   params: [
-    { key: 'exportFormat', label: 'Format', type: 'select', options: ['svg-layers', 'gcode', 'hpgl', 'dxf'], labels: { 'svg-layers': 'Én SVG per lag (zip)', gcode: 'G-code (GRBL-plottere)', hpgl: 'HPGL (.plt, eldre plottere)', dxf: 'DXF (CAD, laser, skjæreplotter)' }, default: 'svg-layers', previewOnly: true },
+    { key: 'exportFormat', label: 'Format', type: 'select', options: ['pdf', 'svg-layers', 'gcode', 'hpgl', 'dxf'], labels: { pdf: 'PDF, bare tegningen (uten innstillinger, full størrelse)', 'svg-layers': 'Én SVG per lag (zip)', gcode: 'G-code (GRBL-plottere)', hpgl: 'HPGL (.plt, eldre plottere)', dxf: 'DXF (CAD, laser, skjæreplotter)' }, default: 'pdf', previewOnly: true },
     { type: 'heading', label: 'G-code', showIf: { exportFormat: 'gcode' } },
     { key: 'gcodePenMode', label: 'Pennløft', type: 'select', options: ['servo', 'z', 'spindle'], labels: { servo: 'Servo: M3 S0 / M3 S90', z: 'Z-akse: G0 Z5 / G1 Z0', spindle: 'Av/på: M5 / M3' }, default: 'servo', previewOnly: true, showIf: { exportFormat: 'gcode' } },
     { key: 'gcodePenDownS', label: 'Servo: S-verdi for penn nede', type: 'range', min: 0, max: 1000, step: 1, default: 90, previewOnly: true, showIf: { exportFormat: 'gcode', gcodePenMode: 'servo' } },

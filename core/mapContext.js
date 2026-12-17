@@ -27,6 +27,7 @@ export const MAP_SECTION = {
     { key: 'showCoordinates', label: 'Koordinater', type: 'checkbox', default: true },
     { key: 'showScaleBar', label: 'Målestokklinje', type: 'checkbox', default: true },
     { key: 'showNorthArrow', label: 'Nordpil', type: 'checkbox', default: false },
+    { key: 'mapTextScale', label: 'Tekststørrelse (følger kartets størrelse; 1 = automatisk)', type: 'range', min: 0.3, max: 3, step: 0.05, default: 1, help: 'Teksten skaleres automatisk med kartet: større på A3, mindre på A5. Juster her for å gjøre den større eller mindre i tillegg.' },
     { key: 'showMapCredit', label: 'Kildehenvisning for kartdata (kreves av lisensene)', type: 'checkbox', default: true },
   ],
 };

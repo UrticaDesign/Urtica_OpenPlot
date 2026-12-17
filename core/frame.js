@@ -260,7 +260,7 @@ export function buildFrame(paper, o = {}) {
   return out.map((pl) => pl.map(([x, y]) => [Math.max(0.3, Math.min(paper.widthMm - 0.3, x)), Math.max(0.3, Math.min(paper.heightMm - 0.3, y))]));
 }
 
-export const REG_STYLES = ['crosshair', 'cross', 'target', 'corner', 'triangle', 'diamond'];
+export const REG_STYLES = ['crosshair', 'cross', 'target', 'corner', 'triangle', 'diamond', 'square', 'dot', 'gap-cross'];
 export const REG_STYLE_LABELS = {
   crosshair: 'Kors med ring',
   cross: 'Kors',
@@ -268,6 +268,9 @@ export const REG_STYLE_LABELS = {
   corner: 'Vinkel (L)',
   triangle: 'Trekant',
   diamond: 'Rombe med kors',
+  square: 'Kvadrat med kors',
+  dot: 'Liten sirkel med prikk (lett å treffe med pennen)',
+  'gap-cross': 'Kors med åpen midte (sikter)',
 };
 
 /**
@@ -317,10 +320,77 @@ export function buildRegistrationMarks(paper, sizeMm = 6, o = {}) {
       case 'diamond':
         out.push([[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy], [cx, cy - r]], [[cx - r, cy], [cx + r, cy]], [[cx, cy - r], [cx, cy + r]]);
         break;
+      case 'square':
+        out.push([[cx - r * 0.7, cy - r * 0.7], [cx + r * 0.7, cy - r * 0.7], [cx + r * 0.7, cy + r * 0.7], [cx - r * 0.7, cy + r * 0.7], [cx - r * 0.7, cy - r * 0.7]], [[cx - r, cy], [cx + r, cy]], [[cx, cy - r], [cx, cy + r]]);
+        break;
+      case 'dot':
+        out.push(circle(cx, cy, r * 0.5, 24), circle(cx, cy, Math.max(0.15, r * 0.06), 8));
+        break;
+      case 'gap-cross': {
+        const g0 = r * 0.3;
+        out.push([[cx - r, cy], [cx - g0, cy]], [[cx + g0, cy], [cx + r, cy]], [[cx, cy - r], [cx, cy - g0]], [[cx, cy + g0], [cx, cy + r]], circle(cx, cy, r * 0.75, 28));
+        break;
+      }
       case 'crosshair':
       default:
         out.push([[cx - r, cy], [cx + r, cy]], [[cx, cy - r], [cx, cy + r]], circle(cx, cy, r * 0.6, 24));
     }
+  }
+  return out;
+}
+
+/**
+ * Andre trykkerimerker (eget lag):
+ *  - beskjæringsmerker: korte streker i hjørnene av motivet, utenfor det, der arket skal kuttes
+ *  - midtmerker: små streker midt på hver arkkant (for å sentrere i ramme eller passepartout)
+ *  - falsemerker: streker i kanten der kortet skal brettes (halvt eller i tre)
+ */
+export function buildPrintMarks(paper, g = {}) {
+  const out = [];
+  const b = paper.boundsMm;
+  const W = paper.widthMm, H = paper.heightMm;
+  const len = Math.max(1, g.printMarkLengthMm ?? 5);
+  const off = Math.max(0, g.printMarkOffsetMm ?? 3);
+  if (g.cropMarksOn) {
+    const bleed = g.cropMarkBleedMm ?? 0;
+    const x0 = b.x - bleed, x1 = b.x + b.w + bleed, y0 = b.y - bleed, y1 = b.y + b.h + bleed;
+    for (const [x, sx] of [[x0, -1], [x1, 1]])
+      for (const [y, sy] of [[y0, -1], [y1, 1]]) {
+        out.push([[x + sx * off, y], [x + sx * (off + len), y]]);
+        out.push([[x, y + sy * off], [x, y + sy * (off + len)]]);
+      }
+  }
+  if (g.centerMarksOn) {
+    const l = len * 0.8;
+    out.push([[W / 2, 0.5], [W / 2, 0.5 + l]], [[W / 2, H - 0.5], [W / 2, H - 0.5 - l]], [[0.5, H / 2], [0.5 + l, H / 2]], [[W - 0.5, H / 2], [W - 0.5 - l, H / 2]]);
+  }
+  const fold = g.foldMarks || 'none';
+  if (fold !== 'none') {
+    const along = g.foldDirection || 'auto';
+    const vertical = along === 'vertical' || (along === 'auto' && W >= H); // brettelinjen går loddrett
+    const parts = fold === 'thirds' ? [1 / 3, 2 / 3] : fold === 'quarters' ? [0.25, 0.5, 0.75] : [0.5];
+    for (const t of parts) {
+      if (vertical) {
+        const x = W * t;
+        out.push([[x, 0.5], [x, 0.5 + len]], [[x, H - 0.5], [x, H - 0.5 - len]]);
+        if (g.foldLine) out.push(...dashed([x, 0.5 + len + 2], [x, H - 0.5 - len - 2], 2, 3));
+      } else {
+        const y = H * t;
+        out.push([[0.5, y], [0.5 + len, y]], [[W - 0.5, y], [W - 0.5 - len, y]]);
+        if (g.foldLine) out.push(...dashed([0.5 + len + 2, y], [W - 0.5 - len - 2, y], 2, 3));
+      }
+    }
+  }
+  return out;
+}
+
+function dashed(a, b, dash, gap) {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+  const out = [];
+  for (let t = 0; t < L; t += dash + gap) {
+    const e = Math.min(L, t + dash);
+    out.push([[a[0] + ux * t, a[1] + uy * t], [a[0] + ux * e, a[1] + uy * e]]);
   }
   return out;
 }

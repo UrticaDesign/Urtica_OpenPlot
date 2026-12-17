@@ -69,8 +69,8 @@ function hexToRgb(hex) {
 }
 
 // ---------------------------------------------------------------- side 1: tegning
-function drawingPage(layers, paper, penWidthMm) {
-  const fit = Math.min(1, A4.w / Math.min(paper.widthMm, paper.heightMm), A4.h / Math.max(paper.widthMm, paper.heightMm));
+function drawingPage(layers, paper, penWidthMm, fullSize = false) {
+  const fit = fullSize ? 1 : Math.min(1, A4.w / Math.min(paper.widthMm, paper.heightMm), A4.h / Math.max(paper.widthMm, paper.heightMm));
   const pageW = paper.widthMm * fit;
   const pageH = paper.heightMm * fit;
   const k = fit * MM; // mm -> pt
@@ -224,10 +224,16 @@ function latin1(str) {
  * @param o.image  { jpeg: Uint8Array, width, height } | null
  * @returns Uint8Array (application/pdf)
  */
-export function exportPDF({ layers, paper, penWidthMm = 0.4, title = 'Penplotter', subtitle = '', sections = [], image = null }) {
-  const drawing = drawingPage(layers, paper, penWidthMm);
+export function exportPDF({ layers, paper, penWidthMm = 0.4, title = 'Penplotter', subtitle = '', sections = [], image = null, drawingOnly = false, background = null }) {
+  const drawing = drawingPage(layers, paper, penWidthMm, drawingOnly);
+  if (background) {
+    const [r, g, b] = hexToRgb(background);
+    drawing.content = `${fmt(r)} ${fmt(g)} ${fmt(b)} rg 0 0 ${fmt(drawing.widthPt)} ${fmt(drawing.heightPt)} re f\n` + drawing.content;
+  }
   const scaleNote = drawing.scale < 0.999 ? ` Tegningen på side 1 er skalert til ${Math.round(drawing.scale * 100)} % for å passe på A4.` : '';
-  const pages = [drawing, ...textPages(title, subtitle + scaleNote, sections, image)];
+  // Bare tegningen, i full størrelse og uten innstillinger (for utskrift og deling)
+  if (drawingOnly) image = null;
+  const pages = drawingOnly ? [drawing] : [drawing, ...textPages(title, subtitle + scaleNote, sections, image)];
 
   const w = new PdfWriter();
   w.write('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n');

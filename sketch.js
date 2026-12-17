@@ -7,9 +7,10 @@ import { GLOBAL_SECTIONS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, defaultGlobals } fr
 import { exportGcode, exportHPGL, exportDXF, exportLayerSVGs } from './core/exporters.js';
 import { buildZip } from './core/zip.js';
 import { runPipeline, DEFAULT_LAYER_COLORS } from './core/pipeline.js';
-import { exportSVG, buildFilename, DEFAULT_FILENAME_TEMPLATE } from './core/svgExporter.js';
+import { FILENAME_PRESETS, exportSVG, buildFilename, DEFAULT_FILENAME_TEMPLATE } from './core/svgExporter.js';
 import { PAPER_BACKGROUNDS, PAPER_TYPES, DARK_PAPERS, defaultMargin } from './core/paper.js';
 import { PEN_TYPES, dipWells } from './core/penTypes.js';
+import { normalizeSignature } from './core/signature.js';
 import { randomSeed } from './core/prng.js';
 import { saveFile } from './core/download.js';
 import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
@@ -991,6 +992,7 @@ function buildGlobalPanel() {
       det.append(ctrl);
       if (def.key === 'layerDistribution') det.append(buildPenColorSection());
       if (def.key === 'shapeType') det.append(buildCustomShapeRow());
+      if (def.key === 'signatureSource') det.append(buildSignatureRow());
     }
     const rs = document.createElement('button');
     rs.type = 'button';
@@ -1009,7 +1011,7 @@ function buildGlobalPanel() {
     if (section.title === 'Filnavn') {
       const help = document.createElement('p');
       help.className = 'muted filename-help';
-      help.innerHTML = 'Felt du kan bruke: <code>{algoritme}</code> <code>{stil}</code> <code>{format}</code> <code>{retning}</code> <code>{seed}</code> <code>{dato}</code> <code>{tid}</code> <code>{lag}</code> <code>{navn}</code> (lagret oppsett) og <code>{id}</code>. Tomme felt hoppes over.';
+      help.innerHTML = 'Felt du kan bruke: <code>{algoritme}</code> <code>{stil}</code> <code>{format}</code> <code>{retning}</code> <code>{seed}</code> <code>{dato}</code> <code>{tid}</code> <code>{lag}</code> <code>{navn}</code> (lagret oppsett), <code>{tittel}</code>, <code>{år}</code>, <code>{penn}</code>, <code>{papir}</code> og <code>{id}</code>. Tomme felt hoppes over. Velg «Egen mal» for å skrive din egen.';
       const prev = document.createElement('p');
       prev.id = 'filename-preview';
       prev.className = 'filename-preview';
@@ -1082,7 +1084,8 @@ function bindUiLevel() {
 
 function onGlobalChange(key, value) {
   state.globals[key] = value;
-  if (key === 'fileNameTemplate') updateFilenamePreview();
+  if (key === 'fileNamePreset' && value !== 'custom' && FILENAME_PRESETS[value]) setGlobal('fileNameTemplate', FILENAME_PRESETS[value]);
+  if (key === 'fileNameTemplate' || key === 'fileNamePreset' || key === 'fileTitle') updateFilenamePreview();
   if (key === 'layerCount') refreshGenRelevance();
 
   if (key === 'paperType' && PAPER_TYPES[value]?.color) setGlobal('paperBackground', PAPER_TYPES[value].color);
@@ -1663,15 +1666,16 @@ const isDarkPaper = () => DARK_PAPERS.has(state.globals.paperBackground);
 
 /** Lag for eksport: på mørkt papir blir sort/standard strek hvit. */
 function exportLayers() {
-  if (!isDarkPaper()) return result.layers;
-  return result.layers.map((l) => ({ ...l, color: l.color === '#111111' || l.color === '#000000' ? '#ffffff' : l.color }));
+  const layers = result.layers.filter((l) => !l.screenOnly);
+  if (!isDarkPaper()) return layers;
+  return layers.map((l) => ({ ...l, color: l.color === '#111111' || l.color === '#000000' ? '#ffffff' : l.color }));
 }
 
 const exportBackground = () => (isDarkPaper() ? PAPER_BACKGROUNDS[state.globals.paperBackground] : null);
 
 function layerColor(idx) {
   const bg = state.globals.paperBackground;
-  const dark = bg === 'navy' || bg === 'black';
+  const dark = DARK_PAPERS.has(bg);
   if (state.globals.monochromePreview) return dark ? '#f1f1f1' : '#111111';
   const layer = result?.layers.find((l) => l.layerIndex === idx);
   const c = layer?.color || DEFAULT_LAYER_COLORS[idx % DEFAULT_LAYER_COLORS.length];
@@ -1743,6 +1747,80 @@ async function handleShapeFile(file) {
     console.error(err);
     setShapeStatus('Kunne ikke lese filen: ' + (err?.message || err));
   }
+}
+
+/** Opplasting av håndskrevet signatur og knapper for plassering, størrelse og vinkel. */
+function buildSignatureRow() {
+  const wrap = document.createElement('div');
+  wrap.className = 'signature-row';
+  const up = document.createElement('label');
+  up.className = 'link sig-upload';
+  up.textContent = 'Last opp håndskrevet signatur (SVG)';
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.svg,image/svg+xml';
+  inp.hidden = true;
+  const status = document.createElement('small');
+  status.className = 'field-help sig-status';
+  const showStatus = () => {
+    const sv = state.globals.signatureSvg;
+    status.textContent = sv ? `Bruker «${sv.name}» (${sv.lines.length} streker).` : 'Ingen håndskrevet signatur lastet opp ennå.';
+  };
+  inp.addEventListener('change', async () => {
+    const file = inp.files[0];
+    inp.value = '';
+    if (!file) return;
+    try {
+      const rings = ringsFromSvgText(await file.text(), document, { raw: true });
+      const sig = normalizeSignature(rings, file.name.replace(/\.[^.]+$/, ''));
+      if (!sig) throw new Error('Fant ingen streker i filen');
+      state.globals.signatureSvg = sig;
+      setGlobal('signatureSource', 'svg');
+      setGlobal('showSignature', true);
+      showStatus();
+      saveState();
+      scheduleRecompute();
+    } catch (err) {
+      status.textContent = 'Kunne ikke lese filen: ' + (err?.message || err);
+    }
+  });
+  up.append(inp);
+  const pad = document.createElement('div');
+  pad.className = 'sig-pad';
+  const nudge = (key, delta, min, max) => () => {
+    const v = Math.max(min, Math.min(max, Math.round(((state.globals[key] ?? 0) + delta) * 10) / 10));
+    setGlobal(key, v);
+    saveState();
+    scheduleRecompute();
+  };
+  const buttons = [
+    ['←', 'Flytt til venstre', nudge('signatureOffsetXMm', -1, -100, 100)],
+    ['→', 'Flytt til høyre', nudge('signatureOffsetXMm', 1, -100, 100)],
+    ['↑', 'Flytt opp', nudge('signatureOffsetYMm', -1, -100, 100)],
+    ['↓', 'Flytt ned', nudge('signatureOffsetYMm', 1, -100, 100)],
+    ['−', 'Mindre', nudge('signatureSizeMm', -0.5, 1, 40)],
+    ['+', 'Større', nudge('signatureSizeMm', 0.5, 1, 40)],
+    ['⟲', 'Roter mot klokka', nudge('signatureAngleDeg', -3, -90, 90)],
+    ['⟳', 'Roter med klokka', nudge('signatureAngleDeg', 3, -90, 90)],
+    ['◎', 'Tilbake til utgangspunktet', () => {
+      for (const k of ['signatureOffsetXMm', 'signatureOffsetYMm', 'signatureAngleDeg']) setGlobal(k, 0);
+      saveState();
+      scheduleRecompute();
+    }],
+  ];
+  for (const [txt, title, fn] of buttons) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = txt;
+    b.title = title;
+    b.setAttribute('aria-label', title);
+    b.addEventListener('click', fn);
+    pad.append(b);
+  }
+  wrap.append(up, status, pad);
+  wrap._def = { type: 'custom', showIf: { showSignature: true } };
+  showStatus();
+  return wrap;
 }
 
 function buildCustomShapeRow() {
@@ -1819,7 +1897,7 @@ function deriveResult() {
     return;
   }
   const layers = applyEraseMarks(rawResult.layers, marks);
-  result = { ...rawResult, layers, stats: computeStats(layers, state.globals.plotSpeedMmPerSec ?? 50) };
+  result = { ...rawResult, layers, stats: computeStats(layers.filter((l) => !l.screenOnly), state.globals.plotSpeedMmPerSec ?? 50) };
 }
 
 function applyPenColors() {
@@ -1976,7 +2054,16 @@ function filenameFields() {
   const styleVal = styleDef ? currentParams()[styleDef.key] : '';
   const style = styleVal && styleVal !== 'custom' ? styleDef.labels?.[styleVal] || styleVal : '';
   const used = result?.layers ? result.layers.filter((l) => l.polylines?.length).length : 0;
-  return { names, style, layers: used, setupName: document.getElementById('preset-select')?.value || '' };
+  const g = state.globals;
+  return {
+    names,
+    style,
+    layers: used,
+    setupName: document.getElementById('preset-select')?.value || '',
+    title: g.fileTitle || '',
+    pen: g.penType && g.penType !== 'none' ? PEN_TYPES[g.penType]?.label.split(/[ (/]/)[0] : '',
+    paperType: PAPER_TYPES[g.paperType]?.label.split(/[ (/,]/)[0] || '',
+  };
 }
 
 function filename(ext) {
@@ -2030,6 +2117,10 @@ function downloadOther() {
       return zip(used.map((l) => ({ name: `${base}_lag${l.layerIndex + 1}.gcode`, data: exportGcode([l], paper, { ...opts, layerPause: false }) })));
     }
     return saveFile(`${base}.gcode`, new Blob([exportGcode(layers, paper, { ...opts, layerPause: true })], { type: 'text/plain' }), 'text/plain');
+  }
+  if (g.exportFormat === 'pdf') {
+    const bytes = exportPDF({ layers, paper, penWidthMm: g.penWidthMm, title: base, drawingOnly: true, background: exportBackground() });
+    return saveFile(`${base}.pdf`, new Blob([bytes], { type: 'application/pdf' }), 'application/pdf');
   }
   if (g.exportFormat === 'hpgl') return saveFile(`${base}.plt`, new Blob([exportHPGL(layers, paper)], { type: 'text/plain' }), 'text/plain');
   if (g.exportFormat === 'dxf') return saveFile(`${base}.dxf`, new Blob([exportDXF(layers, paper)], { type: 'application/dxf' }), 'application/dxf');
@@ -2101,7 +2192,7 @@ function downloadPDF() {
   for (const sec of GLOBAL_SECTIONS) sections.push({ title: sec.title, rows: paramRows(sec.params, g) });
 
   const bytes = exportPDF({
-    layers: result.layers,
+    layers: exportLayers(),
     paper: result.paper,
     penWidthMm: g.penWidthMm,
     title: `${gen.meta.name} – seed ${g.seed}`,
