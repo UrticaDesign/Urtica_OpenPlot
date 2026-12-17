@@ -23,6 +23,7 @@ export const meta = {
     { key: 'waveAmplitudeMm', label: 'Bølgehøyde (mm)', type: 'range', min: 0, max: 15, step: 0.25, default: 4, showIf: { patternType: 'wave-lines' } },
     { key: 'waveFreq', label: 'Bølgefrekvens', type: 'range', min: 0.01, max: 0.5, step: 0.005, default: 0.06, showIf: { patternType: 'wave-lines' } },
     { key: 'radialSpokes', label: 'Antall stråler', type: 'range', min: 24, max: 720, step: 1, default: 240, showIf: { patternType: 'radial' } },
+    { key: 'radialHoleMm', label: 'Hull i midten av strålene (mm)', type: 'range', min: 0, max: 60, step: 0.5, default: 3, showIf: { patternType: 'radial' } },
     { key: 'separatePenLayers', label: 'Hvert lag på egen penn', type: 'checkbox', default: true },
   ],
   seedless: true,
@@ -58,7 +59,8 @@ export function generate({ boundsMm: b, params: p }) {
     const n = Math.round(p.radialSpokes);
     for (let k = 0; k < n; k++) {
       const a = (k / n) * 2 * Math.PI;
-      base.push([[Math.cos(a) * 0.5, Math.sin(a) * 0.5], [Math.cos(a) * R, Math.sin(a) * R]]);
+      const h = Math.max(0.3, p.radialHoleMm ?? 3);
+      base.push([[Math.cos(a) * h, Math.sin(a) * h], [Math.cos(a) * R, Math.sin(a) * R]]);
     }
   }
   const layers = [];

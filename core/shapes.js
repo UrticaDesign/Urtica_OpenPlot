@@ -8,7 +8,7 @@
 import { createRng, hashSeed } from './prng.js';
 import { createNoise } from './noise.js';
 
-export const SHAPES = ['none', 'circle', 'ellipse', 'roundedRect', 'squircle', 'triangle', 'diamond', 'polygon', 'star', 'heart', 'drop', 'flower', 'arch', 'crescent', 'ring', 'cross', 'blob', 'custom'];
+export const SHAPES = ['none', 'circle', 'ellipse', 'rect', 'roundedRect', 'squircle', 'triangle', 'diamond', 'polygon', 'star', 'heart', 'drop', 'flower', 'clover', 'leaf', 'egg', 'semicircle', 'arch', 'crescent', 'ring', 'cross', 'cloud', 'house', 'tree', 'shield', 'arrow', 'lightning', 'gear', 'keyhole', 'speech', 'blob', 'custom'];
 export const SHAPE_LABELS = {
   none: 'Ingen (hele tegneområdet)',
   circle: 'Sirkel',
@@ -27,6 +27,20 @@ export const SHAPE_LABELS = {
   ring: 'Ring (med hull)',
   cross: 'Kors / pluss',
   blob: 'Organisk klatt (følger seed)',
+  rect: 'Rektangel',
+  clover: 'Kløver (velg antall blader)',
+  leaf: 'Blad',
+  egg: 'Egg',
+  semicircle: 'Halvsirkel',
+  cloud: 'Sky',
+  house: 'Hus',
+  tree: 'Grantre',
+  shield: 'Skjold',
+  arrow: 'Pil',
+  lightning: 'Lyn',
+  gear: 'Tannhjul (velg antall tenner)',
+  keyhole: 'Nøkkelhull',
+  speech: 'Snakkeboble',
   custom: 'Egen form (last opp SVG eller bilde)',
 };
 
@@ -52,6 +66,65 @@ function regular(n, inner = 1, rot = -Math.PI / 2) {
   }
   return out;
 }
+
+/** Ytterkanten av flere sirkler som overlapper og dekker (0, 0): avstand per vinkel. */
+function polarUnion(circles, n = N) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = (TAU * i) / n;
+    const dx = Math.cos(a), dy = Math.sin(a);
+    let r = 0;
+    for (const [cx, cy, cr] of circles) {
+      const b = dx * cx + dy * cy;
+      const c = cx * cx + cy * cy - cr * cr;
+      const disc = b * b - c;
+      if (disc >= 0) r = Math.max(r, b + Math.sqrt(disc));
+    }
+    out.push([dx * r, dy * r]);
+  }
+  return out;
+}
+
+/**
+ * Avrunder hjørner i en lukket ring med en bue (radius r mm). Hjørner som svinger mindre enn
+ * minTurnDeg (f.eks. punktene rundt en sirkel) står urørt. rand(): valgfri variasjon 0–1 per hjørne.
+ */
+export function roundRing(ring, r, { minTurnDeg = 14, jitter = 0, rand = Math.random } = {}) {
+  const n = ring.length;
+  if (n < 3 || !(r > 0)) return ring;
+  const minTurn = (minTurnDeg * Math.PI) / 180;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const p = ring[i], a = ring[(i - 1 + n) % n], b = ring[(i + 1) % n];
+    const ux = p[0] - a[0], uy = p[1] - a[1];
+    const vx = b[0] - p[0], vy = b[1] - p[1];
+    const lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy);
+    if (lu < 1e-9 || lv < 1e-9) continue;
+    const cos = Math.max(-1, Math.min(1, (ux * vx + uy * vy) / (lu * lv)));
+    const turn = Math.acos(cos);
+    if (turn < minTurn || turn > Math.PI * 0.97) { out.push(p); continue; }
+    const rr = r * (1 - jitter * rand());
+    let t = rr * Math.tan(turn / 2);
+    t = Math.min(t, lu * 0.5, lv * 0.5);
+    if (t < 1e-4) { out.push(p); continue; }
+    const re = t / Math.tan(turn / 2);
+    const nux = ux / lu, nuy = uy / lu, nvx = vx / lv, nvy = vy / lv;
+    const t1 = [p[0] - nux * t, p[1] - nuy * t];
+    const t2 = [p[0] + nvx * t, p[1] + nvy * t];
+    const side = Math.sign(nux * nvy - nuy * nvx) || 1;
+    const cx = t1[0] - nuy * side * re, cy = t1[1] + nux * side * re;
+    const a1 = Math.atan2(t1[1] - cy, t1[0] - cx);
+    const steps = Math.max(2, Math.ceil(turn / (Math.PI / 24)));
+    for (let k = 0; k <= steps; k++) {
+      const ang = a1 + side * turn * (k / steps);
+      out.push([cx + Math.cos(ang) * re, cy + Math.sin(ang) * re]);
+    }
+  }
+  return out.length >= 3 ? out : ring;
+}
+
+/** Former som kan blandes når mange former legges på arket. */
+export const MIXABLE_SHAPES = SHAPES.filter((t) => t !== 'none' && t !== 'custom');
 
 /** Enhetsform (omtrent innenfor [-1, 1]) som en liste ringer. y peker nedover. */
 function unitShape(type, o, seed) {
@@ -164,6 +237,117 @@ function unitShape(type, o, seed) {
       }
       return [out];
     }
+    case 'rect':
+      return [[[-1, -1], [1, -1], [1, 1], [-1, 1]]];
+    case 'clover': {
+      // Blader som sirkler rundt midten, slått sammen til ett omriss
+      const k = Math.max(3, pts);
+      const lr = 0.32 + inner * 0.3;
+      const circles = [[0, 0, lr * 0.9]];
+      for (let i = 0; i < k; i++) {
+        const a = -Math.PI / 2 + (TAU * i) / k;
+        circles.push([Math.cos(a) * (1 - lr), Math.sin(a) * (1 - lr), lr]);
+      }
+      return [polarUnion(circles)];
+    }
+    case 'leaf': {
+      // Spiss i begge ender, buet midtribbe-form; inner styrer bredden
+      const w = 0.25 + inner * 0.55;
+      const out = [];
+      for (let i = 0; i < N; i++) {
+        const t = (TAU * i) / N;
+        const y = -Math.cos(t);
+        const x = w * Math.sin(t) * Math.abs(Math.sin(t)) ** 0.35 * (1 + 0.15 * y);
+        out.push([x, y]);
+      }
+      return [out];
+    }
+    case 'egg': {
+      const out = [];
+      for (let i = 0; i < N; i++) {
+        const t = (TAU * i) / N;
+        const y = -Math.cos(t);
+        out.push([0.75 * Math.sin(t) * (1 + 0.18 * y), y]);
+      }
+      return [out];
+    }
+    case 'semicircle': {
+      const out = circlePts(0, 0.5, 1, 1, 180, Math.PI, TAU);
+      out.push([1, 0.5]);
+      return [out];
+    }
+    case 'cloud': {
+      const circles = [[-0.55, 0.15, 0.42], [-0.1, -0.2, 0.55], [0.45, -0.05, 0.47], [0.7, 0.28, 0.3], [0.1, 0.3, 0.42], [-0.8, 0.35, 0.25]];
+      return [polarUnion(circles)];
+    }
+    case 'house':
+      return [[[0, -1], [0.85, -0.2], [0.7, -0.2], [0.7, 1], [-0.7, 1], [-0.7, -0.2], [-0.85, -0.2]]];
+    case 'tree': {
+      const out = [[0, -1]];
+      const tiers = 3;
+      for (let i = 1; i <= tiers; i++) out.push([0.3 + i * 0.22, -1 + i * 0.55], [0.12 + i * 0.12, -1 + i * 0.55]);
+      out.pop();
+      out.push([0.13, 0.65], [0.13, 1], [-0.13, 1], [-0.13, 0.65]);
+      const left = out.slice(1, 2 * tiers).map(([x, y]) => [-x, y]).reverse();
+      return [[...out, ...left]];
+    }
+    case 'shield': {
+      const out = [[-0.85, -1], [0.85, -1]];
+      for (let i = 0; i <= 60; i++) {
+        const t = i / 60;
+        out.push([0.85 * (1 - t) ** 1.25, -1 + 0.4 + 1.6 * Math.sin((t * Math.PI) / 2)]);
+      }
+      for (let i = 59; i > 0; i--) {
+        const t = i / 60;
+        out.push([-0.85 * (1 - t) ** 1.25, -1 + 0.4 + 1.6 * Math.sin((t * Math.PI) / 2)]);
+      }
+      return [out];
+    }
+    case 'arrow': {
+      const t = 0.15 + inner * 0.3;
+      return [[[1, 0], [0.2, -0.75], [0.2, -t], [-1, -t], [-1, t], [0.2, t], [0.2, 0.75]]];
+    }
+    case 'lightning':
+      return [[[0.15, -1], [0.55, -1], [0.15, -0.15], [0.55, -0.15], [-0.35, 1], [-0.05, 0.12], [-0.45, 0.12]]];
+    case 'gear': {
+      const k = Math.max(4, pts * 2);
+      const out = [];
+      const ri = 0.72 + inner * 0.2;
+      for (let i = 0; i < k; i++) {
+        const a0 = (TAU * i) / k;
+        const da = TAU / k;
+        out.push([Math.cos(a0) * ri, Math.sin(a0) * ri]);
+        out.push([Math.cos(a0 + da * 0.2) * 1, Math.sin(a0 + da * 0.2) * 1]);
+        out.push([Math.cos(a0 + da * 0.55) * 1, Math.sin(a0 + da * 0.55) * 1]);
+        out.push([Math.cos(a0 + da * 0.75) * ri, Math.sin(a0 + da * 0.75) * ri]);
+      }
+      return [out];
+    }
+    case 'keyhole': {
+      const r = 0.5;
+      const cy = -0.45;
+      const hw = 0.2;
+      const a = Math.asin(hw / r);
+      const out = [];
+      // sirkel fra nederst til høyre, over toppen, til nederst til venstre
+      for (let i = 0; i <= 120; i++) {
+        const t = Math.PI / 2 - a - ((TAU - 2 * a) * i) / 120;
+        out.push([Math.cos(t) * r, cy + Math.sin(t) * r]);
+      }
+      out.push([-0.38, 1], [0.38, 1]);
+      return [out];
+    }
+    case 'speech': {
+      const out = [];
+      const n = 240;
+      for (let i = 0; i < n; i++) {
+        const t = Math.PI * 0.62 + (TAU * i) / n;
+        if (i === 0) out.push([-0.3, 1]);
+        if (t % TAU > Math.PI * 0.5 && t % TAU < Math.PI * 0.62) continue;
+        out.push([Math.cos(t), Math.sin(t) * 0.72 - 0.15]);
+      }
+      return [out];
+    }
     case 'custom': {
       const r = o.customShape?.rings;
       return Array.isArray(r) && r.length ? r : null;
@@ -174,18 +358,80 @@ function unitShape(type, o, seed) {
 }
 
 /**
- * Formen i mm innenfor tegneområdet b.
+ * Formen i mm innenfor tegneområdet b. Med shapeLayout 'grid' eller 'scatter' blir det mange former
+ * (like eller ulike), som aldri overlapper, så partallsregelen fortsatt gjelder.
  * @param {object} g  globale innstillinger (shapeType, shapeSizePct, shapeOffsetXPct, shapeOffsetYPct,
- *                    shapeRotationDeg, shapePoints, shapeInnerRatio, shapeStretch)
+ *                    shapeRotationDeg, shapePoints, shapeInnerRatio, shapeStretch, shapeCornerRadiusMm,
+ *                    shapeLayout, shapeCols, shapeRows, shapeCount, shapeMix, shapeSizeJitter, shapeRotationJitterDeg)
  * @param {number} grow  mm som formen vokser (negativ = krymper), brukes for luft mot kanten
  * @returns {Array<Array<[number,number]>>|null}
  */
 export function shapeRings(g, b, seed = 1, grow = 0) {
   const type = g.shapeType || 'none';
   if (type === 'none') return null;
+  const layout = g.shapeLayout || 'one';
+  if (layout === 'one') return finish(oneShape(type, g, b, seed, grow, {}), g, seed, 0);
+  const rng = createRng(hashSeed(seed, 7717));
+  const pick = (i) => {
+    const mix = g.shapeMix || 'same';
+    if (mix === 'same' || type === 'custom') return type;
+    if (mix === 'cycle') return MIXABLE_SHAPES[(MIXABLE_SHAPES.indexOf(type) + i) % MIXABLE_SHAPES.length];
+    return rng.pick(MIXABLE_SHAPES);
+  };
+  const jitterSize = Math.max(0, Math.min(0.9, g.shapeSizeJitter ?? 0));
+  const jitterRot = g.shapeRotationJitterDeg ?? 0;
+  const out = [];
+  let k = 0;
+  const place = (cell, scale = 1) => {
+    const t = pick(k);
+    const sz = (g.shapeSizePct ?? 90) * scale * (1 - jitterSize * rng.random());
+    const rot = (g.shapeRotationDeg ?? 0) + (jitterRot ? rng.range(-jitterRot, jitterRot) : 0);
+    const rings = oneShape(t, g, cell, hashSeed(seed, 100 + k), grow, { sizePct: sz, rotDeg: rot, offsets: false });
+    if (rings) out.push(...finish(rings, g, seed, k));
+    k++;
+  };
+  if (layout === 'grid') {
+    const cols = Math.max(1, Math.round(g.shapeCols ?? 3));
+    const rows = Math.max(1, Math.round(g.shapeRows ?? 4));
+    const gap = Math.max(0, g.shapeCellGapMm ?? 4);
+    const cw = (b.w - gap * (cols - 1)) / cols;
+    const ch = (b.h - gap * (rows - 1)) / rows;
+    if (cw <= 1 || ch <= 1) return null;
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < cols; i++) place({ x: b.x + i * (cw + gap), y: b.y + j * (ch + gap), w: cw, h: ch });
+  } else {
+    // Spredt: tilfeldige plasser uten overlapp (omsluttende sirkler), størst først
+    const count = Math.max(1, Math.round(g.shapeCount ?? 12));
+    const base = Math.sqrt((b.w * b.h) / count) * 0.95;
+    const placed = [];
+    const sizes = Array.from({ length: count }, () => base * (1 - jitterSize * rng.random())).sort((p, q) => q - p);
+    for (const d of sizes) {
+      const r = (d * (g.shapeSizePct ?? 90)) / 100 / 2;
+      for (let tries = 0; tries < 400; tries++) {
+        const x = rng.range(b.x + r, b.x + b.w - r), y = rng.range(b.y + r, b.y + b.h - r);
+        if (placed.some(([px, py, pr]) => Math.hypot(px - x, py - y) < pr + r + Math.max(0.5, g.shapeCellGapMm ?? 4) / 2)) continue;
+        placed.push([x, y, r]);
+        place({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }, 100 / (g.shapeSizePct ?? 90));
+        break;
+      }
+    }
+  }
+  return out.length ? out : null;
+}
+
+/** Hjørneavrunding for alle former (shapeCornerRadiusMm, med valgfri variasjon). */
+function finish(rings, g, seed, k) {
+  if (!rings) return null;
+  const r = g.shapeCornerRadiusMm ?? 0;
+  if (!(r > 0)) return rings;
+  const rng = createRng(hashSeed(seed, 9100 + k));
+  return rings.map((ring) => roundRing(ring, r, { jitter: g.shapeCornerJitter ?? 0, rand: () => rng.random() }));
+}
+
+function oneShape(type, g, b, seed, grow, o) {
   const unit = unitShape(type, g, seed);
   if (!unit) return null;
-  const rot = ((g.shapeRotationDeg ?? 0) * Math.PI) / 180;
+  const rot = ((o.rotDeg ?? g.shapeRotationDeg ?? 0) * Math.PI) / 180;
   const c = Math.cos(rot), s = Math.sin(rot);
   const rotated = unit.map((r) => r.map(([x, y]) => [x * c - y * s, x * s + y * c]));
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -194,7 +440,7 @@ export function shapeRings(g, b, seed = 1, grow = 0) {
     y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]);
   }
   const uw = x1 - x0 || 1, uh = y1 - y0 || 1;
-  const size = Math.max(0.05, (g.shapeSizePct ?? 90) / 100);
+  const size = Math.max(0.05, (o.sizePct ?? g.shapeSizePct ?? 90) / 100);
   const stretch = g.shapeStretch || type === 'ellipse';
   let sx = (b.w * size) / uw, sy = (b.h * size) / uh;
   if (!stretch) sx = sy = Math.min(sx, sy);
@@ -204,8 +450,9 @@ export function shapeRings(g, b, seed = 1, grow = 0) {
     sx *= Math.max(0.01, (hw + grow) / hw);
     sy *= Math.max(0.01, (hh + grow) / hh);
   }
-  const cx = b.x + b.w / 2 + ((g.shapeOffsetXPct ?? 0) / 100) * b.w;
-  const cy = b.y + b.h / 2 + ((g.shapeOffsetYPct ?? 0) / 100) * b.h;
+  const useOff = o.offsets !== false;
+  const cx = b.x + b.w / 2 + (useOff ? ((g.shapeOffsetXPct ?? 0) / 100) * b.w : 0);
+  const cy = b.y + b.h / 2 + (useOff ? ((g.shapeOffsetYPct ?? 0) / 100) * b.h : 0);
   const ux = (x0 + x1) / 2, uy = (y0 + y1) / 2;
   return rotated.map((r) => r.map(([x, y]) => [cx + (x - ux) * sx, cy + (y - uy) * sy]));
 }

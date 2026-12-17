@@ -17,6 +17,7 @@ export const meta = {
     { key: 'sizeGradientMode', label: 'Størrelse', type: 'select', options: ['uniform', 'radial-center', 'noise', 'top-to-bottom'], labels: { uniform: 'Fritt', 'radial-center': 'Store i midten', noise: 'Styrt av støy', 'top-to-bottom': 'Store øverst' }, default: 'uniform' },
     { key: 'innerStyle', label: 'Innmat', type: 'select', options: ['empty', 'concentric-rings', 'spiral', 'radial-spokes', 'parallel-hatch', 'wavy', 'zigzag', 'grain', 'dots', 'circles', 'truchet', 'stipple', 'cross', 'mixed'], labels: { empty: 'Tom', 'concentric-rings': 'Konsentriske ringer', spiral: 'Spiral', 'radial-spokes': 'Eiker', 'parallel-hatch': 'Skravering', ...EXTRA_FILL_LABELS, cross: 'Kryss-skravering', mixed: 'Blandet' }, default: 'concentric-rings' },
     { key: 'ringSpacingMm', label: 'Avstand i innmaten (mm)', type: 'range', min: 0.4, max: 4, step: 0.05, default: 1.2, showIf: { innerStyle: '!empty' } },
+    { key: 'spokeHolePct', label: 'Hull i midten av eikene (% av radius)', type: 'range', min: 0, max: 90, step: 1, default: 25, showIf: { innerStyle: ['radial-spokes', 'mixed'] } },
     { key: 'concentricRings', label: 'Maks antall ringer', type: 'range', min: 1, max: 30, step: 1, default: 8, showIf: { innerStyle: 'concentric-rings' } },
     { key: 'layerBySize', label: 'Store og små sirkler på hvert sitt lag', type: 'checkbox', default: true },
   ],
@@ -109,7 +110,10 @@ export function generate({ boundsMm: b, params: p, rng, noise }) {
       const n = Math.max(4, Math.round((2 * Math.PI * r) / (sp * 2.5)));
       for (let k = 0; k < n; k++) {
         const a = (k / n) * 2 * Math.PI;
-        out.push([[x + r * 0.25 * Math.cos(a), y + r * 0.25 * Math.sin(a)], [x + (r - 0.4) * Math.cos(a), y + (r - 0.4) * Math.sin(a)]]);
+        const h = Math.max(0, Math.min(0.9, (p.spokeHolePct ?? 25) / 100));
+        // Uten hull samles alle eikene i ett punkt; minst 0,3 mm gjør at pennen ikke borer i papiret
+        const r0 = Math.max(0.3, r * h);
+        if (r0 < r - 0.5) out.push([[x + r0 * Math.cos(a), y + r0 * Math.sin(a)], [x + (r - 0.4) * Math.cos(a), y + (r - 0.4) * Math.sin(a)]]);
       }
     } else if (style === 'parallel-hatch') {
       const a = rng.range(0, Math.PI);

@@ -1919,7 +1919,7 @@ function downloadPDF() {
     rows: [
       ['Generator', gen.meta.name],
       ['Seed', String(g.seed)],
-      ['Papir', `${g.paperFormat} ${g.orientation === 'landscape' ? 'liggende' : 'stående'} (${result.paper.widthMm} × ${result.paper.heightMm} mm)`],
+      ['Papir', `${g.paperFormat === 'custom' ? 'Eget format' : g.paperFormat} ${g.orientation === 'landscape' ? 'liggende' : 'stående'} (${result.paper.widthMm} × ${result.paper.heightMm} mm)`],
       ['Tegneområde', `${result.paper.boundsMm.w.toFixed(1)} × ${result.paper.boundsMm.h.toFixed(1)} mm`],
       ['Linjer / penneløft', `${t.polylines.toLocaleString('nb-NO')} / ${t.penLifts.toLocaleString('nb-NO')}`],
       ['Tegnelengde', `${(t.drawMm / 1000).toFixed(1)} m (luft ${(t.travelMm / 1000).toFixed(1)} m)`],

@@ -140,3 +140,22 @@ test('takk og kilder: hver algoritme har minst én kilde med tekst', async () =>
   }
   assert.ok(DATA_CREDITS.some(([t]) => /OpenStreetMap/.test(t)));
 });
+
+test('fase 5: papirformater uten US, eget format, alle rammestiler og registreringsmerker', async () => {
+  const { PAPER_FORMATS, createPaper } = await import('../core/paper.js');
+  const { buildFrame, FRAME_STYLES, buildRegistrationMarks, REG_STYLES } = await import('../core/frame.js');
+  assert.ok(!Object.keys(PAPER_FORMATS).some((k) => /letter|legal|tabloid/i.test(k)));
+  for (const k of ['A6', 'A2', 'B5', 'SQ20', 'P13x18', 'P50x70']) assert.ok(PAPER_FORMATS[k], k);
+  const c = createPaper({ format: 'custom', orientation: 'landscape', customWidthMm: 300, customHeightMm: 200 });
+  assert.equal(c.widthMm, 300);
+  assert.equal(c.heightMm, 200);
+  const paper = createPaper({ format: 'A5' });
+  for (const st of FRAME_STYLES) {
+    const f = buildFrame(paper, { frameStyle: st, frameOffsetMm: 3, frameLineCount: 2 });
+    assert.ok(f.length > 0, st);
+    for (const pl of f) for (const [x, y] of pl) assert.ok(x >= 0 && y >= 0 && x <= paper.widthMm && y <= paper.heightMm, st);
+  }
+  const edge = buildFrame(paper, { frameTarget: 'paper', frameOffsetMm: 5 })[0];
+  assert.deepEqual(edge[0], [5, 5]);
+  for (const st of REG_STYLES) assert.ok(buildRegistrationMarks(paper, 6, { regMarkStyle: st, regMarkPositions: 'corners-sides' }).length >= 8, st);
+});

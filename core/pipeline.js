@@ -6,7 +6,8 @@ import { createRng, hashSeed } from './prng.js';
 import { createNoise } from './noise.js';
 import { createPaper } from './paper.js';
 import { clipLayers } from './clipper.js';
-import { buildFrame } from './frame.js';
+import { buildFrame, buildRegistrationMarks } from './frame.js';
+export { buildRegistrationMarks };
 import { buildSignature } from './signature.js';
 import { distributeLayers } from './layerDistribution.js';
 import { shapeRings, shapeOutline, clipToShape } from './shapes.js';
@@ -54,6 +55,8 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   const paper = createPaper({
     format: globals.paperFormat,
     orientation: globals.orientation,
+    customWidthMm: globals.paperCustomWidthMm,
+    customHeightMm: globals.paperCustomHeightMm,
     margins: {
       top: globals.marginTopMm,
       right: globals.marginRightMm,
@@ -207,7 +210,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   }
   // Registreringsmerker: samme kors i hvert hjørne på hvert lag, så pennene treffer hverandre
   if (globals.registrationMarks) {
-    const reg = buildRegistrationMarks(paper, globals.regMarkSizeMm ?? 6);
+    const reg = buildRegistrationMarks(paper, globals.regMarkSizeMm ?? 6, globals);
     layers = layers.map((l) => (l.polylines.length ? { ...l, polylines: l.polylines.concat(reg.map((pl) => pl.slice())) } : l));
   }
   layers = optimizeLayers(layers, globals);
@@ -364,26 +367,6 @@ export function buildCutMarks(grid, paper) {
 }
 
 /** Registreringsmerker: kors med sirkel midt i margen i alle fire hjørner. */
-export function buildRegistrationMarks(paper, sizeMm = 6) {
-  const r = Math.max(1, sizeMm / 2);
-  const m = paper.margins;
-  const W = paper.widthMm;
-  const H = paper.heightMm;
-  const pos = (marginA, total) => Math.max(r + 1, Math.min(total / 2, marginA / 2));
-  const cx0 = pos(m.left, W);
-  const cx1 = W - pos(m.right, W);
-  const cy0 = pos(m.top, H);
-  const cy1 = H - pos(m.bottom, H);
-  const out = [];
-  for (const [cx, cy] of [[cx0, cy0], [cx1, cy0], [cx1, cy1], [cx0, cy1]]) {
-    out.push([[cx - r, cy], [cx + r, cy]], [[cx, cy - r], [cx, cy + r]]);
-    const ring = [];
-    for (let i = 0; i <= 24; i++) ring.push([cx + r * 0.6 * Math.cos((i / 24) * Math.PI * 2), cy + r * 0.6 * Math.sin((i / 24) * Math.PI * 2)]);
-    out.push(ring);
-  }
-  return out;
-}
-
 function now() {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
 }

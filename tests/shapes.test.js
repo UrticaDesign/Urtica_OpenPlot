@@ -36,3 +36,27 @@ test('egen form fra bilde og normalisering', () => {
   assert.ok(custom.length === 1);
   assert.equal(normalizeRings([[[0, 0], [1, 0]]]).length, 0);
 });
+
+test('fase 5: mange former i rutenett og spredt, like eller ulike, uten overlapp', async () => {
+  const { shapeRings: sr } = await import('../core/shapes.js');
+  const b = { x: 0, y: 0, w: 200, h: 280 };
+  const grid = sr({ shapeType: 'heart', shapeLayout: 'grid', shapeCols: 3, shapeRows: 4, shapeSizePct: 90 }, b, 2);
+  assert.equal(grid.length, 12);
+  const mixed = sr({ shapeType: 'star', shapeLayout: 'grid', shapeCols: 4, shapeRows: 4, shapeMix: 'cycle', shapeSizePct: 90 }, b, 2);
+  assert.ok(mixed.length >= 16);
+  const sc = sr({ shapeType: 'circle', shapeLayout: 'scatter', shapeCount: 20, shapeSizePct: 90, shapeSizeJitter: 0.5 }, b, 2);
+  assert.ok(sc.length >= 10);
+  const cs = sc.map((r) => { const xs = r.map((p) => p[0]), ys = r.map((p) => p[1]); return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, (Math.max(...xs) - Math.min(...xs)) / 2]; });
+  for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) assert.ok(Math.hypot(cs[i][0] - cs[j][0], cs[i][1] - cs[j][1]) >= cs[i][2] + cs[j][2] - 0.01);
+});
+
+test('fase 5: avrunding av hjørner gjør firkanten rund i hjørnene, men lar sirkelen være', async () => {
+  const { shapeRings: sr } = await import('../core/shapes.js');
+  const b = { x: 0, y: 0, w: 100, h: 100 };
+  const sq = sr({ shapeType: 'rect', shapeSizePct: 100, shapeCornerRadiusMm: 10 }, b, 1)[0];
+  assert.ok(sq.length > 20);
+  assert.ok(!sq.some(([x, y]) => x < 1 && y < 1), 'hjørnet er avrundet');
+  const c0 = sr({ shapeType: 'circle', shapeSizePct: 90 }, b, 1)[0];
+  const c1 = sr({ shapeType: 'circle', shapeSizePct: 90, shapeCornerRadiusMm: 10 }, b, 1)[0];
+  assert.equal(c0.length, c1.length);
+});
