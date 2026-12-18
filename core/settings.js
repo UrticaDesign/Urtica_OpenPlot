@@ -305,11 +305,13 @@ export const GLOBAL_SECTIONS = [
       { key: 'enablePathSorting', label: 'Sorter rekkefølgen (kortest vei mellom linjene)', type: 'checkbox', default: true, help: 'Skjer automatisk. Plotteren tar nærmeste linje hver gang, så pennen flyttes kortest mulig i luften.' },
       { key: 'sortQuality', label: 'Sortering', type: 'select', options: ['nearest', 'better'], labels: { nearest: 'Rask (nærmeste nabo)', better: 'Grundigere (2-opt, kortere luftvei)' }, default: 'nearest', showIf: { enablePathSorting: true } },
       { key: 'allowReverse', label: 'Pennen kan tegne linjer baklengs', type: 'checkbox', default: true, help: 'Slå av for pensel, dyppepenn og skrå penner der retningen på strøket betyr noe.' },
+      { key: 'strokeDirection', label: 'Samme retning på alle strekene', type: 'select', options: ['any', 'right', 'left', 'down', 'up', 'down-right'], labels: { any: 'Valgfri (kortest vei)', right: 'Fra venstre mot høyre', left: 'Fra høyre mot venstre', down: 'Ovenfra og ned', up: 'Nedenfra og opp', 'down-right': 'Skrått ned mot høyre' }, default: 'any', help: 'Kulepenn og fineliner gir ofte jevnere blekk og likere skravering når alle strekene går samme vei. Pennen løftes da litt oftere, så plottet tar noe lenger tid. Penntypens egen retning gjelder først, hvis den er valgt.' },
       { key: 'penDownGapMm', label: 'Hopp over små mellomrom uten løft (mm, 0 = av)', type: 'range', min: 0, max: 5, step: 0.05, default: 0, help: 'Korte hopp tegnes som en liten strek i stedet for et løft. Sparer tid i tette mønstre, men streken synes.' },
       { key: 'nodeReduce', label: 'Færre noder', type: 'select', options: ['exact', 'simplify', 'off'], labels: { exact: 'Uten å endre formen', simplify: 'Forenkle (formen endres)', off: 'Av (behold alle punkter)' }, default: 'exact',
         helpByValue: { exact: 'Punkter som ligger på en rett linje mellom naboene, og punkter oppå hverandre, fjernes. Tegningen ser lik ut, men filen blir mindre og plotteren går jevnere.', simplify: 'Fjerner flere punkter, så kurver blir kantete og små detaljer forsvinner. Bruk det som et uttrykk, eller for å gjøre store filer lette.', off: 'Alle punkter fra algoritmen beholdes.' } },
       { key: 'nodeSimplifyMm', label: 'Hvor mye formen kan endres (mm)', type: 'range', min: 0.05, max: 10, step: 0.05, default: 0.5, showIf: { nodeReduce: 'simplify' }, help: 'Største avstand en linje kan flytte seg. Lite tall = nesten lik, stort tall = grove, kantete former.' },
       { key: 'plotSpeedMmPerSec', label: 'Plottehastighet (mm/s)', type: 'range', min: 10, max: 150, step: 1, default: 50, help: 'Brukes til å anslå tiden. Selve hastigheten stilles i Inkscape (iDraw-utvidelsen).' },
+      { key: 'splitPlotMinutes', label: 'Del opp lange plott: høyst minutter per fil (0 = av)', type: 'range', min: 0, max: 120, step: 5, default: 0, help: 'SVG-nedlastingen blir en zip med flere filer som plottes etter hverandre på samme ark. Mellom filene kan pennen sjekkes, blekket fylles og papiret kontrolleres. Filene har samme størrelse og lag, så alt havner på riktig sted.' },
     ],
   },
 ];
@@ -417,6 +419,7 @@ export const PREVIEW_ONLY_KEYS = new Set([
   'playbackProgress',
   'showImageUnderlay',
   'monochromePreview',
+  'splitPlotMinutes',
   ...EXPORT_SECTION.params.filter((d) => d.key).map((d) => d.key),
   ...MAKER_SECTION.params.filter((d) => d.key).map((d) => d.key),
 ]);

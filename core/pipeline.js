@@ -16,7 +16,7 @@ import { applyGlobalFill } from './globalFill.js';
 import { exhibitBounds, exhibitPanels, applyPanels } from './exhibit.js';
 import { proportionBounds, proportionGuides } from './proportions.js';
 import { optimizeLayers, computeStats } from './optimizer.js';
-import { applyPenBefore, applyPenAfter, penAllowsReverse } from './penTypes.js';
+import { applyPenBefore, applyPenAfter, penAllowsReverse, strokeDirectionOf } from './penTypes.js';
 import { createImageSampler, IMAGE_PARAM_KEYS, fitBoundsToImage, cropRect } from './imageSampler.js';
 import { buildMapContext } from './mapContext.js';
 import { maskPolygon, clipToConvex, mapDecorations } from './mapGeometry.js';
@@ -271,7 +271,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   // Penntype: korte strøk og retning før optimaliseringen, flere strøk og dypping etterpå
   layers = applyPenBefore(layers, globals);
   const nodesBefore = countPoints(layers);
-  layers = optimizeLayers(layers, { ...globals, allowReverse: penAllowsReverse(globals) });
+  layers = optimizeLayers(layers, { ...globals, allowReverse: penAllowsReverse(globals), strokeDir: strokeDirectionOf(globals) });
   const nodesAfter = countPoints(layers);
   const pen = applyPenAfter(layers, globals, paper);
   layers = pen.layers;

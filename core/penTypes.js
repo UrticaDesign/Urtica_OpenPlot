@@ -29,16 +29,24 @@ export const PEN_TYPE_HELP = Object.fromEntries(PEN_TYPE_IDS.map((k) => [k, PEN_
 const penOn = (g) => g.penType && g.penType !== 'none' && g.penTypeAffects !== false;
 
 /** Optimaliseringen må ikke snu strøk for penner som bare kan trekkes. */
+/** Valgt strekretning: penntypens retning når den er satt, ellers den felles i Plotter-optimalisering. */
+export function strokeDirectionOf(g) {
+  if (penOn(g) && g.penStrokeDirection && g.penStrokeDirection !== 'any') return g.penStrokeDirection;
+  return g.strokeDirection || 'any';
+}
+
 export function penAllowsReverse(g) {
+  // Med fast strekretning må optimaliseringen ikke snu strekene tilbake
+  if (strokeDirectionOf(g) !== 'any') return false;
   if (!penOn(g)) return g.allowReverse !== false;
   return g.allowReverse !== false && PEN_TYPES[g.penType]?.reverse !== false;
 }
 
 /** Før optimaliseringen: fjern for korte strøk og legg strøkene i valgt retning. */
 export function applyPenBefore(layers, g) {
-  if (!penOn(g)) return layers;
-  const minLen = g.penMinStrokeMm ?? PEN_TYPES[g.penType]?.minStroke ?? 0;
-  const dir = g.penStrokeDirection || 'any';
+  const dir = strokeDirectionOf(g);
+  if (!penOn(g) && dir === 'any') return layers;
+  const minLen = penOn(g) ? (g.penMinStrokeMm ?? PEN_TYPES[g.penType]?.minStroke ?? 0) : 0;
   return layers.map((l) => {
     let pls = l.polylines.filter((pl) => pl.length >= 2 && (minLen <= 0 || lengthOf(pl) >= minLen || isTinyMark(pl)));
     if (dir !== 'any') pls = pls.map((pl) => orient(pl, dir));
@@ -59,6 +67,7 @@ function orient(pl, dir) {
   else if (dir === 'right') want = dx >= 0;
   else if (dir === 'down-right') want = dx + dy >= 0;
   else if (dir === 'up') want = dy <= 0;
+  else if (dir === 'left') want = dx <= 0;
   else want = true;
   return want ? pl : pl.slice().reverse();
 }

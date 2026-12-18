@@ -18,6 +18,8 @@ import { PEN_TYPES, dipWells } from './core/penTypes.js';
 import { normalizeSignature } from './core/signature.js';
 import { randomSeed } from './core/prng.js';
 import { saveFile } from './core/download.js';
+import { splitByTime } from './core/splitPlot.js';
+import { listPenSets, getPenSet, savePenSet, deletePenSet, makePenSet, parsePenSetText, penSetJson, snapToPens } from './core/penSets.js';
 import { PROFILE_KEYS, listProfiles, getProfile, saveProfile, deleteProfile, makeProfile, parseProfileText, analyzeDrawing, evaluateProfile } from './core/penProfile.js';
 import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
 import { compactPreset, expandPreset, encodeCode, decodeCode, chunkCode } from './core/shareCode.js';
@@ -2297,7 +2299,7 @@ function buildColorHelp() {
     const [, sat, l] = rgbToHsl(hexToRgb(base));
     // Sort, grå og hvit har ingen fargetone: start fra blått
     if (sat < 0.18 || l < 0.08 || l > 0.94) base = '#1c7ed6';
-    setAllPenColors(harmonyColors(base, kind.value, Math.max(2, penRowTotal()), paperHex()));
+    setAllPenColors(snapIfWanted(harmonyColors(base, kind.value, Math.max(2, penRowTotal()), paperHex())));
   });
   row.append(kind, btn);
   const pal = document.createElement('select');
@@ -2322,7 +2324,7 @@ function buildColorHelp() {
   pal.addEventListener('change', () => {
     const p = COLOR_PALETTES.find((x) => x.id === pal.value);
     // Paletter uten eget papir hører til lyst papir
-    if (p) setAllPenColors(p.colors, p.paper || (isDarkPaper() ? 'white' : null));
+    if (p) setAllPenColors(snapIfWanted(p.colors), p.paper || (isDarkPaper() ? 'white' : null));
     pal.value = '';
   });
   const note = document.createElement('p');
@@ -2331,7 +2333,207 @@ function buildColorHelp() {
   const advice = document.createElement('ul');
   advice.id = 'color-advice';
   advice.className = 'color-advice';
-  box.append(h, row, pal, note, advice);
+  box.append(h, row, pal, note, buildPenSetBox(), advice);
+  return box;
+}
+// Egne pennesett: pennene du eier, med navn, farge og tykkelse
+function penSetStatus(text) {
+  const el = document.getElementById('penset-status');
+  if (el) el.textContent = text;
+}
+function currentPenColors() {
+  return Array.from({ length: Math.max(1, penRowTotal(), penColors().length) }, (_, i) => penColors()[i] || layerColor(i));
+}
+function snapIfWanted(colors) {
+  const box = document.getElementById('penset-snap');
+  const set = box?.checked && getPenSet(document.getElementById('penset-select')?.value || '');
+  if (!set) return colors;
+  const r = snapToPens(colors, set);
+  penSetStatus('Nærmeste penner: ' + r.matches.map((m, i) => `${i + 1} ${m.pen.name}`).join(', ') + '.');
+  return r.colors;
+}
+function refreshPenSetList(selectName) {
+  const sel = document.getElementById('penset-select');
+  if (!sel) return;
+  const keep = selectName ?? sel.value;
+  sel.innerHTML = '';
+  const first = document.createElement('option');
+  first.value = '';
+  first.textContent = 'Mine pennesett …';
+  sel.append(first);
+  for (const set of listPenSets()) {
+    const o = document.createElement('option');
+    o.value = set.name;
+    o.textContent = `${set.name} (${set.pens.length})`;
+    sel.append(o);
+  }
+  sel.value = listPenSets().some((x) => x.name === keep) ? keep : '';
+  renderPenSetSwatches();
+}
+function renderPenSetSwatches() {
+  const wrap = document.getElementById('penset-swatches');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  const set = getPenSet(document.getElementById('penset-select')?.value || '');
+  if (!set) return;
+  for (const pen of set.pens) {
+    const sw = document.createElement('span');
+    sw.className = 'penset-swatch';
+    sw.title = `${pen.name}, ${String(pen.widthMm).replace('.', ',')} mm`;
+    const dot = document.createElement('i');
+    dot.style.background = pen.color;
+    const t = document.createElement('span');
+    t.textContent = pen.name;
+    sw.append(dot, t);
+    wrap.append(sw);
+  }
+}
+function applyPenSet(set) {
+  setAllPenColors(set.pens.map((p) => p.color));
+  const widths = [...new Set(set.pens.map((p) => p.widthMm))];
+  if (widths.length === 1) setGlobal('penWidthMm', widths[0]);
+}
+function buildPenSetBox() {
+  const box = document.createElement('div');
+  box.className = 'penset-box';
+  const h = document.createElement('div');
+  h.className = 'param-subheading';
+  h.textContent = 'Mine pennesett';
+  const row1 = document.createElement('div');
+  row1.className = 'preset-row';
+  const sel = document.createElement('select');
+  sel.id = 'penset-select';
+  sel.setAttribute('aria-label', 'Mine pennesett');
+  const use = document.createElement('button');
+  use.type = 'button';
+  use.id = 'btn-penset-use';
+  use.textContent = 'Bruk';
+  use.title = 'Gi lagene fargene fra settet';
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.textContent = 'Slett';
+  row1.append(sel, use, del);
+  const swatches = document.createElement('div');
+  swatches.id = 'penset-swatches';
+  swatches.className = 'penset-swatches';
+  const snap = document.createElement('label');
+  snap.className = 'field checkbox';
+  const snapBox = document.createElement('input');
+  snapBox.type = 'checkbox';
+  snapBox.id = 'penset-snap';
+  const snapText = document.createElement('span');
+  snapText.textContent = 'Harmonier og paletter bruker bare pennene i settet (nærmeste farge)';
+  snap.append(snapBox, snapText);
+  const row2 = document.createElement('div');
+  row2.className = 'preset-row two';
+  const name = document.createElement('input');
+  name.type = 'text';
+  name.id = 'penset-name';
+  name.placeholder = 'Navn på settet';
+  name.setAttribute('aria-label', 'Navn på settet');
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.id = 'btn-penset-save';
+  save.textContent = 'Lagre pennene';
+  save.title = 'Lagre fargene i lagene og pennetykkelsen som et sett';
+  row2.append(name, save);
+  const names = document.createElement('input');
+  names.type = 'text';
+  names.id = 'penset-pen-names';
+  names.className = 'penset-names';
+  names.placeholder = 'Navn på pennene, med komma (valgfritt): Blå, Sort, Rød';
+  names.setAttribute('aria-label', 'Navn på pennene');
+  const row3 = document.createElement('div');
+  row3.className = 'preset-row files';
+  const down = document.createElement('button');
+  down.type = 'button';
+  down.className = 'link';
+  down.textContent = 'Last ned sett';
+  const upLabel = document.createElement('label');
+  upLabel.className = 'link';
+  upLabel.textContent = 'Last opp sett (.json)';
+  const up = document.createElement('input');
+  up.type = 'file';
+  up.accept = '.json,application/json';
+  up.hidden = true;
+  upLabel.append(up);
+  row3.append(down, upLabel);
+  const status = document.createElement('p');
+  status.id = 'penset-status';
+  status.className = 'muted status';
+  const swatchBtn = document.createElement('button');
+  swatchBtn.type = 'button';
+  swatchBtn.id = 'btn-penset-swatch';
+  swatchBtn.className = 'wide';
+  swatchBtn.textContent = 'Lag fargeprøve-ark med pennene';
+  swatchBtn.title = 'Ett lag per penn: strek, flater med ulik tetthet og blanding med neste penn';
+  box.append(h, row1, swatches, snap, row2, names, swatchBtn, row3, status);
+  swatchBtn.addEventListener('click', () => {
+    const set = sel.value && getPenSet(sel.value);
+    if (set) applyPenSet(set);
+    const n = Math.min(12, set ? set.pens.length : currentPenColors().length);
+    const g = getGenerator('penTest');
+    state.paramsByGenerator.penTest = { ...(state.paramsByGenerator.penTest || defaultParams(g)), testType: 'color-swatch', swatchPens: n };
+    const keep = state.keepOnSwitch;
+    state.keepOnSwitch = false;
+    if (state.generatorId === 'penTest') {
+      buildGeneratorPanel();
+      scheduleRecompute();
+    } else switchGenerator('penTest');
+    state.keepOnSwitch = keep;
+    const gs = document.getElementById('generator-select');
+    if (gs) gs.value = 'penTest';
+    penSetStatus(`Fargeprøve med ${n} penner. Plott den på papiret du skal bruke.`);
+  });
+
+  sel.addEventListener('change', renderPenSetSwatches);
+  use.addEventListener('click', () => {
+    const set = sel.value && getPenSet(sel.value);
+    if (!set) return penSetStatus('Velg et sett i listen.');
+    applyPenSet(set);
+    penSetStatus(`Bruker «${set.name}».`);
+  });
+  del.addEventListener('click', () => {
+    const set = sel.value && getPenSet(sel.value);
+    if (!set) return penSetStatus('Velg et sett å slette.');
+    if (set.builtin) return penSetStatus('Ferdige sett kan ikke slettes.');
+    deletePenSet(set.name);
+    refreshPenSetList('');
+    penSetStatus(`Slettet «${set.name}».`);
+  });
+  save.addEventListener('click', () => {
+    const n = name.value.trim();
+    if (!n) {
+      penSetStatus('Skriv inn et navn først.');
+      name.focus();
+      return;
+    }
+    const set = makePenSet(n, currentPenColors(), Number(state.globals.penWidthMm) || 0.4, names.value);
+    if (savePenSet(set)) {
+      refreshPenSetList(set.name);
+      name.value = '';
+      names.value = '';
+      penSetStatus(`Lagret «${set.name}» med ${set.pens.length} ${set.pens.length === 1 ? 'penn' : 'penner'}.`);
+    } else penSetStatus('Kunne ikke lagre i nettleseren. Bruk «Last ned sett».');
+  });
+  down.addEventListener('click', () => {
+    const set = (sel.value && getPenSet(sel.value)) || makePenSet(name.value.trim() || 'Mine penner', currentPenColors(), Number(state.globals.penWidthMm) || 0.4, names.value);
+    saveFile(`pennesett-${set.name.replace(/[^\w\-æøåÆØÅ ]+/g, '_')}.json`, new Blob([penSetJson(set)], { type: 'application/json' }), 'application/json');
+  });
+  up.addEventListener('change', async () => {
+    const file = up.files[0];
+    up.value = '';
+    if (!file) return;
+    try {
+      const set = parsePenSetText(await file.text());
+      savePenSet(set);
+      refreshPenSetList(set.name);
+      penSetStatus(`Lastet opp «${set.name}» med ${set.pens.length} penner.`);
+    } catch (err) {
+      penSetStatus(`Kunne ikke laste opp: ${err.message}`);
+    }
+  });
+  queueMicrotask(() => refreshPenSetList());
   return box;
 }
 function updateColorAdvice() {
@@ -2481,6 +2683,19 @@ async function downloadBundle() {
 
 function downloadSVG() {
   if (!result) return;
+  // Lange plott: flere filer på høyst valgt antall minutter, i en zip
+  const splitMin = Number(state.globals.splitPlotMinutes) || 0;
+  if (splitMin > 0 && !collector) {
+    const parts = splitByTime(exportLayers(), splitMin, state.globals.plotSpeedMmPerSec ?? 50);
+    if (parts.length > 1) {
+      const base = filename('x').replace(/\.x$/, '');
+      const files = parts.map((part, i) => ({
+        name: `${base}_del${i + 1}av${parts.length}_${Math.max(1, Math.round(part.seconds / 60))}min.svg`,
+        data: exportSVG({ layers: part.layers, paper: result.paper, penWidthMm: state.globals.penWidthMm, meta: exportMeta(), background: exportBackground() }),
+      }));
+      return saveFile(`${base}_${parts.length}-deler.zip`, new Blob([buildZip(files)], { type: 'application/zip' }), 'application/zip');
+    }
+  }
   const svg = exportSVG({
     layers: exportLayers(),
     paper: result.paper,
@@ -3076,6 +3291,81 @@ function redoHistory() {
   if (!next) return;
   history.past.push(snapState());
   restoreSnapshot(next);
+}
+
+// ---------------------------------------------------------------- sammenlign to varianter
+// Første trykk lagrer varianten som A. Etter en endring viser neste trykk A og B side om side.
+const compareState = { a: null, urls: [] };
+function compareCapture() {
+  const layers = exportLayers();
+  const svg = exportSVG({ layers, paper: result.paper, penWidthMm: state.globals.penWidthMm, meta: null, background: PAPER_BACKGROUNDS[state.globals.paperBackground] || '#ffffff' });
+  const t = result.stats?.total || {};
+  return { snap: snapState(), svg, stats: `${t.polylines ?? 0} linjer · ${((t.drawMm ?? 0) / 1000).toFixed(1)} m · ${Math.max(1, Math.round((t.seconds ?? 0) / 60))} min` };
+}
+function updateCompareButton() {
+  const b = document.getElementById('btn-compare');
+  if (!b) return;
+  b.classList.toggle('on', !!compareState.a);
+  b.textContent = compareState.a ? '⇄ Sammenlign med A' : '⇄ Sammenlign';
+}
+function closeCompare() {
+  document.getElementById('compare-modal').hidden = true;
+  for (const u of compareState.urls) URL.revokeObjectURL(u);
+  compareState.urls = [];
+}
+function openCompare(b) {
+  const show = (img, statsEl, v) => {
+    const url = URL.createObjectURL(new Blob([v.svg], { type: 'image/svg+xml' }));
+    compareState.urls.push(url);
+    document.getElementById(img).src = url;
+    document.getElementById(statsEl).textContent = v.stats;
+  };
+  show('compare-img-a', 'compare-stats-a', compareState.a);
+  show('compare-img-b', 'compare-stats-b', b);
+  compareState.b = b;
+  document.getElementById('compare-modal').hidden = false;
+}
+function setupCompare() {
+  const btn = document.getElementById('btn-compare');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    if (!result) return;
+    const now = compareCapture();
+    if (!compareState.a || compareState.a.snap === now.snap) {
+      compareState.a = now;
+      updateCompareButton();
+      btn.title = 'Variant A er lagret. Endre noe, og trykk igjen for å se A og B side om side.';
+      return;
+    }
+    openCompare(now);
+  });
+  document.getElementById('btn-compare-close').addEventListener('click', closeCompare);
+  document.getElementById('compare-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'compare-modal') closeCompare();
+  });
+  document.getElementById('btn-compare-keep-b').addEventListener('click', closeCompare);
+  document.getElementById('btn-compare-use-a').addEventListener('click', () => {
+    const a = compareState.a;
+    closeCompare();
+    // Kan angres: varianten som var (B) legges i angre-historikken
+    clearTimeout(history.timer);
+    history.past.push(snapState());
+    history.future.length = 0;
+    restoreSnapshot(a.snap);
+  });
+  document.getElementById('btn-compare-new-a').addEventListener('click', () => {
+    compareState.a = compareState.b;
+    closeCompare();
+    updateCompareButton();
+  });
+  document.getElementById('btn-compare-forget').addEventListener('click', () => {
+    compareState.a = null;
+    closeCompare();
+    updateCompareButton();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !document.getElementById('compare-modal').hidden) closeCompare();
+  });
 }
 
 function updateHistoryButtons() {
@@ -4312,6 +4602,7 @@ function init() {
   buildPrivacySection();
   buildCreditsSection();
   setupOfflineSection();
+  setupCompare();
   buildGeneratorSelect();
   buildGeneratorPanel();
   buildGlobalPanel();

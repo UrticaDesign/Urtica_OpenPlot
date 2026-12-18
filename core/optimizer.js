@@ -176,6 +176,8 @@ export function optimizeLayers(layers, opts = {}) {
   return layers.map((layer) => {
     let pls = cleanPolylines(layer.polylines);
     if (opts.enableDeduplication) pls = dedupePolylines(pls, opts.dedupeToleranceMm ?? 0.05);
+    // Fast strekretning: snu bitene etter at duplikatene er fjernet (de kan ha blitt delt opp)
+    if (opts.strokeDir && opts.strokeDir !== 'any') pls = pls.map((pl) => orientPolyline(pl, opts.strokeDir));
     if (opts.enableLineJoining) {
       // Nettverk-ruting snur linjer, så den brukes bare når snuing er lov
       if (allowReverse && (mode === 'network' || mode === 'network-cross')) {
@@ -304,4 +306,17 @@ export function computeStats(layers, plotSpeedMmPerSec = 50, travelSpeedMmPerSec
     return s;
   });
   return { total, perLayer };
+}
+
+/** Snur en åpen linje så den går i valgt retning (right, left, down, up, down-right). Lukkede linjer beholdes. */
+export function orientPolyline(pl, dir) {
+  const a = pl[0], z = pl[pl.length - 1];
+  const dx = z[0] - a[0], dy = z[1] - a[1];
+  let want = true;
+  if (dir === 'down') want = dy >= 0;
+  else if (dir === 'right') want = dx >= 0;
+  else if (dir === 'down-right') want = dx + dy >= 0;
+  else if (dir === 'up') want = dy <= 0;
+  else if (dir === 'left') want = dx <= 0;
+  return want ? pl : pl.slice().reverse();
 }
