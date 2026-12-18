@@ -121,6 +121,8 @@ test('filnavn fra mal og relevante innstillinger', async () => {
     buildFilename({ generatorId: 'celticKnot', names: ['Keltiske knuter'], format: 'A4', orientation: 'portrait', seed: 7, date: d, template: '{algoritme}_{format}-{retning}_seed{seed}_{dato}_{tid}' }),
     'keltiske-knuter_A4-staende_seed7_2026-12-17_100503.svg'
   );
+  const { DEFAULT_FILENAME_TEMPLATE: std } = await import('../core/svgExporter.js');
+  assert.equal(buildFilename({ generatorId: 'celticKnot', names: ['Keltiske knuter'], format: 'A4', orientation: 'portrait', seed: 7, date: d, template: std }), 'keltiske-knuter_A4_seed7_2026-12-17_100503.svg');
   assert.equal(buildFilename({ generatorId: 'x', names: ['Spirograf'], format: 'A3', orientation: 'landscape', seed: 3, date: d, template: '{navn}_{algoritme}_{stil}_seed{seed}' }), 'spirograf_seed3.svg');
   const { isRelevant } = await import('../core/relevance.js');
   assert.equal(isRelevant({ showIf: { a: 'x' } }, { a: 'x' }), true);

@@ -3131,7 +3131,8 @@ function filename(ext) {
     seed: state.globals.seed,
     ext,
     date: new Date(),
-    template: state.globals.fileNameTemplate || DEFAULT_FILENAME_TEMPLATE,
+    // Ferdige maler leses alltid fra listen, så eldre lagrede maler (med stående/liggende) ikke henger igjen
+    template: (state.globals.fileNamePreset !== 'custom' && FILENAME_PRESETS[state.globals.fileNamePreset]) || state.globals.fileNameTemplate || DEFAULT_FILENAME_TEMPLATE,
     ...filenameFields(),
   });
 }

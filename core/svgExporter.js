@@ -82,7 +82,8 @@ export function exportSVG({ layers, paper, penWidthMm = 0.5, meta = null, decima
   return lines.join('\n');
 }
 
-export const DEFAULT_FILENAME_TEMPLATE = '{algoritme}_{format}-{retning}_seed{seed}_{dato}_{tid}';
+// Stående/liggende er tatt ut (Urtica 18. des.): algoritmen står først, {retning} kan fortsatt brukes i egen mal
+export const DEFAULT_FILENAME_TEMPLATE = '{algoritme}_{format}_seed{seed}_{dato}_{tid}';
 
 /** Ferdige maler for filnavn. 'custom' = egen mal. */
 export const FILENAME_PRESETS = {
@@ -92,7 +93,7 @@ export const FILENAME_PRESETS = {
   exhibition: '{tittel}_{år}_{algoritme}',
   plotting: '{algoritme}_{format}_{penn}_{papir}_{lag}_seed{seed}',
   setup: '{navn}_{algoritme}_{dato}',
-  archive: '{år}/{dato}_{algoritme}_{stil}_{format}-{retning}_seed{seed}',
+  archive: '{år}/{dato}_{algoritme}_{stil}_{format}_seed{seed}',
 };
 export const FILENAME_PRESET_LABELS = {
   standard: 'Standard: algoritme, format, seed, dato og tid',
