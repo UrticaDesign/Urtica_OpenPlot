@@ -103,9 +103,12 @@ export function proportionBounds(paper, b, g) {
     w = Math.min(b.w, b.h * r);
     h = w / r;
   }
-  w *= size;
-  h *= size;
   const place = g.propPlace || 'center';
+  const cross = ['tl', 'tr', 'bl', 'br'].includes(place);
+  // På et krysningspunkt må motivet være mindre enn hele området for at plasseringen skal synes
+  const sz = cross && size >= 0.999 ? 0.5 : size;
+  w *= sz;
+  h *= sz;
   let x = b.x + (b.w - w) / 2;
   let y = b.y + (b.h - h) / 2;
   if (place === 'cut') {
@@ -116,6 +119,13 @@ export function proportionBounds(paper, b, g) {
       const cx = b.x + b.w * rule.cut;
       x = Math.max(b.x, Math.min(b.x + b.w - w, cx - w / 2));
     }
+  } else if (cross) {
+    // Midten av motivet på et krysningspunkt mellom delingslinjene (som hjelpelinjene viser)
+    const c = g.propRule === 'thirds' ? 1 / 3 : rule.cut;
+    const fx = place === 'tl' || place === 'bl' ? Math.min(c, 1 - c) : Math.max(c, 1 - c);
+    const fy = place === 'tl' || place === 'tr' ? Math.min(c, 1 - c) : Math.max(c, 1 - c);
+    x = Math.max(b.x, Math.min(b.x + b.w - w, b.x + b.w * fx - w / 2));
+    y = Math.max(b.y, Math.min(b.y + b.h - h, b.y + b.h * fy - h / 2));
   } else if (place === 'optical') {
     // Visuell balanse: større marg under enn over, i regelens forhold
     const free = b.h - h;

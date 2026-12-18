@@ -22,6 +22,7 @@ import { splitByTime } from './core/splitPlot.js';
 import { listPenSets, getPenSet, savePenSet, deletePenSet, makePenSet, parsePenSetText, penSetJson, snapToPens } from './core/penSets.js';
 import { brushStore, paperStore } from './core/keyProfiles.js';
 import { SHAPE_LABELS } from './core/shapes.js';
+import { imageColors } from './core/imageColors.js';
 import { PROFILE_KEYS, listProfiles, getProfile, saveProfile, deleteProfile, makeProfile, parseProfileText, analyzeDrawing, evaluateProfile } from './core/penProfile.js';
 import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
 import { compactPreset, expandPreset, encodeCode, decodeCode, chunkCode } from './core/shareCode.js';
@@ -2361,8 +2362,72 @@ function buildColorHelp() {
   const advice = document.createElement('ul');
   advice.id = 'color-advice';
   advice.className = 'color-advice';
-  box.append(h, row, pal, note, buildPenSetBox(), advice);
+  box.append(h, row, pal, buildImageColorRow(), note, buildPenSetBox(), buildColorBlindRow(), advice);
   return box;
+}
+
+/** «Farger fra bildet»: de viktigste fargene i et bilde blir pennefarger (nærmeste penn i settet hvis valgt). */
+function buildImageColorRow() {
+  const wrap = document.createElement('div');
+  wrap.className = 'color-help-row';
+  const fromCurrent = document.createElement('button');
+  fromCurrent.type = 'button';
+  fromCurrent.id = 'btn-colors-from-image';
+  fromCurrent.textContent = 'Farger fra bildet';
+  fromCurrent.title = 'Henter de viktigste fargene i bildet som er lastet opp, eller ber om et bilde';
+  const file = document.createElement('input');
+  file.type = 'file';
+  file.accept = 'image/*';
+  file.hidden = true;
+  const status = document.createElement('span');
+  status.className = 'muted status';
+  status.id = 'image-colors-status';
+  const use = (img) => {
+    const n = Math.max(2, penRowTotal());
+    const cols = imageColors(img, n, { paperHex: paperHex() });
+    if (!cols.length) return (status.textContent = 'Fant ingen farger i bildet.');
+    setAllPenColors(snapIfWanted(cols.map((c) => c.hex)));
+    status.textContent = `${cols.length} farger fra bildet, størst flate først.`;
+  };
+  fromCurrent.addEventListener('click', () => {
+    if (currentImage) use(currentImage);
+    else file.click();
+  });
+  file.addEventListener('change', async () => {
+    const f = file.files[0];
+    file.value = '';
+    if (!f) return;
+    try {
+      use(await loadImageFile(f, 600));
+    } catch (err) {
+      status.textContent = `Kunne ikke lese bildet: ${err.message}`;
+    }
+  });
+  wrap.append(fromCurrent, file, status);
+  return wrap;
+}
+
+/** Forhåndsvisning for fargeblindhet (bare på skjermen). */
+function buildColorBlindRow() {
+  const wrap = document.createElement('label');
+  wrap.className = 'field';
+  const t = document.createElement('span');
+  t.textContent = 'Vis som ved fargeblindhet (bare på skjermen)';
+  const sel = document.createElement('select');
+  sel.id = 'colorblind-view';
+  for (const [v, l] of [['', 'Vanlig fargesyn'], ['protan', 'Protanopi (rødblind)'], ['deutan', 'Deuteranopi (grønnblind, vanligst)'], ['tritan', 'Tritanopi (blåblind)'], ['achro', 'Gråtoner (ingen fargesyn)']]) {
+    const o = document.createElement('option');
+    o.value = v;
+    o.textContent = l;
+    sel.append(o);
+  }
+  sel.addEventListener('change', () => {
+    const st = document.getElementById('stage');
+    for (const c of ['cb-protan', 'cb-deutan', 'cb-tritan', 'cb-achro']) st?.classList.remove(c);
+    if (sel.value) st?.classList.add('cb-' + sel.value);
+  });
+  wrap.append(t, sel);
+  return wrap;
 }
 // Egne pennesett: pennene du eier, med navn, farge og tykkelse
 function penSetStatus(text) {

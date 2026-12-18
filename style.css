@@ -658,3 +658,9 @@ body.ui-beginner .beginner-only { display: block; }
 details.seed-help { font-size: 12px; margin: 2px 0 6px; }
 details.seed-help summary { cursor: pointer; color: var(--muted, #777); }
 details.seed-help p { margin: 4px 0 0; }
+
+/* Fargeblindhet (bare skjermen) */
+#stage.cb-protan canvas { filter: url(#cb-protan); }
+#stage.cb-deutan canvas { filter: url(#cb-deutan); }
+#stage.cb-tritan canvas { filter: url(#cb-tritan); }
+#stage.cb-achro canvas { filter: url(#cb-achro); }

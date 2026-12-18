@@ -7,6 +7,7 @@ import { SHAPES, SHAPE_LABELS } from './shapes.js';
 import { PAPER_FORMAT_IDS, PAPER_FORMAT_LABELS, PAPER_TYPE_IDS, PAPER_TYPE_LABELS, PAPER_TYPE_HELP, PAPER_COLOR_IDS, PAPER_COLOR_LABELS } from './paper.js';
 import { FRAME_STYLES, FRAME_STYLE_LABELS, REG_STYLES, REG_STYLE_LABELS } from './frame.js';
 import { DEFAULT_FILENAME_TEMPLATE, FILENAME_PRESETS, FILENAME_PRESET_LABELS } from './svgExporter.js';
+import { SYMMETRY_MODES, SYMMETRY_LABELS } from './symmetry.js';
 import { FILL_PATTERNS, FILL_LABELS, TILE_PATTERNS } from './fillEngine.js';
 import { EXHIBIT_LAYOUTS, EXHIBIT_LABELS } from './exhibit.js';
 import { PROPORTION_IDS, PROPORTION_LABELS } from './proportions.js';
@@ -176,11 +177,17 @@ export const GLOBAL_SECTIONS = [
     params: [
       { key: 'propRule', label: 'Regel', type: 'select', options: PROPORTION_IDS, labels: PROPORTION_LABELS, default: 'none', help: 'Klassiske forhold som oppleves harmoniske. Regelen kan forme tegneområdet, vise hjelpelinjer og styre terningen. Kildene står under Kreditering.' },
       { key: 'propShapeArea', label: 'Form tegneområdet etter regelen', type: 'checkbox', default: false, showIf: (g) => g.propRule && g.propRule !== 'none' },
-      { key: 'propPlace', label: 'Plassering', type: 'select', options: ['center', 'cut', 'optical'], labels: { center: 'Midt på', cut: 'På delingslinjen (snittet)', optical: 'Optisk midte (mer luft under)' }, default: 'center', showIf: (g) => g.propRule && g.propRule !== 'none' && g.propShapeArea },
+      { key: 'propPlace', label: 'Plassering', type: 'select', options: ['center', 'cut', 'optical', 'tl', 'tr', 'bl', 'br'], labels: { center: 'Midt på', cut: 'På delingslinjen (snittet)', optical: 'Optisk midte (mer luft under)', tl: 'Krysningspunkt øverst til venstre', tr: 'Krysningspunkt øverst til høyre', bl: 'Krysningspunkt nederst til venstre', br: 'Krysningspunkt nederst til høyre' }, default: 'center', help: 'Krysningspunktene er der hjelpelinjene møtes. Motivets midte flyttes dit. Står størrelsen på 100 %, brukes 50 % så flyttingen synes.', showIf: (g) => g.propRule && g.propRule !== 'none' && g.propShapeArea },
       { key: 'propSizePct', label: 'Størrelse (% av tegneområdet)', type: 'range', min: 20, max: 100, step: 1, default: 100, showIf: (g) => g.propRule && g.propRule !== 'none' && g.propShapeArea },
       { key: 'propGuides', label: 'Vis hjelpelinjer (bare på skjermen)', type: 'checkbox', default: false, showIf: (g) => g.propRule && g.propRule !== 'none' },
       { key: 'propGuideKind', label: 'Hjelpelinjer', type: 'select', options: ['lines', 'diagonals', 'spiral', 'islamic', 'vesica'], labels: { lines: 'Delingslinjer', diagonals: 'Diagonaler (dynamisk symmetri)', spiral: 'Spiral med kvadrater', islamic: 'Islamsk åttedeling', vesica: 'Gotisk vesica piscis' }, default: 'lines', showIf: (g) => g.propRule && g.propRule !== 'none' && g.propGuides },
       { key: 'propDice', label: 'Terningen følger regelen', type: 'checkbox', default: true, showIf: (g) => g.propRule && g.propRule !== 'none', help: 'Antall (armer, løkker, kopier …) blir tall fra rekken (f.eks. Fibonacci 3, 5, 8, 13), vinkler blir den gylne vinkelen (137,5°) eller jevne delinger, og forhold blir regelens forhold.' },
+      { type: 'heading', label: 'Symmetri' },
+      { key: 'symMode', label: 'Symmetri for designet', type: 'select', options: SYMMETRY_MODES, labels: SYMMETRY_LABELS, default: 'none', help: 'En del av designet beholdes og speiles eller kopieres rundt midten. Virker for alle algoritmer. Med rotasjon og kalejdoskop kan hjørnene bli tomme: en sirkel under «Form» gir en ren avslutning.' },
+      { key: 'symFolds', label: 'Antall deler rundt midten', type: 'range', min: 2, max: 24, step: 1, default: 6, showIf: { symMode: ['rotate', 'kaleido'] } },
+      { key: 'symAngleDeg', label: 'Drei sektoren (°)', type: 'range', min: -180, max: 180, step: 1, default: 0, showIf: { symMode: ['rotate', 'kaleido'] } },
+      { key: 'symOffsetXPct', label: 'Midtpunkt sideveis (%)', type: 'range', min: -50, max: 50, step: 0.5, default: 0, showIf: { symMode: '!none' } },
+      { key: 'symOffsetYPct', label: 'Midtpunkt opp/ned (%)', type: 'range', min: -50, max: 50, step: 0.5, default: 0, showIf: { symMode: '!none' } },
     ],
   },
   {

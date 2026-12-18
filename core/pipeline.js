@@ -14,6 +14,7 @@ import { distributeLayers } from './layerDistribution.js';
 import { shapeRings, shapeOutline, clipToShape, shapeTester, wallJoin } from './shapes.js';
 import { applyStrokeEffects } from './strokeEffects.js';
 import { applyGlobalFill } from './globalFill.js';
+import { applySymmetry } from './symmetry.js';
 import { exhibitBounds, exhibitPanels, applyPanels } from './exhibit.js';
 import { proportionBounds, proportionGuides } from './proportions.js';
 import { optimizeLayers, computeStats } from './optimizer.js';
@@ -141,6 +142,8 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
       shapeWall: shapeWallFor(globals, drawBounds, runSeed),
       shapeOutline: entries.some((e) => e.generator.meta.shapeAware) ? shapeWallFor(globals, drawBounds, runSeed, true) : null,
     });
+    // Symmetri: én sektor kopieres rundt midten (speiling, rotasjon eller kalejdoskop)
+    layers = applySymmetry(layers, drawBounds, globals);
     // Fyll: lukkede former, formen eller hele området (design, fyll eller begge)
     layers = applyGlobalFill(layers, globals, drawBounds, runSeed, colors, fillImage ? imageSampler : null);
     // Streffekter (forstyrrelser, avrunding, noder, doble streker) for alle algoritmer
