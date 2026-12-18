@@ -246,6 +246,16 @@
       <div id="layer-legend"></div>
     </main>
 
+    <button id="btn-to-drawing" type="button" class="to-drawing" aria-label="Til tegningen">↑ Tegningen</button>
+    <script>
+      // Mobil: knapp som tar deg tilbake til tegningen når du har rullet ned i innstillingene
+      (function () {
+        var btn = document.getElementById('btn-to-drawing');
+        var show = function () { btn.classList.toggle('show', window.scrollY > window.innerHeight * 0.6); };
+        window.addEventListener('scroll', show, { passive: true });
+        btn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      })();
+    </script>
     <script type="module" src="sketch.js"></script>
   </body>
 </html>

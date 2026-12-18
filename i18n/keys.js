@@ -3411,5 +3411,7 @@ export const KEYS = [
 "Bøy rutenettet etter formen (knuten snur langs kanten)",
 "Bare hele ruter innenfor formen (trappetrinn)",
 "Av: båndene smelter sammen i kryssene, så knuten blir et gitter med hull (som en sjablong).",
-"Egne brudd"
+"Egne brudd",
+"↑ Tegningen",
+"Til tegningen"
 ];

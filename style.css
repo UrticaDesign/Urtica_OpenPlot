@@ -481,3 +481,74 @@ body.ui-beginner .beginner-only { display: block; }
 #topbar button { white-space: nowrap; }
 @media (max-width: 960px) { #topbar { gap: 8px; } #topbar button { padding-left: 8px; padding-right: 8px; } }
 @media (max-width: 900px) { .stats { display: none; } }
+
+/* Mobil (telefon): toppfeltet brytes over flere linjer, tegningen øverst og panelet under, hele siden ruller */
+@media (max-width: 760px) {
+  html, body { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; }
+  body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 62vh auto;
+    grid-template-areas: 'top' 'stage' 'panel';
+  }
+  #topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  #topbar .brand { flex: 1 1 auto; }
+  .history-actions { margin: 0; }
+  .history-actions + .actions, .actions { margin-left: 0; width: 100%; }
+  .actions button { flex: 1 1 0; padding: 9px 4px; white-space: normal; line-height: 1.15; }
+  #topbar button, #topbar select { padding: 8px 10px; }
+  #stage { min-height: 300px; border-bottom: 1px solid var(--line); }
+  #stage-tools { left: 6px; bottom: 6px; max-width: calc(100% - 12px); }
+  #stage-tools .tool-row { gap: 3px; padding: 3px; }
+  #stage-tools button { padding: 7px 8px; font-size: 13px; min-width: 34px; }
+  #stage-tools .zoom-level { min-width: 3.4em; }
+  #panel { overflow: visible; border-right: none; padding: 8px 14px 90px; }
+  /* iOS zoomer inn når skriften i et felt er under 16 px: hold den på 16 */
+  select, input[type='number'], input[type='text'], textarea, .field textarea.param-text { font-size: 16px; }
+  .field { margin-bottom: 12px; }
+  .field input[type='range'] { height: 30px; }
+  .seed-row { grid-template-columns: 1fr auto auto auto; }
+}
+.to-drawing { display: none; }
+@media (max-width: 760px) {
+  #topbar { position: static; }
+  .to-drawing.show {
+    display: block;
+    position: fixed;
+    right: 12px;
+    bottom: 14px;
+    z-index: 40;
+    padding: 10px 14px;
+    border-radius: 22px;
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  }
+}
+/* Mobil liggende (lav skjerm): panelet til venstre og tegningen til høyre, som på større skjermer */
+@media (orientation: landscape) and (max-height: 500px) {
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    grid-template-columns: minmax(240px, 42%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'top top' 'panel stage';
+  }
+  #topbar { flex-wrap: nowrap; padding: 4px 8px; gap: 6px; overflow-x: auto; }
+  .actions { width: auto; }
+  .actions button { flex: none; white-space: nowrap; padding: 7px 8px; }
+  #panel { overflow-y: auto; border-right: 1px solid var(--line); padding-bottom: 40px; }
+  #stage { min-height: 0; border-bottom: none; }
+  .to-drawing.show { display: none; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #topbar .brand { display: none; }
+  #stage-tools button { padding: 5px 7px; }
+}

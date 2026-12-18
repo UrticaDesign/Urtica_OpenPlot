@@ -3410,5 +3410,7 @@ export const DA = [
 "Bøj gitteret efter formen (knuden vender langs kanten)",
 "Kun hele felter inden for formen (trappetrin)",
 "Fra: båndene smelter sammen i krydsene, så knuden bliver et gitter med huller (som en skabelon).",
-"Egne brud"
+"Egne brud",
+"↑ Tegningen",
+"Til tegningen"
 ];

@@ -3410,5 +3410,7 @@ export const EN = [
 "Bend the grid to the shape (the knot turns along the edge)",
 "Only whole cells inside the shape (steps)",
 "Off: the bands merge at the crossings, so the knot becomes a lattice with holes (like a stencil).",
-"Own breaks"
+"Own breaks",
+"↑ Drawing",
+"To the drawing"
 ];
