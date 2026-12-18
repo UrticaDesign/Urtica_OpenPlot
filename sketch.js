@@ -20,6 +20,7 @@ import { randomSeed } from './core/prng.js';
 import { saveFile } from './core/download.js';
 import { splitByTime } from './core/splitPlot.js';
 import { listPenSets, getPenSet, savePenSet, deletePenSet, makePenSet, parsePenSetText, penSetJson, snapToPens } from './core/penSets.js';
+import { brushStore, paperStore } from './core/keyProfiles.js';
 import { PROFILE_KEYS, listProfiles, getProfile, saveProfile, deleteProfile, makeProfile, parseProfileText, analyzeDrawing, evaluateProfile } from './core/penProfile.js';
 import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
 import { compactPreset, expandPreset, encodeCode, decodeCode, chunkCode } from './core/shareCode.js';
@@ -175,7 +176,13 @@ function needsImage(gen, params) {
 
 /** Bruker noe i stabelen (eller det aktive laget) bilde? */
 function stackUsesImage() {
-  return needsImage(currentGenerator(), currentParams()) || enabledStack().some((e) => needsImage(getGenerator(e.generatorId), e.params));
+  return needsImage(currentGenerator(), currentParams()) || enabledStack().some((e) => needsImage(getGenerator(e.generatorId), e.params)) || fillUsesImage();
+}
+
+/** Det globale fyllet kan følge et bilde (tetthet etter mørke). */
+function fillUsesImage() {
+  const g = state.globals;
+  return !!g.fillShow && g.fillShow !== 'design' && g.fillDensityVariation === 'image';
 }
 
 function activateLayer(i) {
@@ -1100,6 +1107,10 @@ function buildGlobalPanel() {
       det.insertBefore(prev, rs);
       det.addEventListener('toggle', updateFilenamePreview);
     }
+    if (section.title.startsWith('Penntype'))
+      det.insertBefore(buildKeyProfileBox({ store: brushStore, id: 'brush', title: 'Mine pensler og dyppepenner', placeholder: 'Navn på penselen', saveText: 'Lagre penselen', saveTitle: 'Lagrer penntype, bredde, dypping, bevegelse i karet og fart', filePrefix: 'pensel' }), rs);
+    if (section.title === 'Papir & layout')
+      det.insertBefore(buildKeyProfileBox({ store: paperStore, id: 'paper', title: 'Mine papirformater', placeholder: 'Navn, for eksempel «Mitt A4 med 15 mm marg»', saveText: 'Lagre papiret', saveTitle: 'Lagrer format, retning, marger og papirtype', filePrefix: 'papir' }), det.querySelector('.field') || rs);
     if (section.title.startsWith('Penntype')) {
       const pn = document.createElement('p');
       pn.id = 'pen-notes';
@@ -1184,7 +1195,7 @@ function onGlobalChange(key, value) {
   if (key === 'fileNamePreset' && value !== 'custom' && FILENAME_PRESETS[value]) setGlobal('fileNameTemplate', FILENAME_PRESETS[value]);
   if (key === 'fileNameTemplate' || key === 'fileNamePreset' || key === 'fileTitle') updateFilenamePreview();
   if (key === 'layerCount') refreshGenRelevance();
-  if (/^fx[123]Type$/.test(key)) updateImagePanelVisibility();
+  if (/^fx[123]Type$/.test(key) || key === 'fillDensityVariation' || key === 'fillShow') updateImagePanelVisibility();
 
   if (key === 'paperType' && PAPER_TYPES[value]?.color) setGlobal('paperBackground', PAPER_TYPES[value].color);
   if (key === 'penType') {
@@ -2536,6 +2547,130 @@ function buildPenSetBox() {
   queueMicrotask(() => refreshPenSetList());
   return box;
 }
+/** Boks for navngitte oppsett av en gruppe innstillinger (pensler, papirformater). */
+function buildKeyProfileBox({ store, id, title, placeholder, saveText, saveTitle, filePrefix }) {
+  const box = document.createElement('div');
+  box.className = 'penset-box keyprofile-box';
+  box.id = `${id}-profiles`;
+  const h = document.createElement('div');
+  h.className = 'param-subheading';
+  h.textContent = title;
+  const row1 = document.createElement('div');
+  row1.className = 'preset-row';
+  const sel = document.createElement('select');
+  sel.id = `${id}-profile-select`;
+  sel.setAttribute('aria-label', title);
+  const use = document.createElement('button');
+  use.type = 'button';
+  use.textContent = 'Bruk';
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.textContent = 'Slett';
+  row1.append(sel, use, del);
+  const row2 = document.createElement('div');
+  row2.className = 'preset-row two';
+  const name = document.createElement('input');
+  name.type = 'text';
+  name.id = `${id}-profile-name`;
+  name.placeholder = placeholder;
+  name.setAttribute('aria-label', placeholder);
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.id = `btn-${id}-profile-save`;
+  save.textContent = saveText;
+  save.title = saveTitle;
+  row2.append(name, save);
+  const row3 = document.createElement('div');
+  row3.className = 'preset-row files';
+  const down = document.createElement('button');
+  down.type = 'button';
+  down.className = 'link';
+  down.textContent = 'Last ned';
+  const upLabel = document.createElement('label');
+  upLabel.className = 'link';
+  upLabel.textContent = 'Last opp (.json)';
+  const up = document.createElement('input');
+  up.type = 'file';
+  up.accept = '.json,application/json';
+  up.hidden = true;
+  upLabel.append(up);
+  row3.append(down, upLabel);
+  const status = document.createElement('p');
+  status.className = 'muted status';
+  status.id = `${id}-profile-status`;
+  box.append(h, row1, row2, row3, status);
+  const say = (t) => (status.textContent = t);
+  const refresh = (pick = sel.value) => {
+    sel.innerHTML = '';
+    const ph = document.createElement('option');
+    ph.value = '';
+    ph.textContent = '– velg –';
+    sel.append(ph);
+    for (const p of store.list()) {
+      const o = document.createElement('option');
+      o.value = p.name;
+      o.textContent = p.name;
+      if (!p.builtin) o.className = 'no-i18n';
+      sel.append(o);
+    }
+    sel.value = pick && store.get(pick) ? pick : '';
+  };
+  const apply = (p) => {
+    for (const [k, v] of Object.entries(p.values)) setGlobal(k, v);
+    applyPenColors();
+    refreshGlobalRelevance();
+    saveState();
+    scheduleRecompute();
+  };
+  use.addEventListener('click', () => {
+    const p = sel.value && store.get(sel.value);
+    if (!p) return say('Velg i listen først.');
+    apply(p);
+    say(`Bruker «${p.name}».`);
+  });
+  del.addEventListener('click', () => {
+    const p = sel.value && store.get(sel.value);
+    if (!p) return say('Velg i listen først.');
+    if (p.builtin) return say('Ferdige oppsett kan ikke slettes.');
+    store.remove(p.name);
+    refresh('');
+    say(`Slettet «${p.name}».`);
+  });
+  save.addEventListener('click', () => {
+    const n = name.value.trim();
+    if (!n) {
+      say('Skriv inn et navn først.');
+      name.focus();
+      return;
+    }
+    const p = store.capture(n, state.globals);
+    if (store.save(p)) {
+      refresh(p.name);
+      name.value = '';
+      say(`Lagret «${p.name}».`);
+    } else say('Kunne ikke lagre i nettleseren. Bruk «Last ned».');
+  });
+  down.addEventListener('click', () => {
+    const p = (sel.value && store.get(sel.value)) || store.capture(name.value.trim() || title, state.globals);
+    saveFile(`${filePrefix}-${p.name.replace(/[^\w\-æøåÆØÅ ]+/g, '_')}.json`, new Blob([store.toJson(p)], { type: 'application/json' }), 'application/json');
+  });
+  up.addEventListener('change', async () => {
+    const file = up.files[0];
+    up.value = '';
+    if (!file) return;
+    try {
+      const p = store.parse(await file.text());
+      store.save(p);
+      refresh(p.name);
+      say(`Lastet opp «${p.name}». Trykk «Bruk» for å ta det i bruk.`);
+    } catch (err) {
+      say(`Kunne ikke laste opp: ${err.message}`);
+    }
+  });
+  queueMicrotask(() => refresh());
+  return box;
+}
+
 function updateColorAdvice() {
   const ul = document.getElementById('color-advice');
   if (!ul || !result?.layers) return;

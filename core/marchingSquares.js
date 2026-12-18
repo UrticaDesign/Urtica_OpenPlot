@@ -58,7 +58,10 @@ export function isolines(grid, threshold, { padValue = -Infinity } = {}) {
       }
     }
   }
-  return stitch(segs, cellMm * 1e-3);
+  // Nullange biter (der en hjørneverdi ligger nøyaktig på terskelen) gir ellers løse prikker
+  const eps = cellMm * 1e-4;
+  const real = segs.filter((sg) => Math.abs(sg[0][0] - sg[1][0]) > eps || Math.abs(sg[0][1] - sg[1][1]) > eps);
+  return stitch(real, cellMm * 1e-3);
 }
 
 /** Kobler segmenter med felles endepunkter sammen til polylinjer. */

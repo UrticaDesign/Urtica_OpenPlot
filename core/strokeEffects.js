@@ -65,19 +65,31 @@ export function thickPlan(g) {
 /**
  * Bruker effektene på lagene. `b` er tegneområdet (mm). Returnerer nye lag.
  */
+/** «Gjelder for»: all, '3' (bare lag 3) eller 'x3' (alle unntatt lag 3). Gir true for lag som hoppes over. */
+export function layerSkipper(v) {
+  if (!v || v === 'all') return () => false;
+  const s = String(v);
+  if (s[0] === 'x') {
+    const n = Number(s.slice(1)) - 1;
+    return (i) => i === n;
+  }
+  const n = Number(s) - 1;
+  return (i) => i !== n;
+}
+
 export function applyStrokeEffects(layers, g, b, seed = 1, colors = [], { audio = null } = {}) {
   if (!hasStrokeEffects(g)) return layers;
   const tp = thickPlan(g);
-  if (tp) g = { ...g, fxMultiCount: tp.count, fxMultiSpacingMm: tp.spacing, fxMultiEnds: 'continuous', fxMultiSide: 'center', fxMultiJitterMm: 0, fxMultiTrimMm: 0, fxMultiCrossings: 'overlap' };
+  if (tp) g = { ...g, fxMultiCount: tp.count, fxMultiSpacingMm: tp.spacing, fxMultiEnds: 'continuous', fxMultiSide: 'center', fxMultiJitterMm: 0, fxMultiTrimMm: 0, fxMultiCrossings: 'overlap', fxMultiShape: g.fxThickShape || 'even' };
   const rng = createRng(hashSeed(seed, 7771));
   const noise = createNoise(hashSeed(seed, 7772));
-  const only = g.fxLayers && g.fxLayers !== 'all' ? Number(g.fxLayers) - 1 : null;
+  const skip = layerSkipper(g.fxLayers);
   const weight = areaWeight(g, b, seed, noise);
   const needsJoin = (g.fxMultiCount ?? 1) > 1 || (g.fxCornerMode && g.fxCornerMode !== 'none') || (g.fxNodeType && g.fxNodeType !== 'none');
   const out = [];
   const nodeExtra = [];
   for (const layer of layers) {
-    if (only !== null && layer.layerIndex !== only) {
+    if (skip(layer.layerIndex)) {
       out.push(layer);
       continue;
     }
@@ -585,7 +597,7 @@ function modifyAtNodes(pl, chosen, type, s) {
 // ---------------------------------------------------------------- doble og flere streker
 
 /** Parallell strek i avstand d (venstre side positiv), med gjæringsgrense. */
-export function offsetLine(pl, d) {
+export function offsetLine(pl, d, scales = null) {
   const n = pl.length;
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -607,7 +619,8 @@ export function offsetLine(pl, d) {
     else m = [m[0] / ml, m[1] / ml];
     const ref = n1 || n2;
     const cos = Math.max(0.35, m[0] * ref[0] + m[1] * ref[1]);
-    out.push([pl[i][0] + (m[0] * d) / cos, pl[i][1] + (m[1] * d) / cos]);
+    const di = scales ? d * scales[i] : d;
+    out.push([pl[i][0] + (m[0] * di) / cos, pl[i][1] + (m[1] * di) / cos]);
   }
   return out;
 }
@@ -647,12 +660,28 @@ function multiLines(lines, g, rng, noise) {
   if (g.fxMultiCrossings === 'gap') base = gapAtCrossings(lines, gap * count + (g.fxMultiCrossGapMm ?? 0.6));
   const offs = Array.from({ length: count }, (_, k) => (side === 'center' ? (k - (count - 1) / 2) * gap : side === 'left' ? k * gap : -k * gap));
   const out = [];
-  for (const pl of base) {
+  const shape = g.fxMultiShape || 'even';
+  for (let pl of base) {
     if (pl.length < 2) continue;
     const closed = isClosedPl(pl);
+    // Varierende tykkelse langs streken: strekene samles mot endene, som et penselstrøk
+    let scales = null;
+    if (shape !== 'even' && !closed) {
+      const L = totalLength([pl]);
+      pl = densify(pl, Math.max(0.3, Math.min(2, L / 60)));
+      let acc = 0;
+      scales = pl.map((p, i) => {
+        if (i) acc += Math.hypot(p[0] - pl[i - 1][0], p[1] - pl[i - 1][1]);
+        const t = L > 0 ? Math.min(1, acc / L) : 0.5;
+        if (shape === 'swell') return Math.pow(Math.sin(Math.PI * t), 0.6);
+        if (shape === 'taper-end') return Math.pow(1 - t, 0.5);
+        if (shape === 'taper-start') return Math.pow(t, 0.5);
+        return 1;
+      });
+    }
     const copies = [];
     offs.forEach((d, k) => {
-      let c = Math.abs(d) < 1e-9 ? pl.map((p) => p.slice()) : offsetLine(pl, d);
+      let c = Math.abs(d) < 1e-9 ? pl.map((p) => p.slice()) : offsetLine(pl, d, scales);
       if (jitter > 0 && k > 0 || (jitter > 0 && side === 'center')) {
         const ph = rng.range(0, 500);
         let s = 0;

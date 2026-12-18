@@ -9,7 +9,9 @@ import { isolines } from './marchingSquares.js';
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
 
-export const FILL_PATTERNS = ['parallel', 'cross', 'wavy', 'zigzag', 'concentric', 'spiral', 'grain', 'dots', 'circles', 'truchet', 'stipple'];
+export const FILL_PATTERNS = ['parallel', 'cross', 'wavy', 'zigzag', 'concentric', 'spiral', 'grain', 'dots', 'circles', 'truchet', 'stipple', 'herringbone', 'fishscale', 'seigaiha', 'basketweave'];
+/** Mønstre som bruker «Mønsterstørrelse» (tileMm). */
+export const TILE_PATTERNS = ['herringbone', 'fishscale', 'seigaiha', 'basketweave'];
 export const FILL_LABELS = {
   parallel: 'Parallelle linjer',
   cross: 'Kryss-skravering (flere vinkler)',
@@ -22,6 +24,10 @@ export const FILL_LABELS = {
   circles: 'Små sirkler',
   truchet: 'Truchet-buer',
   stipple: 'Tilfeldige prikker (stipling)',
+  herringbone: 'Sildebein',
+  fishscale: 'Fiskeskjell',
+  seigaiha: 'Seigaiha-bølger (japanske buer)',
+  basketweave: 'Kurvfletting',
 };
 
 /** Ramme rundt ringene. */
@@ -81,6 +87,16 @@ export function fillRings(rings, o = {}, rng = null, noise = null) {
     }
     case 'concentric':
       return concentric(region, b, sp, o);
+    case 'herringbone':
+      lines.push(...herringbone(b, sp, o));
+      break;
+    case 'fishscale':
+    case 'seigaiha':
+      lines.push(...scales(b, sp, o, pattern === 'seigaiha'));
+      break;
+    case 'basketweave':
+      lines.push(...basketweave(b, sp, o));
+      break;
     case 'spiral':
       lines.push(spiral(b, sp, o, rand));
       break;
@@ -98,6 +114,89 @@ export function fillRings(rings, o = {}, rng = null, noise = null) {
       lines.push(...lineField(b, angle, sp, o, 'parallel', rand));
   }
   return clipToShape(lines, region, 'inside');
+}
+
+// ---------------------------------------------------------------- klassiske mønstre (sildebein, skjell, fletting)
+
+function tileSize(sp, o) {
+  return Math.max(sp * 2, o.tileMm ?? 6);
+}
+
+/** Sildebein: søyler med skrå linjer som skifter retning annenhver søyle. */
+function herringbone(b, sp, o) {
+  const w = tileSize(sp, o);
+  const out = [];
+  const step = sp * Math.SQRT2; // vinkelrett avstand sp ved 45°
+  let col = 0;
+  for (let x0 = b.x - w; x0 < b.x + b.w + w; x0 += w, col++) {
+    const dir = col % 2 ? -1 : 1;
+    // linjer y = y0 + dir*(x - x0) innenfor søylen [x0, x0+w]
+    for (let y0 = b.y - w * 2; y0 < b.y + b.h + w * 2; y0 += step) {
+      const a = [x0, y0];
+      const c = [x0 + w, y0 + dir * w];
+      out.push(out.length % 2 ? [c, a] : [a, c]);
+    }
+  }
+  return out;
+}
+
+/** Fiskeskjell og seigaiha: rader med halvsirkler der raden foran dekker raden bak. */
+function scales(b, sp, o, rings) {
+  const R = tileSize(sp, o) / 2;
+  const out = [];
+  const nRings = rings ? Math.max(1, Math.floor(R / sp)) : 1;
+  const covered = (x, y, cx, cy) => {
+    // dekket av de to skjellene i raden foran (lavere på arket)
+    for (const fx of [cx - R, cx + R]) {
+      const fy = cy + R;
+      if (y < fy && Math.hypot(x - fx, y - fy) < R - 1e-6) return true;
+    }
+    return false;
+  };
+  let row = 0;
+  for (let cy = b.y - R; cy <= b.y + b.h + 2 * R; cy += R, row++) {
+    const off = row % 2 ? R : 0;
+    for (let cx = b.x - 2 * R + off; cx <= b.x + b.w + 2 * R; cx += 2 * R) {
+      for (let k = 0; k < nRings; k++) {
+        const r = R - k * sp;
+        if (r < sp * 0.4) break;
+        const segs = Math.max(8, Math.ceil((Math.PI * r) / 0.4));
+        let cur = [];
+        for (let i = 0; i <= segs; i++) {
+          const a = Math.PI + (Math.PI * i) / segs;
+          const x = cx + r * Math.cos(a);
+          const y = cy + r * Math.sin(a);
+          if (covered(x, y, cx, cy)) {
+            if (cur.length >= 2) out.push(cur);
+            cur = [];
+          } else cur.push([x, y]);
+        }
+        if (cur.length >= 2) out.push(cur);
+      }
+    }
+  }
+  return out;
+}
+
+/** Kurvfletting: ruter med vannrette og loddrette linjer annenhver gang. */
+function basketweave(b, sp, o) {
+  const s = tileSize(sp, o);
+  const out = [];
+  let j = 0;
+  for (let y = b.y - s; y < b.y + b.h + s; y += s, j++) {
+    let i = 0;
+    for (let x = b.x - s; x < b.x + b.w + s; x += s, i++) {
+      const horiz = (i + j) % 2 === 0;
+      const n = Math.max(1, Math.floor(s / sp));
+      const g = s / n;
+      for (let k = 0; k < n; k++) {
+        const t = g * (k + 0.5);
+        const seg = horiz ? [[x, y + t], [x + s, y + t]] : [[x + t, y], [x + t, y + s]];
+        out.push(k % 2 ? seg.reverse() : seg);
+      }
+    }
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- linjemønstre
@@ -329,7 +428,12 @@ function concentric(region, b, sp, o) {
   for (const v of grid.data) if (v > max) max = v;
   const out = [];
   const start = o.insetMm > 0 ? sp * 0.5 : sp;
-  for (let d = start; d < max; d += sp) out.push(...isolines(grid, d, { padValue: 0 }));
+  const maxCount = Math.max(0, Math.round(o.contourMax ?? 0));
+  let n = 0;
+  for (let d = start; d < max; d += sp) {
+    if (maxCount && n++ >= maxCount) break;
+    out.push(...isolines(grid, d, { padValue: 0 }));
+  }
   return out;
 }
 
@@ -345,7 +449,7 @@ export function insetRings(region, d) {
 // ---------------------------------------------------------------- for algoritmer med egen skravering
 
 /** Mønstre algoritmene kan bruke i tillegg til sin egen skravering. */
-export const EXTRA_FILLS = ['wavy', 'zigzag', 'concentric', 'spiral', 'grain', 'dots', 'circles', 'truchet', 'stipple'];
+export const EXTRA_FILLS = ['wavy', 'zigzag', 'concentric', 'spiral', 'grain', 'dots', 'circles', 'truchet', 'stipple', 'herringbone', 'fishscale', 'seigaiha', 'basketweave'];
 export const EXTRA_FILL_LABELS = Object.fromEntries(EXTRA_FILLS.map((k) => [k, FILL_LABELS[k]]));
 
 /** Fyller én lukket form (polygon) med et mønster. Avstand i mm, vinkel i radianer. */
@@ -358,6 +462,7 @@ export function patternFill(poly, pattern, spacing, angleRad = 0, rng = null, no
     waveAmpMm: spacing * 0.45,
     waveLenMm: spacing * 4,
     dotSizeMm: pattern === 'circles' ? spacing * 0.6 : Math.min(0.5, spacing * 0.35),
+    tileMm: spacing * 5,
     ...extra,
   }, rng, noise);
 }

@@ -7,7 +7,7 @@ import { SHAPES, SHAPE_LABELS } from './shapes.js';
 import { PAPER_FORMAT_IDS, PAPER_FORMAT_LABELS, PAPER_TYPE_IDS, PAPER_TYPE_LABELS, PAPER_TYPE_HELP, PAPER_COLOR_IDS, PAPER_COLOR_LABELS } from './paper.js';
 import { FRAME_STYLES, FRAME_STYLE_LABELS, REG_STYLES, REG_STYLE_LABELS } from './frame.js';
 import { DEFAULT_FILENAME_TEMPLATE, FILENAME_PRESETS, FILENAME_PRESET_LABELS } from './svgExporter.js';
-import { FILL_PATTERNS, FILL_LABELS } from './fillEngine.js';
+import { FILL_PATTERNS, FILL_LABELS, TILE_PATTERNS } from './fillEngine.js';
 import { EXHIBIT_LAYOUTS, EXHIBIT_LABELS } from './exhibit.js';
 import { PROPORTION_IDS, PROPORTION_LABELS } from './proportions.js';
 import { PEN_TYPE_IDS, PEN_TYPE_LABELS, PEN_TYPE_HELP } from './penTypes.js';
@@ -56,7 +56,7 @@ export const GLOBAL_SECTIONS = [
   {
     title: 'Streker: forstyrrelser, hjørner og noder',
     params: [
-      { key: 'fxLayers', label: 'Gjelder for', type: 'select', options: ['all', '1', '2', '3', '4', '5', '6'], labels: { all: 'Alle lag', 1: 'Bare lag 1', 2: 'Bare lag 2', 3: 'Bare lag 3', 4: 'Bare lag 4', 5: 'Bare lag 5', 6: 'Bare lag 6' }, default: 'all' },
+      { key: 'fxLayers', label: 'Gjelder for', type: 'select', options: ['all', '1', '2', '3', '4', '5', '6', 'x1', 'x2', 'x3', 'x4', 'x5', 'x6'], labels: { all: 'Alle lag', 1: 'Bare lag 1', 2: 'Bare lag 2', 3: 'Bare lag 3', 4: 'Bare lag 4', 5: 'Bare lag 5', 6: 'Bare lag 6', x1: 'Alle unntatt lag 1', x2: 'Alle unntatt lag 2', x3: 'Alle unntatt lag 3', x4: 'Alle unntatt lag 4', x5: 'Alle unntatt lag 5', x6: 'Alle unntatt lag 6' }, default: 'all', help: 'Velg «Bare lag 2» for å gi bare det laget forstyrrelser og noder, eller «Alle unntatt lag 1» for å holde lag 1 med rene linjer.' },
       { type: 'heading', label: 'Forstyrrelse 1' },
       { key: 'fx1Type', label: 'Type', type: 'select', options: DISTURBANCES, labels: DISTURBANCE_LABELS, default: 'none' },
       { key: 'fx1Strength', label: 'Styrke (mm)', type: 'range', min: -10, max: 10, step: 0.05, default: 2, showIf: { fx1Type: '!none' } },
@@ -92,6 +92,7 @@ export const GLOBAL_SECTIONS = [
       { key: 'fxNodeLayer', label: 'Nodenes lag', type: 'select', options: ['same', 'own'], labels: { same: 'Samme som streken', own: 'Eget lag (egen penn)' }, default: 'same', showIf: { fxNodeType: ['dots', 'circles', 'ticks', 'cross', 'squares'] } },
       { type: 'heading', label: 'Tykkere strek' },
       { key: 'fxThickMm', label: 'Strektykkelse (mm, 0 = pennens egen)', type: 'range', min: 0, max: 6, step: 0.05, default: 0, help: 'Streken tegnes som flere parallelle streker så tett at de flyter sammen til én tykk linje. Avstanden regnes ut fra pennetykkelsen under Penn (høyst 70 % av pennens bredde), og strekene tegnes fram og tilbake uten penneløft.' },
+      { key: 'fxThickShape', label: 'Tykkelsen langs streken', type: 'select', options: ['even', 'swell', 'taper-end', 'taper-start'], labels: { even: 'Lik hele veien', swell: 'Tykkest på midten (som en pensel)', 'taper-end': 'Tynnere mot slutten', 'taper-start': 'Tynnere i starten' }, default: 'even', showIf: (g) => (g.fxThickMm ?? 0) > 0, help: 'De parallelle strekene samles mot endene, så streken svulmer og smalner som et penselstrøk. Gjelder åpne streker; lukkede former beholder lik tykkelse.' },
       { type: 'heading', label: 'Doble og flere streker' },
       { key: 'fxMultiCount', label: 'Antall streker (1 = vanlig)', type: 'range', min: 1, max: 8, step: 1, default: 1 },
       { key: 'fxMultiSpacingMm', label: 'Avstand mellom strekene (mm)', type: 'range', min: 0.1, max: 10, step: 0.05, default: 0.8, showIf: (g) => g.fxMultiCount > 1 },
@@ -121,16 +122,18 @@ export const GLOBAL_SECTIONS = [
       { key: 'fillAngleDeg', label: 'Vinkel (°)', type: 'range', min: -180, max: 180, step: 1, default: 45, showIf: { fillShow: '!design', fillPattern: ['parallel', 'cross', 'wavy', 'zigzag', 'grain', 'dots', 'circles'] } },
       { key: 'fillAngleCount', label: 'Antall retninger', type: 'range', min: 1, max: 4, step: 1, default: 1, showIf: { fillShow: '!design', fillPattern: ['cross', 'parallel', 'wavy', 'zigzag'] } },
       { key: 'fillCrossAngleDeg', label: 'Vinkel mellom retningene (°)', type: 'range', min: 5, max: 175, step: 1, default: 90, showIf: (g) => g.fillShow !== 'design' && (g.fillPattern === 'cross' || (['parallel', 'wavy', 'zigzag'].includes(g.fillPattern) && g.fillAngleCount > 1)) },
-      { key: 'fillAngleMode', label: 'Vinkel per form', type: 'select', options: ['fixed', 'alternate', 'jitter', 'random'], labels: { fixed: 'Lik for alle', alternate: 'Annenhver dreid', jitter: 'Litt variasjon', random: 'Helt tilfeldig' }, default: 'fixed', showIf: { fillShow: '!design', fillPattern: '!concentric' } },
+      { key: 'fillAngleMode', label: 'Vinkel per form', type: 'select', options: ['fixed', 'alternate', 'jitter', 'random'], labels: { fixed: 'Lik for alle', alternate: 'Annenhver dreid', jitter: 'Litt variasjon', random: 'Helt tilfeldig' }, default: 'fixed', showIf: (g) => g.fillShow !== 'design' && g.fillPattern !== 'concentric' && !TILE_PATTERNS.includes(g.fillPattern) },
       { key: 'fillAngleStepDeg', label: 'Dreiing / variasjon (°)', type: 'range', min: 1, max: 180, step: 1, default: 90, showIf: { fillShow: '!design', fillAngleMode: ['alternate', 'jitter'] } },
       { key: 'fillSpacingJitter', label: 'Ujevn avstand', type: 'range', min: 0, max: 0.9, step: 0.01, default: 0, showIf: { fillShow: '!design', fillPattern: ['parallel', 'cross', 'wavy', 'zigzag', 'dots', 'circles'] } },
       { key: 'fillWaveAmpMm', label: 'Bølgehøyde (mm)', type: 'range', min: 0, max: 10, step: 0.05, default: 0.8, showIf: { fillShow: '!design', fillPattern: ['wavy', 'zigzag', 'grain'] } },
       { key: 'fillWaveLenMm', label: 'Bølgelengde (mm)', type: 'range', min: 0.5, max: 60, step: 0.1, default: 5, showIf: { fillShow: '!design', fillPattern: ['wavy', 'zigzag', 'grain'] } },
       { key: 'fillDotSizeMm', label: 'Prikk- eller sirkelstørrelse (mm)', type: 'range', min: 0.1, max: 10, step: 0.05, default: 0.4, showIf: { fillShow: '!design', fillPattern: ['dots', 'circles', 'stipple'] } },
+      { key: 'fillTileMm', label: 'Mønsterstørrelse (mm)', type: 'range', min: 2, max: 40, step: 0.5, default: 6, showIf: { fillShow: '!design', fillPattern: TILE_PATTERNS } },
+      { key: 'fillContourMax', label: 'Antall konturlinjer innover (0 = helt inn)', type: 'range', min: 0, max: 40, step: 1, default: 0, showIf: { fillShow: '!design', fillPattern: 'concentric' }, help: 'Konturlinjene følger formens kant innover, som i «Mal fra bilde». Med for eksempel 3 blir bare kanten markert med tre linjer, og midten står tom.' },
       { key: 'fillInsetMm', label: 'Luft mot kanten (mm)', type: 'range', min: 0, max: 10, step: 0.1, default: 0, showIf: { fillShow: '!design' } },
       { type: 'heading', label: 'Tetthet', showIf: { fillShow: '!design' } },
-      { key: 'fillDensityVariation', label: 'Tettheten varierer', type: 'select', options: ['none', 'random', 'steps', 'size', 'position', 'center'], labels: { none: 'Lik overalt', random: 'Tilfeldig per form', steps: 'I trinn (tonetrapp)', size: 'Etter størrelse (små tettest)', position: 'Fra topp til bunn', center: 'Tettest i midten' }, default: 'none', showIf: { fillShow: '!design' } },
-      { key: 'fillToneSteps', label: 'Antall trinn', type: 'range', min: 2, max: 8, step: 1, default: 4, showIf: { fillShow: '!design', fillDensityVariation: 'steps' } },
+      { key: 'fillDensityVariation', label: 'Tettheten varierer', type: 'select', options: ['none', 'random', 'steps', 'size', 'position', 'center', 'image'], labels: { none: 'Lik overalt', random: 'Tilfeldig per form', steps: 'I trinn (tonetrapp)', size: 'Etter størrelse (små tettest)', position: 'Fra topp til bunn', center: 'Tettest i midten', image: 'Etter et bilde (mørkt = tett)' }, default: 'none', showIf: { fillShow: '!design' }, helpByValue: { image: 'Last opp et bilde i bildeseksjonen som dukker opp. Skraveringen blir tett der bildet er mørkt og borte der det er lyst. Antall trinn styrer hvor mange tonetrinn som brukes.' } },
+      { key: 'fillToneSteps', label: 'Antall trinn', type: 'range', min: 2, max: 8, step: 1, default: 4, showIf: { fillShow: '!design', fillDensityVariation: ['steps', 'image'] } },
       { key: 'fillDensityRange', label: 'Hvor mye tettheten varierer', type: 'range', min: 0, max: 0.95, step: 0.01, default: 0.6, showIf: { fillShow: '!design', fillDensityVariation: '!none' } },
       { key: 'fillLayer', advanced: true, label: 'Fyllets lag', type: 'select', options: ['same', 'own'], labels: { same: 'Samme som designet', own: 'Eget lag (egen penn)' }, default: 'own', showIf: { fillShow: '!design' } },
     ],

@@ -9,6 +9,82 @@ import { joinPolylines } from './optimizer.js';
 import { fillRings } from './fillEngine.js';
 import { isolines } from './marchingSquares.js';
 
+const LINE_PATTERNS = ['parallel', 'cross', 'wavy', 'zigzag'];
+
+/** Rekkefølge for terskler, så nabolinjer får ulike terskler (1D ordnet dithering). */
+function ditherOrder(n) {
+  const rev = (i) => {
+    let r = 0;
+    let f = 0.5;
+    for (let k = i + 1; k > 0; k >>= 1, f /= 2) if (k & 1) r += f;
+    return r;
+  };
+  const idx = [...Array(n).keys()].sort((a, b) => rev(a) - rev(b));
+  const order = new Array(n);
+  idx.forEach((i, rank) => (order[i] = rank));
+  return order;
+}
+
+/** Beholder bare de delene av streken der bildet er mørkere enn terskelen. */
+function keepDark(pl, sampler, thr, gamma, out) {
+  let cur = [];
+  const dark = (x, y) => Math.pow(Math.max(0, Math.min(1, sampler.sampleDarkness(x, y))), gamma);
+  const flush = () => {
+    if (cur.length >= 2) out.push(cur);
+    cur = [];
+  };
+  for (let i = 0; i < pl.length; i++) {
+    const p = pl[i];
+    if (i > 0) {
+      const q = pl[i - 1];
+      const L = Math.hypot(p[0] - q[0], p[1] - q[1]);
+      const n = Math.min(400, Math.floor(L / 0.5));
+      for (let k = 1; k < n; k++) {
+        const t = k / n;
+        const x = q[0] + (p[0] - q[0]) * t;
+        const y = q[1] + (p[1] - q[1]) * t;
+        if (dark(x, y) > thr) cur.push([x, y]);
+        else flush();
+      }
+    }
+    if (dark(p[0], p[1]) > thr) cur.push(p);
+    else flush();
+  }
+  flush();
+  if (pl.length === 1 && dark(pl[0][0], pl[0][1]) > thr) out.push(pl);
+}
+
+/**
+ * Skravering etter et bilde: mønsteret lages i flere sett (tonetrinn), og hvert sett tegnes bare der
+ * bildet er mørkt nok. Mørke partier får alle settene, lyse partier ingen.
+ */
+export function imageToneFill(rings, opts, sampler, levels = 4, strength = 0.6, rng = null, noise = null) {
+  const L = Math.max(2, Math.min(8, Math.round(levels)));
+  const order = ditherOrder(L);
+  const gamma = Math.max(0.3, 1.6 - strength * 1.4); // sterkere variasjon = mer av de mørke tonene
+  const out = [];
+  const thr = (rank) => (rank + 0.5) / L;
+  if (LINE_PATTERNS.includes(opts.pattern || 'parallel')) {
+    for (let k = 0; k < L; k++) {
+      const lines = fillRings(rings, { ...opts, spacingMm: (opts.spacingMm ?? 1.5) * L, phase: k / L, spacingJitter: 0 }, rng, noise);
+      for (const pl of lines) keepDark(pl, sampler, thr(order[k]), gamma, out);
+    }
+    return out;
+  }
+  const lines = fillRings(rings, opts, rng, noise);
+  lines.forEach((pl, i) => {
+    let rank;
+    if (opts.pattern === 'concentric' || opts.pattern === 'spiral') rank = order[i % L];
+    else {
+      const m = pl[Math.floor(pl.length / 2)];
+      const h = Math.sin(m[0] * 12.9898 + m[1] * 78.233) * 43758.5453;
+      rank = Math.floor((h - Math.floor(h)) * L);
+    }
+    keepDark(pl, sampler, thr(rank), gamma, out);
+  });
+  return out;
+}
+
 const closedOf = (pl) => pl.length >= 4 && Math.hypot(pl[0][0] - pl[pl.length - 1][0], pl[0][1] - pl[pl.length - 1][1]) < 0.05;
 
 function area(pl) {
@@ -34,11 +110,13 @@ export function fillOptions(g, extra = {}) {
     waveLenMm: g.fillWaveLenMm ?? 5,
     dotSizeMm: g.fillDotSizeMm ?? 0.4,
     insetMm: g.fillInsetMm ?? 0,
+    tileMm: g.fillTileMm ?? 6,
+    contourMax: g.fillContourMax ?? 0,
     ...extra,
   };
 }
 
-export function applyGlobalFill(layers, g, b, seed = 1, colors = []) {
+export function applyGlobalFill(layers, g, b, seed = 1, colors = [], sampler = null) {
   if (!fillActive(g)) return layers;
   const rng = createRng(hashSeed(seed, 8811));
   const noise = createNoise(hashSeed(seed, 8812));
@@ -105,7 +183,9 @@ export function applyGlobalFill(layers, g, b, seed = 1, colors = []) {
     if (angleMode === 'random') angle += rng.range(-180, 180);
     else if (angleMode === 'alternate') angle += (i % 2) * (g.fillAngleStepDeg ?? 90);
     else if (angleMode === 'jitter') angle += rng.range(-1, 1) * (g.fillAngleStepDeg ?? 15);
-    const lines = fillRings(r.rings, fillOptions(g, { density, angleDeg: angle }), rng, noise);
+    const lines = vary === 'image' && sampler
+      ? imageToneFill(r.rings, fillOptions(g, { angleDeg: angle }), sampler, steps, strength, rng, noise)
+      : fillRings(r.rings, fillOptions(g, { density, angleDeg: angle }), rng, noise);
     budget -= lines.length;
     fills.push(...lines);
   });

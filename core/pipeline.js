@@ -100,7 +100,8 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   const layerCount = Math.max(1, Math.min(6, Math.round(globals.layerCount ?? 1)));
   const colors = globals.layerColors || DEFAULT_LAYER_COLORS;
 
-  const imageSampler = usesImage ? getSampler(inputs.image, drawBounds, globals) : null;
+  const fillImage = !!globals.fillShow && globals.fillShow !== 'design' && globals.fillDensityVariation === 'image';
+  const imageSampler = usesImage || (fillImage && inputs.image) ? getSampler(inputs.image, drawBounds, globals) : null;
   if (usesImage && !imageSampler) {
     return { paper, layers: [], stats: computeStats([]), timing: { generateMs: 0, postMs: 0 }, missingImage: true };
   }
@@ -140,7 +141,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
       shapeOutline: entries.some((e) => e.generator.meta.shapeAware) ? shapeWallFor(globals, drawBounds, runSeed, true) : null,
     });
     // Fyll: lukkede former, formen eller hele området (design, fyll eller begge)
-    layers = applyGlobalFill(layers, globals, drawBounds, runSeed, colors);
+    layers = applyGlobalFill(layers, globals, drawBounds, runSeed, colors, fillImage ? imageSampler : null);
     // Streffekter (forstyrrelser, avrunding, noder, doble streker) for alle algoritmer
     layers = applyStrokeEffects(layers, globals, drawBounds, runSeed, colors, { audio: inputs?.audioData });
     if (globals.enableClipping !== false) layers = clipLayers(layers, drawBounds);
