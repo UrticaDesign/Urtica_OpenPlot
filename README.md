@@ -111,8 +111,10 @@ kreditert med lenker under «Takk og kilder» i programmet og i [`generators/cre
 Data og kode fra andre (p5.js, OpenStreetMap, høydedata, stjernedata, QR-kode og mer) står med lisens i
 [`LICENSES/README.md`](LICENSES/README.md).
 
-**Lisens for dette prosjektet:** ikke valgt ennå. Inntil en lisens er lagt til, har Urtica design alle
-rettigheter til koden.
+**Lisens for dette prosjektet:** [MIT](LICENSE) © 2026 Urtica design. Koden kan brukes, endres og deles
+fritt, også kommersielt, så lenge lisensteksten og opphavsangivelsen følger med. Data og kode fra andre
+har sine egne lisenser, se over. Logoen «Urtica design» er ikke en del av MIT-lisensen. Tegningene du lager
+med programmet, er dine.
 
 ## For utviklere
 
@@ -173,5 +175,7 @@ The interface is in Norwegian, Danish and English (🌐 menu at the top).
 - **Privacy:** everything runs in your browser; nothing is uploaded.
 - **Credits:** every artist, paper and data source is credited with links in the app and in
   [`LICENSES/README.md`](LICENSES/README.md).
+- **License:** [MIT](LICENSE) © 2026 Urtica design (the Urtica design logo is not covered). Third-party data
+  and code keep their own licenses. The drawings you make are yours.
 
 *Made by Urtica design.*
