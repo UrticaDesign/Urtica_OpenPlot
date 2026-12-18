@@ -232,6 +232,14 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
       else notes.push(`Bildetype «${labelOf(gen, 'imageType', type)}».`);
       break;
     }
+    case 'mapFromImage': {
+      // Gammelt kart: jevn, lys bakgrunn med papirtone; trykt kart: rene farger; ellers flyfoto
+      const type = st.paperTone || (st.plainBackground && !st.colorful) ? 'oldMap' : st.colorful && st.whiteFrac > 0.25 ? 'printedMap' : st.edgeDensity < 0.08 ? 'aerialLines' : 'aerial';
+      Object.assign(p, gen.meta.presets?.[type] || {}, { imageType: type });
+      p.resolutionMm = round(clamp(short / 700, 0.18, 0.6), 0.01);
+      notes.push(`Bildetype «${labelOf(gen, 'imageType', type)}». Hver farge blir et eget lag; juster «Antall farger» hvis to ting som skal skilles havner i samme farge.`);
+      break;
+    }
     case 'squiggleCam':
       p.lineCount = Math.round(clamp(b.h / spacing, 20, 220));
       p.maxAmplitudeMm = round(spacing * 0.5, 0.05);
@@ -311,6 +319,11 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
   }
 
   const globals = suggestGlobals(st);
+  if (id === 'mapFromImage') {
+    // Fargene skal skilles: ikke fjern papiret eller press kontrasten (det gjør algoritmen selv)
+    globals.backgroundRemoval = 0;
+    globals.contrast = Math.min(globals.contrast, 1.15);
+  }
   if (globals.backgroundRemoval > 0) notes.push('Papirtone i bakgrunnen fjernes.');
   if (globals.gamma !== 1) notes.push(globals.gamma < 1 ? 'Mellomtonene gjøres mørkere fordi bildet er lyst.' : 'Mellomtonene lysnes fordi bildet er mørkt.');
   if (globals.contrast > 1.2) notes.push('Kontrasten økes fordi toneomfanget er lite.');
@@ -348,4 +361,5 @@ export const IMAGE_NEEDS = {
   imageTopography: 'Beste bilde: myke overganger, gjerne ansikt eller landskap.',
   scribbleSketch: 'Beste bilde: de fleste motiver med tydelig lys og skygge.',
   crossStitch: 'Beste bilde: lite motiv med få tonetrinn, gjerne ikon eller silhuett.',
+  mapFromImage: 'Beste bilde: skannet eller rett ovenfra fotografert kart med tydelige farger, eller et skarpt flyfoto. Skjev vinkel og gjenskinn gir rotete flater.',
 };

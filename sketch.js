@@ -2106,9 +2106,9 @@ function updateLegend() {
   if (!result || result.layers.length < 2) return;
   for (const layer of result.layers) {
     const s = document.createElement('span');
-    s.innerHTML = `<i class="swatch" style="background:${layerColor(layer.layerIndex)}"></i>${layer.layerIndex + 1} ${
+    s.innerHTML = `<i class="swatch" style="background:${layerColor(layer.layerIndex)}"></i>${layer.layerIndex + 1} <span>${
       layer.name || 'Lag ' + (layer.layerIndex + 1)
-    } · ${layer.polylines.length}`;
+    }</span> · ${layer.polylines.length}`;
     el.append(s);
   }
 }

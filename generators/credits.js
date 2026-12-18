@@ -65,6 +65,7 @@ export const ALGO_CREDITS = {
   textFrame: [['Egen énstrekskrift, inspirert av Allen V. Hersheys plotterskrifter (1967). Ingen Hershey-data er brukt.', W('Hershey_fonts')]],
   photoSketch: [SOBEL, HATCH],
   vectorize: [MARCHING, ['Stuart Lloyd: k-means-gruppering av farger (1957)', W('K-means_clustering')]],
+  mapFromImage: [['Stuart Lloyd: k-means-klynging av farger (1957)', W('K-means_clustering')], ['CIE L*a*b*-fargerom (1976)', W('CIELAB_color_space')], ['Skjelettering (tynning) for smale streker', W('Topological_skeleton')], ['Morfologisk åpning skiller streker fra flater', W('Opening_(morphology)')], MARCHING],
   centerline: [['Skjelettering (tynning) av strektegninger', W('Topological_skeleton')], SOBEL],
   squiggleCam: [['Maksim Surguy: SquiggleCam, som navnet og ideen kommer fra. Koden her er skrevet på nytt.', 'https://github.com/msurguy/SquiggleCam']],
   spiralPortrait: [['Spiralportretter er en kjent penplotter-teknikk; arkimedisk spiral', W('Archimedean_spiral')]],
