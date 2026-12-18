@@ -1,0 +1,48 @@
+// tools/build-offline.mjs
+// Lager offline-versjonen: én HTML-fil (offline/penplotter-generator.html) som kan lagres på egen
+// datamaskin og åpnes med et dobbeltklikk, uten internett og uten server.
+// Alt er lagt inn i filen: p5.js (LGPL-2.1), stilene, logoen, appen og Web Workeren.
+// Kart og demobildet hentes fra GitHub når maskinen er på nett.
+//
+// Bruk:  npm install esbuild  (et sted utenfor prosjektet)
+//        ESBUILD_MODULE=/sti/til/node_modules/esbuild/lib/main.js P5_FILE=/sti/til/p5.min.js node tools/build-offline.mjs
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const esbuild = await import(process.env.ESBUILD_MODULE || 'esbuild');
+const p5File = process.env.P5_FILE;
+if (!p5File || !fs.existsSync(p5File)) throw new Error('P5_FILE må peke på p5.min.js (versjon 1.11.13)');
+const p5src = fs.readFileSync(p5File, 'utf8');
+if (!p5src.startsWith('/*! p5.js v1.11.13')) throw new Error('Feil p5-versjon: ' + p5src.slice(0, 40));
+
+// Filer som appen henter med relative stier (kart, demobilde), hentes fra GitHub
+const BASE = 'https://raw.githubusercontent.com/UrticaDesign/Penplotter-svg-generator/main/core/offline.js';
+const common = { bundle: true, format: 'iife', write: false, charset: 'utf8', define: { 'import.meta.url': JSON.stringify(BASE) }, logLevel: 'warning', legalComments: 'inline', minifyWhitespace: true, minifySyntax: true };
+const app = (await esbuild.build({ ...common, entryPoints: [path.join(root, 'sketch.js')] })).outputFiles[0].text;
+const worker = (await esbuild.build({ ...common, entryPoints: [path.join(root, 'core/worker.js')] })).outputFiles[0].text;
+
+const safe = (js) => js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
+const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+const logo = 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets/urtica-design-logo.png')).toString('base64');
+const version = new Date().toISOString().slice(0, 10);
+
+let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const swap = (from, to) => {
+  if (!html.includes(from)) throw new Error('Fant ikke: ' + from);
+  html = html.split(from).join(to);
+};
+swap('<link rel="stylesheet" href="style.css" />', `<style>\n${css.replace(/<\/style/gi, '<\\/style')}\n</style>`);
+swap('<script src="https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js"></script>', `<script>\n/* p5.js 1.11.13, LGPL-2.1, https://p5js.org */\n${safe(p5src)}\n</script>`);
+swap('src="assets/urtica-design-logo.png"', `src="${logo}"`);
+swap(
+  '<script type="module" src="sketch.js"></script>',
+  `<script>\n// Web Workeren lagt inn som tekst, så den virker fra file://\nglobalThis.__PP_OFFLINE__ = ${JSON.stringify(version)};\nglobalThis.__PP_WORKER_URL__ = URL.createObjectURL(new Blob([${safe(JSON.stringify(worker))}], { type: 'text/javascript' }));\n</script>\n<script>\n${safe(app)}\n</script>`
+);
+swap('<title>Penplotter SVG-generator</title>', `<title>Penplotter SVG-generator (offline ${version})</title>`);
+fs.mkdirSync(path.join(root, 'offline'), { recursive: true });
+const out = path.join(root, 'offline/penplotter-generator.html');
+fs.writeFileSync(out, html);
+console.log('Skrev', out, (html.length / 1e6).toFixed(2), 'MB');

@@ -3687,5 +3687,11 @@ export const KEYS = [
 "Bruno Jobard og Wilfrid Lefer: jevnt fordelte strømlinjer (#)",
 "Kubelka–Munk: modell for blanding av pigmenter (forenklet)",
 "Dan Robbins og Palmer Paint Company: maling etter tall (#)",
-"Gunilla Borgefors: avstandskart med chamfer-metoden (#), plassering av tallene"
+"Gunilla Borgefors: avstandskart med chamfer-metoden (#), plassering av tallene",
+"Laget av Urtica design",
+"Bruk uten nett (offline-versjon)",
+"Hele programmet i én fil som kan lagres på din egen datamaskin. Åpne filen med et dobbeltklikk (Chrome, Edge, Firefox eller Safari). Den virker uten internett, og ingenting sendes noe sted.",
+"Uten nett virker ikke kartdata, steder på kart og demobildet, men alt annet virker, også egne bilder.",
+"⬇ Last ned offline-versjonen (omtrent # MB)",
+"Dette er offline-versjonen. Last ned en ny fil av og til for å få med nye funksjoner."
 ];

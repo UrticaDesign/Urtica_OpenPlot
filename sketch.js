@@ -22,7 +22,7 @@ import { PROFILE_KEYS, listProfiles, getProfile, saveProfile, deleteProfile, mak
 import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
 import { compactPreset, expandPreset, encodeCode, decodeCode, chunkCode } from './core/shareCode.js';
 import qrcode from './vendor/qrcode.mjs';
-import { FEEDBACK_EMAIL } from './feedback.config.js';
+import { FEEDBACK_EMAIL, PUBLIC_URL } from './feedback.config.js';
 import { exportPDF, describeImage, dataUrlToBytes } from './core/pdfExporter.js';
 import { PlotWorkerClient } from './core/workerClient.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
@@ -1725,6 +1725,7 @@ function loadTheme() {
 function applyTheme(t) {
   const vars = themeVars(themeColors(t.id, t.custom));
   for (const [k, v] of Object.entries(vars)) document.documentElement.style.setProperty(k, v);
+  document.documentElement.dataset.scheme = vars['color-scheme'] || 'light';
 }
 applyTheme(loadTheme());
 
@@ -2244,6 +2245,15 @@ function buildPenColorSection() {
   });
   wrap.append(title, rows, pal, buildColorHelp());
   return wrap;
+}
+
+// Offline-versjonen viser hvilken versjon den er, i stedet for nedlastingslenken
+function setupOfflineSection() {
+  if (!globalThis.__PP_OFFLINE__) return;
+  const link = document.querySelector('.offline-online');
+  if (link) link.hidden = true;
+  const note = document.getElementById('offline-note');
+  if (note) note.hidden = false;
 }
 
 // Fargehjelp: harmoni ut fra penn 1, ferdige paletter og råd ut fra lagene
@@ -2966,7 +2976,9 @@ async function currentCode() {
 
 /** Lenke som åpner generatoren med de samme innstillingene. */
 async function currentShareLink() {
-  const base = location.href.split('#')[0];
+  // Lenken skal virke for andre: den offentlige adressen, med mindre siden allerede åpnes derfra
+  const here = location.href.split('#')[0];
+  const base = PUBLIC_URL && !here.startsWith(PUBLIC_URL) && !/^https?:\/\/(localhost|127\.)/.test(here) ? PUBLIC_URL : here;
   return `${base}#k=${(await currentCode()).slice(5)}`;
 }
 
@@ -4299,6 +4311,7 @@ function init() {
   buildThemeSection();
   buildPrivacySection();
   buildCreditsSection();
+  setupOfflineSection();
   buildGeneratorSelect();
   buildGeneratorPanel();
   buildGlobalPanel();

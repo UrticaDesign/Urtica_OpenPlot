@@ -617,3 +617,14 @@ body.ui-beginner .beginner-only { display: block; }
 .paint-key ul { list-style: none; margin: 6px 0; padding: 0; font-size: 12.5px; }
 .paint-key li { display: flex; align-items: center; gap: 4px; margin: 3px 0; }
 .paint-key .swatch { width: 16px; height: 16px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,.25); flex: none; }
+
+/* Logo «Urtica design»: diskret i toppen og nederst i panelet */
+.brand { display: flex; align-items: center; }
+.brand-logo { height: 34px; width: auto; margin: -6px 0 -6px 12px; opacity: 0.8; }
+.made-by { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 24px 0 12px; opacity: 0.6; font-size: 11px; }
+.made-by img { width: 72px; height: auto; }
+:root[data-scheme='dark'] .brand-logo, :root[data-scheme='dark'] .made-by img { filter: invert(1); }
+
+/* Offline-versjon */
+.btn-link { display: inline-block; padding: 7px 12px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; }
+.btn-link:hover { filter: brightness(1.05); }

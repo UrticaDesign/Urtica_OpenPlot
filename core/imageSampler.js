@@ -216,7 +216,6 @@ export function createImageSampler(sourceImage, boundsMm, settings = {}) {
     width: W,
     height: H,
     placement: place,
-    settings: s,
     mmToPx,
     pxToMm,
     /** mm per piksel (gjennomsnitt) – nyttig for å velge steglengder */

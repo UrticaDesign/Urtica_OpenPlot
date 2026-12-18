@@ -3686,5 +3686,11 @@ export const EN = [
 "Bruno Jobard and Wilfrid Lefer: evenly spaced streamlines (#)",
 "Kubelka–Munk: model for mixing pigments (simplified)",
 "Dan Robbins and Palmer Paint Company: paint by number (#)",
-"Gunilla Borgefors: chamfer distance maps (#), placing the numbers"
+"Gunilla Borgefors: chamfer distance maps (#), placing the numbers",
+"Made by Urtica design",
+"Use without internet (offline version)",
+"The whole program in one file that can be saved on your own computer. Open the file with a double click (Chrome, Edge, Firefox or Safari). It works without internet, and nothing is sent anywhere.",
+"Without internet, map data, map places and the demo image do not work, but everything else does, including your own images.",
+"⬇ Download the offline version (about # MB)",
+"This is the offline version. Download a new file now and then to get new features."
 ];

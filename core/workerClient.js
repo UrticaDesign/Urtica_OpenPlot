@@ -7,7 +7,8 @@ import { getGenerator } from '../generators/index.js';
 import { runPipeline } from './pipeline.js';
 
 export class PlotWorkerClient {
-  constructor(url = new URL('./worker.js', import.meta.url)) {
+  // Offline-versjonen (én HTML-fil) legger workeren inn som tekst: globalThis.__PP_WORKER_URL__ (blob-URL)
+  constructor(url = globalThis.__PP_WORKER_URL__ || new URL('./worker.js', import.meta.url)) {
     this.url = url;
     this.worker = null;
     this.workerImageId = undefined; // hvilket bilde workeren har
@@ -23,7 +24,7 @@ export class PlotWorkerClient {
   ensureWorker() {
     if (this.worker || this.fallback) return;
     try {
-      this.worker = new Worker(this.url, { type: 'module' });
+      this.worker = new Worker(this.url, globalThis.__PP_WORKER_URL__ ? {} : { type: 'module' });
       this.workerImageId = undefined;
       this.workerMapId = undefined;
       this.workerAudioId = undefined;
