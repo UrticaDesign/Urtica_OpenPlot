@@ -93,6 +93,13 @@ export const GENERATORS = [mathCurves, joyPlot, flowField, schotter, noiseTopo, 
 for (const g of GENERATORS) widen(g.meta.params, WIDER_RANGES[g.meta.id]);
 // Presise visningsnavn fra katalogen
 for (const g of GENERATORS) if (NAMES[g.meta.id]) g.meta.name = NAMES[g.meta.id];
+// Alle design kan roteres på arket fra sitt eget panel (Urtica 18. desember)
+export const PLACEMENT_PARAMS = [
+  { type: 'heading', label: 'Plassering på arket' },
+  { key: 'designRotateDeg', label: 'Roter designet (°)', type: 'range', min: -180, max: 180, step: 1, default: 0, noRandom: true, help: 'Roterer hele designet rundt midten av tegneområdet. Formen og arket står stille.' },
+  { key: 'designRotateFit', label: 'Krymp så alt får plass', type: 'checkbox', default: true, noRandom: true, showIf: (p) => Math.abs(p.designRotateDeg || 0) > 0.01, help: 'Av: hjørnene som havner utenfor margen, klippes bort.' },
+];
+for (const g of GENERATORS) if (!g.meta.params.some((d) => d.key === 'designRotateDeg')) g.meta.params.push(...PLACEMENT_PARAMS);
 
 export function getGenerator(id) {
   return GENERATORS.find((g) => g.meta.id === id) || GENERATORS[0];

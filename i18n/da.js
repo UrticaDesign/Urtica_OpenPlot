@@ -3435,5 +3435,21 @@ export const DA = [
 "⇕ Lille",
 "⇕ Mellem",
 "⇕ Stor",
-"Ændr tegningens højde"
+"Ændr tegningens højde",
+"Placering på arket",
+"Roter designet (°)",
+"Roterer hele designet om midten af tegneområdet. Formen og arket står stille.",
+"Formindsk så alt er med",
+"Fra: hjørnerne, der havner uden for margenen, klippes væk.",
+"Færre noder",
+"Uden at ændre formen",
+"Forenkle (formen ændres)",
+"Fra (behold alle punkter)",
+"Punkter, der ligger på en ret linje mellem naboerne, og punkter oven på hinanden, fjernes. Tegningen ser ens ud, men filen bliver mindre, og plotteren kører jævnere.",
+"Fjerner flere punkter, så kurver bliver kantede og små detaljer forsvinder. Brug det som et udtryk, eller for at gøre store filer lette.",
+"Alle punkter fra algoritmen beholdes.",
+"Hvor meget formen kan ændres (mm)",
+"Største afstand en linje kan flytte sig. Lille tal = næsten ens, stort tal = grove, kantede former.",
+"Noder i tegningen: #.",
+"Før forenkling og sammenføjning: #."
 ];

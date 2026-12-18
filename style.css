@@ -575,7 +575,7 @@ body.ui-beginner .beginner-only { display: block; }
     display: block;
     position: absolute;
     top: 6px;
-    right: 6px;
+    left: 6px;
     z-index: 6;
     padding: 6px 10px;
     font-size: 13px;

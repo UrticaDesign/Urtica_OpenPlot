@@ -153,6 +153,25 @@ function faceRegions(layers, only, b, g) {
       const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (cell * 0.5)));
       for (let t = 0; t <= n; t++) mark(ax + ((bx - ax) * t) / n, ay + ((by - ay) * t) / n);
     }
+  // Små åpninger i strekene (f.eks. luften ved under-kryssene i keltiske knuter) lukkes, så rommene
+  // ikke lekker ut i hverandre. Veggene gjøres tykkere for merkingen, og rommene vokser tilbake etterpå.
+  let gapMm = Math.max(0, g.fillCloseGapsMm ?? 0);
+  for (const l of layers) if ((only === null || l.layerIndex === only) && l.fillGapMm) gapMm = Math.max(gapMm, l.fillGapMm);
+  const grow = Math.min(12, Math.ceil(gapMm / 2 / cell));
+  const thin = grow > 0 ? wall.slice() : null;
+  if (grow > 0) {
+    const R2 = grow * grow;
+    for (let j = 0; j < H; j++)
+      for (let i = 0; i < W; i++) {
+        if (!thin[j * W + i]) continue;
+        for (let dj = -grow; dj <= grow; dj++)
+          for (let di = -grow; di <= grow; di++) {
+            if (di * di + dj * dj > R2) continue;
+            const ii = i + di, jj = j + dj;
+            if (ii >= 0 && jj >= 0 && ii < W && jj < H) wall[jj * W + ii] = 1;
+          }
+      }
+  }
   // Kanten av tegneområdet er også en vegg
   for (let i = 0; i < W; i++) wall[i] = wall[(H - 1) * W + i] = 1;
   for (let j = 0; j < H; j++) wall[j * W] = wall[j * W + W - 1] = 1;
@@ -185,6 +204,24 @@ function faceRegions(layers, only, b, g) {
       }
     }
     faces.push({ id, n, i0, i1, j0, j1, touches });
+  }
+  // Rommene vokser tilbake inn i de fortykkede veggene (men aldri inn i selve strekene)
+  if (grow > 0) {
+    let front = [];
+    for (let c = 0; c < W * H; c++) if (label[c] >= 0) front.push(c);
+    for (let step = 0; step < grow && front.length; step++) {
+      const next = [];
+      for (const c of front) {
+        const i = c % W;
+        for (const d of [i > 0 ? c - 1 : -1, i < W - 1 ? c + 1 : -1, c - W, c + W]) {
+          if (d < 0 || d >= W * H || thin[d] || label[d] >= 0) continue;
+          label[d] = label[c];
+          faces[label[c]].n++;
+          next.push(d);
+        }
+      }
+      front = next;
+    }
   }
   const total = (W - 2) * (H - 2);
   const minCells = Math.max(4, (g.fillMinAreaMm2 ?? 4) / (cell * cell));

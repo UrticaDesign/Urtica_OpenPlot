@@ -3435,5 +3435,21 @@ export const EN = [
 "⇕ Small",
 "⇕ Medium",
 "⇕ Large",
-"Change the height of the drawing"
+"Change the height of the drawing",
+"Placement on the paper",
+"Rotate the design (°)",
+"Rotates the whole design around the centre of the drawing area. The shape and the paper stay still.",
+"Shrink so everything fits",
+"Off: corners that end up outside the margin are clipped away.",
+"Fewer nodes",
+"Without changing the shape",
+"Simplify (the shape changes)",
+"Off (keep all points)",
+"Points that lie on a straight line between their neighbours, and points on top of each other, are removed. The drawing looks the same, but the file gets smaller and the plotter runs more smoothly.",
+"Removes more points, so curves become angular and small details disappear. Use it as an expression, or to make large files light.",
+"All points from the algorithm are kept.",
+"How much the shape may change (mm)",
+"The largest distance a line may move. Small number = almost the same, large number = coarse, angular shapes.",
+"Nodes in the drawing: #.",
+"Before simplifying and joining: #."
 ];

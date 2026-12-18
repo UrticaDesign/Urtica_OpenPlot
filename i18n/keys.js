@@ -3436,5 +3436,21 @@ export const KEYS = [
 "⇕ Liten",
 "⇕ Middels",
 "⇕ Stor",
-"Endre høyden på tegningen"
+"Endre høyden på tegningen",
+"Plassering på arket",
+"Roter designet (°)",
+"Roterer hele designet rundt midten av tegneområdet. Formen og arket står stille.",
+"Krymp så alt får plass",
+"Av: hjørnene som havner utenfor margen, klippes bort.",
+"Færre noder",
+"Uten å endre formen",
+"Forenkle (formen endres)",
+"Av (behold alle punkter)",
+"Punkter som ligger på en rett linje mellom naboene, og punkter oppå hverandre, fjernes. Tegningen ser lik ut, men filen blir mindre og plotteren går jevnere.",
+"Fjerner flere punkter, så kurver blir kantete og små detaljer forsvinner. Bruk det som et uttrykk, eller for å gjøre store filer lette.",
+"Alle punkter fra algoritmen beholdes.",
+"Hvor mye formen kan endres (mm)",
+"Største avstand en linje kan flytte seg. Lite tall = nesten lik, stort tall = grove, kantete former.",
+"Noder i tegningen: #.",
+"Før forenkling og sammenslåing: #."
 ];

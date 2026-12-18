@@ -254,10 +254,14 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   }
   // Penntype: korte strøk og retning før optimaliseringen, flere strøk og dypping etterpå
   layers = applyPenBefore(layers, globals);
+  const nodesBefore = countPoints(layers);
   layers = optimizeLayers(layers, { ...globals, allowReverse: penAllowsReverse(globals) });
+  const nodesAfter = countPoints(layers);
   const pen = applyPenAfter(layers, globals, paper);
   layers = pen.layers;
   const stats = computeStats(layers.filter((l) => !l.screenOnly), globals.plotSpeedMmPerSec ?? 50);
+  stats.total.nodesBefore = nodesBefore;
+  stats.total.nodesAfter = nodesAfter;
   stats.total.dips = pen.dips;
   const t2 = now();
 
@@ -407,7 +411,8 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       shapeWall: entry.shapeArea && entry.shapeArea !== 'global' ? null : entry.generator.meta.shapeAware ? shapeOutline : shapeWall,
     });
     let maxIdx = -1;
-    for (const layer of raw || []) {
+    const turned = rotateDesign(raw || [], boundsMm, entry.params.designRotateDeg, entry.params.designRotateFit !== false);
+    for (const layer of turned) {
       const local = Math.max(0, Math.min(5, layer.layerIndex | 0));
       maxIdx = Math.max(maxIdx, local);
       const idx = Math.min(MAX_LAYERS - 1, base + local);
@@ -423,11 +428,39 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
         });
       }
       const target = byIndex.get(idx);
+      if (layer.fillGapMm) target.fillGapMm = Math.max(target.fillGapMm || 0, layer.fillGapMm);
       for (const pl of layer.polylines) target.polylines.push(pl);
     }
     base += Math.max(1, maxIdx + 1);
   });
   return [...byIndex.values()].sort((a, b) => a.layerIndex - b.layerIndex);
+}
+
+function countPoints(layers) {
+  let n = 0;
+  for (const l of layers) if (!l.screenOnly) for (const pl of l.polylines) n += pl.length;
+  return n;
+}
+
+/**
+ * Roterer et design rundt midten av tegneområdet. fit: krymp så det roterte designet holder seg
+ * innenfor området (bare hvis det ellers ville gått utenfor).
+ */
+export function rotateDesign(layers, b, deg, fit = true) {
+  const a = ((deg || 0) * Math.PI) / 180;
+  if (Math.abs(a) < 1e-6) return layers;
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const c = Math.cos(a), s = Math.sin(a);
+  const out = layers.map((l) => ({ ...l, polylines: l.polylines.map((pl) => pl.map(([x, y]) => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c])) }));
+  if (!fit) return out;
+  let mx = 0, my = 0, ox = 0, oy = 0;
+  for (const l of layers) for (const pl of l.polylines) for (const [x, y] of pl) { ox = Math.max(ox, Math.abs(x - cx)); oy = Math.max(oy, Math.abs(y - cy)); }
+  for (const l of out) for (const pl of l.polylines) for (const [x, y] of pl) { mx = Math.max(mx, Math.abs(x - cx)); my = Math.max(my, Math.abs(y - cy)); }
+  // Hold det roterte designet innenfor området, men ikke strammere enn originalen var
+  const limX = Math.max(b.w / 2, ox), limY = Math.max(b.h / 2, oy);
+  const k = Math.min(1, mx > 0 ? limX / mx : 1, my > 0 ? limY / my : 1);
+  if (k >= 0.9999) return out;
+  return out.map((l) => ({ ...l, polylines: l.polylines.map((pl) => pl.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k])) }));
 }
 
 /** Deler tegneområdet i kolonner × rader med mellomrom. */

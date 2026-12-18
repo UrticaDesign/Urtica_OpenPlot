@@ -1135,6 +1135,12 @@ function buildGlobalPanel() {
       det.append(all);
     }
     if (section === MAKER_SECTION) buildMakerControls(det);
+    if (section.title === 'Plotter-optimalisering') {
+      const ns = document.createElement('p');
+      ns.id = 'node-status';
+      ns.className = 'muted node-status';
+      det.append(ns);
+    }
     root.append(det);
   });
   refreshGlobalRelevance();
@@ -1452,6 +1458,11 @@ function buildGeneratorPanel() {
       if (def.preset && gen.meta.presets?.[v]) {
         Object.assign(params, gen.meta.presets[v]);
         buildGeneratorPanel();
+      } else if (def.onPick?.[v]) {
+        // Et valg kan gi et eget utgangspunkt (f.eks. superellipse = ett avrundet kvadrat); låste verdier står
+        const locked = keySet(state.locks, id);
+        for (const [k, val] of Object.entries(def.onPick[v])) if (!locked.has(k)) params[k] = val;
+        buildGeneratorPanel();
       } else refreshGenRelevance();
       scheduleRecompute();
     });
@@ -1744,6 +1755,13 @@ function updateStats() {
   $('stat-travel').textContent = (t.travelMm / 1000).toFixed(1);
   $('stat-time').textContent = formatDuration(t.seconds);
   $('stat-ms').textContent = `${Math.round(result.timing.generateMs + result.timing.postMs)} ms`;
+  const ns = $('node-status');
+  if (ns && t.nodesBefore != null) {
+    const fmtN = (n) => String(n);
+    const parts = [`Noder i tegningen: ${fmtN(t.nodesAfter)}.`];
+    if (t.nodesBefore > t.nodesAfter) parts.push(`Før forenkling og sammenslåing: ${fmtN(t.nodesBefore)}.`);
+    sentenceStatus(ns, parts);
+  }
   const pn = $('pen-notes');
   if (pn) {
     const notes = [...(result.notes || [])];

@@ -184,7 +184,9 @@ function buildBase(p, b, wall = null) {
   // Jevne, fyldige former (sirkel, oval, mangekant): hele nettet bøyes. Former med spisser og
   // innhakk (hjerte, stjerne, egne former): vanlige ruter inni, og randpunktene legges på kanten.
   const target = p.layout === 'panel' && p.shapeFit !== 'cells' ? warpTarget(p, b, wall) : null;
-  const warp = target && target.solidity >= 0.97 && target.roundness >= 0.85 && target.starShaped ? target : null;
+  // Mange ruter: hjørnene i det bøyde nettet blir klemt mot den runde kanten, så da brukes vanlige
+  // ruter med randpunktene lagt på kanten i stedet (gir jevne løkker hele veien rundt)
+  const warp = target && target.solidity >= 0.97 && target.roundness >= 0.85 && target.starShaped && Math.round(p.cols) < 10 && !globalThis.__noWarp ? target : null;
   const snap = target && !warp ? target : null;
   if (snap) wall = { mode: 'inside', inside: snap.inside, bbox: snap.bbox, rings: snap.rings };
   if (warp) {
@@ -612,7 +614,31 @@ function warpGrid(V, E, w) {
     w = { ...w, T: T2 };
   }
   const norm = V.map(([x, y]) => [Math.max(-1, Math.min(1, (x - mx) / sx)), Math.max(-1, Math.min(1, (y - my) / sy))]);
-  const isRim = norm.map(([x, y]) => Math.abs(x) > 1 - 1e-9 || Math.abs(y) > 1 - 1e-9);
+  // Randen: punkter på en kantlinje (rektangel eller åttekant med avskårne hjørner)
+  const isRim = new Array(V.length).fill(false);
+  let anyBorder = false;
+  for (const e of E) if (e.border) { isRim[e.a] = isRim[e.b] = true; anyBorder = true; }
+  if (!anyBorder) norm.forEach(([x, y], i) => { isRim[i] = Math.abs(x) > 1 - 1e-9 || Math.abs(y) > 1 - 1e-9; });
+  // Randpunktene i rekkefølge rundt midten, med lengde langs randen (i normerte enheter)
+  const rimIdx = [];
+  for (let i = 0; i < V.length; i++) if (isRim[i]) rimIdx.push(i);
+  const ang = (i) => { let a = Math.atan2(norm[i][1], norm[i][0]); if (a < 0) a += Math.PI * 2; return a; };
+  rimIdx.sort((i, j) => ang(i) - ang(j));
+  const rimPos = new Map();
+  {
+    let L = 0;
+    const lens = [0];
+    for (let k = 1; k <= rimIdx.length; k++) {
+      const a = norm[rimIdx[k - 1]], c = norm[rimIdx[k % rimIdx.length]];
+      L += Math.hypot(c[0] - a[0], c[1] - a[1]);
+      lens.push(L);
+    }
+    // Startpunktet (vinkel 0) ligger mellom siste og første punkt
+    const a0 = ang(rimIdx[0]), aN = ang(rimIdx[rimIdx.length - 1]) - Math.PI * 2;
+    const seg = lens[rimIdx.length] - lens[rimIdx.length - 1];
+    const off = a0 - aN > 1e-9 ? (seg * (a0 - 0)) / (a0 - aN) : 0;
+    rimIdx.forEach((i, k) => rimPos.set(i, (lens[k] + off) / (L || 1)));
+  }
   // Formens kant som lukket linje, med lengde langs kanten
   const rim = [];
   for (let k = 0; k <= K; k++) rim.push(edgePt((k / K) * Math.PI * 2, w.T[k], 1));
@@ -636,7 +662,7 @@ function warpGrid(V, E, w) {
   for (let i = 0; i < V.length; i++) {
     const [x, y] = norm[i];
     if (isRim[i]) {
-      const q = atLen((perim([x, y]) / 8) * total);
+      const q = atLen((rimPos.get(i) ?? perim([x, y]) / 8) * total);
       V[i][0] = q[0];
       V[i][1] = q[1];
       continue;
@@ -1415,14 +1441,16 @@ function generateKnot(b, p, shapeWall, seed, padF) {
   if (p.showGrid) for (const e of E) gridLines.push([V[e.a].slice(), V[e.b].slice()]);
 
   const layers = [];
+  // Åpningene ved under-kryssene er bevisste: si fra til fyllet (Rommene mellom strekene) at de skal regnes som lukket
+  const fillGapMm = p.weave === false ? 0.1 : Math.max(0, p.gapMm) + 0.2;
   if (p.layerMode === 'per-strand') {
     const n = Math.max(1, p.layerCount || 1);
     const by = Array.from({ length: n }, () => []);
     perStrand.forEach((pls, i) => by[i % n].push(...pls));
-    by.forEach((pls, i) => pls.length && layers.push({ layerIndex: i, name: `Løkker ${i + 1}`, polylines: pls }));
+    by.forEach((pls, i) => pls.length && layers.push({ layerIndex: i, name: `Løkker ${i + 1}`, polylines: pls, fillGapMm }));
   } else {
-    layers.push({ layerIndex: 0, name: 'Knuter', polylines: main });
-    if (inner.length) layers.push({ layerIndex: 1, name: 'Indre streker', polylines: inner });
+    layers.push({ layerIndex: 0, name: 'Knuter', polylines: main, fillGapMm });
+    if (inner.length) layers.push({ layerIndex: 1, name: 'Indre streker', polylines: inner, fillGapMm });
   }
   if (gridLines.length) layers.push({ layerIndex: layers.length, name: 'Rutenett', color: '#bbbbbb', polylines: gridLines });
   return layers;

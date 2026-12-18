@@ -188,10 +188,56 @@ export function optimizeLayers(layers, opts = {}) {
       pls = sortPolylines(pls, pos, allowReverse);
       if (allowReverse && opts.sortQuality === 'better') pls = improveOrder(pls, { start: pos });
     }
+    // Færre noder: 'exact' fjerner bare punkter som ikke endrer formen synlig (0,01 mm), 'simplify' forenkler
+    const nr = opts.nodeReduce ?? 'exact';
+    if (nr === 'exact') pls = pls.map((pl) => reduceNodes(pl, 0.01));
+    else if (nr === 'simplify') pls = pls.map((pl) => reduceNodes(pl, Math.max(0.01, opts.nodeSimplifyMm ?? 0.5)));
     if ((opts.penDownGapMm ?? 0) > 0) pls = bridgeGaps(pls, opts.penDownGapMm);
     if (pls.length) pos = pls[pls.length - 1][pls[pls.length - 1].length - 1];
     return { ...layer, polylines: pls };
   });
+}
+
+/**
+ * Fjerner punkter oppå hverandre og punkter som ligger nærmere enn tol fra linjen mellom naboene
+ * (Ramer–Douglas–Peucker). Start og slutt beholdes alltid, også for lukkede linjer.
+ */
+export function reduceNodes(pl, tol) {
+  if (pl.length < 3) return pl;
+  const pts = [pl[0]];
+  for (let i = 1; i < pl.length; i++) {
+    const a = pts[pts.length - 1], b = pl[i];
+    if (Math.abs(a[0] - b[0]) > 1e-6 || Math.abs(a[1] - b[1]) > 1e-6 || i === pl.length - 1) pts.push(b);
+  }
+  if (pts.length < 3) return pts;
+  const keep = new Uint8Array(pts.length);
+  keep[0] = 1;
+  keep[pts.length - 1] = 1;
+  const stack = [[0, pts.length - 1]];
+  const t2 = tol * tol;
+  while (stack.length) {
+    const [i0, i1] = stack.pop();
+    const [ax, ay] = pts[i0], [bx, by] = pts[i1];
+    const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+    let best = -1, bi = -1;
+    for (let i = i0 + 1; i < i1; i++) {
+      const [px, py] = pts[i];
+      let d2;
+      if (len2 < 1e-12) d2 = (px - ax) ** 2 + (py - ay) ** 2;
+      else {
+        const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+        d2 = (px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2;
+      }
+      if (d2 > best) { best = d2; bi = i; }
+    }
+    if (bi >= 0 && best > t2) {
+      keep[bi] = 1;
+      stack.push([i0, bi], [bi, i1]);
+    }
+  }
+  const out = [];
+  for (let i = 0; i < pts.length; i++) if (keep[i]) out.push(pts[i]);
+  return out;
 }
 
 /** Slår sammen linjer bare når slutten av én møter starten av en annen (retningen beholdes). */
