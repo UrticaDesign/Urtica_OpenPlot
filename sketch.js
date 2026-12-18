@@ -363,6 +363,7 @@ async function recompute() {
   busyTimer = setTimeout(() => setBusy(true, 0), 150);
   try {
     rawResult = await client.run(request, (v) => setBusy(true, v));
+    sheetQr = state.globals.qrOnSheet ? await buildSheetQr() : null;
     deriveResult();
   } catch (err) {
     if (err && err.cancelled) return; // erstattet av en nyere jobb eller avbrutt
@@ -1095,6 +1096,7 @@ function buildGlobalPanel() {
         refreshGlobalRelevance();
       });
       globalControls.set(def.key, ctrl);
+      if (def.key && def.type !== 'heading') addFavStar(ctrl, def.key);
       det.append(ctrl);
       if (def.key === 'layerDistribution') det.append(buildPenColorSection());
       if (def.key === 'shapeType') det.append(buildCustomShapeRow());
@@ -1181,8 +1183,16 @@ function buildGlobalPanel() {
       all.className = 'primary export-other';
       all.textContent = 'Last ned valgte formater samlet (zip)';
       all.addEventListener('click', () => downloadBundle());
+      const series = document.createElement('button');
+      series.type = 'button';
+      series.id = 'btn-export-series';
+      series.className = 'export-other';
+      series.textContent = 'Serie: 10 varianter med ulik seed (zip)';
+      series.title = 'Lager ti SVG-filer med seed, seed + 1, … og samler dem i én zip, med et oversiktsark i PNG';
+      series.addEventListener('click', () => downloadSeries(10, series));
       det.append(btn);
       det.append(all);
+      det.append(series);
     }
     if (section === MAKER_SECTION) buildMakerControls(det);
     if (section.title === 'Plotter-optimalisering') {
@@ -1193,7 +1203,94 @@ function buildGlobalPanel() {
     }
     root.append(det);
   });
+  root.prepend(buildFavSection());
   refreshGlobalRelevance();
+}
+
+// ---------------------------------------------------------------- favoritter (★)
+const FAV_KEY = 'penplotter-generator:favorites:v1';
+const favControls = new Map();
+function readFavs() {
+  try {
+    const v = JSON.parse(localStorage.getItem(FAV_KEY) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+function writeFavs(list) {
+  try {
+    localStorage.setItem(FAV_KEY, JSON.stringify(list));
+  } catch {
+    /* ikke lagret */
+  }
+}
+function addFavStar(ctrl, key) {
+  const star = document.createElement('span');
+  star.className = 'fav-star';
+  star.setAttribute('role', 'button');
+  star.tabIndex = 0;
+  const paint = () => {
+    const on = readFavs().includes(key);
+    star.textContent = on ? '★' : '☆';
+    star.title = on ? 'Fjern fra favoritter' : 'Legg til i favoritter (vises øverst)';
+    star.classList.toggle('on', on);
+  };
+  paint();
+  const toggle = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const list = readFavs();
+    const i = list.indexOf(key);
+    if (i >= 0) list.splice(i, 1);
+    else list.push(key);
+    writeFavs(list);
+    for (const s of document.querySelectorAll(`.fav-star[data-fav="${key}"]`)) s._paint?.();
+    const old = document.getElementById('fav-section');
+    const open = old?.open;
+    const fresh = buildFavSection();
+    if (old) old.replaceWith(fresh);
+    if (open || i < 0) fresh.open = true;
+  };
+  star.dataset.fav = key;
+  star._paint = paint;
+  star.addEventListener('click', toggle);
+  star.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') toggle(e);
+  });
+  ctrl.firstChild?.after(star);
+}
+function buildFavSection() {
+  favControls.clear();
+  const det = document.createElement('details');
+  det.className = 'group fav-section';
+  det.id = 'fav-section';
+  const sum = document.createElement('summary');
+  sum.textContent = '★ Favoritter';
+  det.append(sum);
+  const keys = readFavs();
+  const defs = new Map(GLOBAL_SECTIONS.flatMap((sec) => sec.params).filter((d) => d.key).map((d) => [d.key, d]));
+  let n = 0;
+  for (const key of keys) {
+    const def = defs.get(key);
+    if (!def) continue;
+    const ctrl = buildControl(def, () => state.globals[key], (v) => {
+      globalControls.get(key)?._set?.(v);
+      onGlobalChange(key, v);
+      refreshGlobalRelevance();
+    });
+    favControls.set(key, ctrl);
+    addFavStar(ctrl, key);
+    det.append(ctrl);
+    n++;
+  }
+  if (!n) {
+    const p = document.createElement('p');
+    p.className = 'muted';
+    p.textContent = 'Trykk ☆ ved en innstilling for å samle den her.';
+    det.append(p);
+  }
+  return det;
 }
 
 const globalSections = [];
@@ -1223,8 +1320,79 @@ function bindUiLevel() {
   applyUiLevel(uiLevel);
 }
 
+/** Hjelpetekster under innstillingene: kan skjules for et mer kompakt panel. Huskes på enheten. */
+function bindHelpToggle() {
+  const btn = document.getElementById('btn-help-toggle');
+  if (!btn) return;
+  const KEY = 'penplotter-generator:hidehelp';
+  const apply = (hide) => {
+    document.body.classList.toggle('hide-help', hide);
+    btn.setAttribute('aria-pressed', String(!hide));
+    btn.title = hide ? 'Vis forklaringene under innstillingene' : 'Skjul forklaringene under innstillingene';
+  };
+  apply(localStorage.getItem(KEY) === '1');
+  btn.addEventListener('click', () => {
+    const hide = !document.body.classList.contains('hide-help');
+    try {
+      localStorage.setItem(KEY, hide ? '1' : '0');
+    } catch {
+      /* ikke lagret */
+    }
+    apply(hide);
+  });
+}
+
+/** Søk i innstillingene: viser bare feltene som passer, og åpner seksjonene de står i. */
+function bindSettingsSearch() {
+  const input = document.getElementById('settings-search');
+  if (!input) return;
+  const status = document.getElementById('settings-search-status');
+  let opened = null;
+  const run = () => {
+    const q = input.value.trim().toLowerCase();
+    const panel = document.getElementById('panel');
+    const fields = [...panel.querySelectorAll('#gen-params [data-key], #global-params [data-key]')].filter((f) => f.classList.contains('field'));
+    const groups = [document.getElementById('gen-section'), ...panel.querySelectorAll('#global-params > details.group')].filter(Boolean);
+    document.body.classList.toggle('searching', !!q);
+    if (!q) {
+      for (const f of fields) f.classList.remove('search-miss');
+      for (const g of groups) g.classList.remove('search-miss');
+      if (opened) for (const [g, was] of opened) g.open = was;
+      opened = null;
+      if (status) status.textContent = '';
+      return;
+    }
+    if (!opened) opened = groups.map((g) => [g, g.open]);
+    let hits = 0;
+    for (const g of groups) {
+      let any = false;
+      for (const f of g.querySelectorAll('[data-key].field')) {
+        if (f.closest('#fav-section') && g.id !== 'fav-section') continue;
+        const text = (f.querySelector('span')?.textContent || '') + ' ' + (f.querySelector('.field-help')?.textContent || '');
+        const ok = text.toLowerCase().includes(q) && !f.hidden;
+        f.classList.toggle('search-miss', !ok);
+        if (ok) {
+          any = true;
+          hits++;
+        }
+      }
+      g.classList.toggle('search-miss', !any);
+      g.open = any;
+    }
+    if (status) status.textContent = hits ? `${hits} treff` : 'Ingen treff';
+  };
+  input.addEventListener('input', run);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      input.value = '';
+      run();
+    }
+  });
+}
+
 function onGlobalChange(key, value) {
   state.globals[key] = value;
+  favControls.get(key)?._set?.(value);
   if (key === 'fileNamePreset' && value !== 'custom' && FILENAME_PRESETS[value]) setGlobal('fileNameTemplate', FILENAME_PRESETS[value]);
   if (key === 'fileNameTemplate' || key === 'fileNamePreset' || key === 'fileTitle') updateFilenamePreview();
   if (key === 'layerCount') refreshGenRelevance();
@@ -1311,6 +1479,7 @@ let relevanceQueued = false;
 function setGlobal(key, value) {
   state.globals[key] = value;
   globalControls.get(key)?._set(value);
+  favControls.get(key)?._set?.(value);
   if (!relevanceQueued) {
     relevanceQueued = true;
     queueMicrotask(() => {
@@ -1433,9 +1602,38 @@ function rollDice() {
   scheduleRecompute();
 }
 
+// Egne startpunkter per algoritme («mitt standardoppsett»), lagret i nettleseren
+const USER_DEFAULTS_KEY = 'penplotter-generator:userdefaults:v1';
+function readUserDefaults() {
+  try {
+    const v = JSON.parse(localStorage.getItem(USER_DEFAULTS_KEY) || '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+}
+function userDefaultFor(id) {
+  return readUserDefaults()[id] || null;
+}
+function setUserDefault(id, params) {
+  const all = readUserDefaults();
+  if (params) all[id] = params;
+  else delete all[id];
+  try {
+    localStorage.setItem(USER_DEFAULTS_KEY, JSON.stringify(all));
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** Standardverdier for algoritmen: mitt eget standardoppsett hvis det finnes, ellers appens. */
+function startParams(gen) {
+  return { ...defaultParams(gen), ...(userDefaultFor(gen.meta.id) || {}) };
+}
+
 function resetGenerator() {
   const gen = currentGenerator();
-  state.paramsByGenerator[gen.meta.id] = defaultParams(gen);
+  state.paramsByGenerator[gen.meta.id] = startParams(gen);
   state.locks[gen.meta.id] = [];
   state.userSet[gen.meta.id] = [];
   buildGeneratorPanel();
@@ -1471,7 +1669,25 @@ function buildDiceRow() {
   note.className = 'muted dice-note';
   const n = keySet(state.userSet, state.generatorId).size + keySet(state.locks, state.generatorId).size;
   note.textContent = n ? `Terningen beholder ${n} innstilling${n === 1 ? '' : 'er'} du har låst eller endret (merket med prikk).` : 'Trykk 🔒 ved en innstilling for å låse den.';
-  row.append(dice, reset, forget, note);
+  // Mitt standardoppsett for denne algoritmen
+  const mine = document.createElement('button');
+  mine.type = 'button';
+  mine.className = 'link';
+  mine.id = 'btn-user-default';
+  const hasMine = !!userDefaultFor(state.generatorId);
+  mine.textContent = hasMine ? 'Glem mitt standardoppsett' : 'Lagre som mitt standardoppsett';
+  mine.title = hasMine ? '«Nullstill» går da tilbake til appens standard' : '«Nullstill» går da tilbake til disse innstillingene i stedet for appens standard';
+  mine.addEventListener('click', () => {
+    const id = state.generatorId;
+    if (userDefaultFor(id)) setUserDefault(id, null);
+    else {
+      const { layerCount, ...params } = currentParams();
+      setUserDefault(id, params);
+    }
+    buildGeneratorPanel();
+  });
+  reset.title = hasMine ? 'Tilbake til mitt standardoppsett for denne algoritmen' : reset.title;
+  row.append(dice, reset, forget, mine, note);
   return row;
 }
 
@@ -1711,6 +1927,13 @@ function switchGenerator(newId) {
     return;
   }
   state.generatorId = newId;
+  // Mitt standardoppsett brukes når algoritmen ikke er endret ennå
+  {
+    const g = getGenerator(newId);
+    const mine = userDefaultFor(g.meta.id);
+    const cur = state.paramsByGenerator[g.meta.id];
+    if (mine && (!cur || !keySet(state.userSet, g.meta.id).size)) state.paramsByGenerator[g.meta.id] = startParams(g);
+  }
   // Viskede linjer hører til tegningen som var; ny algoritme starter uten
   if (state.globals.eraseMarks?.length) {
     state.globals.eraseMarks = [];
@@ -2170,12 +2393,64 @@ function penColors() {
 function deriveResult() {
   if (!rawResult) return;
   const marks = state.globals.eraseMarks || [];
-  if (!marks.length) {
+  const qr = state.globals.qrOnSheet && sheetQr ? sheetQr : null;
+  if (!marks.length && !qr) {
     result = rawResult;
     return;
   }
-  const layers = applyEraseMarks(rawResult.layers, marks);
+  let layers = marks.length ? applyEraseMarks(rawResult.layers, marks) : rawResult.layers;
+  if (qr) {
+    const idx = Math.min(11, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
+    layers = [...layers, { layerIndex: idx, name: 'QR-kode med innstillingene', color: '#111111', polylines: qr }];
+  }
   result = { ...rawResult, layers, stats: computeStats(layers.filter((l) => !l.screenOnly), state.globals.plotSpeedMmPerSec ?? 50) };
+}
+
+// QR-kode på selve arket: lenke med innstillingene, tegnet som korte vannrette streker per mørk rute
+let sheetQr = null;
+async function buildSheetQr() {
+  const g = state.globals;
+  const paper = rawResult?.paper;
+  if (!g.qrOnSheet || !paper) return null;
+  let text;
+  try {
+    text = g.qrContent === 'code' ? await currentCode() : await currentShareLink();
+  } catch {
+    return null;
+  }
+  let qr;
+  try {
+    qr = qrcode(0, 'L');
+    qr.addData(text, 'Byte');
+    qr.make();
+  } catch {
+    return null;
+  }
+  const n = qr.getModuleCount();
+  const size = Math.max(10, Number(g.qrSizeMm) || 25);
+  const m = size / n;
+  const edge = 5;
+  const corner = g.qrCorner || 'br';
+  const x0 = corner === 'tl' || corner === 'bl' ? edge : paper.widthMm - edge - size;
+  const y0 = corner === 'tl' || corner === 'tr' ? edge : paper.heightMm - edge - size;
+  const pen = Math.max(0.15, Number(g.penWidthMm) || 0.4);
+  const lines = Math.max(1, Math.ceil(m / pen));
+  const out = [];
+  for (let r = 0; r < n; r++)
+    for (let k = 0; k < lines; k++) {
+      const y = y0 + r * m + ((k + 0.5) * m) / lines;
+      let c = 0;
+      while (c < n) {
+        if (!qr.isDark(r, c)) { c++; continue; }
+        let e = c;
+        while (e < n && qr.isDark(r, e)) e++;
+        // Pennen er rund: trekk endene inn en halv pennebredde så rutene ikke vokser
+        const a = x0 + c * m + pen / 2, b = x0 + e * m - pen / 2;
+        out.push(b > a ? [[a, y], [b, y]] : [[a, y], [a + 0.01, y]]);
+        c = e;
+      }
+    }
+  return out;
 }
 
 function applyPenColors() {
@@ -2913,6 +3188,63 @@ async function downloadBundle() {
   }
 }
 
+/** Serie-eksport: n varianter med seed, seed + 1, … i én zip, med et lite oversiktsark. */
+async function downloadSeries(n = 10, btn = null) {
+  if (!result) return;
+  const start = state.globals.seed;
+  const label = btn?.textContent;
+  const files = [];
+  const thumbs = [];
+  try {
+    for (let i = 0; i < n; i++) {
+      if (btn) btn.textContent = `Lager variant ${i + 1} av ${n} …`;
+      state.globals.seed = Math.max(1, Math.min(999999, start + i));
+      document.getElementById('seed-input').value = state.globals.seed;
+      await recompute();
+      if (!result) continue;
+      files.push({ name: filename('svg'), data: exportSVG({ layers: exportLayers(), paper: result.paper, penWidthMm: state.globals.penWidthMm, meta: exportMeta(), background: exportBackground() }) });
+      thumbs.push({ seed: state.globals.seed, url: thumbnailDataUrl(240) });
+    }
+  } finally {
+    state.globals.seed = start;
+    document.getElementById('seed-input').value = start;
+    await recompute();
+    if (btn) btn.textContent = label;
+  }
+  if (!files.length) return;
+  // Oversiktsark: alle variantene med seed under
+  const cols = 5, cell = 240, pad = 28;
+  const rows = Math.ceil(thumbs.length / cols);
+  const sheet = document.createElement('canvas');
+  sheet.width = cols * cell;
+  sheet.height = rows * (cell + pad);
+  const ctx = sheet.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, sheet.width, sheet.height);
+  ctx.fillStyle = '#333333';
+  ctx.font = '16px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  for (let i = 0; i < thumbs.length; i++) {
+    const t = thumbs[i];
+    const x = (i % cols) * cell, y = Math.floor(i / cols) * (cell + pad);
+    if (t.url) {
+      const img = new Image();
+      await new Promise((r) => {
+        img.onload = r;
+        img.onerror = r;
+        img.src = t.url;
+      });
+      const k = Math.min((cell - 12) / img.width, (cell - 12) / img.height);
+      ctx.drawImage(img, x + (cell - img.width * k) / 2, y + 6, img.width * k, img.height * k);
+    }
+    ctx.fillText(`seed ${t.seed}`, x + cell / 2, y + cell + 18);
+  }
+  const png = await new Promise((r) => sheet.toBlob(r, 'image/png'));
+  if (png) files.push({ name: 'oversikt.png', data: new Uint8Array(await png.arrayBuffer()) });
+  const base = filename('x').replace(/\.x$/, '');
+  await saveFile(`${base}_serie-${n}.zip`, new Blob([buildZip(files)], { type: 'application/zip' }), 'application/zip');
+}
+
 function downloadSVG() {
   if (!result) return;
   // Lange plott: flere filer på høyst valgt antall minutter, i en zip
@@ -3409,9 +3741,89 @@ function refreshPresetList(selected = '') {
     const o = document.createElement('option');
     o.value = name;
     o.textContent = name;
+    o.className = 'no-i18n';
     sel.append(o);
   }
   sel.value = selected;
+  renderPresetGallery();
+}
+
+/** Galleri: små forhåndsbilder av de lagrede oppsettene. Trykk for å bruke. */
+function renderPresetGallery() {
+  const box = document.getElementById('preset-gallery');
+  if (!box) return;
+  box.innerHTML = '';
+  const names = listPresets();
+  box.hidden = !names.length;
+  for (const name of names) {
+    const p = getPreset(name);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'gallery-item';
+    b.title = name;
+    if (p?.thumb) {
+      const img = document.createElement('img');
+      img.src = p.thumb;
+      img.alt = name;
+      b.append(img);
+    } else {
+      const ph = document.createElement('span');
+      ph.className = 'gallery-empty';
+      ph.textContent = getGenerator(p?.generatorId).meta.name;
+      b.append(ph);
+    }
+    const cap = document.createElement('span');
+    cap.className = 'gallery-name no-i18n';
+    cap.textContent = name;
+    b.append(cap);
+    b.addEventListener('click', () => {
+      if (!p) return;
+      document.getElementById('preset-select').value = name;
+      applyPreset(p);
+      presetStatus(`Bruker «${name}».`);
+    });
+    box.append(b);
+  }
+}
+
+/** Tegner lagene på et lerret: px per mm, ekte pennetykkelse, valgfri bakgrunn (null = gjennomsiktig). */
+function renderLayersCanvas(layers, paper, pxPerMm, background, penWidthMm) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(paper.widthMm * pxPerMm));
+  c.height = Math.max(1, Math.round(paper.heightMm * pxPerMm));
+  const ctx = c.getContext('2d');
+  if (background) {
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, c.width, c.height);
+  }
+  ctx.scale(pxPerMm, pxPerMm);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(penWidthMm, 0.6 / pxPerMm);
+  for (const l of layers) {
+    ctx.strokeStyle = l.color || '#111111';
+    ctx.beginPath();
+    for (const pl of l.polylines) {
+      if (pl.length < 2) continue;
+      ctx.moveTo(pl[0][0], pl[0][1]);
+      for (let i = 1; i < pl.length; i++) ctx.lineTo(pl[i][0], pl[i][1]);
+    }
+    ctx.stroke();
+  }
+  return c;
+}
+
+/** Lite forhåndsbilde (JPEG data-URL) av tegningen, til galleriet. */
+function thumbnailDataUrl(maxPx = 140) {
+  if (!result?.paper) return null;
+  const paper = result.paper;
+  const k = maxPx / Math.max(paper.widthMm, paper.heightMm);
+  try {
+    const layers = result.layers.filter((l) => !l.screenOnly).map((l) => ({ ...l, color: layerColor(l.layerIndex) }));
+    return renderLayersCanvas(layers, paper, k, paperHex(), Math.max(0.3, Number(state.globals.penWidthMm) || 0.4)).toDataURL('image/jpeg', 0.75);
+  } catch {
+    return null;
+  }
 }
 
 const genDefaults = (id) => defaultParams(getGenerator(id));
@@ -3721,7 +4133,7 @@ function bindPresetControls() {
       nameInput.focus();
       return;
     }
-    if (savePreset(name, currentPreset())) {
+    if (savePreset(name, { ...currentPreset(), thumb: thumbnailDataUrl(140) })) {
       refreshPresetList(name);
       nameInput.value = '';
       presetStatus(`Lagret «${name}».`);
@@ -4036,6 +4448,18 @@ function renderProfileCheck(ev) {
 }
 
 function downloadPNG() {
+  const g = state.globals;
+  if ((g.pngMode || 'sheet') === 'sheet' && result?.paper) {
+    // Hele arket i valgt oppløsning med ekte pennetykkelse, eventuelt gjennomsiktig
+    const dpi = Math.max(72, Math.min(600, Number(g.pngDpi) || 300));
+    let pxPerMm = dpi / 25.4;
+    const maxSide = 12000;
+    const big = Math.max(result.paper.widthMm, result.paper.heightMm) * pxPerMm;
+    if (big > maxSide) pxPerMm *= maxSide / big;
+    const layers = exportLayers().map((l) => ({ ...l, color: g.monochromePreview ? (isDarkPaper() ? '#ffffff' : '#111111') : l.color }));
+    const canvas = renderLayersCanvas(layers, result.paper, pxPerMm, g.pngTransparent ? null : paperHex(), Number(g.penWidthMm) || 0.4);
+    return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob && save(filename('png'), blob, 'image/png')), 'image/png'));
+  }
   if (!p5inst) return;
   const canvas = p5inst.canvas || document.querySelector('#canvas-holder canvas');
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob && save(filename('png'), blob, 'image/png')), 'image/png'));
@@ -4850,6 +5274,8 @@ function init() {
   applyCodeFromLink();
   bindHistoryControls();
   bindUiLevel();
+  bindHelpToggle();
+  bindSettingsSearch();
   bindStackControls();
   bindStageTools();
   bindLanguage();

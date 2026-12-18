@@ -48,6 +48,7 @@
         <div class="ui-level" role="group" aria-label="Hvor mange innstillinger som vises">
           <button type="button" data-uilevel="beginner" title="Viser de viktigste innstillingene og forklaringer. Tekniske innstillinger beholder gode standardverdier.">🌱 Enkel</button>
           <button type="button" data-uilevel="expert" title="Viser alle innstillinger">🛠 Alle innstillinger</button>
+          <button type="button" id="btn-help-toggle" class="help-toggle" aria-pressed="true" title="Skjul forklaringene under innstillingene">❔</button>
         </div>
         <label class="field">
           <span>Algoritme</span>
@@ -76,6 +77,11 @@
         <p id="seed-note" class="muted seed-note" hidden>Denne algoritmen er ren matematikk eller følger bildet, så seed endrer ingenting. Endre innstillingene for å få nye varianter.</p>
       </section>
 
+
+      <div class="settings-search">
+        <input id="settings-search" type="search" placeholder="Søk i innstillingene, for eksempel «vinkel»" aria-label="Søk i innstillingene" autocomplete="off" />
+        <span id="settings-search-status" class="muted"></span>
+      </div>
 
       <details class="group" id="gen-section">
         <summary id="gen-title">Parametere</summary>
@@ -239,6 +245,7 @@
           <img id="qr-preview" class="qr-preview" alt="QR-kode med innstillingene" hidden />
         </div>
         <p id="preset-status" class="muted status"></p>
+        <div id="preset-gallery" class="preset-gallery" hidden></div>
       </details>
       <footer class="made-by">
         <img src="assets/urtica-design-logo.png" alt="Urtica design" />

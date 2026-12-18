@@ -664,3 +664,23 @@ details.seed-help p { margin: 4px 0 0; }
 #stage.cb-deutan canvas { filter: url(#cb-deutan); }
 #stage.cb-tritan canvas { filter: url(#cb-tritan); }
 #stage.cb-achro canvas { filter: url(#cb-achro); }
+
+/* Galleri over lagrede oppsett */
+.preset-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 8px 0; }
+.gallery-item { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px; border: 1px solid var(--border, #ddd); border-radius: 8px; background: var(--panel-2, #fafafa); cursor: pointer; font-size: 11px; text-align: center; min-height: 0; }
+.gallery-item img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; background: #fff; border-radius: 4px; }
+.gallery-empty { display: flex; align-items: center; justify-content: center; aspect-ratio: 1 / 1; font-size: 10px; color: var(--text-2, #777); background: #fff; border-radius: 4px; padding: 4px; }
+.gallery-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Søk, favoritter og hjelpetekster */
+.settings-search { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; }
+.settings-search input { flex: 1; min-width: 0; }
+.settings-search span { font-size: 12px; white-space: nowrap; }
+.search-miss { display: none !important; }
+body.searching #global-params .param-heading, body.searching #gen-params .param-heading { display: none; }
+.fav-star { cursor: pointer; color: var(--text-2, #999); font-size: 13px; margin-left: 4px; user-select: none; }
+.fav-star.on { color: #e0a800; }
+.fav-section summary { color: #b88600; }
+body.hide-help .field-help { display: none !important; }
+.ui-level .help-toggle { flex: 0 0 auto; width: 38px; padding: 0; }
+.ui-level .help-toggle[aria-pressed="false"] { opacity: 0.55; }
