@@ -88,23 +88,28 @@ button.link { background: none; border: none; color: var(--muted); padding: 4px 
 }
 
 .group { border-bottom: 1px solid var(--line); padding: 8px 0 12px; }
-.group h2 {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  margin: 6px 0 10px;
-  cursor: default;
-}
+/* Overskriftene i panelet: et farget felt med strek i aksentfargen, så de skiller seg fra bakgrunnen
+   (Urtica 18. des.). Fargen følger valgt tema; color-mix gir en lys tone av aksentfargen. */
+.group h2,
 details.group > summary {
   list-style: none;
-  font-size: 11px;
+  font-size: 11.5px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
+  letter-spacing: 0.07em;
+  color: var(--text);
+  background: var(--panel-2);
+  background: color-mix(in srgb, var(--accent) 13%, var(--panel));
+  border-left: 4px solid var(--accent);
+  border-radius: 4px;
+  padding: 7px 10px;
   margin: 6px 0 10px;
   cursor: pointer;
 }
+.group h2 { cursor: default; }
+details.group > summary:hover { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
+details.group[open] > summary { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
+details.group > summary::before { color: var(--accent); }
 details.group > summary::before { content: '▸ '; }
 details.group[open] > summary::before { content: '▾ '; }
 details.sub { margin-top: 8px; }
