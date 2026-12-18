@@ -17,6 +17,7 @@ const escapeXml = (s) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
+import { plotOrder } from './plotExtras.js';
 export function polylineToPathData(pl, decimals = 3) {
   let d = `M${fmt(pl[0][0], decimals)} ${fmt(pl[0][1], decimals)}`;
   for (let i = 1; i < pl.length; i++) d += `L${fmt(pl[i][0], decimals)} ${fmt(pl[i][1], decimals)}`;
@@ -57,16 +58,7 @@ export function exportSVG({ layers, paper, penWidthMm = 0.5, meta = null, decima
 
   // Rekkefølgen i filen er rekkefølgen plotteren tegner i: plassering av kar først, og med maling
   // lyse farger før mørke
-  const light = (c) => {
-    const m = /^#?([0-9a-f]{6})$/i.exec(c || '');
-    if (!m) return 0;
-    const v = parseInt(m[1], 16);
-    return 0.2126 * ((v >> 16) & 255) + 0.7152 * ((v >> 8) & 255) + 0.0722 * (v & 255);
-  };
-  const sorted = layers
-    .filter((l) => l.polylines && l.polylines.length)
-    .slice()
-    .sort((a, b) => (b.plotFirst ? 1 : 0) - (a.plotFirst ? 1 : 0) || (a.lightFirst && b.lightFirst ? light(b.color) - light(a.color) : 0) || a.layerIndex - b.layerIndex);
+  const sorted = plotOrder(layers);
 
   for (const layer of sorted) {
     const n = layer.layerIndex + 1;

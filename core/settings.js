@@ -220,6 +220,9 @@ export const GLOBAL_SECTIONS = [
       { key: 'paintLightFirst', label: 'Lyse farger først', type: 'checkbox', default: true, showIf: { dipEnabled: true }, help: 'Lagene plottes fra lyseste til mørkeste farge, slik en akvarellmaler arbeider. Mørke detaljer kommer til slutt.' },
       { key: 'paintDryPause', label: 'Pause før hvert lag (tørking og nytt kar)', type: 'checkbox', default: false, showIf: { dipEnabled: true }, help: 'Lagnavnet får et utropstegn først. Inkscape-utvidelsen for AxiDraw (og iDraw, som bygger på den) stopper da før laget, så malingen kan tørke og karene fylles. Test med din utvidelse først.' },
       { key: 'paintSpeedPct', label: 'Saktere strøk med pensel (% av vanlig fart, 0 = av)', type: 'range', min: 0, max: 100, step: 5, default: 0, showIf: { dipEnabled: true }, help: 'Skrives i lagnavnet som +S (AxiDraw-utvidelsen). Saktere bevegelser gir jevnere strøk. Test med din utvidelse først.' },
+      { key: 'paintWetFirst', label: 'Våte flater først (akvarell)', type: 'checkbox', default: false, showIf: { dipEnabled: true }, help: 'Lag med mye maling per flate (vask, fyll, store flater) plottes før tynne detaljer, som i akvarellmaling: vått først, så tørre detaljer til slutt.' },
+      { key: 'paintDryMinutes', label: 'Tørketid før hvert lag (minutter, 0 = av)', type: 'range', min: 0, max: 60, step: 1, default: 0, showIf: { dipEnabled: true }, help: 'Plotteren tar pause før hvert lag, og tørketiden står i lagnavnet så den vises i Inkscape og iDraw-programmet.' },
+      { key: 'dipGradientSteps', label: 'Blekk-gradering: vanndypp mellom hvert malingsdypp (0 = av)', type: 'range', min: 0, max: 8, step: 1, default: 0, showIf: { dipEnabled: true, dipWater: true }, help: 'Etter malingsdyppet dyppes penselen bare i vann noen ganger, så blekket blir lysere og lysere (fra mørk til lys tone) før neste malingsdypp.' },
     ],
   },
   {
@@ -333,6 +336,10 @@ export const GLOBAL_SECTIONS = [
       { key: 'nodeSimplifyMm', label: 'Hvor mye formen kan endres (mm)', type: 'range', min: 0.05, max: 10, step: 0.05, default: 0.5, showIf: { nodeReduce: 'simplify' }, help: 'Største avstand en linje kan flytte seg. Lite tall = nesten lik, stort tall = grove, kantete former.' },
       { key: 'plotSpeedMmPerSec', label: 'Plottehastighet (mm/s)', type: 'range', min: 10, max: 150, step: 1, default: 50, help: 'Brukes til å anslå tiden. Selve hastigheten stilles i Inkscape (iDraw-utvidelsen).' },
       { key: 'splitPlotMinutes', label: 'Del opp lange plott: høyst minutter per fil (0 = av)', type: 'range', min: 0, max: 120, step: 5, default: 0, help: 'SVG-nedlastingen blir en zip med flere filer som plottes etter hverandre på samme ark. Mellom filene kan pennen sjekkes, blekket fylles og papiret kontrolleres. Filene har samme størrelse og lag, så alt havner på riktig sted.' },
+      { key: 'layerSpeeds', label: 'Fart per lag (%), for eksempel «1:30, 3:80»', type: 'text', singleLine: true, default: '', help: 'Lagnummer og fart i prosent. Blir lagkoder (+S) i SVG-filen som iDraw/AxiDraw-programmet leser: tregere for tusj og pensel, raskere for kulepenn.' },
+      { key: 'penTestStroke', label: 'Prøvestrek i margen før hvert lag', type: 'checkbox', default: false, help: 'En liten sikksakk i hjørnet før hvert lag, så blekket flyter før motivet begynner. Hold margen der minst 10 mm.' },
+      { key: 'penTestCorner', label: 'Prøvestreken i', type: 'select', options: ['tl', 'tr', 'bl', 'br'], labels: { tl: 'Øvre venstre hjørne', tr: 'Øvre høyre hjørne', bl: 'Nedre venstre hjørne', br: 'Nedre høyre hjørne' }, default: 'tl', showIf: { penTestStroke: true } },
+      { key: 'resumePct', label: 'Gjenoppta et avbrutt plott: start ved (% av strekene)', type: 'range', min: 0, max: 99, step: 0.5, default: 0, help: 'Fjerner det som allerede er tegnet, i samme rekkefølge som plotteren tegner. Se hvor langt plottet kom, og sett prosenten litt lavere. Husk å sette den tilbake til 0 etterpå.' },
     ],
   },
 ];

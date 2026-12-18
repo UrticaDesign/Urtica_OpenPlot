@@ -15,6 +15,7 @@ import { shapeRings, shapeOutline, clipToShape, shapeTester, wallJoin } from './
 import { applyStrokeEffects } from './strokeEffects.js';
 import { applyGlobalFill } from './globalFill.js';
 import { applySymmetry } from './symmetry.js';
+import { applyLayerSpeeds, addPenTestStrokes, resumeFrom, markWetness, addDryTime } from './plotExtras.js';
 import { exhibitBounds, exhibitPanels, applyPanels } from './exhibit.js';
 import { proportionBounds, proportionGuides } from './proportions.js';
 import { optimizeLayers, computeStats } from './optimizer.js';
@@ -278,8 +279,14 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   const nodesBefore = countPoints(layers);
   layers = optimizeLayers(layers, { ...globals, allowReverse: penAllowsReverse(globals), strokeDir: strokeDirectionOf(globals) });
   const nodesAfter = countPoints(layers);
+  // Prøvestrek før hvert lag, akvarell-rekkefølge og gjenoppta fra en prosent (før dypping, så første dypp kommer med)
+  layers = addPenTestStrokes(layers, globals, paper);
+  if (globals.dipEnabled && globals.paintWetFirst) layers = markWetness(layers);
+  if (globals.resumePct > 0) layers = resumeFrom(layers.map((l) => ({ ...l, lightFirst: !!globals.dipEnabled && globals.paintLightFirst !== false })), globals.resumePct);
   const pen = applyPenAfter(layers, globals, paper);
   layers = pen.layers;
+  if (globals.dipEnabled && globals.paintDryMinutes > 0) layers = addDryTime(layers, globals.paintDryMinutes);
+  layers = applyLayerSpeeds(layers, globals);
   const stats = computeStats(layers.filter((l) => !l.screenOnly), globals.plotSpeedMmPerSec ?? 50);
   stats.total.nodesBefore = nodesBefore;
   stats.total.nodesAfter = nodesAfter;

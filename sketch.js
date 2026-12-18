@@ -14,7 +14,7 @@ import { runPipeline, DEFAULT_LAYER_COLORS, shapeWallFor } from './core/pipeline
 import { FILENAME_PRESETS, exportSVG, buildFilename, DEFAULT_FILENAME_TEMPLATE } from './core/svgExporter.js';
 import { PAPER_BACKGROUNDS, PAPER_TYPES, DARK_PAPERS, defaultMargin } from './core/paper.js';
 import { HARMONY_IDS, HARMONY_LABELS, COLOR_PALETTES, harmonyColors, analyzeColors, rgbToHsl, hexToRgb } from './core/colorHelp.js';
-import { PEN_TYPES, dipWells } from './core/penTypes.js';
+import { PEN_TYPES, dipWells, cleaningLayers } from './core/penTypes.js';
 import { normalizeSignature } from './core/signature.js';
 import { randomSeed } from './core/prng.js';
 import { saveFile } from './core/download.js';
@@ -1150,6 +1150,21 @@ function buildGlobalPanel() {
         scheduleRecompute();
       });
       det.insertBefore(fit, rs);
+      const clean = document.createElement('button');
+      clean.type = 'button';
+      clean.className = 'link dip-clean';
+      clean.id = 'btn-clean-brush';
+      clean.textContent = '⬇ Last ned rengjøringsfil (vasker penselen i vannkaret)';
+      clean.title = 'En egen kort SVG som rører penselen rundt i vannkaret, stryker av og er ferdig. Plott den mellom øktene.';
+      clean.addEventListener('click', () => {
+        const paper = result?.paper;
+        if (!paper) return;
+        const { layers } = cleaningLayers(state.globals, paper, state.globals.dipRepeats ?? 3);
+        if (!layers.length) return;
+        const svg = exportSVG({ layers, paper, penWidthMm: state.globals.penWidthMm, background: null });
+        saveFile('rengjoring-pensel.svg', new Blob([svg], { type: 'image/svg+xml' }), 'image/svg+xml');
+      });
+      det.insertBefore(clean, rs);
     }
     if (section.title.startsWith('Penntype')) root.append(buildProfileSection());
     if (section === EXPORT_SECTION) {

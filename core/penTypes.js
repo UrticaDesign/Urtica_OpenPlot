@@ -316,9 +316,17 @@ function insertDips(layers, g, wells) {
   const out = layers.map((l) => {
     if (!l.polylines.length || l.name === 'Plassering av kar (tegn først med blyant)') return l;
     const paint = wells.find((w) => w.kind === 'paint' && (w.layer === l.layerIndex || w.layer == null)) || wells.find((w) => w.kind === 'paint');
+    // Blekk-gradering: etter malingsdyppet kommer bare vanndypp, så blekket blir lysere og lysere
+    const grad = water ? Math.max(0, Math.round(g.dipGradientSteps ?? 0)) : 0;
+    let k = 0;
     const dipNow = (first) => {
       dips++;
       const res = [];
+      if (grad > 0 && !first && k++ % (grad + 1) !== grad) {
+        res.push(...dipMotion(water, g));
+        return res;
+      }
+      if (grad > 0 && !first) k = 0;
       if (water && (seq === 'water-paint' || (seq === 'rinse-on-layer' && first))) res.push(...dipMotion(water, g));
       if (paint) res.push(...dipMotion(paint, g));
       return res;
@@ -356,4 +364,18 @@ function lengthOf(pl) {
   let s = 0;
   for (let i = 1; i < pl.length; i++) s += Math.hypot(pl[i][0] - pl[i - 1][0], pl[i][1] - pl[i - 1][1]);
   return s;
+}
+
+/**
+ * Rengjøringsfil: penselen vaskes i vannkaret (eller i alle karene når det ikke finnes vannkar),
+ * stryker av mot kanten og parkerer i hjørnet. Plottes som et eget, kort plott.
+ */
+export function cleaningLayers(g, paper, rounds = 4) {
+  const g2 = { ...g, dipEnabled: true, dipWater: true, dipMotion: 'circle', dipRepeats: Math.max(2, Math.round(rounds)), dipWipe: true };
+  const wells = dipWells(g2, paper, [{ layerIndex: 0, polylines: [[[0, 0], [1, 1]]] }]);
+  const water = wells.list.filter((w) => w.kind === 'water');
+  const use = water.length ? water : wells.list;
+  const pls = [];
+  for (let i = 0; i < 2; i++) for (const w of use) pls.push(...dipMotion(w, g2));
+  return { layers: pls.length ? [{ layerIndex: 0, name: 'Rengjøring av penselen', color: '#1c7ed6', polylines: pls }] : [], notes: wells.notes };
 }
