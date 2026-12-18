@@ -3920,5 +3920,21 @@ export const DA = [
 "Søg i indstillingerne, for eksempel «vinkel»",
 "Søg i indstillingerne",
 "# træf",
-"Ingen træf"
+"Ingen træf",
+"Matematiske kurver",
+"Tegnemaskiner og penduler",
+"Geometriske mønstre og fliser",
+"Optiske effekter",
+"Støj, flow og ryglinjer",
+"Vækst og naturprocesser",
+"Fysik og dynamiske systemer",
+"#D-former",
+"Billede: konturer og skitse",
+"Billede: skravering",
+"Billede: rastrering og punkter",
+"Billede: én sammenhængende linje",
+"Kort og himmel (ægte data)",
+"Fiktive verdener",
+"Pensel og maling",
+"Tekst, lyd og værktøjer"
 ];

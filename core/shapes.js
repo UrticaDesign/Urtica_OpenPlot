@@ -536,7 +536,8 @@ function buildEdgeIndex(rings) {
     x0 = Math.min(x0, a[0]); x1 = Math.max(x1, a[0]);
     y0 = Math.min(y0, a[1]); y1 = Math.max(y1, a[1]);
   }
-  const G = 48;
+  // Rutenettet tilpasses antall kanter: små former (f.eks. et kvadrat) trenger ikke 48 × 48 ruter
+  const G = Math.max(1, Math.min(48, Math.ceil(Math.sqrt(edges.length) * 2)));
   const cw = (x1 - x0) / G || 1, ch = (y1 - y0) / G || 1;
   const cells = Array.from({ length: G * G }, () => []);
   const rows = Array.from({ length: G }, () => []); // kanter per rad, for punkt-i-polygon

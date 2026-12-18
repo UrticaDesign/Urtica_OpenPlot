@@ -3920,5 +3920,21 @@ export const EN = [
 "Search the settings, for example «angle»",
 "Search the settings",
 "# matches",
-"No matches"
+"No matches",
+"Mathematical curves",
+"Drawing machines and pendulums",
+"Geometric patterns and tiles",
+"Optical effects",
+"Noise, flow and ridge lines",
+"Growth and natural processes",
+"Physics and dynamical systems",
+"#D shapes",
+"Image: contours and sketch",
+"Image: hatching",
+"Image: halftone and dots",
+"Image: one continuous line",
+"Maps and sky (real data)",
+"Fictional worlds",
+"Brush and paint",
+"Text, sound and tools"
 ];

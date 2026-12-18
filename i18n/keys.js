@@ -3921,5 +3921,21 @@ export const KEYS = [
 "Søk i innstillingene, for eksempel «vinkel»",
 "Søk i innstillingene",
 "# treff",
-"Ingen treff"
+"Ingen treff",
+"Matematiske kurver",
+"Tegnemaskiner og pendler",
+"Geometriske mønstre og fliser",
+"Optiske effekter",
+"Støy, flyt og rygglinjer",
+"Vekst og naturprosesser",
+"Fysikk og dynamiske systemer",
+"#D-former",
+"Bilde: konturer og skisse",
+"Bilde: skravering",
+"Bilde: rastrering og punkter",
+"Bilde: én sammenhengende linje",
+"Kart og himmel (ekte data)",
+"Fiktive verdener",
+"Pensel og maling",
+"Tekst, lyd og verktøy"
 ];

@@ -24,7 +24,7 @@ som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dan
 
 ## Hva programmet gjør
 
-- **86 algoritmer i 17 grupper:** matematiske kurver, tegnemaskiner og pendler, geometriske mønstre og
+- **87 algoritmer i 17 grupper:** matematiske kurver, tegnemaskiner og pendler, geometriske mønstre og
   fliser (blant annet Schotter, Truchet, keltiske knuter og labyrinter), optiske effekter, støy og flyt,
   vekst og naturprosesser, fysikk, 3D-former, bilde til strek (konturer, skravering, punkter, én
   sammenhengende linje), kart og stjernehimmel fra ekte data, fiktive verdener, pensel og maling,
@@ -162,7 +162,7 @@ ESBUILD_MODULE=node_modules/esbuild/lib/main.js P5_FILE=node_modules/p5/lib/p5.m
 ## English summary
 
 **Penplotter SVG generator** is a browser app that makes plot-ready SVG files for pen plotters in real
-millimetres. It has 86 algorithms in 17 groups (mathematical curves, drawing machines, tiles and Celtic
+millimetres. It has 87 algorithms in 17 groups (mathematical curves, drawing machines, tiles and Celtic
 knots, op art, flow fields, growth, 3D, image to line art, maps and star maps from real data, brush and
 paint, text and sound) and shared tools for shapes, fills, stroke effects, frames, proportions and colour.
 The interface is in Norwegian, Danish and English (🌐 menu at the top).
