@@ -552,3 +552,47 @@ body.ui-beginner .beginner-only { display: block; }
   #topbar .brand { display: none; }
   #stage-tools button { padding: 5px 7px; }
 }
+
+/* Mobil, stående: tegningen står fast øverst mens innstillingene ruller under den.
+   Høyden kan veksles mellom liten, middels og stor med knappen oppe til høyre på tegningen. */
+.stage-size { display: none; }
+@media (max-width: 760px) and (orientation: portrait) {
+  /* body må ikke være en egen rullebeholder, ellers virker ikke «sticky» */
+  body { grid-template-rows: auto auto auto; overflow: visible; }
+  #stage {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    height: 40vh;
+    height: 40svh;
+    min-height: 200px;
+    background: var(--bg);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  }
+  body.stage-s #stage { height: 26vh; height: 26svh; min-height: 150px; }
+  body.stage-l #stage { height: 62vh; height: 62svh; }
+  .stage-size {
+    display: block;
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 6;
+    padding: 6px 10px;
+    font-size: 13px;
+    border-radius: 16px;
+    opacity: 0.92;
+  }
+  .to-drawing.show { display: none; }
+  /* Verktøyene på én stripe nederst som kan rulles sidelengs, så de dekker lite av tegningen */
+  #stage-tools {
+    left: 0; right: 0; bottom: 0; max-width: none;
+    flex-direction: row; flex-wrap: nowrap; gap: 4px; align-items: center;
+    overflow-x: auto; padding: 3px 4px; background: var(--overlay);
+    border-top: 1px solid var(--line); -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  #stage-tools .tool-row { flex-wrap: nowrap; flex: 0 0 auto; padding: 1px; gap: 2px; border: none; background: none; }
+  #stage-tools .tool-row + .tool-row { border-left: 1px solid var(--line); padding-left: 4px; }
+  #stage-tools button { white-space: nowrap; }
+  #stage-tools button { padding: 5px 7px; font-size: 12px; min-width: 30px; }
+  #stage-tools .zoom-level { font-size: 12px; min-width: 3em; }
+}

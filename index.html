@@ -210,6 +210,7 @@
         <p id="busy-warn" class="busy-warn" hidden>Dette tar tid. Innstillinger merket ⚠ gjør beregningen tung; senk dem, eller trykk Avbryt.</p>
       </div>
       <div id="canvas-holder"></div>
+      <button id="btn-stage-size" type="button" class="stage-size" title="Endre høyden på tegningen">⇕ Middels</button>
       <div id="stage-tools" data-tool="view">
         <div class="tool-row">
           <button id="btn-zoom-out" type="button" title="Zoom ut">−</button>
@@ -254,6 +255,25 @@
         var show = function () { btn.classList.toggle('show', window.scrollY > window.innerHeight * 0.6); };
         window.addEventListener('scroll', show, { passive: true });
         btn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+        // Mobil: høyden på tegningen som står fast øverst (liten, middels, stor), huskes til neste gang
+        var sizeBtn = document.getElementById('btn-stage-size');
+        var sizes = ['m', 'l', 's'];
+        var names = { s: '⇕ Liten', m: '⇕ Middels', l: '⇕ Stor' };
+        var cur = 'm';
+        try { cur = localStorage.getItem('penplotter-stage-size') || 'm'; } catch (e) {}
+        if (sizes.indexOf(cur) < 0) cur = 'm';
+        var apply = function () {
+          document.body.classList.remove('stage-s', 'stage-l');
+          if (cur !== 'm') document.body.classList.add('stage-' + cur);
+          sizeBtn.textContent = names[cur];
+          window.dispatchEvent(new Event('resize'));
+        };
+        sizeBtn.addEventListener('click', function () {
+          cur = sizes[(sizes.indexOf(cur) + 1) % sizes.length];
+          try { localStorage.setItem('penplotter-stage-size', cur); } catch (e) {}
+          apply();
+        });
+        apply();
       })();
     </script>
     <script type="module" src="sketch.js"></script>

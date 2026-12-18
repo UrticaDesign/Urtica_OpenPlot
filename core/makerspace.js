@@ -271,6 +271,44 @@ export function pathsToHPGL(paths, paper) {
   return out.join('\n') + '\n';
 }
 
+// ---------------------------------------------------------------- Silhouette Cameo
+
+/** Fargekoder i DXF (ACI) som Silhouette Studio viser som ulike linjefarger. */
+const SIL_ACI = [7, 1, 5, 3, 6, 4, 2, 30];
+
+/**
+ * Silhouette Cameo (Silhouette Studio). Basic-utgaven åpner DXF, Designer Edition og høyere også SVG.
+ * use: 'cut' = lukkede former (eller alle linjer) kuttes; 'sketch' = Cameo tegner med Sketch-penn, ett lag per penn.
+ */
+export function silhouetteGroups(layers, { use = 'cut', source = 'closed', minAreaMm2 = 1 } = {}) {
+  if (use === 'sketch') {
+    const groups = usable(layers).map((l, k) => ({
+      name: l.name || `Penn ${k + 1}`,
+      color: l.color && l.color !== '#ffffff' ? l.color : '#000000',
+      dxfName: `PENN_${k + 1}`,
+      aci: SIL_ACI[k % SIL_ACI.length],
+      polylines: l.polylines.filter((pl) => pl.length >= 2),
+    }));
+    const lines = groups.reduce((n, g) => n + g.polylines.length, 0);
+    return { groups, stats: { pens: groups.length, lines, closed: 0, open: 0, removedSmall: 0 } };
+  }
+  const { closed, open } = splitClosedOpen(layers);
+  let paths = closed.map((c) => c.pl).filter((pl) => polygonArea(pl) >= minAreaMm2);
+  const removedSmall = closed.length - paths.length;
+  paths = innerFirst(paths);
+  if (source === 'all') paths = [...open.map((o) => o.pl), ...paths];
+  const groups = [{ name: 'Kutt', color: '#ff0000', dxfName: 'KUTT', aci: 1, polylines: paths }];
+  return { groups, stats: { pens: 1, lines: paths.length, closed: closed.length, open: open.length, removedSmall } };
+}
+
+/** Ytre mål (mm) for et sett med linjer, eller null. */
+export function pathsBounds(paths) {
+  const pts = paths.flat();
+  if (!pts.length) return null;
+  const b = bbox(pts);
+  return { ...b, w: b.x1 - b.x0, h: b.y1 - b.y0 };
+}
+
 // ---------------------------------------------------------------- print-and-cut
 
 /**

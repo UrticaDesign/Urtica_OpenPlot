@@ -2323,16 +2323,22 @@ function buildMakerControls(det) {
 }
 
 /** Tegner lagene som PNG til trykk (print and cut). */
-async function renderPrintPNG(layers, paper, dpi, marks) {
+async function renderPrintPNG(layers, paper, dpi, marks, { crop = null, transparent = false } = {}) {
   const pxPerMm = dpi / 25.4;
-  const w = Math.round(paper.widthMm * pxPerMm);
-  const h = Math.round(paper.heightMm * pxPerMm);
+  // crop: bare et utsnitt av arket (mm), f.eks. nøyaktig rundt kuttkonturen
+  const ox = crop ? crop.x0 : 0;
+  const oy = crop ? crop.y0 : 0;
+  const w = Math.max(1, Math.round((crop ? crop.x1 - crop.x0 : paper.widthMm) * pxPerMm));
+  const h = Math.max(1, Math.round((crop ? crop.y1 - crop.y0 : paper.heightMm) * pxPerMm));
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, w, h);
+  if (!transparent) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+  }
+  ctx.translate(-ox * pxPerMm, -oy * pxPerMm);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.lineWidth = Math.max(1, state.globals.penWidthMm * pxPerMm);
@@ -2422,6 +2428,47 @@ async function downloadMaker() {
       if (near) msg.push('Tegningen går inn i hjørnene der merkene står. Øk margen, eller gjør tegningen mindre, så kutteren kan lese merkene.');
       if (!contour.length) msg.push('Fant ingen tegning å lage kontur rundt.');
       return makerStatus(msg, !contour.length || near);
+    }
+    if (g.makerMachine === 'silhouette') {
+      const asSvg = g.silFormat === 'svg';
+      const ext = asSvg ? 'svg' : 'dxf';
+      const write = (groups) => (asSvg ? Maker.groupsToSVG(groups, paper, { strokeMm: 0.1, title: base }) : Maker.groupsToDXF(groups, paper));
+      const mime = asSvg ? 'image/svg+xml' : 'application/dxf';
+      const sizeNote = (b) => (b ? `Størrelse: ${fmt(b.w, 1)} × ${fmt(b.h, 1)} mm. Sjekk at målene stemmer i Silhouette Studio etter åpning.` : '');
+      if (g.silUse === 'printcut') {
+        makerStatus('Lager kontur og PNG …');
+        await new Promise((r) => setTimeout(r, 0));
+        const contour = Maker.printCutContour(layers, paper, { bleedMm: g.silBleedMm, penWidthMm: g.penWidthMm, outerOnly: g.silOuterOnly });
+        const b = Maker.pathsBounds(contour);
+        if (!b) return makerStatus('Fant ingen tegning å lage kontur rundt.', true);
+        // PNG-en er klippet nøyaktig til kuttkonturens ytre mål, så de to kan midtstilles oppå hverandre i Studio
+        const png = await renderPrintPNG(layers, paper, g.silDpi, null, { crop: b, transparent: true });
+        const files = [
+          { name: `${base}_silhouette_trykk.png`, data: png },
+          { name: `${base}_silhouette_kuttkontur.${ext}`, data: write([{ name: 'Kuttkontur', color: '#ff0000', dxfName: 'KUTT', aci: 1, polylines: contour }]) },
+        ];
+        if (collector) files.forEach((f) => collector.push(f));
+        else await saveFile(`${base}_silhouette_print-and-cut.zip`, new Blob([buildZip(files)], { type: 'application/zip' }), 'application/zip');
+        return makerStatus([
+          `Silhouette print and cut: ${fmt(contour.length)} kuttkonturer og PNG i ${g.silDpi} dpi (zip).`,
+          sizeNote(b),
+          'I Studio: åpne kuttkonturen, dra inn PNG-en, merk begge og midtstill dem. Slå på registreringsmerker under Sideoppsett, og hold tegningen utenfor det skraverte feltet.',
+        ].filter(Boolean));
+      }
+      const { groups, stats } = Maker.silhouetteGroups(layers, { use: g.silUse, source: g.silSource, minAreaMm2: g.silMinAreaMm2 });
+      const all = groups.flatMap((gr) => gr.polylines);
+      txt(`${base}_silhouette_${g.silUse === 'sketch' ? 'penn' : 'kutt'}.${ext}`, write(groups), mime);
+      const b = Maker.pathsBounds(all);
+      if (g.silUse === 'sketch') {
+        const msg = [`Silhouette Sketch-penn: ${fmt(stats.lines)} linjer på ${fmt(stats.pens)} lag (ett lag per penn).`, sizeNote(b)];
+        if (!stats.lines) msg.push('Tegningen er tom.');
+        return makerStatus(msg.filter(Boolean), !stats.lines);
+      }
+      const msg = [`Silhouette-kuttfil: ${fmt(stats.closed - stats.removedSmall)} lukkede former.`, sizeNote(b)];
+      if (stats.removedSmall) msg.push(`${fmt(stats.removedSmall)} små biter er fjernet.`);
+      if (g.silSource === 'closed' && stats.open) msg.push(`${fmt(stats.open)} åpne linjer er utelatt.`);
+      if (!stats.closed && g.silSource === 'closed') msg.push('Tegningen har ingen lukkede former. Velg en algoritme med former, «Alle linjer», eller «Tegne med Sketch-penn».');
+      return makerStatus(msg.filter(Boolean), !stats.closed && g.silSource === 'closed');
     }
     if (g.makerMachine === 'cnc') {
       const opts = { depthMm: g.cncDepthMm, depthStepMm: g.cncDepthStepMm, passDepthMm: g.cncPassDepthMm, safeZMm: g.cncSafeZMm, feed: g.cncFeed, plunge: g.cncPlunge, spindle: g.cncSpindle, origin: g.cncOrigin };
@@ -3643,16 +3690,35 @@ function bindStageTools() {
     }
   };
 
+  const ERASING_TOOLS = new Set(['erase', 'restore', 'erase-lines', 'erase-whole']);
+  const commitPending = () => {
+    if (gesture?.type !== 'pending') return;
+    clearTimeout(gesture.timer);
+    const { start, ev } = gesture;
+    gesture = null;
+    if (pointers.size === 1) startSingle(start, ev);
+  };
+
   holder.addEventListener('contextmenu', (e) => e.preventDefault());
   holder.addEventListener('pointerdown', (e) => {
     if (!result) return;
-    holder.setPointerCapture?.(e.pointerId);
+    try { holder.setPointerCapture?.(e.pointerId); } catch {}
     const pt = local(e);
     pointers.set(e.pointerId, pt);
     if (pointers.size === 1) {
-      startSingle(pt, e);
+      // Berøring med viskeverktøy: vent litt før noe viskes, så en finger nummer to (klyping for zoom)
+      // rekker å komme. Da viskes ingenting.
+      if (e.pointerType === 'touch' && ERASING_TOOLS.has(tool)) {
+        const ev = { pointerType: e.pointerType, button: e.button };
+        gesture = { type: 'pending', start: pt, ev, timer: setTimeout(() => commitPending(), 160) };
+      } else startSingle(pt, e);
     } else if (pointers.size === 2) {
-      // To fingre: avbryt et påbegynt penselstrøk og start klyping
+      // To fingre: avbryt et påbegynt visk eller penselstrøk og start klyping
+      if (gesture?.type === 'pending') clearTimeout(gesture.timer);
+      if (gesture?.type === 'line-erase') {
+        state.globals.eraseMarks = gesture.before;
+        refreshAfterErase();
+      }
       if (gesture?.type === 'paint') {
         eraser.mask.data.set(gesture.snapshot);
         recount(eraser.mask);
@@ -3677,7 +3743,8 @@ function bindStageTools() {
     }
     if (!pointers.has(e.pointerId)) return;
     pointers.set(e.pointerId, pt);
-    if (!gesture) return;
+    if (gesture?.type === 'pending' && Math.hypot(pt[0] - gesture.start[0], pt[1] - gesture.start[1]) > 10) commitPending();
+    if (!gesture || gesture.type === 'pending') return;
     const { s } = viewTransform();
     if (gesture.type === 'knot-tap' && Math.hypot(pt[0] - gesture.start[0], pt[1] - gesture.start[1]) > 8) {
       gesture = { type: 'pan', last: gesture.last };
@@ -3742,6 +3809,13 @@ function bindStageTools() {
         gesture = imageGesture ? { type: 'idle-image', changed: true } : { type: 'idle' };
       }
       return;
+    }
+    // Et kort trykk med ett viskeverktøy: visk på stedet
+    if (gesture?.type === 'pending') {
+      const start = gesture.start;
+      clearTimeout(gesture.timer);
+      gesture = null;
+      if (e.type === 'pointerup') startSingle(start, { pointerType: 'touch', button: 0 });
     }
     if (gesture?.type === 'knot-tap') {
       knotTap(screenToMm(gesture.start[0], gesture.start[1]));
