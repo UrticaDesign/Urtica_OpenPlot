@@ -251,7 +251,6 @@ export function generate({ boundsMm, params: p, imageSampler: img, rng, noise, p
   const K = Math.max(2, Math.min(8, Math.round(p.colorCount)));
   const centers = kmeans(samples, K, rng).filter((c) => c.rgb);
   centers.sort((a, b) => a[0] - b[0]); // mørkest først
-  if (globalThis.__MFI_DEBUG) console.log(centers.map((c) => c.slice(0, 3).map((v) => v.toFixed(1)).join(",") + " n=" + c.count).join(" | "));
   let labels = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     let best = 0;
