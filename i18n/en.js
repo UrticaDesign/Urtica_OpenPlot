@@ -1126,7 +1126,7 @@ export const EN = [
 "Tap a crossing to turn it into a turn (break), or the other way round. Tap again to undo.",
 "Remove all your own changes to the knot",
 "Finish and go back to view",
-"Pen plotter SVG generator",
+"Penplotter svg-generator",
 "Curves from two oscillations at right angles.",
 "Frequency x",
 "Frequency y",
@@ -2872,7 +2872,7 @@ export const EN = [
 "Could not read the image: #",
 "Could not read the file:",
 "Could not read the file: #",
-"Made # with Pen plotter SVG generator. Page # is the vector drawing.",
+"Made # with Penplotter svg-generator. Page # is the vector drawing.",
 "Save over \"#\", or a new name",
 "The lines follow #, #–# mm between them.",
 "Lines / pen lifts",
@@ -3936,5 +3936,9 @@ export const EN = [
 "Maps and sky (real data)",
 "Fictional worlds",
 "Brush and paint",
-"Text, sound and tools"
+"Text, sound and tools",
+"Search for the place",
+"No matches.",
+"The hiking map needs a GPX file with your route (from a watch, Strava, Garmin etc.). Upload it under «Map». Without a track you only get the background map.",
+"The street map needs map data from OpenStreetMap. The test page cannot fetch from the internet: use «Fetch map data» in the web version or the offline file, or upload an .osm file under «Map» (on openstreetmap.org: Export)."
 ];

@@ -1126,7 +1126,7 @@ export const DA = [
 "Tryk på et kryds for at gøre det til en vending (brud), eller omvendt. Tryk igen for at fortryde.",
 "Fjern alle egne ændringer i knuden",
 "Afslut og gå tilbage til visning",
-"Penplotter SVG-generator",
+"Penplotter svg-generator",
 "Kurver fra to svingninger på tværs af hinanden.",
 "Frekvens x",
 "Frekvens y",
@@ -2872,7 +2872,7 @@ export const DA = [
 "Kunne ikke læse billedet: #",
 "Kunne ikke læse filen:",
 "Kunne ikke læse filen: #",
-"Lavet # med Penplotter SVG-generator. Side # er vektortegningen.",
+"Lavet # med Penplotter svg-generator. Side # er vektortegningen.",
 "Gem over «#», eller nyt navn",
 "Linjerne følger #, #–# mm mellem dem.",
 "Linjer / penløft",
@@ -3936,5 +3936,9 @@ export const DA = [
 "Kort og himmel (ægte data)",
 "Fiktive verdener",
 "Pensel og maling",
-"Tekst, lyd og værktøjer"
+"Tekst, lyd og værktøjer",
+"Søg efter stedet",
+"Ingen resultater.",
+"Turkortet har brug for en GPX-fil med din tur (fra ur, Strava, Garmin o.l.). Upload den under «Kort». Uden spor bliver det kun baggrundskortet.",
+"Gadekortet har brug for kortdata fra OpenStreetMap. Testsiden kan ikke hente fra nettet: brug «Hent kortdata» i netversionen eller offline-filen, eller upload en .osm-fil under «Kort» (på openstreetmap.org: Eksportér)."
 ];

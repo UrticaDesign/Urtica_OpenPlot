@@ -538,6 +538,7 @@ function updateImagePanelVisibility() {
   const usesMap = stackUsesMap();
   document.getElementById('map-section').hidden = !usesMap;
   if (usesMap) updateMapStatus();
+  else setStageNotice('');
   if (document.getElementById('stage-tools')) updateStageToolsVisibility();
 }
 
@@ -771,6 +772,19 @@ function updateMapStatus() {
     msgs.push(parts.join(' · '));
   }
   mapStatus(msgs.join(' '), warn);
+  // Tydelig beskjed på tegneflaten når kartet mangler det viktigste (GPX-spor eller gatedata)
+  let stageMsg = '';
+  if (needs.has('gpx') && !d?.tracks?.length) stageMsg = 'Turkartet trenger en GPX-fil med turen din (fra klokke, Strava, Garmin o.l.). Last den opp under «Kart». Uten spor blir det bare bakgrunnskartet.';
+  else if (needs.has('osm') && !d?.ways?.length) stageMsg = 'Gatekartet trenger kartdata fra OpenStreetMap. Testsiden kan ikke hente fra nettet: bruk «Hent kartdata» i nettversjonen eller offline-filen, eller last opp en .osm-fil under «Kart» (på openstreetmap.org: Eksporter).';
+  setStageNotice(stageMsg);
+}
+
+/** Beskjed øverst på tegneflaten (vises ikke i filene). Tom tekst skjuler den. */
+function setStageNotice(text) {
+  const el = document.getElementById('stage-notice');
+  if (!el) return;
+  el.querySelector('span').textContent = text;
+  el.hidden = !text;
 }
 
 /** Henter høydedata og OpenStreetMap for et eget område (krever nett utenfor testsiden). */
@@ -1380,6 +1394,23 @@ function bindSettingsSearch() {
       g.open = any;
     }
     if (status) status.textContent = hits ? `${hits} treff` : 'Ingen treff';
+    // Ingen innstilling heter slik, men kartet er i bruk: kanskje det er et sted (f.eks. «Bryne»)
+    const mapSec = document.getElementById('map-section');
+    if (!hits && status && mapSec && !mapSec.hidden && q.length >= 2) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'link';
+      btn.textContent = 'Søk etter stedet';
+      btn.addEventListener('click', () => {
+        const ms = document.getElementById('map-search');
+        ms.value = input.value.trim();
+        input.value = '';
+        run();
+        mapSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        searchMap();
+      });
+      status.replaceChildren('Ingen treff. ', btn);
+    }
   };
   input.addEventListener('input', run);
   input.addEventListener('keydown', (e) => {
@@ -3652,7 +3683,7 @@ async function downloadPDF() {
     paper: result.paper,
     penWidthMm: g.penWidthMm,
     title: `${gen.meta.name} – seed ${g.seed}`,
-    subtitle: `Laget ${new Date().toLocaleString('nb-NO')} med Penplotter SVG-generator. Side 1 er vektortegningen.`,
+    subtitle: `Laget ${new Date().toLocaleString('nb-NO')} med Penplotter svg-generator. Side 1 er vektortegningen.`,
     sections,
     image,
   });

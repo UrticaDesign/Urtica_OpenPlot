@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/urtica-design-logo.png" alt="Urtica design" width="180"></p>
 
-# Penplotter SVG-generator
+# Penplotter svg-generator
 
 Et program i nettleseren som lager plotteklare SVG-filer for penplottere, i ekte millimeter
 (1 SVG-enhet = 1 mm). Det er laget for iDraw med Inkscape, men filene passer for de fleste plottere
@@ -161,7 +161,7 @@ ESBUILD_MODULE=node_modules/esbuild/lib/main.js P5_FILE=node_modules/p5/lib/p5.m
 
 ## English summary
 
-**Penplotter SVG generator** is a browser app that makes plot-ready SVG files for pen plotters in real
+**Penplotter svg-generator** is a browser app that makes plot-ready SVG files for pen plotters in real
 millimetres. It has 87 algorithms in 17 groups (mathematical curves, drawing machines, tiles and Celtic
 knots, op art, flow fields, growth, 3D, image to line art, maps and star maps from real data, brush and
 paint, text and sound) and shared tools for shapes, fills, stroke effects, frames, proportions and colour.

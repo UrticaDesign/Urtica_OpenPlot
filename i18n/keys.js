@@ -1127,7 +1127,7 @@ export const KEYS = [
 "Trykk på et kryss for å gjøre det til en vending (brudd), eller omvendt. Trykk igjen for å angre.",
 "Fjern alle egne endringer i knuten",
 "Avslutt og gå tilbake til visning",
-"Penplotter SVG-generator",
+"Penplotter svg-generator",
 "Kurver fra to svingninger på tvers av hverandre.",
 "Frekvens x",
 "Frekvens y",
@@ -2873,7 +2873,7 @@ export const KEYS = [
 "Kunne ikke lese bildet: #",
 "Kunne ikke lese filen:",
 "Kunne ikke lese filen: #",
-"Laget # med Penplotter SVG-generator. Side # er vektortegningen.",
+"Laget # med Penplotter svg-generator. Side # er vektortegningen.",
 "Lagre over «#», eller nytt navn",
 "Linjene følger #, #–# mm mellom dem.",
 "Linjer / penneløft",
@@ -3937,5 +3937,9 @@ export const KEYS = [
 "Kart og himmel (ekte data)",
 "Fiktive verdener",
 "Pensel og maling",
-"Tekst, lyd og verktøy"
+"Tekst, lyd og verktøy",
+"Søk etter stedet",
+"Ingen treff.",
+"Turkartet trenger en GPX-fil med turen din (fra klokke, Strava, Garmin o.l.). Last den opp under «Kart». Uten spor blir det bare bakgrunnskartet.",
+"Gatekartet trenger kartdata fra OpenStreetMap. Testsiden kan ikke hente fra nettet: bruk «Hent kartdata» i nettversjonen eller offline-filen, eller last opp en .osm-fil under «Kart» (på openstreetmap.org: Eksporter)."
 ];

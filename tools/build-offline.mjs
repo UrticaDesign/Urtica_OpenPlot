@@ -41,7 +41,7 @@ swap(
   '<script type="module" src="sketch.js"></script>',
   `<script>\n// Web Workeren lagt inn som tekst, så den virker fra file://\nglobalThis.__PP_OFFLINE__ = ${JSON.stringify(version)};\nglobalThis.__PP_WORKER_URL__ = URL.createObjectURL(new Blob([${safe(JSON.stringify(worker))}], { type: 'text/javascript' }));\n</script>\n<script>\n${safe(app)}\n</script>`
 );
-swap('<title>Penplotter SVG-generator</title>', `<title>Penplotter SVG-generator (offline ${version})</title>`);
+swap('<title>Penplotter svg-generator</title>', `<title>Penplotter svg-generator (offline ${version})</title>`);
 fs.mkdirSync(path.join(root, 'offline'), { recursive: true });
 const out = path.join(root, 'offline/penplotter-generator.html');
 fs.writeFileSync(out, html);

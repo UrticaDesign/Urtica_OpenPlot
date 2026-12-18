@@ -12,6 +12,7 @@
   --stage-glow: #ebebe9;
   --overlay: rgba(255, 255, 255, 0.88);
   --track: #a5a5a5;
+  --head-blue: #3a74b8;
   color-scheme: light;
   --panel-w: 320px;
   --top-h: 52px;
@@ -47,7 +48,7 @@ body {
 }
 
 .brand { font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
-.brand span { color: var(--accent); margin-left: 2px; }
+.brand span { color: var(--accent); margin-left: 0.3em; }
 
 .stats {
   display: flex;
@@ -89,7 +90,7 @@ button.link { background: none; border: none; color: var(--muted); padding: 4px 
 
 .group { border-bottom: 1px solid var(--line); padding: 8px 0 12px; }
 /* Overskriftene i panelet: et farget felt med strek i aksentfargen, så de skiller seg fra bakgrunnen
-   (Urtica 18. des.). Fargen følger valgt tema; color-mix gir en lys tone av aksentfargen. */
+   (Urtica 18. des.: blålig). --head-blue blandes med panelfargen, så feltet passer i alle temaer. */
 .group h2,
 details.group > summary {
   list-style: none;
@@ -99,17 +100,18 @@ details.group > summary {
   letter-spacing: 0.07em;
   color: var(--text);
   background: var(--panel-2);
-  background: color-mix(in srgb, var(--accent) 13%, var(--panel));
-  border-left: 4px solid var(--accent);
+  background: color-mix(in srgb, var(--head-blue) 14%, var(--panel));
+  border-left: 4px solid var(--head-blue);
   border-radius: 4px;
   padding: 7px 10px;
   margin: 6px 0 10px;
   cursor: pointer;
 }
 .group h2 { cursor: default; }
-details.group > summary:hover { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
-details.group[open] > summary { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
-details.group > summary::before { color: var(--accent); }
+details.group > summary:hover { background: color-mix(in srgb, var(--head-blue) 24%, var(--panel)); }
+details.group[open] > summary { background: color-mix(in srgb, var(--head-blue) 24%, var(--panel)); }
+details.group > summary::before { color: var(--head-blue); }
+:root[data-scheme='dark'] { --head-blue: #6f9fd8; }
 details.group > summary::before { content: '▸ '; }
 details.group[open] > summary::before { content: '▾ '; }
 details.sub { margin-top: 8px; }
@@ -689,3 +691,11 @@ body.searching #global-params .param-heading, body.searching #gen-params .param-
 body.hide-help .field-help { display: none !important; }
 .ui-level .help-toggle { flex: 0 0 auto; width: 38px; padding: 0; }
 .ui-level .help-toggle[aria-pressed="false"] { opacity: 0.55; }
+
+/* Beskjed på tegneflaten når kartdata mangler (GPX-spor, gatedata) */
+.stage-notice {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6;
+  max-width: min(520px, 86%); padding: 10px 14px; border-radius: 8px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-left: 4px solid var(--head-blue);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); font-size: 13px; line-height: 1.4; pointer-events: none;
+}
