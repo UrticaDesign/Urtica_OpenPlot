@@ -21,6 +21,7 @@ import { saveFile } from './core/download.js';
 import { splitByTime } from './core/splitPlot.js';
 import { listPenSets, getPenSet, savePenSet, deletePenSet, makePenSet, parsePenSetText, penSetJson, snapToPens } from './core/penSets.js';
 import { brushStore, paperStore } from './core/keyProfiles.js';
+import { SHAPE_LABELS } from './core/shapes.js';
 import { PROFILE_KEYS, listProfiles, getProfile, saveProfile, deleteProfile, makeProfile, parseProfileText, analyzeDrawing, evaluateProfile } from './core/penProfile.js';
 import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
 import { compactPreset, expandPreset, encodeCode, decodeCode, chunkCode } from './core/shareCode.js';
@@ -198,6 +199,9 @@ function activateLayer(i) {
   renderStack();
 }
 
+/** Former et lag i stabelen kan ha for seg selv. */
+const STACK_OWN_SHAPES = ['circle', 'ellipse', 'rect', 'roundedRect', 'diamond', 'polygon', 'star', 'heart', 'drop', 'flower', 'cloud', 'text'];
+
 function renderStack() {
   const list = document.getElementById('stack-list');
   list.innerHTML = '';
@@ -242,15 +246,28 @@ function renderStack() {
     };
     // Lagstabel + form: hvert lag kan tegnes inne i formen, utenfor den eller over hele området
     let area = null;
-    if (state.globals.shapeType && state.globals.shapeType !== 'none') {
+    if (state.stack.length > 1 || (state.globals.shapeType && state.globals.shapeType !== 'none')) {
+      const hasShape = state.globals.shapeType && state.globals.shapeType !== 'none';
       area = document.createElement('select');
       area.className = 'stack-area';
-      area.title = 'Hvor dette laget tegnes i forhold til formen';
-      for (const [v, t] of [['global', 'Som valgt i Form'], ['inside', 'Inne i formen'], ['outside', 'Utenfor formen'], ['all', 'Hele området']]) {
+      area.title = 'Hvor dette laget tegnes: i forhold til formen, eller i en egen form bare for dette laget';
+      const opts = hasShape ? [['global', 'Som valgt i Form'], ['inside', 'Inne i formen'], ['outside', 'Utenfor formen'], ['all', 'Hele området']] : [['global', 'Hele området']];
+      for (const [v, t] of opts) {
         const o = document.createElement('option');
         o.value = v;
         o.textContent = t;
         area.append(o);
+      }
+      for (const [kind, label, list] of [['shape', 'Egen form for laget: inne i', STACK_OWN_SHAPES], ['shapeout', 'Egen form for laget: utenfor', ['circle', 'ellipse', 'rect', 'roundedRect']]]) {
+        const grp = document.createElement('optgroup');
+        grp.label = label;
+        for (const t of list) {
+          const o = document.createElement('option');
+          o.value = `${kind}:${t}`;
+          o.textContent = SHAPE_LABELS[t] || t;
+          grp.append(o);
+        }
+        area.append(grp);
       }
       area.value = e.shapeArea || 'global';
       area.addEventListener('click', (ev) => ev.stopPropagation());

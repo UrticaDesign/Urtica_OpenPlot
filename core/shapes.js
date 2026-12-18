@@ -7,8 +7,10 @@
 
 import { createRng, hashSeed } from './prng.js';
 import { createNoise } from './noise.js';
+import { textPolylines } from './strokeFont.js';
+import { isolines } from './marchingSquares.js';
 
-export const SHAPES = ['none', 'circle', 'ellipse', 'rect', 'roundedRect', 'squircle', 'triangle', 'diamond', 'polygon', 'star', 'heart', 'drop', 'flower', 'clover', 'leaf', 'egg', 'semicircle', 'arch', 'crescent', 'ring', 'cross', 'cloud', 'house', 'tree', 'shield', 'arrow', 'lightning', 'gear', 'keyhole', 'speech', 'blob', 'custom'];
+export const SHAPES = ['none', 'circle', 'ellipse', 'rect', 'roundedRect', 'squircle', 'triangle', 'diamond', 'polygon', 'star', 'heart', 'drop', 'flower', 'clover', 'leaf', 'egg', 'semicircle', 'arch', 'crescent', 'ring', 'cross', 'cloud', 'house', 'tree', 'shield', 'arrow', 'lightning', 'gear', 'keyhole', 'speech', 'blob', 'text', 'custom'];
 export const SHAPE_LABELS = {
   none: 'Ingen (hele tegneområdet)',
   circle: 'Sirkel',
@@ -41,6 +43,7 @@ export const SHAPE_LABELS = {
   gear: 'Tannhjul (velg antall tenner)',
   keyhole: 'Nøkkelhull',
   speech: 'Snakkeboble',
+  text: 'Tekst (bokstaver eller et ord som form)',
   custom: 'Egen form (last opp SVG eller bilde)',
 };
 
@@ -124,9 +127,68 @@ export function roundRing(ring, r, { minTurnDeg = 14, jitter = 0, rand = Math.ra
 }
 
 /** Former som kan blandes når mange former legges på arket. */
-export const MIXABLE_SHAPES = SHAPES.filter((t) => t !== 'none' && t !== 'custom');
+export const MIXABLE_SHAPES = SHAPES.filter((t) => t !== 'none' && t !== 'custom' && t !== 'text');
 
 /** Enhetsform (omtrent innenfor [-1, 1]) som en liste ringer. y peker nedover. */
+const textCache = new Map();
+
+/**
+ * Tekst som form: énstreks-skriften tegnes tykt (weight = strektykkelse i % av bokstavhøyden)
+ * i et avstandsfelt, og omrisset hentes ut som ringer. «|» eller linjeskift gir flere linjer.
+ */
+export function textShapeRings(text, weight = 22, style = 'simplex') {
+  const key = `${text}|${weight}|${style}`;
+  if (textCache.has(key)) return textCache.get(key);
+  const size = 10;
+  const rows = String(text || ' ').split(/\n|\|/).map((r) => r.trim()).filter(Boolean).slice(0, 6);
+  const lines = [];
+  const r = Math.max(0.2, (Math.max(4, Math.min(60, weight)) / 100) * size) / 2;
+  // Tykke bokstaver trenger mer luft mellom seg, ellers smelter de sammen
+  rows.forEach((row, j) => lines.push(...textPolylines(row, 0, size + j * (size * 1.25 + r * 2.5), size, { align: 'center', keepCase: true, style, letterSpacing: r * 1.6 })));
+  if (!lines.length) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const pl of lines) for (const [x, y] of pl) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  x0 -= r * 2; y0 -= r * 2; x1 += r * 2; y1 += r * 2;
+  let cell = r / 4;
+  while (((x1 - x0) / cell) * ((y1 - y0) / cell) > 1.2e6) cell *= 1.2;
+  const cols = Math.ceil((x1 - x0) / cell);
+  const nrows = Math.ceil((y1 - y0) / cell);
+  const data = new Float32Array(cols * nrows).fill(-r);
+  const reach = r + cell * 2;
+  for (const pl of lines)
+    for (let k = 1; k < pl.length; k++) {
+      const [ax, ay] = pl[k - 1];
+      const [bx, by] = pl[k];
+      const dx = bx - ax, dy = by - ay;
+      const L2 = dx * dx + dy * dy || 1e-9;
+      const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - reach - x0) / cell));
+      const i1 = Math.min(cols - 1, Math.ceil((Math.max(ax, bx) + reach - x0) / cell));
+      const j0 = Math.max(0, Math.floor((Math.min(ay, by) - reach - y0) / cell));
+      const j1 = Math.min(nrows - 1, Math.ceil((Math.max(ay, by) + reach - y0) / cell));
+      for (let j = j0; j <= j1; j++) {
+        const py = y0 + (j + 0.5) * cell;
+        for (let i = i0; i <= i1; i++) {
+          const px = x0 + (i + 0.5) * cell;
+          const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2));
+          const d = r - Math.hypot(px - ax - t * dx, py - ay - t * dy);
+          const idx = j * cols + i;
+          if (d > data[idx]) data[idx] = d;
+        }
+      }
+    }
+  const rings = isolines({ cols, rows: nrows, data, cellMm: cell, x0, y0 }, 0, { padValue: -r })
+    .filter((ring) => ring.length >= 4)
+    .map((ring) => {
+      const a = ring[0], b = ring[ring.length - 1];
+      return a[0] === b[0] && a[1] === b[1] ? ring : [...ring, a];
+    });
+  // Formene må ha y opp/ned som de andre enhetsformene: (0,0) midt i, men skalering skjer senere
+  const out = rings.length ? rings : null;
+  if (textCache.size > 30) textCache.clear();
+  textCache.set(key, out);
+  return out;
+}
+
 function unitShape(type, o, seed) {
   const pts = Math.max(3, Math.round(o.shapePoints ?? 5));
   const inner = Math.max(0.05, Math.min(0.95, o.shapeInnerRatio ?? 0.5));
@@ -348,6 +410,8 @@ function unitShape(type, o, seed) {
       }
       return [out];
     }
+    case 'text':
+      return textShapeRings(o.shapeText ?? 'ABC', o.shapeTextWeight ?? 22, o.shapeTextStyle ?? 'simplex');
     case 'custom': {
       const r = o.customShape?.rings;
       return Array.isArray(r) && r.length ? r : null;
@@ -435,7 +499,7 @@ function oneShape(type, g, b, seed, grow, o) {
   const c = Math.cos(rot), s = Math.sin(rot);
   const rotated = unit.map((r) => r.map(([x, y]) => [x * c - y * s, x * s + y * c]));
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const p of type === 'custom' || type === 'ring' ? rotated.flat() : rotated[0]) {
+  for (const p of type === 'custom' || type === 'ring' || type === 'text' ? rotated.flat() : rotated[0]) {
     x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]);
     y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]);
   }

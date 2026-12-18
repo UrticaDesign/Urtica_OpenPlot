@@ -345,7 +345,7 @@ function truchetField(b, sp, rand) {
 // ---------------------------------------------------------------- konsentrisk og innrykk
 
 /** Avstandsfelt (mm) innenfor ringene, rask eksakt avstandstransform på et rutenett. */
-function distanceGrid(region, b, cell) {
+export function distanceGrid(region, b, cell) {
   const pad = cell * 2;
   const x0 = b.x - pad;
   const y0 = b.y - pad;

@@ -381,7 +381,85 @@ export function buildPrintMarks(paper, g = {}) {
       }
     }
   }
+  // Hull for ringperm (ISO 838: 80 mm mellom hullene, sentrum 12 mm fra kanten)
+  const holes = g.holeMarks || 'none';
+  if (holes !== 'none') {
+    const n = holes === '4' ? 4 : 2;
+    const side = g.holeSide || 'left';
+    const along = side === 'left' || side === 'right' ? H : W;
+    const edge = 12;
+    const r = 3; // hullstanser lager hull på ca. 6 mm
+    for (let k = 0; k < n; k++) {
+      const t = along / 2 + (k - (n - 1) / 2) * 80;
+      if (t < 5 || t > along - 5) continue; // fire hull får bare plass langs en lang kant
+      const c = side === 'left' ? [edge, t] : side === 'right' ? [W - edge, t] : [t, edge];
+      if (g.holeStyle === 'circle') out.push(circlePts(c[0], c[1], r, 36));
+      else out.push([[c[0] - 1.5, c[1]], [c[0] + 1.5, c[1]]], [[c[0], c[1] - 1.5], [c[0], c[1] + 1.5]]);
+    }
+  }
+  // Kuttlinje rundt motivet med rundede hjørner (kort, etiketter, Cameo)
+  if (g.cutLineOn) {
+    const o = g.cutLineOffsetMm ?? 3;
+    const x0 = b.x - o, y0 = b.y - o, w = b.w + 2 * o, h = b.h + 2 * o;
+    const rr = Math.max(0, Math.min(g.cutCornerRadiusMm ?? 4, w / 2, h / 2));
+    const ring = roundRect(x0, y0, w, h, rr);
+    if (g.cutLineStyle === 'dashed') out.push(...dashedPath(ring, 2.5, 2));
+    else out.push(ring);
+  }
   return out;
+}
+
+/** Stiplet langs en hel polylinje (strekene følger også buene). */
+function dashedPath(pl, dash, gap) {
+  const out = [];
+  let cur = [pl[0]];
+  let on = true;
+  let left = dash;
+  for (let i = 1; i < pl.length; i++) {
+    let a = pl[i - 1];
+    const b = pl[i];
+    let L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    while (L > 1e-9) {
+      const step = Math.min(L, left);
+      const t = step / L;
+      const p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      if (on) cur.push(p);
+      a = p;
+      L -= step;
+      left -= step;
+      if (left <= 1e-9) {
+        if (on && cur.length >= 2) out.push(cur);
+        on = !on;
+        left = on ? dash : gap;
+        cur = on ? [p] : [];
+      }
+    }
+  }
+  if (on && cur.length >= 2) out.push(cur);
+  return out;
+}
+
+function circlePts(cx, cy, r, n) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) pts.push([cx + r * Math.cos((i / n) * Math.PI * 2), cy + r * Math.sin((i / n) * Math.PI * 2)]);
+  return pts;
+}
+
+function roundRect(x, y, w, h, r) {
+  if (r <= 0.01) return [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]];
+  const pts = [];
+  const corner = (cx, cy, a0) => {
+    for (let i = 0; i <= 8; i++) {
+      const a = a0 + (i / 8) * (Math.PI / 2);
+      pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+    }
+  };
+  corner(x + w - r, y + r, -Math.PI / 2);
+  corner(x + w - r, y + h - r, 0);
+  corner(x + r, y + h - r, Math.PI / 2);
+  corner(x + r, y + r, Math.PI);
+  pts.push(pts[0]);
+  return pts;
 }
 
 function dashed(a, b, dash, gap) {

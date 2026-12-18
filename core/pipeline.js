@@ -3,6 +3,7 @@
 // DOM-fri, slik at den samme koden kan kjøres i core/worker.js senere.
 
 import { createRng, hashSeed } from './prng.js';
+import { distanceGrid } from './fillEngine.js';
 import { createNoise } from './noise.js';
 import { createPaper } from './paper.js';
 import { clipLayers } from './clipper.js';
@@ -257,7 +258,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     }
   }
   // Beskjærings-, midt- og brettemerker: eget lag
-  if (globals.cropMarksOn || globals.centerMarksOn || (globals.foldMarks && globals.foldMarks !== 'none')) {
+  if (globals.cropMarksOn || globals.centerMarksOn || globals.cutLineOn || (globals.foldMarks && globals.foldMarks !== 'none') || (globals.holeMarks && globals.holeMarks !== 'none')) {
     const pm = buildPrintMarks(paper, globals);
     if (pm.length) {
       const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
@@ -336,17 +337,37 @@ export function shapeRingsWithFx(globals, b, seed, grow = 0) {
  * Kanten rundt formen legges på lag 1 eller eget lag.
  */
 export function applyShape(layers, globals, b, seed, colors, opts = {}) {
-  if (!globals.shapeType || globals.shapeType === 'none') return layers;
+  const hasGlobal = !!globals.shapeType && globals.shapeType !== 'none';
+  const ownShape = (l) => /^shape(out)?:/.test(l.shapeArea || '');
+  if (!hasGlobal && !layers.some(ownShape)) return layers;
   const gap = Math.max(0, globals.shapeGapMm ?? 0);
   const fx = !!globals.shapeFx;
   const rings = (grow) => (fx ? shapeRingsWithFx(globals, b, seed, grow) : shapeRings(globals, b, seed, grow));
-  const ringsIn = rings(-gap);
-  const ringsOut = rings(gap);
-  if (!ringsIn) return layers;
+  const ringsIn = hasGlobal ? rings(-gap) : null;
+  const ringsOut = hasGlobal ? rings(gap) : null;
+  if (hasGlobal && !ringsIn) return layers;
+  // Egen form per lag i lagstabelen (for eksempel sirkel på lag 1 og utenfor et rektangel på lag 2)
+  const ownCache = new Map();
+  const ownRings = (type, grow) => {
+    const k = type + ':' + grow;
+    if (!ownCache.has(k)) ownCache.set(k, shapeRings({ ...globals, shapeType: type, shapeLayout: 'one' }, b, seed, grow));
+    return ownCache.get(k);
+  };
   const mode = globals.shapeMode || 'inside';
+  const feather = Math.max(0, globals.shapeFeatherMm ?? 0);
   let out = [];
   const extra = [];
   for (const l of layers) {
+    if (ownShape(l)) {
+      const [kind, type] = l.shapeArea.split(':');
+      const r = ownRings(type, kind === 'shape' ? -gap : gap);
+      out.push(r ? { ...l, polylines: clipToShape(l.polylines, r, kind === 'shape' ? 'inside' : 'outside') } : l);
+      continue;
+    }
+    if (!hasGlobal) {
+      out.push(l);
+      continue;
+    }
     const area = l.shapeArea && l.shapeArea !== 'global' ? l.shapeArea : mode;
     // Formen som vegg: linjene snur langs kanten i stedet for å slutte der
     const wall = globals.shapeEdge === 'wall';
@@ -356,6 +377,7 @@ export function applyShape(layers, globals, b, seed, colors, opts = {}) {
       return wall ? wallJoin(c, rings, maxMm) : c;
     };
     if (area === 'all' || (opts.noClip && area === 'inside')) out.push(l);
+    else if (area === 'inside' && feather > 0) out.push({ ...l, polylines: featherLines(cut(l.polylines, ringsIn, 'inside'), ringsIn, feather, seed) });
     else if (area === 'outside') out.push({ ...l, polylines: cut(l.polylines, ringsOut, 'outside') });
     else if (area === 'both') {
       out.push({ ...l, polylines: cut(l.polylines, ringsIn, 'inside') });
@@ -367,7 +389,7 @@ export function applyShape(layers, globals, b, seed, colors, opts = {}) {
     const idx = nextIdx();
     out.push({ layerIndex: idx, name: 'Bakgrunn (utenfor formen)', color: colors[idx % colors.length], polylines: extra });
   }
-  if (globals.shapeOutline && globals.shapeOutline !== 'none') {
+  if (hasGlobal && globals.shapeOutline && globals.shapeOutline !== 'none') {
     const base = rings(0);
     let lines = shapeOutline(base);
     if (globals.shapeOutline === 'double') {
@@ -394,6 +416,65 @@ export function applyShape(layers, globals, b, seed, colors, opts = {}) {
   }
   out = out.filter((l) => l.polylines.length);
   return out.sort((a, c) => a.layerIndex - c.layerIndex);
+}
+
+/**
+ * Myk kant: hver linje får en tilfeldig grense i kantsonen og kuttes der den kommer nærmere kanten,
+ * så mønsteret blir glissere mot kanten i stedet for å stoppe brått.
+ */
+export function featherLines(polylines, rings, featherMm, seed = 1) {
+  if (!rings || !(featherMm > 0) || !polylines.length) return polylines;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const r of rings) for (const [x, y] of r) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const bb = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  const cell = Math.max(0.25, Math.min(featherMm / 6, Math.max(bb.w, bb.h) / 500));
+  const grid = distanceGrid(rings, bb, cell);
+  if (!grid) return polylines;
+  const dist = (x, y) => {
+    const i = Math.floor((x - grid.x0) / cell);
+    const j = Math.floor((y - grid.y0) / cell);
+    if (i < 0 || j < 0 || i >= grid.cols || j >= grid.rows) return 0;
+    return grid.data[j * grid.cols + i];
+  };
+  const rng = createRng(hashSeed(seed, 4242));
+  const out = [];
+  for (const pl of polylines) {
+    // Kvadratrot gir flere linjer som når nesten helt ut, og færre helt inne: jevn overgang
+    const limit = featherMm * Math.sqrt(rng.random());
+    // Bare overgangspunktene legges til, så rette linjer ikke får hundrevis av punkter
+    let cur = [];
+    let last = null; // siste punkt som var innenfor grensen
+    const visit = (x, y, vertex) => {
+      if (dist(x, y) >= limit) {
+        if (!cur.length || vertex) cur.push([x, y]);
+        last = [x, y];
+      } else {
+        if (cur.length) {
+          const e = cur[cur.length - 1];
+          if (last && (last[0] !== e[0] || last[1] !== e[1])) cur.push(last);
+          if (cur.length >= 2) out.push(cur);
+        }
+        cur = [];
+        last = null;
+      }
+    };
+    for (let i = 0; i < pl.length; i++) {
+      const p = pl[i];
+      if (i > 0) {
+        const q = pl[i - 1];
+        const L = Math.hypot(p[0] - q[0], p[1] - q[1]);
+        const n = Math.min(400, Math.floor(L / cell));
+        for (let k = 1; k < n; k++) visit(q[0] + ((p[0] - q[0]) * k) / n, q[1] + ((p[1] - q[1]) * k) / n, false);
+      }
+      visit(p[0], p[1], true);
+    }
+    if (cur.length) {
+      const e = cur[cur.length - 1];
+      if (last && (last[0] !== e[0] || last[1] !== e[1])) cur.push(last);
+      if (cur.length >= 2) out.push(cur);
+    }
+  }
+  return out;
 }
 
 /** Bruker denne generatoren bilde med disse innstillingene? (usesImage kan være en funksjon) */
