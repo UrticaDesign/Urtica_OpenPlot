@@ -78,6 +78,7 @@ import * as spaceColonization from './spaceColonization.js';
 import * as lSystem from './lSystem.js';
 import * as reactionDiffusion from './reactionDiffusion.js';
 import * as meshModel from './meshModel.js';
+import * as vectorImport from './vectorImport.js';
 import * as wireframe3d from './wireframe3d.js';
 import * as isometric from './isometric.js';
 import * as attractors from './attractors.js';
@@ -88,7 +89,7 @@ import * as tessellation from './tessellation.js';
 import * as celticKnot from './celticKnot.js';
 import * as textFrame from './textFrame.js';
 import * as morseCode from './morseCode.js';
-export const GENERATORS = [mathCurves, joyPlot, flowField, schotter, noiseTopo, moire, spirograph, lissajous, truchet, tenPrint, voronoi, mondrian, spaceFilling, circlePacking, differentialGrowth, spaceColonization, lSystem, reactionDiffusion, wireframe3d, meshModel, isometric, attractors, chladni, fieldLines, opArt, tessellation, celticKnot, textFrame, morseCode, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, crossHatching, flowHatching, greedyLines, scribbleSketch, imageTopography, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, mapFromImage, starMap, audioWave, penTest, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum, landscape, fantasyMap, skyline, metroMap, cityMap, brushStrokes, enso, watercolorWash, brushDabs, modularCircle, fractals, torusKnot, maze, cellularAutomaton, crossStitch, substrate, physarum, dla, phyllotaxis, boids, sandLines];
+export const GENERATORS = [mathCurves, joyPlot, flowField, schotter, noiseTopo, moire, spirograph, lissajous, truchet, tenPrint, voronoi, mondrian, spaceFilling, circlePacking, differentialGrowth, spaceColonization, lSystem, reactionDiffusion, wireframe3d, meshModel, isometric, attractors, chladni, fieldLines, opArt, tessellation, celticKnot, textFrame, morseCode, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, crossHatching, flowHatching, greedyLines, scribbleSketch, imageTopography, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, mapFromImage, starMap, audioWave, penTest, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum, landscape, fantasyMap, skyline, metroMap, cityMap, brushStrokes, enso, watercolorWash, brushDabs, modularCircle, fractals, torusKnot, maze, cellularAutomaton, crossStitch, substrate, physarum, dla, phyllotaxis, boids, sandLines, vectorImport];
 for (const g of GENERATORS) widen(g.meta.params, WIDER_RANGES[g.meta.id]);
 // Presise visningsnavn fra katalogen
 for (const g of GENERATORS) if (NAMES[g.meta.id]) g.meta.name = NAMES[g.meta.id];

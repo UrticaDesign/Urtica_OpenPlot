@@ -5,7 +5,9 @@
 import { setLang, getLang, LANGS, LANG_NAMES } from './core/i18n.js';
 import { translateDocument } from './core/i18nDom.js';
 import { GENERATORS, getGenerator, defaultParams } from './generators/index.js';
-import { GLOBAL_SECTIONS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, defaultGlobals } from './core/settings.js';
+import { GLOBAL_SECTIONS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, MAKER_SECTION, defaultGlobals } from './core/settings.js';
+import * as Maker from './core/makerspace.js';
+import { parseVectorFile, BINARY_KINDS, detectKind } from './core/vectorImport.js';
 import { exportGcode, exportHPGL, exportDXF, exportLayerSVGs } from './core/exporters.js';
 import { buildZip } from './core/zip.js';
 import { runPipeline, DEFAULT_LAYER_COLORS, shapeWallFor } from './core/pipeline.js';
@@ -64,6 +66,7 @@ let mapLoading = null;
 // Lyd (lydgeneratorene): demolyd til en fil lastes opp eller tas opp
 let currentAudio = null;
 let currentModel = null; // { id, name, triangles: Float32Array }
+let currentVector = null; // { id, name, kind, layers, notes, gcode? } fra en annen maskin
 let suggestion = null; // forslag ut fra bildet: { generatorId, imageId, text, undo: { params, globals } }
 let recording = null;
 
@@ -142,6 +145,9 @@ function stackUsesAudio() {
 }
 
 /** Bruker noe i stabelen (eller det aktive laget) en 3D-modell? */
+function stackUsesVector() {
+  return currentGenerator().meta.usesVector || enabledStack().some((e) => getGenerator(e.generatorId).meta.usesVector);
+}
 function stackUsesModel() {
   return currentGenerator().meta.usesModel || enabledStack().some((e) => getGenerator(e.generatorId).meta.usesModel);
 }
@@ -319,6 +325,7 @@ async function recompute() {
     mapData: needsMap ? mapData : null,
     audioData: needsAudio ? currentAudio : null,
     modelData: stackUsesModel() ? currentModel : null,
+    vectorData: stackUsesVector() ? currentVector : null,
   };
   // Vis fremdrift bare hvis beregningen tar litt tid
   clearTimeout(busyTimer);
@@ -495,6 +502,7 @@ function updateImagePanelVisibility() {
   document.getElementById('image-section').hidden = !stackUsesImage();
   document.getElementById('audio-section').hidden = !stackUsesAudio();
   document.getElementById('model-section').hidden = !stackUsesModel();
+  document.getElementById('vector-section').hidden = !stackUsesVector();
   const usesMap = stackUsesMap();
   document.getElementById('map-section').hidden = !usesMap;
   if (usesMap) updateMapStatus();
@@ -1126,6 +1134,7 @@ function buildGlobalPanel() {
       det.append(btn);
       det.append(all);
     }
+    if (section === MAKER_SECTION) buildMakerControls(det);
     root.append(det);
   });
   refreshGlobalRelevance();
@@ -2261,6 +2270,213 @@ function downloadOther(fmt) {
   const files = exportLayerSVGs(layers, paper, { penWidthMm: g.penWidthMm, meta: exportMeta(), background: exportBackground(), baseName: base });
   if (files.length === 1) return save(files[0].name, new Blob([files[0].data], { type: 'image/svg+xml' }), 'image/svg+xml');
   return zip(files);
+}
+
+// ---------------------------------------------------------------- Eksperimentelt: makerspace-maskiner
+/** Statuslinje: hver setning i sitt eget element, så hver setning oversettes for seg. */
+function sentenceStatus(el, parts, warn = false) {
+  if (!el) return;
+  el.textContent = '';
+  for (const part of [].concat(parts).filter(Boolean)) {
+    const span = document.createElement('span');
+    span.textContent = part + ' ';
+    el.append(span);
+  }
+  el.classList.toggle('warn', warn);
+}
+function makerStatus(parts, warn = false) {
+  sentenceStatus(document.getElementById('maker-status'), parts, warn);
+}
+
+function buildMakerControls(det) {
+  const intro = document.createElement('p');
+  intro.className = 'muted';
+  intro.textContent = 'Eksperimentelt: filene er laget etter vanlige oppsett, men maskiner og program er forskjellige. Test alltid først (i luft, på skrapmateriale eller med en prøvelapp).';
+  det.insertBefore(intro, det.children[1] || null);
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'btn-maker-export';
+  btn.className = 'primary export-other';
+  btn.textContent = 'Last ned for valgt maskin';
+  btn.addEventListener('click', () => downloadMaker());
+  const status = document.createElement('p');
+  status.id = 'maker-status';
+  status.className = 'muted status';
+  det.append(btn, status);
+}
+
+/** Tegner lagene som PNG til trykk (print and cut). */
+async function renderPrintPNG(layers, paper, dpi, marks) {
+  const pxPerMm = dpi / 25.4;
+  const w = Math.round(paper.widthMm * pxPerMm);
+  const h = Math.round(paper.heightMm * pxPerMm);
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(1, state.globals.penWidthMm * pxPerMm);
+  for (const l of layers) {
+    ctx.strokeStyle = l.color && l.color !== '#ffffff' ? l.color : '#111111';
+    ctx.beginPath();
+    for (const pl of l.polylines) {
+      if (pl.length < 2) continue;
+      ctx.moveTo(pl[0][0] * pxPerMm, pl[0][1] * pxPerMm);
+      for (let i = 1; i < pl.length; i++) ctx.lineTo(pl[i][0] * pxPerMm, pl[i][1] * pxPerMm);
+    }
+    ctx.stroke();
+  }
+  if (marks) {
+    ctx.fillStyle = '#000000';
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 0.5 * pxPerMm;
+    ctx.lineCap = 'butt';
+    for (const f of marks.fills) {
+      ctx.beginPath();
+      f.forEach(([x, y], i) => (i ? ctx.lineTo(x * pxPerMm, y * pxPerMm) : ctx.moveTo(x * pxPerMm, y * pxPerMm)));
+      ctx.closePath();
+      ctx.fill();
+    }
+    for (const pl of marks.lines) {
+      ctx.beginPath();
+      pl.forEach(([x, y], i) => (i ? ctx.lineTo(x * pxPerMm, y * pxPerMm) : ctx.moveTo(x * pxPerMm, y * pxPerMm)));
+      ctx.stroke();
+    }
+  }
+  const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+async function downloadMaker() {
+  if (!result) return;
+  const g = state.globals;
+  const layers = exportLayers();
+  const paper = result.paper;
+  const base = filename('x').replace(/\.x$/, '');
+  const fmt = (v, d = 0) => Number(v).toLocaleString('nb-NO', { maximumFractionDigits: d });
+  const txt = (name, text, mime = 'text/plain') => save(name, new Blob([text], { type: mime }), mime);
+  try {
+    if (g.makerMachine === 'laser') {
+      const { groups, stats } = Maker.laserGroups(layers, { assign: g.laserAssign, cutLayer: g.laserCutLayer });
+      if (g.laserFormat === 'dxf') txt(`${base}_laser.dxf`, Maker.groupsToDXF(groups, paper), 'application/dxf');
+      else txt(`${base}_laser.svg`, Maker.groupsToSVG(groups, paper, { title: base }), 'image/svg+xml');
+      const msg = [`Laserfil: ${fmt(stats.cut)} kutt (rødt) og ${fmt(stats.score)} riller (blått).`];
+      if (stats.openOnCut) msg.push(`${fmt(stats.openOnCut)} åpne linjer ligger på kuttlaget; de kutter bare et snitt, ikke en bit.`);
+      if (!stats.cut && g.laserAssign !== 'all-score') msg.push('Ingen lukkede former ble funnet, så ingenting kuttes ut.');
+      return makerStatus(msg, !!stats.openOnCut || (!stats.cut && g.laserAssign !== 'all-score'));
+    }
+    if (g.makerMachine === 'vinyl') {
+      const { paths, stats } = Maker.vinylPaths(layers, paper, { source: g.vinylSource, minAreaMm2: g.vinylMinAreaMm2, overcutMm: g.vinylOvercutMm, weedBox: g.vinylWeedBox, weedMarginMm: g.vinylWeedMarginMm, weedLines: g.vinylWeedLines });
+      const group = [{ name: 'Kutt', color: '#000000', dxfName: 'KUTT', aci: 7, polylines: paths }];
+      if (g.vinylFormat === 'hpgl') txt(`${base}_vinyl.plt`, Maker.pathsToHPGL(paths, paper));
+      else if (g.vinylFormat === 'dxf') txt(`${base}_vinyl.dxf`, Maker.groupsToDXF(group, paper), 'application/dxf');
+      else txt(`${base}_vinyl.svg`, Maker.groupsToSVG(group, paper, { strokeMm: 0.1, title: base }), 'image/svg+xml');
+      const msg = [`Vinylfil: ${fmt(stats.closed - stats.removedSmall)} lukkede former.`];
+      if (stats.removedSmall) msg.push(`${fmt(stats.removedSmall)} små biter er fjernet.`);
+      if (g.vinylSource === 'closed' && stats.open) msg.push(`${fmt(stats.open)} åpne linjer er utelatt.`);
+      if (!stats.closed) msg.push('Tegningen har ingen lukkede former. Velg en algoritme med former, eller «Alle linjer».');
+      return makerStatus(msg, !stats.closed);
+    }
+    if (g.makerMachine === 'printcut') {
+      makerStatus('Lager kontur og PNG …');
+      await new Promise((r) => setTimeout(r, 0));
+      const contour = Maker.printCutContour(layers, paper, { bleedMm: g.pncBleedMm, penWidthMm: g.penWidthMm, outerOnly: g.pncOuterOnly });
+      const marks = g.pncMarks ? Maker.cornerMarks(paper) : null;
+      const groups = [{ name: 'Kuttkontur', color: '#ff0000', polylines: contour }];
+      if (marks) groups.push({ name: 'Hjørnemerker (bare for trykk)', color: '#000000', polylines: marks.lines, fills: marks.fills, strokeMm: 0.5 });
+      const png = await renderPrintPNG(layers, paper, g.pncDpi, marks);
+      const print = exportSVG({ layers, paper, penWidthMm: g.penWidthMm, meta: null, background: null });
+      const files = [
+        { name: `${base}_trykk.png`, data: png },
+        { name: `${base}_trykk.svg`, data: print },
+        { name: `${base}_kuttkontur.svg`, data: Maker.groupsToSVG(groups, paper, { title: base }) },
+      ];
+      if (collector) files.forEach((f) => collector.push(f));
+      else await saveFile(`${base}_print-and-cut.zip`, new Blob([buildZip(files)], { type: 'application/zip' }), 'application/zip');
+      const msg = [`Print and cut: ${fmt(contour.length)} kuttkonturer, PNG i ${g.pncDpi} dpi og trykkfil som SVG (zip).`];
+      // Merkene må stå fritt: sjekk at tegningen ikke går inn i hjørnene der merkene ligger
+      const zone = 35;
+      const W = paper.widthMm;
+      const H = paper.heightMm;
+      const near = marks && contour.some((pl) => pl.some(([x, y]) => (x < zone && y < zone) || (x > W - zone && y < zone) || (x < zone && y > H - zone)));
+      if (near) msg.push('Tegningen går inn i hjørnene der merkene står. Øk margen, eller gjør tegningen mindre, så kutteren kan lese merkene.');
+      if (!contour.length) msg.push('Fant ingen tegning å lage kontur rundt.');
+      return makerStatus(msg, !contour.length || near);
+    }
+    if (g.makerMachine === 'cnc') {
+      const opts = { depthMm: g.cncDepthMm, depthStepMm: g.cncDepthStepMm, passDepthMm: g.cncPassDepthMm, safeZMm: g.cncSafeZMm, feed: g.cncFeed, plunge: g.cncPlunge, spindle: g.cncSpindle, origin: g.cncOrigin };
+      if (g.cncFormat === 'dxf') {
+        txt(`${base}_fres.dxf`, Maker.cncDXF(layers, paper, opts), 'application/dxf');
+        return makerStatus('DXF med ett lag per dybde (navnet på laget sier dybden).');
+      }
+      const { text, stats } = Maker.exportCncGcode(layers, paper, opts);
+      txt(`${base}_fres.nc`, text);
+      return makerStatus(`G-code for fres: dybder ${stats.depths.map((d) => fmt(d, 2)).join(', ')} mm, omtrent ${fmt(stats.cutMm / 1000, 1)} m fresing, cirka ${fmt(Math.max(1, stats.minutes))} min uten flytting.`);
+    }
+    if (g.makerMachine === 'embroidery') {
+      const pat = Maker.makeStitches(layers, { stitchMm: g.embStitchMm, type: g.embStitchType, trimMm: g.embTrimMm, hoop: g.embHoop, fitToHoop: g.embHoop !== 'free' });
+      const name = (state.globals.fileTitle || currentGenerator().meta.id || 'design').slice(0, 16);
+      const bytes = g.embFormat === 'dst' ? Maker.exportDST(pat, name) : g.embFormat === 'exp' ? Maker.exportEXP(pat) : Maker.exportPES(pat, name);
+      const mime = 'application/octet-stream';
+      save(`${base}.${g.embFormat}`, new Blob([bytes], { type: mime }), mime);
+      const st = pat.stats;
+      const msg = [`Broderifil: ${fmt(st.stitches)} sting, ${fmt(st.colors)} trådfarger, ${fmt(st.widthMm)} × ${fmt(st.heightMm)} mm, cirka ${fmt(Math.max(1, st.minutes))} min ved 600 sting/min.`];
+      if (st.scale < 0.999 && g.embHoop !== 'free') msg.push(`Tegningen er skalert til ${fmt(st.scale * 100)} % for å passe i rammen.`);
+      if (st.stitches > 60000) msg.push('Svært mange sting: velg en enklere tegning eller lengre sting.');
+      if (!st.fits) msg.push('Designet er større enn rammen.');
+      return makerStatus(msg, !st.fits || st.stitches > 60000);
+    }
+  } catch (err) {
+    console.error(err);
+    makerStatus(`Kunne ikke lage filen: ${err.message}`, true);
+  }
+}
+
+// ---------------------------------------------------------------- fil fra en annen maskin
+async function handleVectorFile(file) {
+  if (!file) return;
+  const status = document.getElementById('vector-status');
+  status.textContent = 'Leser filen …';
+  status.classList.remove('warn');
+  try {
+    if (file.size > 30 * 1024 * 1024) throw new Error('Filen er større enn 30 MB.');
+    const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    const kind = detectKind(file.name, head);
+    if (!kind) throw new Error('Ukjent filtype. Bruk SVG, DXF, G-code, HPGL, DST, EXP eller PES.');
+    const parsed = BINARY_KINDS.has(kind) ? parseVectorFile(file.name, { bytes: new Uint8Array(await file.arrayBuffer()) }) : parseVectorFile(file.name, { text: await file.text() });
+    const n = parsed.layers.reduce((s2, l) => s2 + (l.travel ? 0 : l.polylines.length), 0);
+    currentVector = { id: `${file.name}:${file.size}:${Date.now()}`, ...parsed };
+    const kindName = { svg: 'SVG', dxf: 'DXF', gcode: 'G-code', hpgl: 'HPGL', dst: 'DST', exp: 'EXP', pes: 'PES' }[kind];
+    document.getElementById('vector-name').textContent = `${file.name} · ${kindName} · ${n.toLocaleString('nb-NO')} linjer`;
+    const z = parsed.gcode?.zLevels?.length > 1 ? `${parsed.gcode.zLevels.length} Z-høyder.` : '';
+    sentenceStatus(status, [...(parsed.notes || []), z.trim()]);
+    scheduleRecompute();
+  } catch (err) {
+    status.textContent = `Kunne ikke lese filen: ${err.message}`;
+    status.classList.add('warn');
+  }
+}
+
+function buildVectorPanel() {
+  const input = document.getElementById('vector-input');
+  input.addEventListener('change', () => {
+    handleVectorFile(input.files[0]);
+    input.value = '';
+  });
+  const drop = document.getElementById('vector-drop');
+  drop.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    drop.classList.add('over');
+  });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    handleVectorFile(e.dataTransfer.files[0]);
+  });
 }
 
 function formatParam(def, value) {
@@ -3610,6 +3826,7 @@ function init() {
   buildMapPanel();
   buildAudioPanel();
   buildModelPanel();
+  buildVectorPanel();
   updateImagePanelVisibility();
   bindTopControls();
   bindPresetControls();

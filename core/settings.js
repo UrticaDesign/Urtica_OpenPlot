@@ -332,6 +332,49 @@ export const EXPORT_SECTION = {
 };
 GLOBAL_SECTIONS.push(EXPORT_SECTION);
 
+/** Fase 11: bruer til andre makerspace-maskiner. Egen avdeling fordi overgangene er eksperimentelle. */
+export const MAKER_SECTION = {
+  title: 'Eksperimentelt: andre makerspace-maskiner',
+  advanced: true,
+  params: [
+    { key: 'makerMachine', label: 'Maskin', type: 'select', options: ['laser', 'vinyl', 'printcut', 'cnc', 'embroidery'], labels: { laser: 'Laserkutter og gravør', vinyl: 'Vinylkutter (skjæreplotter)', printcut: 'Print and cut (klistremerker)', cnc: 'CNC-fres', embroidery: 'Broderimaskin' }, default: 'laser', previewOnly: true },
+    { type: 'heading', label: 'Laser', showIf: { makerMachine: 'laser' } },
+    { key: 'laserAssign', label: 'Hva kuttes', type: 'select', options: ['auto', 'layer', 'all-score', 'all-cut'], labels: { auto: 'Lukkede former kuttes, åpne linjer rilles', layer: 'Ett lag kuttes, resten rilles', 'all-score': 'Alt rilles (vektorgravering)', 'all-cut': 'Alt kuttes' }, default: 'auto', previewOnly: true, showIf: { makerMachine: 'laser' }, help: 'Kutt er røde, rill og vektorgravering er blå (vanlig i laserprogram). Kuttene kommer til slutt, og hull kuttes før omrisset.' },
+    { key: 'laserCutLayer', label: 'Laget som kuttes', type: 'range', min: 1, max: 6, step: 1, default: 1, previewOnly: true, showIf: { makerMachine: 'laser', laserAssign: 'layer' } },
+    { key: 'laserFormat', label: 'Filformat', type: 'select', options: ['svg', 'dxf'], labels: { svg: 'SVG (hårstrek 0,025 mm)', dxf: 'DXF (lag KUTT og RILL)' }, default: 'svg', previewOnly: true, showIf: { makerMachine: 'laser' } },
+    { type: 'heading', label: 'Vinylkutter', showIf: { makerMachine: 'vinyl' } },
+    { key: 'vinylSource', label: 'Hva kuttes', type: 'select', options: ['closed', 'all'], labels: { closed: 'Bare lukkede former (kan lukes)', all: 'Alle linjer' }, default: 'closed', previewOnly: true, showIf: { makerMachine: 'vinyl' }, help: 'Vinyl trenger lukkede former. Åpne linjer gir bare et snitt som ikke kan lukes. Algoritmer med lukkede former passer best (sirkelpakking, Voronoi, fliser, keltiske knuter med omriss).' },
+    { key: 'vinylMinAreaMm2', label: 'Fjern biter mindre enn (mm²)', type: 'range', min: 0, max: 50, step: 0.5, default: 2, previewOnly: true, showIf: { makerMachine: 'vinyl' } },
+    { key: 'vinylOvercutMm', label: 'Overkutt (mm)', type: 'range', min: 0, max: 2, step: 0.1, default: 0.5, previewOnly: true, showIf: { makerMachine: 'vinyl' }, help: 'Kniven fortsetter litt forbi startpunktet, så formen slipper helt.' },
+    { key: 'vinylWeedBox', label: 'Lukeramme rundt designet', type: 'checkbox', default: true, previewOnly: true, showIf: { makerMachine: 'vinyl' } },
+    { key: 'vinylWeedMarginMm', label: 'Avstand til lukerammen (mm)', type: 'range', min: 1, max: 20, step: 0.5, default: 5, previewOnly: true, showIf: { makerMachine: 'vinyl', vinylWeedBox: true } },
+    { key: 'vinylWeedLines', label: 'Lukelinjer (deler overskuddet i biter)', type: 'checkbox', default: false, previewOnly: true, showIf: { makerMachine: 'vinyl' } },
+    { key: 'vinylFormat', label: 'Filformat', type: 'select', options: ['svg', 'hpgl', 'dxf'], labels: { svg: 'SVG', hpgl: 'HPGL (.plt)', dxf: 'DXF' }, default: 'svg', previewOnly: true, showIf: { makerMachine: 'vinyl' } },
+    { type: 'heading', label: 'Print and cut', showIf: { makerMachine: 'printcut' } },
+    { key: 'pncBleedMm', label: 'Kant rundt tegningen (mm)', type: 'range', min: 0.5, max: 10, step: 0.5, default: 2, previewOnly: true, showIf: { makerMachine: 'printcut' } },
+    { key: 'pncOuterOnly', label: 'Bare ytterkant (fyll hull)', type: 'checkbox', default: true, previewOnly: true, showIf: { makerMachine: 'printcut' } },
+    { key: 'pncMarks', label: 'Hjørnemerker (tre hjørner)', type: 'checkbox', default: true, previewOnly: true, showIf: { makerMachine: 'printcut' }, help: 'Mange kutterprogram legger inn egne merker. Bruk dem i stedet hvis programmet krever sin egen type.' },
+    { key: 'pncDpi', label: 'Oppløsning på PNG (dpi)', type: 'range', min: 150, max: 600, step: 50, default: 300, previewOnly: true, showIf: { makerMachine: 'printcut' } },
+    { type: 'heading', label: 'CNC-fres', showIf: { makerMachine: 'cnc' } },
+    { key: 'cncDepthMm', label: 'Dybde for første lag (mm)', type: 'range', min: 0.05, max: 20, step: 0.05, default: 1, previewOnly: true, showIf: { makerMachine: 'cnc' } },
+    { key: 'cncDepthStepMm', label: 'Ekstra dybde per lag (mm)', type: 'range', min: 0, max: 10, step: 0.05, default: 0.5, previewOnly: true, showIf: { makerMachine: 'cnc' } },
+    { key: 'cncPassDepthMm', label: 'Største dybde per pass (mm)', type: 'range', min: 0.05, max: 5, step: 0.05, default: 0.5, previewOnly: true, showIf: { makerMachine: 'cnc' } },
+    { key: 'cncSafeZMm', label: 'Trygg høyde over materialet (mm)', type: 'range', min: 1, max: 30, step: 0.5, default: 5, previewOnly: true, showIf: { makerMachine: 'cnc' } },
+    { key: 'cncFeed', label: 'Fresehastighet (mm/min)', type: 'range', min: 50, max: 5000, step: 10, default: 800, previewOnly: true, showIf: { makerMachine: 'cnc' } },
+    { key: 'cncPlunge', label: 'Hastighet ned i materialet (mm/min)', type: 'range', min: 20, max: 2000, step: 10, default: 200, previewOnly: true, showIf: { makerMachine: 'cnc' } },
+    { key: 'cncSpindle', label: 'Spindelturtall (o/min)', type: 'range', min: 0, max: 30000, step: 500, default: 12000, previewOnly: true, showIf: { makerMachine: 'cnc' } },
+    { key: 'cncOrigin', label: 'Nullpunkt', type: 'select', options: ['bottomLeft', 'topLeft', 'center'], labels: { bottomLeft: 'Nede til venstre', topLeft: 'Oppe til venstre', center: 'I midten' }, default: 'bottomLeft', previewOnly: true, showIf: { makerMachine: 'cnc' } },
+    { key: 'cncFormat', label: 'Filformat', type: 'select', options: ['gcode', 'dxf'], labels: { gcode: 'G-code (.nc)', dxf: 'DXF (ett lag per dybde)' }, default: 'gcode', previewOnly: true, showIf: { makerMachine: 'cnc' } },
+    { type: 'heading', label: 'Broderimaskin', showIf: { makerMachine: 'embroidery' } },
+    { key: 'embFormat', label: 'Filformat', type: 'select', options: ['pes', 'dst', 'exp'], labels: { pes: 'PES (Brother, Babylock)', dst: 'DST (Tajima, de fleste maskiner)', exp: 'EXP (Melco, Bernina)' }, default: 'pes', previewOnly: true, showIf: { makerMachine: 'embroidery' } },
+    { key: 'embHoop', label: 'Broderiramme (mm)', type: 'select', options: ['100x100', '130x180', '160x260', '200x200', '200x300', 'free'], labels: { '100x100': '100 × 100', '130x180': '130 × 180', '160x260': '160 × 260', '200x200': '200 × 200', '200x300': '200 × 300', free: 'Ingen (samme størrelse som tegningen)' }, default: '100x100', previewOnly: true, showIf: { makerMachine: 'embroidery' } },
+    { key: 'embStitchMm', label: 'Stinglengde (mm)', type: 'range', min: 1, max: 6, step: 0.1, default: 2.5, previewOnly: true, showIf: { makerMachine: 'embroidery' } },
+    { key: 'embStitchType', label: 'Sting', type: 'select', options: ['running', 'triple'], labels: { running: 'Enkelt løpesting', triple: 'Trippelsting (kraftigere linje)' }, default: 'running', previewOnly: true, showIf: { makerMachine: 'embroidery' } },
+    { key: 'embTrimMm', label: 'Kutt tråden ved hopp lengre enn (mm)', type: 'range', min: 1, max: 20, step: 0.5, default: 3, previewOnly: true, showIf: { makerMachine: 'embroidery' } },
+  ],
+};
+GLOBAL_SECTIONS.push(MAKER_SECTION);
+
 export const GLOBAL_PARAMS = GLOBAL_SECTIONS.flatMap((s) => s.params);
 widen(GLOBAL_PARAMS, WIDER_RANGES.globals);
 
@@ -346,6 +389,7 @@ export const PREVIEW_ONLY_KEYS = new Set([
   'showImageUnderlay',
   'monochromePreview',
   ...EXPORT_SECTION.params.filter((d) => d.key).map((d) => d.key),
+  ...MAKER_SECTION.params.filter((d) => d.key).map((d) => d.key),
 ]);
 
 export function defaultGlobals() {

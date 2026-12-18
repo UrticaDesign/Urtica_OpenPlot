@@ -398,6 +398,7 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       mapData: entry.generator.meta.usesMap ? mapCtx : null,
       audioData: entry.generator.meta.usesAudio ? inputs.audioData ?? null : null,
       modelData: entry.generator.meta.usesModel ? inputs.modelData ?? null : null,
+      vectorData: entry.generator.meta.usesVector ? inputs.vectorData ?? null : null,
       // Lag med egen formregel (lagstabelen) får ikke veggen
       shapeWall: entry.shapeArea && entry.shapeArea !== 'global' ? null : shapeWall,
     });

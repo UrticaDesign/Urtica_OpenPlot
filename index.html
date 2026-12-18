@@ -104,6 +104,17 @@
         <p class="muted">Gratis modeller: Tinkercad (lag selv) og Printables. Sjekk lisensen før salg.</p>
       </section>
 
+      <section class="group" id="vector-section" hidden>
+        <h2>Fil fra en annen maskin</h2>
+        <label class="drop" id="vector-drop">
+          <span id="vector-name">Ingen fil: viser et eksempel (tannhjul og blad)</span>
+          <span class="muted">Trykk for å velge SVG, DXF, G-code, HPGL, DST, EXP eller PES, eller dra filen hit</span>
+          <input id="vector-input" type="file" accept=".svg,.dxf,.gcode,.nc,.ngc,.gco,.g,.tap,.cnc,.plt,.hpgl,.dst,.exp,.pes,image/svg+xml" />
+        </label>
+        <p id="vector-status" class="muted status"></p>
+        <p class="muted">Eksperimentelt. Filen leses bare i nettleseren og sendes ikke noe sted. PNG fra et kutterprogram kan brukes som bilde (seksjonen Bilde) eller som egen form (Form → Egen form).</p>
+      </section>
+
       <section class="group" id="audio-section" hidden>
         <h2>Lyd</h2>
         <label class="drop" id="audio-drop">

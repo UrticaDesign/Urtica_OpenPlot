@@ -20,6 +20,7 @@ export const GROUPS = [
   ['Fiktive verdener', ['landscape', 'fantasyMap', 'skyline', 'metroMap', 'cityMap']],
   ['Pensel og maling', ['brushStrokes', 'enso', 'watercolorWash', 'brushDabs']],
   ['Tekst, lyd og verktøy', ['textFrame', 'morseCode', 'audioWave', 'penTest']],
+  ['Eksperimentelt: andre makerspace-maskiner', ['vectorImport']],
 ];
 
 /** Presise visningsnavn (overstyrer meta.name, så navnene er like i liste, filnavn og veiledning). */
@@ -67,6 +68,7 @@ export const NAMES = {
   fieldLines: 'Feltlinjer (magnetiske og elektriske felt)',
   wireframe3d: '3D-flater som trådmodell',
   meshModel: '3D-modell (legemer og STL)',
+  vectorImport: 'Fra andre maskiner (SVG, DXF, G-code, HPGL, broderi)',
   isometric: 'Isometriske blokker',
   photoSketch: 'Foto til skisse',
   centerline: 'Midtlinje-vektorisering (strektegning)',
@@ -172,6 +174,7 @@ export const DESCRIPTIONS = {
   chladni: 'Mønstrene sand danner på en vibrerende plate.',
   fieldLines: 'Magnetiske eller elektriske feltlinjer rundt poler.',
   wireframe3d: '3D-former som trådmodell med skjulte linjer fjernet.',
+  vectorImport: 'Eksperimentelt: tegn en fil fra laser, vinylkutter, fres, 3D-printer, CAD eller broderimaskin med pennen.',
   meshModel: 'Legemer (fotball, Menger-svamp, edelsten …) eller egen STL fra 3D-printing: kanter, skyggeskravering og snitt.',
   isometric: 'Isometriske blokker, byer og trapper, med skarpe eller avrundede kanter.',
   landscape: 'Fjell, sol og vann i perspektiv.',
