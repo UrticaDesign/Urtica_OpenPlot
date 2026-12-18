@@ -5,7 +5,7 @@
 
 import { t, getLang } from './i18n.js';
 
-const ATTRS = ['title', 'placeholder', 'aria-label'];
+const ATTRS = ['title', 'placeholder', 'aria-label', 'label'];
 const textOrig = new WeakMap(); // node -> { orig, shown }
 const attrOrig = new WeakMap(); // element -> { attr: { orig, shown } }
 let observer = null;

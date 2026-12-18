@@ -1,3 +1,4 @@
+import { snapToRule } from './proportions.js';
 // core/harmony.js
 // «Terningen» under hver algoritme: nye, harmoniske innstillinger i stedet for helt tilfeldige.
 // - Har algoritmen ferdige stiler, velges en av dem først.
@@ -51,7 +52,7 @@ function randomRange(def, current, rng, spread = 0.35) {
  * @param {() => number} [o.random]  tilfeldighetskilde 0..1
  * @returns {{ params: object, changed: string[], preset: string|null }}
  */
-export function harmonize(meta, params, { keep = new Set(), random = Math.random } = {}) {
+export function harmonize(meta, params, { keep = new Set(), random = Math.random, rule = null } = {}) {
   const out = { ...params };
   const changed = [];
   let preset = null;
@@ -78,7 +79,12 @@ export function harmonize(meta, params, { keep = new Set(), random = Math.random
     const nudge = fromPreset.has(def.key);
     if (def.type === 'range') {
       const base = { ...def, default: nudge ? out[def.key] : def.default };
-      const v = randomRange(base, out[def.key], random, nudge ? 0.08 : 0.35);
+      let v = randomRange(base, out[def.key], random, nudge ? 0.08 : 0.35);
+      // Harmoniske proporsjoner: tall fra rekken, gylden vinkel, regelens forhold
+      if (rule && !def.diceStep) {
+        const sv = snapToRule(def, v, rule);
+        if (!(HEAVY_KEY.test(def.key) && sv > v)) v = sv;
+      }
       if (v !== out[def.key]) { out[def.key] = v; changed.push(def.key); }
     } else if (def.type === 'select' && !nudge) {
       // Velg et annet alternativ omtrent hver tredje gang, ellers behold

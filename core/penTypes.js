@@ -104,9 +104,18 @@ export function applyPenAfter(layers, g, paper) {
       dips = res.dips;
       if (g.dipGuideLayer) {
         const guide = wells.list.flatMap((w) => wellOutline(w));
-        out = out.concat([{ layerIndex: Math.min(11, out.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1), name: 'Plassering av kar (tegn først med blyant)', color: '#6aa0ff', polylines: guide }]);
+        out = out.concat([{ layerIndex: Math.min(11, out.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1), name: 'Plassering av kar (tegn først med blyant)', color: '#6aa0ff', polylines: guide, plotFirst: g.dipGuideFirst !== false, isGuide: true }]);
       }
     }
+  }
+  if (g.dipEnabled) {
+    // Maling: lyse farger først, pause før hvert lag (tørking) og lavere fart, som merker i lagnavnet
+    const speed = Math.round(g.paintSpeedPct ?? 0);
+    out = out.map((l) => (l.isGuide ? l : { ...l, lightFirst: g.paintLightFirst !== false, pauseBefore: !!g.paintDryPause, speedPct: speed > 0 ? speed : 0 }));
+  }
+  if (penOn(g) && (g.penType === 'brush' || g.penType === 'brushpen')) {
+    const crowd = crowdedShare(out.filter((l) => !l.isGuide), Math.max(1, g.penWidthMm ?? type.width ?? 1.5));
+    if (crowd > 0.15) notes.push(`Omtrent ${Math.round(crowd * 100)} % av strøkene ligger tettere enn penselen er bred. Øk avstanden mellom linjene, ellers flyter malingen sammen.`);
   }
   return { layers: out, dips, notes };
 }
@@ -196,7 +205,7 @@ export function dipWells(g, paper, layers = []) {
   const d = Math.max(8, g.dipWellSizeMm ?? 30);
   const r = d / 2;
   const gap = Math.max(0, g.dipWellGapMm ?? 6);
-  const layerIds = [...new Set(layers.filter((l) => l.polylines.length).map((l) => l.layerIndex))].sort((a, b) => a - b);
+  const layerIds = [...new Set(layers.filter((l) => l.polylines.length && !l.isGuide && !l.screenOnly && !/^Plassering av kar/.test(l.name || '')).map((l) => l.layerIndex))].sort((a, b) => a - b);
   const kinds = [];
   if (g.dipWater) kinds.push({ kind: 'water', label: 'Vann' });
   if (g.dipPaintPerLayer && layerIds.length > 1) layerIds.forEach((li, k) => kinds.push({ kind: 'paint', label: `Maling ${k + 1} (lag ${li + 1})`, layer: li }));

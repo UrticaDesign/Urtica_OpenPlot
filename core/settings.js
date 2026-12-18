@@ -9,6 +9,7 @@ import { FRAME_STYLES, FRAME_STYLE_LABELS, REG_STYLES, REG_STYLE_LABELS } from '
 import { DEFAULT_FILENAME_TEMPLATE, FILENAME_PRESETS, FILENAME_PRESET_LABELS } from './svgExporter.js';
 import { FILL_PATTERNS, FILL_LABELS } from './fillEngine.js';
 import { EXHIBIT_LAYOUTS, EXHIBIT_LABELS } from './exhibit.js';
+import { PROPORTION_IDS, PROPORTION_LABELS } from './proportions.js';
 import { PEN_TYPE_IDS, PEN_TYPE_LABELS, PEN_TYPE_HELP } from './penTypes.js';
 import { DISTURBANCES, DISTURBANCE_LABELS, NODE_TYPES, NODE_LABELS } from './strokeEffects.js';
 
@@ -164,6 +165,18 @@ export const GLOBAL_SECTIONS = [
     ],
   },
   {
+    title: 'Harmoniske proporsjoner',
+    params: [
+      { key: 'propRule', label: 'Regel', type: 'select', options: PROPORTION_IDS, labels: PROPORTION_LABELS, default: 'none', help: 'Klassiske forhold som oppleves harmoniske. Regelen kan forme tegneområdet, vise hjelpelinjer og styre terningen. Kildene står under Kreditering.' },
+      { key: 'propShapeArea', label: 'Form tegneområdet etter regelen', type: 'checkbox', default: false, showIf: (g) => g.propRule && g.propRule !== 'none' },
+      { key: 'propPlace', label: 'Plassering', type: 'select', options: ['center', 'cut', 'optical'], labels: { center: 'Midt på', cut: 'På delingslinjen (snittet)', optical: 'Optisk midte (mer luft under)' }, default: 'center', showIf: (g) => g.propRule && g.propRule !== 'none' && g.propShapeArea },
+      { key: 'propSizePct', label: 'Størrelse (% av tegneområdet)', type: 'range', min: 20, max: 100, step: 1, default: 100, showIf: (g) => g.propRule && g.propRule !== 'none' && g.propShapeArea },
+      { key: 'propGuides', label: 'Vis hjelpelinjer (bare på skjermen)', type: 'checkbox', default: false, showIf: (g) => g.propRule && g.propRule !== 'none' },
+      { key: 'propGuideKind', label: 'Hjelpelinjer', type: 'select', options: ['lines', 'diagonals', 'spiral', 'islamic', 'vesica'], labels: { lines: 'Delingslinjer', diagonals: 'Diagonaler (dynamisk symmetri)', spiral: 'Spiral med kvadrater', islamic: 'Islamsk åttedeling', vesica: 'Gotisk vesica piscis' }, default: 'lines', showIf: (g) => g.propRule && g.propRule !== 'none' && g.propGuides },
+      { key: 'propDice', label: 'Terningen følger regelen', type: 'checkbox', default: true, showIf: (g) => g.propRule && g.propRule !== 'none', help: 'Antall (armer, løkker, kopier …) blir tall fra rekken (f.eks. Fibonacci 3, 5, 8, 13), vinkler blir den gylne vinkelen (137,5°) eller jevne delinger, og forhold blir regelens forhold.' },
+    ],
+  },
+  {
     title: 'Penntype, pensel og maling',
     params: [
       { key: 'penType', label: 'Penntype', type: 'select', options: PEN_TYPE_IDS, labels: PEN_TYPE_LABELS, helpByValue: PEN_TYPE_HELP, default: 'none' },
@@ -188,6 +201,11 @@ export const GLOBAL_SECTIONS = [
       { key: 'dipWellSizeMm', label: 'Karets diameter (mm)', type: 'range', min: 8, max: 80, step: 1, default: 30, showIf: { dipEnabled: true } },
       { key: 'dipWellGapMm', label: 'Avstand mellom karene (mm)', type: 'range', min: 0, max: 40, step: 1, default: 6, showIf: { dipEnabled: true } },
       { key: 'dipGuideLayer', label: 'Tegn plasseringen av karene på eget lag', type: 'checkbox', default: false, showIf: { dipEnabled: true }, help: 'Plott dette laget først med blyant, og sett karene på merkene.' },
+      { key: 'dipGuideFirst', label: 'Plott plasseringen først', type: 'checkbox', default: true, showIf: { dipEnabled: true, dipGuideLayer: true }, help: 'Laget med karene legges først i filen, så plotteren tegner merkene før maleringen begynner.' },
+      { type: 'heading', label: 'Maling: rekkefølge og tørking', showIf: { dipEnabled: true } },
+      { key: 'paintLightFirst', label: 'Lyse farger først', type: 'checkbox', default: true, showIf: { dipEnabled: true }, help: 'Lagene plottes fra lyseste til mørkeste farge, slik en akvarellmaler arbeider. Mørke detaljer kommer til slutt.' },
+      { key: 'paintDryPause', label: 'Pause før hvert lag (tørking og nytt kar)', type: 'checkbox', default: false, showIf: { dipEnabled: true }, help: 'Lagnavnet får et utropstegn først. Inkscape-utvidelsen for AxiDraw (og iDraw, som bygger på den) stopper da før laget, så malingen kan tørke og karene fylles. Test med din utvidelse først.' },
+      { key: 'paintSpeedPct', label: 'Saktere strøk med pensel (% av vanlig fart, 0 = av)', type: 'range', min: 0, max: 100, step: 5, default: 0, showIf: { dipEnabled: true }, help: 'Skrives i lagnavnet som +S (AxiDraw-utvidelsen). Saktere bevegelser gir jevnere strøk. Test med din utvidelse først.' },
     ],
   },
   {

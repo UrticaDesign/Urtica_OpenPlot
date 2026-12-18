@@ -79,6 +79,8 @@ export const ALGO_CREDITS = {
   textFrame: [['Egen énstrekskrift, inspirert av Allen V. Hersheys plotterskrifter (1967). Ingen Hershey-data er brukt.', W('Hershey_fonts')]],
   photoSketch: [SOBEL, HATCH],
   vectorize: [MARCHING, ['Stuart Lloyd: k-means-gruppering av farger (1957)', W('K-means_clustering')]],
+  paintFromImage: [['Stuart Lloyd: k-means-klynging av farger (1957)', W('K-means_clustering')], ['CIE L*a*b*-fargerom (1976)', W('CIELAB_color_space')], ['Gunilla Borgefors: avstandskart med chamfer-metoden (1986), strøk som følger formen', W('Distance_transform')], ['Bruno Jobard og Wilfrid Lefer: jevnt fordelte strømlinjer (1997)', W('Streamlines,_streaklines,_and_pathlines')], ['Kubelka–Munk: modell for blanding av pigmenter (forenklet)', W('Kubelka%E2%80%93Munk_theory')]],
+  paintByNumber: [['Dan Robbins og Palmer Paint Company: maling etter tall (1950)', W('Paint_by_number')], ['Stuart Lloyd: k-means-klynging av farger (1957)', W('K-means_clustering')], ['Gunilla Borgefors: avstandskart med chamfer-metoden (1986), plassering av tallene', W('Distance_transform')], ['Kubelka–Munk: modell for blanding av pigmenter (forenklet)', W('Kubelka%E2%80%93Munk_theory')]],
   mapFromImage: [['Stuart Lloyd: k-means-klynging av farger (1957)', W('K-means_clustering')], ['CIE L*a*b*-fargerom (1976)', W('CIELAB_color_space')], ['Skjelettering (tynning) for smale streker', W('Topological_skeleton')], ['Morfologisk åpning skiller streker fra flater', W('Opening_(morphology)')], MARCHING],
   centerline: [['Skjelettering (tynning) av strektegninger', W('Topological_skeleton')], SOBEL],
   squiggleCam: [['Maksim Surguy: SquiggleCam, som navnet og ideen kommer fra. Koden her er skrevet på nytt.', 'https://github.com/msurguy/SquiggleCam']],
@@ -125,6 +127,29 @@ export const ENGINE_CREDITS = [
   ['Ramer–Douglas–Peucker forenkling av linjer (1972–73)', W('Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm')],
   PERLIN,
   MARCHING,
+];
+
+/** Designlære: harmoniske proporsjoner og farger. */
+export const DESIGN_CREDITS = [
+  ['Det gylne snitt (Euklid: «Elementer», bok VI)', W('Golden_ratio')],
+  ['Fibonacci-tallene (Leonardo av Pisa, «Liber Abaci», 1202)', W('Fibonacci_sequence')],
+  ['Sølvsnittet og Pell-tallene', W('Silver_ratio')],
+  ['Det plastiske tallet og Padovan-tallene (Dom Hans van der Laan, 1928)', W('Plastic_ratio')],
+  ['Rot-rektangler og A-formatene (ISO 216)', W('ISO_216')],
+  ['Tredjedelsregelen (John Thomas Smith, 1797)', W('Rule_of_thirds')],
+  ['Pythagoreiske musikalske forhold: oktav, kvint og kvart', W('Pythagorean_tuning')],
+  ['Le Corbusier: Modulor (1948)', W('Modulor')],
+  ['Jay Hambidge: dynamisk symmetri, «The Elements of Dynamic Symmetry» (1926)', W('Jay_Hambidge')],
+  ['Islamsk geometrisk ornamentikk', W('Islamic_geometric_patterns')],
+  ['Vesica piscis i gotisk arkitektur', W('Vesica_piscis')],
+  ['Den gylne vinkelen (137,5°) og bladstillinger', W('Golden_angle')],
+  ['Logaritmisk spiral (Jacob Bernoulli, «spira mirabilis»)', W('Logarithmic_spiral')],
+  ['Johannes Itten: «Kunst der Farbe» (1961), fargekontrastene', W('Johannes_Itten')],
+  ['Josef Albers: «Interaction of Color» (1963)', W('Josef_Albers')],
+  ['Fargeharmonier og fargesirkelen', W('Color_scheme')],
+  ['CIE L*a*b* og fargeforskjell ΔE', W('Color_difference')],
+  ['Kontrastforhold (W3C WCAG 2.2)', 'https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio'],
+  ['Optisk midte og visuell balanse (ACM SIGGRAPH: «Balance in composition»)', 'https://education.siggraph.org/static/HyperGraph/design/composition/balance_in_composition.htm'],
 ];
 
 /** Data og kode fra andre, med lisens. */

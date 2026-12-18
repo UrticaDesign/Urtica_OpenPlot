@@ -91,7 +91,7 @@ export const meta = {
 
 // ---------------------------------------------------------------- farger
 
-function srgbToLab(r, g, b) {
+export function srgbToLab(r, g, b) {
   const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   const R = lin(r), G = lin(g), B = lin(b);
   const X = (0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047;
@@ -103,7 +103,7 @@ function srgbToLab(r, g, b) {
 }
 
 /** Deterministisk k-means (k-means++ start). samples: [[L,a,b,...]] */
-function kmeans(samples, k, rng, iterations = 14) {
+export function kmeans(samples, k, rng, iterations = 14) {
   const d = (s, c) => (s[0] - c[0]) ** 2 + (s[1] - c[1]) ** 2 + (s[2] - c[2]) ** 2;
   const centers = [samples[rng.int(0, samples.length - 1)].slice(0, 3)];
   while (centers.length < k) {
@@ -144,7 +144,7 @@ function toHex([r, g, b]) {
 }
 
 /** Gjør en farge mørkere og mer mettet, så den synes som pennefarge på hvitt papir. */
-function deepen(rgb) {
+export function deepen(rgb) {
   const l = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
   const f = l > 0.45 ? 0.45 / l : 1;
   const m = (rgb[0] + rgb[1] + rgb[2]) / 3;
@@ -166,7 +166,7 @@ function colorKind([L, a, b], ref = [100, 0, 0], allowInk = true) {
 }
 
 /** Flertallsfilter: hver rute får etiketten de fleste i (2r+1)² har. */
-function majority(labels, W, H, K, r) {
+export function majority(labels, W, H, K, r) {
   if (r <= 0) return labels;
   const best = new Float32Array(W * H).fill(-1);
   const out = new Uint8Array(W * H);

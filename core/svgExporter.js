@@ -55,14 +55,26 @@ export function exportSVG({ layers, paper, penWidthMm = 0.5, meta = null, decima
     lines.push(`  <metadata><![CDATA[${JSON.stringify(meta).replace(/]]>/g, ']] >')}]]></metadata>`);
   }
 
+  // Rekkefølgen i filen er rekkefølgen plotteren tegner i: plassering av kar først, og med maling
+  // lyse farger før mørke
+  const light = (c) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(c || '');
+    if (!m) return 0;
+    const v = parseInt(m[1], 16);
+    return 0.2126 * ((v >> 16) & 255) + 0.7152 * ((v >> 8) & 255) + 0.0722 * (v & 255);
+  };
   const sorted = layers
     .filter((l) => l.polylines && l.polylines.length)
     .slice()
-    .sort((a, b) => a.layerIndex - b.layerIndex);
+    .sort((a, b) => (b.plotFirst ? 1 : 0) - (a.plotFirst ? 1 : 0) || (a.lightFirst && b.lightFirst ? light(b.color) - light(a.color) : 0) || a.layerIndex - b.layerIndex);
 
   for (const layer of sorted) {
     const n = layer.layerIndex + 1;
-    const label = `${n} ${layer.name || `Lag ${n}`}`;
+    // AxiDraw-lagkoder (https://wiki.evilmadscientist.com/ALC): «!» først = pause før laget,
+    // «+S» rett etter lagnummeret (eller etter «!») = fart når pennen er nede
+    const name = layer.name || `Lag ${n}`;
+    const sp = layer.speedPct ? `+S${Math.max(1, Math.min(100, layer.speedPct))}` : '';
+    const label = layer.pauseBefore ? `!${sp} ${n} ${name}` : `${n}${sp} ${name}`;
     lines.push(
       `  <g id="layer${n}" inkscape:groupmode="layer" inkscape:label="${escapeXml(label)}" ` +
         `fill="none" stroke="${escapeXml(layer.color || '#000000')}" stroke-width="${fmt(penWidthMm, 3)}" ` +

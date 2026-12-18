@@ -2,7 +2,7 @@
 // Hovedkontroller: p5.js i instansmodus, dynamisk parameter-UI, seed-kontroll og eksport.
 // p5 brukes kun til forhåndsvisning (og PNG). SVG bygges direkte fra polylinjene.
 
-import { setLang, getLang, LANGS, LANG_NAMES } from './core/i18n.js';
+import { setLang, getLang, LANGS, LANG_NAMES, t as tr } from './core/i18n.js';
 import { translateDocument } from './core/i18nDom.js';
 import { GENERATORS, getGenerator, defaultParams } from './generators/index.js';
 import { GLOBAL_SECTIONS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, MAKER_SECTION, defaultGlobals } from './core/settings.js';
@@ -13,6 +13,7 @@ import { buildZip } from './core/zip.js';
 import { runPipeline, DEFAULT_LAYER_COLORS, shapeWallFor } from './core/pipeline.js';
 import { FILENAME_PRESETS, exportSVG, buildFilename, DEFAULT_FILENAME_TEMPLATE } from './core/svgExporter.js';
 import { PAPER_BACKGROUNDS, PAPER_TYPES, DARK_PAPERS, defaultMargin } from './core/paper.js';
+import { HARMONY_IDS, HARMONY_LABELS, COLOR_PALETTES, harmonyColors, analyzeColors, rgbToHsl, hexToRgb } from './core/colorHelp.js';
 import { PEN_TYPES, dipWells } from './core/penTypes.js';
 import { normalizeSignature } from './core/signature.js';
 import { randomSeed } from './core/prng.js';
@@ -34,7 +35,7 @@ import { THEMES, themeVars, themeColors } from './core/themes.js';
 import { harmonize, isHeavyValue } from './core/harmony.js';
 import { GROUPS, DESCRIPTIONS, groupOf } from './generators/catalog.js';
 import { edgeAt as celticEdgeAt } from './generators/celticKnot.js';
-import { ALGO_CREDITS, ENGINE_CREDITS, DATA_CREDITS, creditsFor } from './generators/credits.js';
+import { ALGO_CREDITS, ENGINE_CREDITS, DATA_CREDITS, DESIGN_CREDITS, creditsFor } from './generators/credits.js';
 import { analyzeImage, describeBits as describeImageBits, suggestSettings, IMAGE_NEEDS } from './core/imageAnalysis.js';
 import { ringsFromImage, ringsFromSvgText } from './core/customShape.js';
 import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './core/imageEraser.js';
@@ -1374,7 +1375,8 @@ function rollDice() {
   const gen = currentGenerator();
   const id = gen.meta.id;
   const keep = new Set([...keySet(state.locks, id), ...keySet(state.userSet, id)]);
-  const res = harmonize(gen.meta, currentParams(), { keep });
+  const rule = state.globals.propDice !== false && state.globals.propRule && state.globals.propRule !== 'none' ? state.globals.propRule : null;
+  const res = harmonize(gen.meta, currentParams(), { keep, rule });
   state.paramsByGenerator[id] = res.params;
   buildGeneratorPanel();
   const note = document.getElementById('dice-note');
@@ -1447,6 +1449,7 @@ function buildGeneratorPanel() {
   root.innerHTML = '';
   root.append(buildDiceRow());
   if (needsImage(gen, currentParams())) root.append(buildSuggestRow(gen));
+  if (gen.meta.suggestGlobals) root.append(buildSuggestGlobalsRow(gen));
   const params = currentParams();
   const locks = keySet(state.locks, id);
   const userSet = keySet(state.userSet, id);
@@ -1497,11 +1500,120 @@ function buildGeneratorPanel() {
   refreshGenRelevance();
 }
 
+/** Anbefalte fellesinnstillinger for algoritmen (f.eks. pensel og dypping for maling). Brukes bare når du trykker. */
+function buildSuggestGlobalsRow(gen) {
+  const wrap = document.createElement('div');
+  wrap.className = 'suggest-globals';
+  const p = document.createElement('p');
+  p.className = 'hint';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'btn-suggest-globals';
+  const want = gen.meta.suggestGlobals;
+  const paint = () => {
+    const done = Object.entries(want).every(([k, v]) => state.globals[k] === v);
+    p.textContent = done
+      ? 'Pensel, dypping, skylling og tørkepause er slått på. Juster karene under «Penntype, pensel og maling».'
+      : 'Til maling passer pensel, dypping i kar, skylling i vann og tørkepause mellom lagene.';
+    btn.textContent = 'Slå på anbefalte maleinnstillinger';
+    btn.hidden = done;
+  };
+  btn.addEventListener('click', () => {
+    for (const [k, v] of Object.entries(want)) setGlobal(k, v);
+    saveState();
+    paint();
+    scheduleRecompute();
+  });
+  paint();
+  wrap.append(p, btn);
+  return wrap;
+}
+
+/** Fargenøkkel for maling: nummer, farge og blandingsråd, med nedlasting som SVG til utskrift. */
+function updatePaintKey() {
+  const seen = new Map();
+  for (const l of result?.layers || []) for (const it of l.paintKeys || (l.paintKey ? [l.paintKey] : [])) if (!seen.has(it.n)) seen.set(it.n, it);
+  const items = [...seen.values()].sort((a, b) => a.n - b.n);
+  let box = document.getElementById('paint-key');
+  if (!items.length) {
+    if (box) box.remove();
+    return;
+  }
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'paint-key';
+    box.className = 'paint-key';
+    document.getElementById('gen-params')?.after(box);
+  }
+  box.innerHTML = '';
+  const h = document.createElement('div');
+  h.className = 'param-heading';
+  h.textContent = 'Fargenøkkel og blandingsråd';
+  box.append(h);
+  const ul = document.createElement('ul');
+  for (const it of items) {
+    const li = document.createElement('li');
+    const sw = document.createElement('i');
+    sw.className = 'swatch';
+    sw.style.background = it.hex;
+    const num = document.createElement('b');
+    num.className = 'no-i18n';
+    num.textContent = ` ${it.n} `;
+    const mix = document.createElement('span');
+    mix.className = 'no-i18n';
+    mix.textContent = translateMix(it.mix);
+    li.append(sw, num, mix);
+    ul.append(li);
+  }
+  const note = document.createElement('p');
+  note.className = 'hint';
+  note.textContent = 'Blandingsrådene bygger på en enkel modell og vanlige kunstnerfarger. Bland litt, prøv på et restpapir og juster.';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = 'Last ned fargenøkkel (SVG til utskrift)';
+  btn.addEventListener('click', () => downloadPaintKey(items));
+  box.append(ul, note, btn);
+}
+
+/** Blandingsrådet på valgt språk: «2 deler Ultramarin + 1 del Titanhvit». */
+function translateMix(text) {
+  return String(text)
+    .split(' + ')
+    .map((part) => {
+      const m = part.match(/^(\d+) (del|deler) (.+)$/);
+      if (!m) return tr(part);
+      return `${m[1]} ${tr(m[2])} ${tr(m[3])}`;
+    })
+    .join(' + ');
+}
+
+function downloadPaintKey(items) {
+  const rowH = 16, w = 190, top = 20;
+  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const rows = items
+    .map((it, i) => {
+      const y = top + 14 + i * rowH;
+      return `<circle cx="18" cy="${y}" r="6" fill="${it.hex}" stroke="#333" stroke-width="0.3"/><text x="18" y="${y + 1.6}" font-size="5" text-anchor="middle" font-family="sans-serif" fill="#000" stroke="#fff" stroke-width="0.6" paint-order="stroke">${it.n}</text><text x="30" y="${y + 1.8}" font-size="4.2" font-family="sans-serif">${esc(translateMix(it.mix))}</text>`;
+    })
+    .join('');
+  const h = top + 20 + items.length * rowH;
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#fff"/><text x="12" y="${top}" font-size="7" font-family="sans-serif" font-weight="bold">${esc(tr('Fargenøkkel'))}</text>${rows}</svg>`;
+  const blob = new Blob([svg], { type: 'image/svg+xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `fargenokkel-${state.generatorId}.svg`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
 /** Skjuler innstillinger som ikke gjelder for det som er valgt. Antall lag (globalt) tas med. */
 function refreshGenRelevance() {
   const root = document.getElementById('gen-params');
   const gid = state.generatorId;
   if (root) refreshRelevance(root, { layerCount: state.globals.layerCount, ...currentParams() }, uiLevel === 'beginner' ? (d) => isAdvanced(d, gid) : null);
+  const sg = document.querySelector('#gen-params .suggest-globals');
+  const cond = currentGenerator().meta.suggestGlobalsIf;
+  if (sg) sg.hidden = !!cond && !cond(currentParams());
   updateSeedNote();
 }
 
@@ -1645,6 +1757,7 @@ function buildCreditsSection() {
   };
   add('Data og kode fra andre', DATA_CREDITS);
   add('Felles byggesteiner', ENGINE_CREDITS);
+  add('Designlære: proporsjoner og farger', DESIGN_CREDITS);
   const algos = GENERATORS.filter((g) => ALGO_CREDITS[g.meta.id]).map((g) => ({ name: g.meta.name, items: ALGO_CREDITS[g.meta.id] }));
   add('Algoritmene', algos);
 }
@@ -2129,12 +2242,119 @@ function buildPenColorSection() {
     if (pal.value) applyPenPalette(pal.value);
     pal.value = '';
   });
-  wrap.append(title, rows, pal);
+  wrap.append(title, rows, pal, buildColorHelp());
   return wrap;
+}
+
+// Fargehjelp: harmoni ut fra penn 1, ferdige paletter og råd ut fra lagene
+const paperHex = () => PAPER_BACKGROUNDS[state.globals.paperBackground] || '#ffffff';
+function penRowTotal() {
+  const maxIdx = result?.layers?.filter((l) => !l.screenOnly).reduce((m, l) => Math.max(m, l.layerIndex), -1) ?? -1;
+  return Math.min(12, Math.max(Math.round(state.globals.layerCount ?? 1), maxIdx + 1, 1));
+}
+function setAllPenColors(colors, paper) {
+  state.globals.penColors = colors.slice();
+  if (paper) setGlobal('paperBackground', paper);
+  applyPenColors();
+  buildPenColorRows(true);
+  saveState();
+  updateLegend();
+  p5inst?.redraw();
+}
+function buildColorHelp() {
+  const box = document.createElement('div');
+  box.className = 'color-help';
+  const h = document.createElement('div');
+  h.className = 'param-heading';
+  h.textContent = 'Fargehjelp';
+  const row = document.createElement('div');
+  row.className = 'color-help-row';
+  const kind = document.createElement('select');
+  kind.id = 'harmony-kind';
+  for (const id of HARMONY_IDS) {
+    const o = document.createElement('option');
+    o.value = id;
+    o.textContent = HARMONY_LABELS[id];
+    kind.append(o);
+  }
+  kind.value = 'triad';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'btn-harmony';
+  btn.textContent = 'Lag harmoni ut fra penn 1';
+  btn.addEventListener('click', () => {
+    let base = penColors()[0] || layerColor(0);
+    const [, sat, l] = rgbToHsl(hexToRgb(base));
+    // Sort, grå og hvit har ingen fargetone: start fra blått
+    if (sat < 0.18 || l < 0.08 || l > 0.94) base = '#1c7ed6';
+    setAllPenColors(harmonyColors(base, kind.value, Math.max(2, penRowTotal()), paperHex()));
+  });
+  row.append(kind, btn);
+  const pal = document.createElement('select');
+  pal.id = 'color-palette';
+  const first = document.createElement('option');
+  first.value = '';
+  first.textContent = 'Paletter: Itten, Albers, natur og ekte penner …';
+  pal.append(first);
+  const groups = new Map();
+  for (const p of COLOR_PALETTES) {
+    if (!groups.has(p.group)) {
+      const g = document.createElement('optgroup');
+      g.label = p.group;
+      groups.set(p.group, g);
+      pal.append(g);
+    }
+    const o = document.createElement('option');
+    o.value = p.id;
+    o.textContent = p.label;
+    groups.get(p.group).append(o);
+  }
+  pal.addEventListener('change', () => {
+    const p = COLOR_PALETTES.find((x) => x.id === pal.value);
+    // Paletter uten eget papir hører til lyst papir
+    if (p) setAllPenColors(p.colors, p.paper || (isDarkPaper() ? 'white' : null));
+    pal.value = '';
+  });
+  const note = document.createElement('p');
+  note.className = 'hint';
+  note.textContent = 'Fargene i paletter for ekte penner er omtrentlige skjermfarger. Gjør en prøvestripe på papiret ditt.';
+  const advice = document.createElement('ul');
+  advice.id = 'color-advice';
+  advice.className = 'color-advice';
+  box.append(h, row, pal, note, advice);
+  return box;
+}
+function updateColorAdvice() {
+  const ul = document.getElementById('color-advice');
+  if (!ul || !result?.layers) return;
+  const layers = result.layers.map((l) => ({ ...l, color: layerColor(l.layerIndex) }));
+  const a = analyzeColors(layers, { paperHex: paperHex(), penWidthMm: Number(state.globals.penWidthMm) || 0.4, boundsMm: result.paper?.boundsMm });
+  ul.innerHTML = '';
+  for (const n of a.notes) {
+    const li = document.createElement('li');
+    li.className = 'advice-' + n.kind;
+    const t = document.createElement('span');
+    t.textContent = n.text;
+    li.append(t);
+    if (n.label) {
+      const lab = document.createElement('span');
+      lab.textContent = ' ' + n.label;
+      li.append(lab);
+    }
+    if (n.extra) {
+      const ex = document.createElement('b');
+      ex.className = 'no-i18n';
+      ex.textContent = ' ' + n.extra;
+      li.append(ex);
+    }
+    ul.append(li);
+  }
 }
 
 function updateLegend() {
   buildPenColorRows();
+  updateColorAdvice();
+  updatePaintKey();
   const el = document.getElementById('layer-legend');
   el.innerHTML = '';
   if (!result || result.layers.length < 2) return;
@@ -3440,7 +3660,7 @@ function createSketch(holder) {
           ctx.strokeStyle = 'rgba(60,90,160,0.8)';
           ctx.stroke();
           ctx.fillStyle = 'rgba(30,40,70,0.9)';
-          ctx.fillText(w.label, w.x, w.y + w.r + Math.max(3, 13 / s));
+          ctx.fillText(tr(w.label), w.x, w.y + w.r + Math.max(3, 13 / s));
         }
         ctx.restore();
       }

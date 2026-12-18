@@ -14,6 +14,7 @@ import { shapeRings, shapeOutline, clipToShape, shapeTester, wallJoin } from './
 import { applyStrokeEffects } from './strokeEffects.js';
 import { applyGlobalFill } from './globalFill.js';
 import { exhibitBounds, exhibitPanels, applyPanels } from './exhibit.js';
+import { proportionBounds, proportionGuides } from './proportions.js';
 import { optimizeLayers, computeStats } from './optimizer.js';
 import { applyPenBefore, applyPenAfter, penAllowsReverse } from './penTypes.js';
 import { createImageSampler, IMAGE_PARAM_KEYS, fitBoundsToImage, cropRect } from './imageSampler.js';
@@ -70,6 +71,13 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   // Utstillingsoppsett: optisk midte, passepartout, gyllent snitt eller kvadrat
   if (globals.exhibitLayout && globals.exhibitLayout !== 'none') {
     const nb = exhibitBounds(paper, paper.boundsMm, globals);
+    paper.boundsMm = nb;
+    paper.margins = { top: nb.y, left: nb.x, right: paper.widthMm - nb.x - nb.w, bottom: paper.heightMm - nb.y - nb.h };
+  }
+
+  // Harmoniske proporsjoner: tegneområdet får regelens sideforhold og plassering
+  if (globals.propRule && globals.propRule !== 'none' && globals.propShapeArea) {
+    const nb = proportionBounds(paper, paper.boundsMm, globals);
     paper.boundsMm = nb;
     paper.margins = { top: nb.y, left: nb.x, right: paper.widthMm - nb.x - nb.w, bottom: paper.heightMm - nb.y - nb.h };
   }
@@ -191,6 +199,14 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     layers = [...byIdx.values()].sort((a, b) => a.layerIndex - b.layerIndex);
   }
 
+  // Hjelpelinjer for harmoniske proporsjoner: bare på skjermen
+  if (globals.propRule && globals.propRule !== 'none' && globals.propGuides) {
+    const guides = proportionGuides(drawBounds, globals);
+    if (guides.length) {
+      const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
+      layers.push({ layerIndex: idx, name: 'Hjelpelinjer (bare på skjermen)', color: '#c9a227', polylines: guides, screenOnly: true });
+    }
+  }
   // Ramme legges til etter klipping, siden den ligger utenfor tegneområdet
   if (globals.showFrame) {
     const frame = buildFrame(paper, globals);
@@ -413,7 +429,8 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
     let maxIdx = -1;
     const turned = rotateDesign(raw || [], boundsMm, entry.params.designRotateDeg, entry.params.designRotateFit !== false);
     for (const layer of turned) {
-      const local = Math.max(0, Math.min(5, layer.layerIndex | 0));
+      // Vanligvis høyst 6 lag per algoritme; maling kan ha flere (én farge per lag)
+      const local = Math.max(0, Math.min((entry.generator.meta.maxLayers ?? 6) - 1, layer.layerIndex | 0));
       maxIdx = Math.max(maxIdx, local);
       const idx = Math.min(MAX_LAYERS - 1, base + local);
       if (!byIndex.has(idx)) {
@@ -429,6 +446,8 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       }
       const target = byIndex.get(idx);
       if (layer.fillGapMm) target.fillGapMm = Math.max(target.fillGapMm || 0, layer.fillGapMm);
+      if (layer.paintKey) target.paintKey = layer.paintKey;
+      if (layer.paintKeys) target.paintKeys = layer.paintKeys;
       for (const pl of layer.polylines) target.polylines.push(pl);
     }
     base += Math.max(1, maxIdx + 1);
