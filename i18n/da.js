@@ -155,7 +155,7 @@ export const DA = [
 "Intet billede",
 "Tryk for at vælge et billede, eller træk det hertil",
 "Brug demobillede (ammonit)",
-"🔒 Billedet bliver i browseren og sendes ingen steder hen. Et lille miniaturebillede af det seneste billede huskes på denne enhed. Tænk over, hvem der er på billedet, før du deler tegningen.",
+"🔒 Billedet bliver i browseren og sendes ingen steder hen. Det seneste billede huskes på denne enhed (i browserens lager), indtil du uploader et nyt eller trykker «Glem alt, hvad der er gemt på denne enhed» under «Privatliv og netikette». Tænk over, hvem der er på billedet, før du deler tegningen.",
 "Billedjustering (beskæring, baggrund, tone …)",
 "✨ Tilpas indstillingerne automatisk til nye billeder",
 "Tilpas tegneområdet til billedets format",
@@ -3940,5 +3940,8 @@ export const DA = [
 "Søg efter stedet",
 "Ingen resultater.",
 "Turkortet har brug for en GPX-fil med din tur (fra ur, Strava, Garmin o.l.). Upload den under «Kort». Uden spor bliver det kun baggrundskortet.",
-"Gadekortet har brug for kortdata fra OpenStreetMap. Testsiden kan ikke hente fra nettet: brug «Hent kortdata» i netversionen eller offline-filen, eller upload en .osm-fil under «Kort» (på openstreetmap.org: Eksportér)."
+"Gadekortet har brug for kortdata fra OpenStreetMap. Testsiden kan ikke hente fra nettet: brug «Hent kortdata» i netversionen eller offline-filen, eller upload en .osm-fil under «Kort» (på openstreetmap.org: Eksportér).",
+"Automatisk (tydelige farver, når billedets farver ligner hinanden)",
+"Tydeligt forskellige pennefarver",
+"Luftfotos har ofte kun grønne og grå toner, så lagene bliver svære at skelne. «Tydeligt forskellige pennefarver» giver hvert lag den nærmeste ledige farve fra en kontrastrig pennepalet. Egne farver pr. lag og færdige paletter vælges under «Pen, lag & forhåndsvisning» (Pennefarver og Farvehjælp); de går forud for farverne her."
 ];

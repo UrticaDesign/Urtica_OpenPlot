@@ -40,6 +40,7 @@ import { THEMES, themeVars, themeColors } from './core/themes.js';
 import { harmonize, isHeavyValue } from './core/harmony.js';
 import { GROUPS, DESCRIPTIONS, groupOf } from './generators/catalog.js';
 import { edgeAt as celticEdgeAt } from './generators/celticKnot.js';
+import { saveLastImage, loadLastImage, clearLastImage } from './core/imageStore.js';
 import { ALGO_CREDITS, ENGINE_CREDITS, DATA_CREDITS, DESIGN_CREDITS, creditsFor } from './generators/credits.js';
 import { analyzeImage, describeBits as describeImageBits, suggestSettings, IMAGE_NEEDS } from './core/imageAnalysis.js';
 import { ringsFromImage, ringsFromSvgText } from './core/customShape.js';
@@ -450,7 +451,7 @@ function ensureImage() {
     ensuringImage = (async () => {
       let img = null;
       try {
-        const saved = JSON.parse(localStorage.getItem(LAST_IMAGE_KEY) || 'null');
+        const saved = (await loadLastImage()) || JSON.parse(localStorage.getItem(LAST_IMAGE_KEY) || 'null');
         if (saved?.dataUrl) img = await loadImageUrl(saved.dataUrl, saved.name || 'bilde');
       } catch {
         img = null;
@@ -463,14 +464,20 @@ function ensureImage() {
 }
 
 function rememberImage(img) {
-  try {
-    localStorage.setItem(LAST_IMAGE_KEY, JSON.stringify({ name: img.name, dataUrl: img.thumbnail }));
-  } catch {
-    /* for stort for lagringen: da huskes det ikke */
-  }
+  const entry = { name: img.name, dataUrl: img.thumbnail };
+  // IndexedDB rommer store bilder; localStorage er reserve (og fjernes når IndexedDB virker, så plassen frigjøres)
+  saveLastImage(entry).then((ok) => {
+    try {
+      if (ok) localStorage.removeItem(LAST_IMAGE_KEY);
+      else localStorage.setItem(LAST_IMAGE_KEY, JSON.stringify(entry));
+    } catch {
+      /* for stort for lagringen: da huskes det ikke */
+    }
+  });
 }
 
 function forgetLastImage() {
+  clearLastImage();
   try {
     localStorage.removeItem(LAST_IMAGE_KEY);
   } catch {
@@ -2079,6 +2086,7 @@ function buildPrivacySection() {
     const keys = [];
     for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('penplotter')) keys.push(k); }
     keys.forEach((k) => localStorage.removeItem(k));
+    clearLastImage();
     skipSave = true;
     status.textContent = `Slettet ${keys.length} lagrede elementer. Siden lastes på nytt …`;
     setTimeout(() => location.reload(), 900);

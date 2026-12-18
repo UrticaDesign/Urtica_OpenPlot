@@ -155,7 +155,7 @@ export const EN = [
 "No image",
 "Tap to choose an image, or drag it here",
 "Use demo image (ammonite)",
-"🔒 The image stays in the browser and is not sent anywhere. A small thumbnail of the last image is remembered on this device. Think about who is in the picture before you share the drawing.",
+"🔒 The image stays in the browser and is not sent anywhere. The last image is remembered on this device (in the browser storage) until you upload a new one or press «Forget everything stored on this device» under «Privacy and online safety». Think about who is in the picture before you share the drawing.",
 "Image adjustment (crop, background, tone …)",
 "✨ Adapt settings automatically to new images",
 "Fit the drawing area to the image format",
@@ -3940,5 +3940,8 @@ export const EN = [
 "Search for the place",
 "No matches.",
 "The hiking map needs a GPX file with your route (from a watch, Strava, Garmin etc.). Upload it under «Map». Without a track you only get the background map.",
-"The street map needs map data from OpenStreetMap. The test page cannot fetch from the internet: use «Fetch map data» in the web version or the offline file, or upload an .osm file under «Map» (on openstreetmap.org: Export)."
+"The street map needs map data from OpenStreetMap. The test page cannot fetch from the internet: use «Fetch map data» in the web version or the offline file, or upload an .osm file under «Map» (on openstreetmap.org: Export).",
+"Automatic (distinct colours when the image colours are similar)",
+"Clearly different pen colours",
+"Aerial photos often have only green and grey tones, so the layers are hard to tell apart. «Clearly different pen colours» gives each layer the nearest free colour from a high-contrast pen palette. Your own colours per layer and ready-made palettes are chosen under «Pen, layers & preview» (Pen colours and Colour help); they take precedence over the colours here."
 ];

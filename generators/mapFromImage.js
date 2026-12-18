@@ -64,7 +64,7 @@ export const meta = {
     { key: 'flattenPaper', label: 'Jevn ut gulnet papir og skygger', type: 'checkbox', default: true, showIf: { source: 'oldMap' } },
     { key: 'presmoothing', label: 'Utjevning av fargene (blur)', type: 'range', min: 0, max: 6, step: 0.1, default: 0.6 },
     { key: 'cleanupRadius', label: 'Rydd bort fargestøy (ruter)', type: 'range', min: 0, max: 5, step: 1, default: 1, help: 'Hver rute får fargen de fleste naboene har. Høyere gir rolige flater, men tynne streker kan forsvinne.' },
-    { key: 'layerColors', label: 'Lagfarger', type: 'select', options: ['original', 'deep', 'black'], labels: { original: 'Som i bildet', deep: 'Som i bildet, men mørkere (synlig på papir)', black: 'Alt sort' }, default: 'deep' },
+    { key: 'layerColors', label: 'Lagfarger', type: 'select', options: ['auto', 'distinct', 'deep', 'original', 'black'], labels: { auto: 'Automatisk (tydelige farger når bildets farger er like)', distinct: 'Tydelig ulike pennefarger', deep: 'Som i bildet, men mørkere (synlig på papir)', original: 'Som i bildet', black: 'Alt sort' }, default: 'auto', help: 'Flyfoto har ofte bare grønne og grå toner, så lagene blir vanskelige å skille. «Tydelig ulike pennefarger» gir hvert lag den nærmeste ledige fargen fra en kontrastrik pennepalett. Egne farger per lag og ferdige paletter velges under «Penn, lag & forhåndsvisning» (Pennefarger og Fargehjelp); de går foran fargene her.' },
 
     { type: 'heading', label: 'Streker og flater' },
     { key: 'maxLineWidthMm', label: 'Bredeste strek (mm), bredere = flate', type: 'range', min: 0.3, max: 5, step: 0.05, default: 1.2, help: 'Veier, kystlinjer, høydekurver og tekst er smalere enn dette og blir én strek. Hav, skog og åkre er bredere og blir flater.' },
@@ -136,6 +136,38 @@ export function kmeans(samples, k, rng, iterations = 14) {
     });
   }
   return centers;
+}
+
+// Kontrastrik pennepalett (vanlige fineliner-farger), brukt når bildets farger ligger for tett
+const DISTINCT_PENS = ['#2f6b2f', '#1f5fa8', '#8a5a2b', '#c0392b', '#e08a00', '#6c3483', '#138d90', '#222222'];
+
+/**
+ * Gir hver farge en tydelig ulik pennefarge: grådig parring mot nærmeste ledige palettfarge i Lab,
+ * så grønt fortsatt blir grønt og blått blått, men to nesten like grønne får hver sin penn.
+ */
+export function distinctColors(rgbs) {
+  const lab = (hex) => srgbToLab(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255));
+  const pens = DISTINCT_PENS.map((h) => ({ h, lab: lab(h) }));
+  const src = rgbs.map((c) => srgbToLab(...c));
+  const pairs = [];
+  src.forEach((a, i) => pens.forEach((pn, j) => pairs.push([((a[0] - pn.lab[0]) * 0.5) ** 2 + (a[1] - pn.lab[1]) ** 2 + (a[2] - pn.lab[2]) ** 2, i, j])));
+  pairs.sort((x, y) => x[0] - y[0]);
+  const out = new Array(rgbs.length).fill(null);
+  const used = new Set();
+  for (const [, i, j] of pairs) {
+    if (out[i] || used.has(j)) continue;
+    out[i] = pens[j].h;
+    used.add(j);
+  }
+  return out.map((h) => h || '#000000');
+}
+
+/** Minste avstand i Lab mellom to av fargene (lav = vanskelig å skille lagene). */
+export function minColorDistance(rgbs) {
+  const L = rgbs.map((c) => srgbToLab(...c));
+  let m = Infinity;
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) m = Math.min(m, Math.hypot(L[i][0] - L[j][0], L[i][1] - L[j][1], L[i][2] - L[j][2]));
+  return m;
 }
 
 function toHex([r, g, b]) {
@@ -355,8 +387,12 @@ export function generate({ boundsMm, params: p, imageSampler: img, rng, noise, p
   };
 
   // --- Runde 2: tegn
+  // Lagfarger: «auto» bytter til tydelige pennefarger når bildets farger ligger for tett (typisk flyfoto)
+  const deepRgbs = plans.map((pl) => deepen(pl.c.rgb));
+  const colorMode = (p.layerColors || 'auto') === 'auto' ? (plans.length > 1 && minColorDistance(deepRgbs) < 22 ? 'distinct' : 'deep') : p.layerColors;
+  const distinct = colorMode === 'distinct' ? distinctColors(plans.map((pl) => pl.c.rgb)) : null;
   plans.forEach(({ slot, c, kind, fill, area, lineMask, doLines, doAreas }, pi) => {
-    const color = p.layerColors === 'black' ? '#000000' : toHex(p.layerColors === 'deep' ? deepen(c.rgb) : c.rgb);
+    const color = colorMode === 'black' ? '#000000' : distinct ? distinct[pi] : toHex(colorMode === 'deep' ? deepen(c.rgb) : c.rgb);
     const name = `Farge ${slot + 1}`;
     if (doLines) {
       const { lines } = traceCenterlines({ ...Rg, data: lineMask }, {

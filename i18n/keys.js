@@ -156,7 +156,7 @@ export const KEYS = [
 "Ingen bilde",
 "Trykk for å velge bilde, eller dra det hit",
 "Bruk demobilde (ammonitt)",
-"🔒 Bildet blir i nettleseren og sendes ikke noe sted. Et lite miniatyrbilde av siste bilde huskes på denne enheten. Tenk over hvem som er på bildet før du deler tegningen.",
+"🔒 Bildet blir i nettleseren og sendes ikke noe sted. Siste bilde huskes på denne enheten (i nettleserens lager), til du laster opp et nytt eller trykker «Glem alt som er lagret på denne enheten» under «Personvern og nettvett». Tenk over hvem som er på bildet før du deler tegningen.",
 "Bildejustering (beskjæring, bakgrunn, tone …)",
 "✨ Tilpass innstillingene automatisk til nye bilder",
 "Tilpass tegneområdet til bildets format",
@@ -3941,5 +3941,8 @@ export const KEYS = [
 "Søk etter stedet",
 "Ingen treff.",
 "Turkartet trenger en GPX-fil med turen din (fra klokke, Strava, Garmin o.l.). Last den opp under «Kart». Uten spor blir det bare bakgrunnskartet.",
-"Gatekartet trenger kartdata fra OpenStreetMap. Testsiden kan ikke hente fra nettet: bruk «Hent kartdata» i nettversjonen eller offline-filen, eller last opp en .osm-fil under «Kart» (på openstreetmap.org: Eksporter)."
+"Gatekartet trenger kartdata fra OpenStreetMap. Testsiden kan ikke hente fra nettet: bruk «Hent kartdata» i nettversjonen eller offline-filen, eller last opp en .osm-fil under «Kart» (på openstreetmap.org: Eksporter).",
+"Automatisk (tydelige farger når bildets farger er like)",
+"Tydelig ulike pennefarger",
+"Flyfoto har ofte bare grønne og grå toner, så lagene blir vanskelige å skille. «Tydelig ulike pennefarger» gir hvert lag den nærmeste ledige fargen fra en kontrastrik pennepalett. Egne farger per lag og ferdige paletter velges under «Penn, lag & forhåndsvisning» (Pennefarger og Fargehjelp); de går foran fargene her."
 ];
