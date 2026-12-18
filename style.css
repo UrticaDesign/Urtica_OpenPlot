@@ -596,3 +596,5 @@ body.ui-beginner .beginner-only { display: block; }
   #stage-tools button { padding: 5px 7px; font-size: 12px; min-width: 30px; }
   #stage-tools .zoom-level { font-size: 12px; min-width: 3em; }
 }
+.qr-preview { display: block; width: 160px; height: 160px; image-rendering: pixelated; margin: 6px 0; border: 1px solid var(--line); }
+.share-box { margin-top: 10px; }

@@ -3,7 +3,7 @@
 // tegnebord, et drivhjul med eksentrisk tapp som skyver pennearmen, og et støttepunkt (fast eller
 // på et andre tannhjul). Pennens posisjon regnes om til bordets roterende koordinater.
 
-import { fitToBounds, splitIntoLayers, TAU } from '../core/machine.js';
+import { fitToBounds, splitIntoLayers, trimToCrossings, TAU } from '../core/machine.js';
 
 export const meta = {
   id: 'cycloidMachine',
@@ -20,6 +20,7 @@ export const meta = {
     { key: 'eccentricity2Mm', label: 'Eksentrisitet andre hjul (mm)', type: 'range', min: 0, max: 35, step: 0.5, default: 10, showIf: { fulcrumMode: 'second-gear' } },
     { key: 'rotations', label: 'Runder (drivhjul)', type: 'range', min: 10, max: 120, step: 1, default: 60 },
     { key: 'stepsPerRotation', label: 'Punkter per runde', type: 'range', min: 60, max: 360, step: 10, default: 240 },
+    { key: 'endsOnLine', label: 'Endene stopper på en linje de krysser', type: 'checkbox', default: true, help: 'Starten og slutten klippes der banen krysser seg selv, så ingen ender henger løst ute i luften.' },
     { key: 'splitTimeToLayers', label: 'Del i pennelag over tid', type: 'range', min: 1, max: 4, step: 1, default: 1 },
   ],
 };
@@ -50,6 +51,6 @@ export function generate({ boundsMm: b, params: p }) {
     const s = Math.sin(-table);
     pl.push([x * c - y * s, x * s + y * c]);
   }
-  const [fitted] = fitToBounds([pl], b);
+  const [fitted] = fitToBounds([p.endsOnLine === false ? pl : trimToCrossings(pl)], b);
   return splitIntoLayers(fitted, p.splitTimeToLayers, 'Tannhjulsmaskin');
 }

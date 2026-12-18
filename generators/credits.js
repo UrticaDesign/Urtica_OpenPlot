@@ -29,7 +29,7 @@ export const ALGO_CREDITS = {
   mathCurves: [['Johan Gielis: superformelen (American Journal of Botany, 2003). Patentet US 7 620 527 er utløpt.', W('Superformula')], ['Temple H. Fay: sommerfuglkurven (1989)', W('Butterfly_curve_(transcendental)')], ['Gabriel Lamé: superellipsen (1818)', W('Superellipse')], ['Étienne Pascal: limaçon; Jakob Bernoulli: logaritmisk spiral', W('Lima%C3%A7on')]],
   modularCircle: [['Mary Everest Boole: kurvesøm (curve stitching), ca. 1900', W('Mary_Everest_Boole')], ['Gangetabell modulo n og kardioiden (Mathologer, «Times Tables, Mandelbrot and the Heart of Mathematics», 2015)', 'https://www.youtube.com/watch?v=qhbuKbxJsk8']],
   fractals: [['Benoît Mandelbrot (1980) og Gaston Julia (1918)', W('Mandelbrot_set')], ['Albert E. Bosman: Pythagoras-treet (1942)', W('Pythagoras_tree_(fractal)')], ['Apollonios fra Perga og Descartes\' sirkelteorem (1643)', W('Apollonian_gasket')], MARCHING],
-  torusKnot: [['Torusknuter og knuteteori (Peter Guthrie Tait, 1800-tallet)', W('Torus_knot')], ['Lissajous-knuter (Bogle, Hearst, Jones og Stoilov, 1994)', W('Lissajous_knot')]],
+  torusKnot: [['Torusknuter og knuteteori (Peter Guthrie Tait, 1800-tallet)', W('Torus_knot')], ['Lissajous-knuter (Bogle, Hearst, Jones og Stoilov, 1994)', W('Lissajous_knot')], ['Kløverbladknuten (formel fra knuteteorien)', W('Trefoil_knot')], ['Borromeiske ringer', W('Borromean_rings')], ['Hopf-lenken (Heinz Hopf, 1931)', W('Hopf_link')]],
   maze: [['Labyrintgenerering med dybde-først-søk (recursive backtracker); Jamis Buck: «Mazes for Programmers» (2015)', 'https://www.jamisbuck.org/mazes/']],
   cellularAutomaton: [['Stephen Wolfram: elementære cellulære automater (1983)', W('Elementary_cellular_automaton')], ['John Horton Conway: Game of Life (1970)', W("Conway%27s_Game_of_Life")]],
   crossStitch: [['Korssting: tradisjonell broderiteknikk', W('Cross-stitch')], ['Ink/Stitch: fri broderiutvidelse for Inkscape (GPL-3.0), inspirasjon for metodene; ingen kode er brukt', 'https://inkstitch.org/']],
@@ -129,6 +129,7 @@ export const ENGINE_CREDITS = [
 
 /** Data og kode fra andre, med lisens. */
 export const DATA_CREDITS = [
+  ['QR-koder: «QR Code Generator for JavaScript» av Kazuhiko Arase (MIT-lisens). «QR Code» er et registrert varemerke for DENSO WAVE.', 'https://github.com/kazuhikoarase/qrcode-generator'],
   ['p5.js (Processing Foundation), LGPL-2.1: forhåndsvisningen på skjermen', 'https://p5js.org/'],
   ['d3-celestial av Olaf Frohn, BSD-3-Clause: stjernedata, stjernebilder og Melkeveien (lisensteksten ligger i LICENSES/)', 'https://github.com/ofrohn/d3-celestial'],
   ['Høydedata fra Terrain Tiles (Tilezen/Mapzen) på AWS Open Data: «Norway terrain data © Kartverket» (CC BY 4.0); «Europe terrain data produced using Copernicus data and information funded by the European Union – EU-DEM layers»; SRTM og GMTED2010 «courtesy of the U.S. Geological Survey»; ETOPO1 (NOAA)', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md'],

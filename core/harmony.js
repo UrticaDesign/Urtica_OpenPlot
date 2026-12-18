@@ -32,7 +32,15 @@ function randomRange(def, current, rng, spread = 0.35) {
     lo = Math.max(def.min, center * 0.5);
     hi = Math.min(def.max, Math.max(center * 1.3, lo + (def.step || 0)));
   }
-  return snap(lo + (hi - lo) * triangular(rng), def);
+  // Egne grenser for terningen (diceMin/diceMax): holder den innenfor det som blir harmonisk
+  if (def.diceMin != null) lo = Math.max(lo, def.diceMin);
+  if (def.diceMax != null) hi = Math.min(hi, def.diceMax);
+  if (hi < lo) hi = lo;
+  let v = lo + (hi - lo) * triangular(rng);
+  // Harmoniske verdier: terningen lander på hele forhold (f.eks. frekvenser 1, 2, 3 …), pluss en
+  // liten fast forskyvning der det gir den langsomme vandringen (diceOffset)
+  if (def.diceStep) v = Math.round(v / def.diceStep) * def.diceStep + (def.diceOffset || 0);
+  return snap(v, def);
 }
 
 /**

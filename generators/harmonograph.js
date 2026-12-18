@@ -3,7 +3,7 @@
 // pendel som beveger bordet, og valgfritt et roterende bord. Musikalske intervaller med litt
 // avstemming gir den langsomme fasevandringen.
 
-import { splitIntoLayers, fitToBounds, TAU, DEG } from '../core/machine.js';
+import { splitIntoLayers, fitToBounds, trimToCrossings, TAU, DEG } from '../core/machine.js';
 
 const INTERVALS = {
   unison: { freqX1: 2, freqY1: 2, freqX2: 2, freqY2: 2 },
@@ -22,24 +22,25 @@ export const meta = {
   params: [
     { key: 'pendulumType', label: 'Pendler', type: 'select', options: ['lateral-2', 'lateral-3', 'rotary-4'], labels: { 'lateral-2': '2 sidependler', 'lateral-3': '3 pendler (bordet svinger)', 'rotary-4': '4 pendler (roterende bord)' }, default: 'lateral-3' },
     { key: 'intervalPreset', label: 'Intervall', type: 'select', options: ['unison', 'octave', 'fifth', 'fourth', 'third', 'custom'], labels: { unison: 'Unison 1:1', octave: 'Oktav 2:1', fifth: 'Kvint 3:2', fourth: 'Kvart 4:3', third: 'Stor ters 5:4', custom: 'Egne frekvenser' }, default: 'fifth', preset: true },
-    { key: 'freqX1', label: 'Frekvens x, pendel 1', type: 'range', min: 1, max: 8, step: 0.001, default: 3 },
-    { key: 'freqY1', label: 'Frekvens y, pendel 1', type: 'range', min: 1, max: 8, step: 0.001, default: 2 },
-    { key: 'freqX2', label: 'Frekvens x, pendel 2', type: 'range', min: 1, max: 8, step: 0.001, default: 2, showIf: { pendulumType: '!lateral-2' } },
-    { key: 'freqY2', label: 'Frekvens y, pendel 2', type: 'range', min: 1, max: 8, step: 0.001, default: 3, showIf: { pendulumType: '!lateral-2' } },
-    { key: 'detune', label: 'Avstemming', type: 'range', min: 0, max: 0.05, step: 0.0005, default: 0.006 },
+    { key: 'freqX1', diceStep: 1, noRandom: true, label: 'Frekvens x, pendel 1', type: 'range', min: 1, max: 8, step: 0.001, default: 3 },
+    { key: 'freqY1', diceStep: 1, noRandom: true, label: 'Frekvens y, pendel 1', type: 'range', min: 1, max: 8, step: 0.001, default: 2 },
+    { key: 'freqX2', diceStep: 1, noRandom: true, label: 'Frekvens x, pendel 2', type: 'range', min: 1, max: 8, step: 0.001, default: 2, showIf: { pendulumType: '!lateral-2' } },
+    { key: 'freqY2', diceStep: 1, noRandom: true, label: 'Frekvens y, pendel 2', type: 'range', min: 1, max: 8, step: 0.001, default: 3, showIf: { pendulumType: '!lateral-2' } },
+    { key: 'detune', diceMin: 0.002, diceMax: 0.01, label: 'Avstemming', type: 'range', min: 0, max: 0.05, step: 0.0005, default: 0.006 },
     { key: 'ampX1', label: 'Utslag x1', type: 'range', min: 0, max: 1, step: 0.01, default: 1 },
     { key: 'ampY1', label: 'Utslag y1', type: 'range', min: 0, max: 1, step: 0.01, default: 1 },
     { key: 'ampX2', label: 'Utslag x2', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5, showIf: { pendulumType: '!lateral-2' } },
     { key: 'ampY2', label: 'Utslag y2', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5, showIf: { pendulumType: '!lateral-2' } },
-    { key: 'phaseX1', label: 'Fase x1 (°)', type: 'range', min: 0, max: 360, step: 1, default: 0, showIf: { randomPhases: false } },
-    { key: 'phaseY1', label: 'Fase y1 (°)', type: 'range', min: 0, max: 360, step: 1, default: 90, showIf: { randomPhases: false } },
-    { key: 'phaseX2', label: 'Fase x2 (°)', type: 'range', min: 0, max: 360, step: 1, default: 45, showIf: { randomPhases: false, pendulumType: '!lateral-2' } },
-    { key: 'phaseY2', label: 'Fase y2 (°)', type: 'range', min: 0, max: 360, step: 1, default: 0, showIf: { randomPhases: false, pendulumType: '!lateral-2' } },
+    { key: 'phaseX1', diceStep: 15, label: 'Fase x1 (°)', type: 'range', min: 0, max: 360, step: 1, default: 0, showIf: { randomPhases: false } },
+    { key: 'phaseY1', diceStep: 15, label: 'Fase y1 (°)', type: 'range', min: 0, max: 360, step: 1, default: 90, showIf: { randomPhases: false } },
+    { key: 'phaseX2', diceStep: 15, label: 'Fase x2 (°)', type: 'range', min: 0, max: 360, step: 1, default: 45, showIf: { randomPhases: false, pendulumType: '!lateral-2' } },
+    { key: 'phaseY2', diceStep: 15, label: 'Fase y2 (°)', type: 'range', min: 0, max: 360, step: 1, default: 0, showIf: { randomPhases: false, pendulumType: '!lateral-2' } },
     { key: 'randomPhases', label: 'Tilfeldige faser (fra seed)', type: 'checkbox', default: false },
     { key: 'rotaryTableSpeed', label: 'Bordets rotasjon (runder)', type: 'range', min: 0, max: 2, step: 0.01, default: 0.3, showIf: { pendulumType: 'rotary-4' } },
-    { key: 'damping', label: 'Demping', type: 'range', min: 0.0005, max: 0.02, step: 0.0005, default: 0.004 },
-    { key: 'durationSec', label: 'Varighet (sekunder)', type: 'range', min: 30, max: 300, step: 1, default: 160 },
-    { key: 'dt', label: 'Tidssteg', type: 'range', min: 0.005, max: 0.05, step: 0.001, default: 0.01 },
+    { key: 'damping', diceMin: 0.0025, diceMax: 0.007, label: 'Demping', type: 'range', min: 0.0005, max: 0.02, step: 0.0005, default: 0.004 },
+    { key: 'durationSec', diceMin: 130, diceMax: 240, label: 'Varighet (sekunder)', type: 'range', min: 30, max: 300, step: 1, default: 160 },
+    { key: 'dt', noRandom: true, label: 'Tidssteg', type: 'range', min: 0.005, max: 0.05, step: 0.001, default: 0.01 },
+    { key: 'endsOnLine', label: 'Endene stopper på en linje de krysser', type: 'checkbox', default: true, help: 'Starten og slutten klippes der banen krysser seg selv, så ingen ender henger løst ute i luften.' },
     { key: 'splitTimeToLayers', label: 'Del i pennelag over tid', type: 'range', min: 1, max: 4, step: 1, default: 1 },
   ],
 };
@@ -75,6 +76,6 @@ export function generate({ boundsMm: b, params: p, rng }) {
     }
     pl[i] = [x, y];
   }
-  const [fitted] = fitToBounds([pl], b);
+  const [fitted] = fitToBounds([p.endsOnLine === false ? pl : trimToCrossings(pl)], b);
   return splitIntoLayers(fitted, p.splitTimeToLayers, 'Pendelbane');
 }

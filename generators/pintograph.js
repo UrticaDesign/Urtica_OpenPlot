@@ -3,7 +3,7 @@
 // Pennens posisjon finnes eksakt med sirkel–sirkel-skjæring i hvert steg; strakte (umulige)
 // stillinger hoppes over. Valgfritt roterer papiret sakte under pennen.
 
-import { fitToBounds, splitIntoLayers, TAU } from '../core/machine.js';
+import { fitToBounds, splitIntoLayers, trimToCrossings, TAU } from '../core/machine.js';
 
 export const meta = {
   id: 'pintograph',
@@ -14,14 +14,15 @@ export const meta = {
     { key: 'wheelDistanceMm', label: 'Avstand mellom skivene (mm)', type: 'range', min: 40, max: 120, step: 1, default: 80 },
     { key: 'radius1Mm', label: 'Radius skive 1 (mm)', type: 'range', min: 5, max: 40, step: 0.5, default: 22 },
     { key: 'radius2Mm', label: 'Radius skive 2 (mm)', type: 'range', min: 5, max: 40, step: 0.5, default: 16 },
-    { key: 'speedRatio', label: 'Fartsforhold (skive 2 / skive 1)', type: 'range', min: 0.5, max: 4, step: 0.001, default: 1.502 },
+    { key: 'speedRatio', diceStep: 0.25, diceOffset: 0.002, diceMin: 1, diceMax: 2.5, label: 'Fartsforhold (skive 2 / skive 1)', type: 'range', min: 0.5, max: 4, step: 0.001, default: 1.502 },
     { key: 'armLength1Mm', label: 'Arm 1 (mm)', type: 'range', min: 40, max: 140, step: 1, default: 95 },
     { key: 'armLength2Mm', label: 'Arm 2 (mm)', type: 'range', min: 40, max: 140, step: 1, default: 90 },
     { key: 'penExtensionMm', label: 'Pennens forlengelse forbi leddet (mm)', type: 'range', min: 0, max: 40, step: 0.5, default: 12 },
-    { key: 'paperTurns', label: 'Papirets rotasjon (runder)', type: 'range', min: 0, max: 3, step: 0.01, default: 0.5 },
+    { key: 'paperTurns', diceMax: 1, label: 'Papirets rotasjon (runder)', type: 'range', min: 0, max: 3, step: 0.01, default: 0.5 },
     { key: 'rotations', label: 'Antall runder (skive 1)', type: 'range', min: 10, max: 150, step: 1, default: 70 },
     { key: 'damping', label: 'Demping (skivene krymper)', type: 'range', min: 0, max: 0.01, step: 0.0001, default: 0.002 },
     { key: 'stepsPerRotation', label: 'Punkter per runde', type: 'range', min: 60, max: 720, step: 10, default: 360 },
+    { key: 'endsOnLine', label: 'Endene stopper på en linje de krysser', type: 'checkbox', default: true, help: 'Starten og slutten klippes der banen krysser seg selv, så ingen ender henger løst ute i luften.' },
     { key: 'splitTimeToLayers', label: 'Del i pennelag over tid', type: 'range', min: 1, max: 4, step: 1, default: 1 },
   ],
 };
@@ -74,7 +75,7 @@ export function generate({ boundsMm: b, params: p }) {
   }
   if (cur.length > 1) lines.push(cur);
   if (!lines.length) return [];
-  const fitted = fitToBounds(lines, b);
+  const fitted = fitToBounds(p.endsOnLine === false ? lines : lines.map(trimToCrossings), b);
   if (fitted.length === 1) return splitIntoLayers(fitted[0], p.splitTimeToLayers, 'Pintograf');
   return [{ layerIndex: 0, name: 'Pintograf', polylines: fitted }];
 }

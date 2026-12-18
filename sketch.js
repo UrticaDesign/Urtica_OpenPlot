@@ -19,6 +19,9 @@ import { randomSeed } from './core/prng.js';
 import { saveFile } from './core/download.js';
 import { PROFILE_KEYS, listProfiles, getProfile, saveProfile, deleteProfile, makeProfile, parseProfileText, analyzeDrawing, evaluateProfile } from './core/penProfile.js';
 import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
+import { compactPreset, expandPreset, encodeCode, decodeCode, chunkCode } from './core/shareCode.js';
+import qrcode from './vendor/qrcode.mjs';
+import { FEEDBACK_EMAIL } from './feedback.config.js';
 import { exportPDF, describeImage, dataUrlToBytes } from './core/pdfExporter.js';
 import { PlotWorkerClient } from './core/workerClient.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
@@ -2573,12 +2576,16 @@ function paramRows(defs, values) {
   return defs.filter((d) => d.key && !d.previewOnly && isRelevant(d, ctx)).map((d) => [d.label, formatParam(d, values[d.key])]);
 }
 
-function downloadPDF() {
+async function downloadPDF() {
   if (!result) return;
   const gen = currentGenerator();
   const g = state.globals;
   const t = result.stats.total;
   const sections = [];
+  // Kort innstillingskode som kan limes inn igjen under «Lagrede oppsett», så designet kan gjentas
+  let code = '';
+  try { code = await currentCode(); } catch (err) { console.warn(err); }
+  if (code) sections.push({ title: 'Innstillingskode', text: 'Kopier koden og lim den inn under «Lagrede oppsett» > «Bruk koden» for å lage samme design igjen. Mellomrom og linjeskift i koden gjør ingenting.', lines: chunkCode(code, 64) });
   sections.push({
     title: 'Plott',
     rows: [
@@ -2636,6 +2643,84 @@ function downloadPDF() {
 }
 
 // ---------------------------------------------------------------- lagrede oppsett
+// Tilbakemelding: e-post med algoritmens navn og brukerens egen overskrift (adressen står i feedback.config.js)
+function bindFeedback() {
+  const st = (msg) => { const el = document.getElementById('fb-status'); if (el) el.textContent = msg; };
+  document.getElementById('btn-fb-shot')?.addEventListener('click', () => {
+    downloadPNG();
+    st('Bildet er lastet ned. Legg det ved e-posten.');
+  });
+  document.getElementById('btn-fb-mail')?.addEventListener('click', async () => {
+    const gen = currentGenerator();
+    const own = document.getElementById('fb-title').value.trim();
+    const subject = `${gen.meta.name}${own ? ' – ' + own : ''}`;
+    let code = '';
+    try { code = await currentCode(); } catch { /* uten kode */ }
+    const body = [document.getElementById('fb-text').value.trim(), '', '---', `Algoritme: ${gen.meta.name}`, `Seed: ${state.globals.seed}`, code ? `Innstillingskode: ${code}` : '', `Nettleser: ${navigator.userAgent}`].filter((x) => x !== '').join('\n');
+    location.href = `mailto:${FEEDBACK_EMAIL || ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    st('E-postprogrammet åpnes. Husk å legge ved bildet.');
+  });
+}
+
+function bindShareControls() {
+  const input = document.getElementById('code-input');
+  const status = (msg) => presetStatus(msg);
+  document.getElementById('btn-code-apply')?.addEventListener('click', async () => {
+    if (!input.value.trim()) return status('Lim inn en kode først.');
+    try {
+      await applyCode(input.value);
+      status('Koden er brukt.');
+    } catch (err) {
+      status(`Koden virket ikke: ${err.message}`);
+    }
+  });
+  const copy = async (text, okMsg) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      status(okMsg);
+    } catch {
+      input.value = text;
+      input.select();
+      status('Kunne ikke kopiere automatisk. Teksten står i feltet: kopier den selv.');
+    }
+  };
+  document.getElementById('btn-code-copy')?.addEventListener('click', async () => copy(await currentCode(), 'Innstillingskoden er kopiert.'));
+  document.getElementById('btn-share-link')?.addEventListener('click', async () => {
+    const link = await currentShareLink();
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try {
+        await navigator.share({ title: 'Penplotter-design', url: link });
+        return status('Lenken er delt.');
+      } catch { /* avbrutt: kopier i stedet */ }
+    }
+    copy(link, 'Lenken er kopiert. Den åpner generatoren med de samme innstillingene.');
+  });
+  document.getElementById('btn-share-qr')?.addEventListener('click', async () => {
+    const link = await currentShareLink();
+    const c = qrCanvas(link);
+    if (!c) return status('Innstillingene er for mange til én QR-kode. Bruk lenken eller «Eksporter som fil».');
+    const img = document.getElementById('qr-preview');
+    img.src = c.toDataURL('image/png');
+    img.hidden = false;
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    save(filename('png').replace(/\.png$/, '_qr.png'), blob, 'image/png');
+    status('QR-koden er lastet ned. Den åpner generatoren med de samme innstillingene.');
+  });
+}
+
+/** Lenke med #k=…: bruk innstillingene i lenken når siden åpnes. */
+async function applyCodeFromLink() {
+  const m = /[#&]k=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if (!m) return;
+  try {
+    await applyCode(m[1]);
+    presetStatus('Innstillingene fra lenken er brukt.');
+  } catch (err) {
+    console.warn(err);
+  }
+  window.history.replaceState?.(null, '', location.href.split('#')[0]);
+}
+
 function presetStatus(msg) {
   document.getElementById('preset-status').textContent = msg;
 }
@@ -2650,6 +2735,52 @@ function refreshPresetList(selected = '') {
     sel.append(o);
   }
   sel.value = selected;
+}
+
+const genDefaults = (id) => defaultParams(getGenerator(id));
+
+/** Innstillingskoden for det som vises nå (bare det som er endret fra standard). */
+async function currentCode() {
+  return encodeCode(compactPreset(currentPreset(), genDefaults, defaultGlobals()));
+}
+
+/** Lenke som åpner generatoren med de samme innstillingene. */
+async function currentShareLink() {
+  const base = location.href.split('#')[0];
+  return `${base}#k=${(await currentCode()).slice(5)}`;
+}
+
+/** Bruker en innstillingskode (fra PDF, lenke eller QR-kode). */
+async function applyCode(text) {
+  const c = await decodeCode(text);
+  if (getGenerator(c.g).meta.id !== c.g) throw new Error(`Ukjent algoritme: ${c.g}`);
+  const keep = document.getElementById('preset-keep-seed');
+  const was = keep?.checked;
+  if (keep) keep.checked = false;
+  applyPreset(expandPreset(c, genDefaults, defaultGlobals()));
+  if (keep) keep.checked = was;
+}
+
+/** QR-kode som PNG (med hvit kant rundt), eller null hvis lenken er for lang. */
+function qrCanvas(text, px = 8) {
+  let qr;
+  try {
+    qr = qrcode(0, 'M');
+    qr.addData(text, 'Byte');
+    qr.make();
+  } catch {
+    return null;
+  }
+  const n = qr.getModuleCount();
+  const pad = 4;
+  const c = document.createElement('canvas');
+  c.width = c.height = (n + pad * 2) * px;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = '#000000';
+  for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) if (qr.isDark(r, q)) ctx.fillRect((q + pad) * px, (r + pad) * px, px, px);
+  return c;
 }
 
 function currentPreset() {
@@ -2826,6 +2957,7 @@ function applyPreset(preset) {
 
 function bindPresetControls() {
   refreshPresetList();
+  bindShareControls();
   const sel = document.getElementById('preset-select');
   const nameInput = document.getElementById('preset-name');
   document.getElementById('btn-preset-save').addEventListener('click', () => {
@@ -3314,6 +3446,7 @@ function createSketch(holder) {
       }
 
       // Noder: punktene linjene består av (grønn = start, rød = slutt, blå = punkter underveis)
+      syncViewToggles();
       if (g.showNodes) {
         const total = result.stats.total.points || 0;
         const all = total <= 80000;
@@ -3627,6 +3760,16 @@ function setTool(t) {
 }
 
 /** Keltiske knuter med rutenett: kryssene kan slås av og på ved å trykke på arket. */
+let viewToggleState = null;
+/** Knappen «• Noder» på tegningen viser om nodene er på. */
+function syncViewToggles() {
+  const on = !!state.globals.showNodes;
+  if (on === viewToggleState) return;
+  viewToggleState = on;
+  const b = document.getElementById('btn-show-nodes');
+  if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+}
+
 function knotEditable() {
   const gen = currentGenerator();
   if (gen.meta.id !== 'celticKnot') return false;
@@ -3892,6 +4035,14 @@ function bindStageTools() {
   document.getElementById('btn-zoom-out').addEventListener('click', () => zoomViewAt(...center(), view.zoom / 1.4));
   document.getElementById('btn-zoom-fit').addEventListener('click', fitToDrawing);
   document.getElementById('btn-zoom-page').addEventListener('click', resetView);
+  // Visningsvalg på tegningen: noder av/på (samme valg som «Vis noder» i panelet)
+  const nodeBtn = document.getElementById('btn-show-nodes');
+  nodeBtn?.addEventListener('click', () => {
+    setGlobal('showNodes', !state.globals.showNodes);
+    saveState();
+    syncViewToggles();
+    requestRedraw();
+  });
   for (const b of document.querySelectorAll('#stage-tools [data-tool]')) b.addEventListener('click', () => setTool(b.dataset.tool));
   const size = document.getElementById('eraser-size');
   const sizeOut = document.getElementById('eraser-size-out');
@@ -3939,6 +4090,8 @@ function init() {
   updateImagePanelVisibility();
   bindTopControls();
   bindPresetControls();
+  bindFeedback();
+  applyCodeFromLink();
   bindHistoryControls();
   bindUiLevel();
   bindStackControls();

@@ -159,6 +159,13 @@ function textPages(title, subtitle, sections, image) {
       }
       y -= 2;
     }
+    // Faste linjer i full bredde (f.eks. innstillingskoden), uten ombrekking
+    for (const line of sec.lines || []) {
+      ensure(13);
+      text(margin, y - 11, 10, line, false, 0);
+      y -= 13;
+    }
+    if (sec.lines) y -= 2;
     for (const [label, value] of sec.rows || []) {
       const vmax = Math.min(valueMax, textRight - valueX);
       const lines = wrap(value, 9, vmax);

@@ -3,6 +3,7 @@
 // uorden. Størrelse og fyll kan følge uorden, med egen variasjon.
 
 import { patternFill, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
+import { clipToShape } from '../core/shapes.js';
 
 export const meta = {
   id: 'schotter',
@@ -35,6 +36,8 @@ export const meta = {
     { key: 'fillAngleDeg', label: 'Vinkel (°)', type: 'range', min: -90, max: 90, step: 1, default: 45, showIf: { fillStyle: '!none' } },
     { key: 'fillAngleVariationDeg', label: 'Variasjon i vinkel (°)', type: 'range', min: 0, max: 90, step: 1, default: 20, showIf: { fillStyle: '!none' } },
     { key: 'fillOwnLayer', label: 'Fyllet på eget lag', type: 'checkbox', default: false, showIf: { fillStyle: '!none' } },
+    { key: 'overlap', label: 'Når figurene overlapper', type: 'select', options: ['cover', 'through'], labels: { cover: 'De dekker hverandre (bare de forreste er hele)', through: 'Gjennomsiktige (alle linjer vises)' }, default: 'cover', help: 'De nederste radene ligger foran. Linjene bak en figur foran fjernes, som om figurene var papirbiter.' },
+    { key: 'edgeMode', label: 'Figurene ved kanten', type: 'select', options: ['whole', 'cut'], labels: { whole: 'Alle er hele (tegningen krympes om nødvendig)', cut: 'Kan skjæres over ved kanten' }, default: 'whole' },
     { key: 'layerMode', label: 'Lagfordeling', type: 'select', options: ['single', 'by-row', 'by-repeat', 'random'], default: 'single' },
   ],
 };
@@ -82,10 +85,10 @@ export function generate({ boundsMm, params: p, rng, noise }) {
   const maxRad = Math.hypot(cols / 2, rows / 2);
 
   const layers = new Map();
-  const push = (li, pl) => {
-    if (!layers.has(li)) layers.set(li, []);
-    layers.get(li).push(pl);
-  };
+  // Hver figur samles for seg (omriss + linjer), så figurene foran kan dekke dem bak
+  const items = [];
+  let item = null;
+  const push = (li, pl) => item.lines.push([li, pl]);
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -134,6 +137,8 @@ export function generate({ boundsMm, params: p, rng, noise }) {
           else if (p.layerMode === 'random') li = rng.int(0, layerCount - 1);
         }
 
+        item = { lines: [], outline: null };
+        items.push(item);
         for (let k = 0; k < inners; k++) {
           const rr = half * scale - k * p.insetStepMm;
           if (rr <= 0.2) break;
@@ -152,6 +157,7 @@ export function generate({ boundsMm, params: p, rng, noise }) {
             if (closed && p.cornerJitterMm > 0) pts[pts.length - 1] = pts[0].slice();
             const placed = pts.map(([x, y]) => [cx + sx + x * cos - y * sin, cy + sy + x * sin + y * cos]);
             push(li, placed);
+            if (k === 0 && closed && !item.outline) item.outline = placed;
             if (k === 0 && closed && p.fillStyle && p.fillStyle !== 'none') {
               const share = p.fillShare ?? 0.6;
               const f = p.fillFollows || 'chaos';
@@ -170,5 +176,40 @@ export function generate({ boundsMm, params: p, rng, noise }) {
       }
     }
   }
-  return [...layers.entries()].map(([layerIndex, polylines]) => ({ layerIndex, color: '#000000', polylines }));
+  // Overlapp: figurene lenger ned (lagt senere) ligger foran og skjuler linjene bak seg
+  const bbox = (pts) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of pts) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+    return { x0, y0, x1, y1 };
+  };
+  if ((p.overlap || 'cover') === 'cover') {
+    for (const it of items) it.box = bbox(it.lines.flatMap(([, pl]) => pl));
+    for (const it of items) it.obox = it.outline ? bbox(it.outline) : null;
+    for (let i = 0; i < items.length; i++) {
+      const a = items[i];
+      for (let j = i + 1; j < items.length; j++) {
+        const f = items[j];
+        if (!f.obox || f.obox.x0 > a.box.x1 || f.obox.x1 < a.box.x0 || f.obox.y0 > a.box.y1 || f.obox.y1 < a.box.y0) continue;
+        const next = [];
+        for (const [li, pl] of a.lines) for (const piece of clipToShape([pl], [f.outline], 'outside')) next.push([li, piece]);
+        a.lines = next;
+        if (!a.lines.length) break;
+      }
+    }
+  }
+  for (const it of items) for (const [li, pl] of it.lines) {
+    if (!layers.has(li)) layers.set(li, []);
+    layers.get(li).push(pl);
+  }
+  // Hele figurer: krymp tegningen om midten hvis noe stikker ut over kanten
+  if ((p.edgeMode || 'whole') === 'whole') {
+    const all = [...layers.values()].flat();
+    if (all.length) {
+      const b = bbox(all.flat());
+      const mx = bx + bw / 2, my = by + bh / 2;
+      const k = Math.min(1, (bw / 2) / Math.max(1e-9, mx - b.x0, b.x1 - mx), (bh / 2) / Math.max(1e-9, my - b.y0, b.y1 - my));
+      if (k < 0.9999) for (const pls of layers.values()) for (const pl of pls) for (const q of pl) { q[0] = mx + (q[0] - mx) * k; q[1] = my + (q[1] - my) * k; }
+    }
+  }
+  return [...layers.entries()].sort((a, b) => a[0] - b[0]).map(([layerIndex, polylines]) => ({ layerIndex, color: '#000000', polylines }));
 }

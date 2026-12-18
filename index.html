@@ -172,9 +172,22 @@
           <li>SVG-filen inneholder vanligvis alle innstillingene, også kartsted, stjernekartets sted og dato, signatur og tekst du har skrevet. Slå det av under «Filnavn» før du deler filer offentlig.</li>
           <li>Del aldri bilder av andre uten lov, og vær varsom med kart, spor og stjernekart som avslører hjemsted, adresse eller viktige datoer.</li>
           <li>Innstillinger, lagrede oppsett, tema og siste bilde huskes bare på denne enheten.</li>
+          <li>Innstillingskoden, delingslenker og QR-koder inneholder innstillingene, også tekst du har skrevet og kartsted. Tenk over hvem du deler dem med.</li>
         </ul>
         <button id="btn-forget-local" type="button" class="link">Glem alt som er lagret på denne enheten</button>
         <p id="privacy-status" class="muted status"></p>
+      </details>
+      <details class="group" id="feedback-section">
+        <summary>Tilbakemelding</summary>
+        <p class="muted">Ros, feil eller ønsker? Skriv her, så åpnes e-postprogrammet ditt med alt ferdig utfylt. Innstillingskoden legges ved, så designet kan lages på nytt.</p>
+        <label class="field"><span>Overskrift</span><input id="fb-title" type="text" placeholder="Kort om hva det gjelder" /></label>
+        <label class="field"><span>Melding</span><textarea id="fb-text" class="param-text" rows="4" placeholder="Hva skjedde, og hva ventet du?"></textarea></label>
+        <div class="preset-row">
+          <button id="btn-fb-shot" type="button">1. Last ned bilde av tegningen</button>
+          <button id="btn-fb-mail" type="button" class="primary">2. Skriv e-post</button>
+        </div>
+        <p class="muted">E-post kan ikke legge ved filer av seg selv: legg ved bildet (eller et skjermbilde) i e-posten før du sender. Meldingen sendes fra din egen e-post, så mottakeren ser adressen din.</p>
+        <p id="fb-status" class="muted status"></p>
       </details>
       <details class="group" id="credits-section">
         <summary>Takk og kilder</summary>
@@ -197,6 +210,20 @@
           <button id="btn-preset-export" type="button" class="link">Eksporter som fil</button>
           <label class="link">Importer fil (.json eller .svg)<input id="preset-import" type="file" accept=".json,.svg,application/json,image/svg+xml" hidden /></label>
         </div>
+        <div class="share-box">
+          <label class="field"><span>Innstillingskode (fra PDF, lenke eller QR-kode)</span>
+            <textarea id="code-input" class="param-text no-i18n" rows="2" placeholder="PPG1-…" aria-label="Innstillingskode" spellcheck="false"></textarea>
+          </label>
+          <div class="preset-row">
+            <button id="btn-code-apply" type="button">Bruk koden</button>
+            <button id="btn-code-copy" type="button">Kopier koden</button>
+          </div>
+          <div class="preset-row">
+            <button id="btn-share-link" type="button">Del lenke</button>
+            <button id="btn-share-qr" type="button">QR-kode (PNG)</button>
+          </div>
+          <img id="qr-preview" class="qr-preview" alt="QR-kode med innstillingene" hidden />
+        </div>
         <p id="preset-status" class="muted status"></p>
       </details>
     </aside>
@@ -218,6 +245,7 @@
           <button id="btn-zoom-in" type="button" title="Zoom inn">+</button>
           <button id="btn-zoom-fit" type="button" title="Zoom til den vektoriserte tegningen">Tilpass</button>
           <button id="btn-zoom-page" type="button" title="Vis hele arket">Hele arket</button>
+          <button id="btn-show-nodes" type="button" class="view-toggle" title="Vis eller skjul nodene (grønn = start, rød = slutt). Bare på skjermen.">• Noder</button>
         </div>
         <div class="tool-row image-tools">
           <button type="button" data-tool="view" class="on" title="Dra for å flytte visningen, knip for å zoome">✋ Visning</button>

@@ -47,3 +47,77 @@ export function splitIntoLayers(pl, n, name = 'Del') {
 
 export const TAU = Math.PI * 2;
 export const DEG = Math.PI / 180;
+
+/**
+ * Klipper en lang bane så den starter og slutter på en linje den krysser, i stedet for å henge
+ * løst ute i luften. Banen beholdes ellers som den er.
+ */
+export function trimToCrossings(pl) {
+  const n = pl.length;
+  if (n < 8) return pl;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of pl) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  const G = 160;
+  const cs = Math.max(x1 - x0, y1 - y0, 1e-9) / G;
+  const grid = new Map();
+  const key = (i, j) => i * 100003 + j;
+  for (let k = 0; k < n - 1; k++) {
+    const [ax, ay] = pl[k], [bx, by] = pl[k + 1];
+    const i0 = Math.floor((Math.min(ax, bx) - x0) / cs), i1 = Math.floor((Math.max(ax, bx) - x0) / cs);
+    const j0 = Math.floor((Math.min(ay, by) - y0) / cs), j1 = Math.floor((Math.max(ay, by) - y0) / cs);
+    for (let i = i0; i <= i1; i++)
+      for (let j = j0; j <= j1; j++) {
+        const kk = key(i, j);
+        let arr = grid.get(kk);
+        if (!arr) grid.set(kk, (arr = []));
+        arr.push(k);
+      }
+  }
+  // Første kryss langs segment k (t i 0..1), mot alle andre ikke-nabosegmenter
+  const hit = (k) => {
+    const [ax, ay] = pl[k], [bx, by] = pl[k + 1];
+    const i0 = Math.floor((Math.min(ax, bx) - x0) / cs), i1 = Math.floor((Math.max(ax, bx) - x0) / cs);
+    const j0 = Math.floor((Math.min(ay, by) - y0) / cs), j1 = Math.floor((Math.max(ay, by) - y0) / cs);
+    let best = null;
+    const seen = new Set();
+    for (let i = i0; i <= i1; i++)
+      for (let j = j0; j <= j1; j++)
+        for (const m of grid.get(key(i, j)) || []) {
+          if (Math.abs(m - k) < 2 || seen.has(m)) continue;
+          seen.add(m);
+          const [cx, cy] = pl[m], [dx, dy] = pl[m + 1];
+          const rx = bx - ax, ry = by - ay, sx = dx - cx, sy = dy - cy;
+          const den = rx * sy - ry * sx;
+          if (Math.abs(den) < 1e-12) continue;
+          const t = ((cx - ax) * sy - (cy - ay) * sx) / den;
+          const u = ((cx - ax) * ry - (cy - ay) * rx) / den;
+          if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && (!best || t < best.t)) best = { t, p: [ax + rx * t, ay + ry * t] };
+        }
+    return best;
+  };
+  let start = 0, startPt = null;
+  for (let k = 0; k < n / 2; k++) { const h = hit(k); if (h) { start = k; startPt = h.p; break; } }
+  let end = n - 2, endPt = null;
+  const rev = (k) => { const h = hit(k); return h ? { p: (() => { // siste kryss på segmentet (nærmest slutten)
+    const [ax, ay] = pl[k], [bx, by] = pl[k + 1];
+    let bestT = -1, bp = null;
+    const seen = new Set();
+    const i0 = Math.floor((Math.min(ax, bx) - x0) / cs), i1 = Math.floor((Math.max(ax, bx) - x0) / cs);
+    const j0 = Math.floor((Math.min(ay, by) - y0) / cs), j1 = Math.floor((Math.max(ay, by) - y0) / cs);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const m of grid.get(key(i, j)) || []) {
+      if (Math.abs(m - k) < 2 || seen.has(m)) continue; seen.add(m);
+      const [cx, cy] = pl[m], [dx, dy] = pl[m + 1];
+      const rx = bx - ax, ry = by - ay, sx = dx - cx, sy = dy - cy, den = rx * sy - ry * sx;
+      if (Math.abs(den) < 1e-12) continue;
+      const t = ((cx - ax) * sy - (cy - ay) * sx) / den, u = ((cx - ax) * ry - (cy - ay) * rx) / den;
+      if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && t > bestT) { bestT = t; bp = [ax + rx * t, ay + ry * t]; }
+    }
+    return bp; })() } : null; };
+  for (let k = n - 2; k > start + 2; k--) { const h = rev(k); if (h) { end = k; endPt = h.p; break; } }
+  if (!startPt && !endPt) return pl;
+  const out = [];
+  out.push(startPt || pl[0]);
+  for (let k = start + 1; k <= end; k++) out.push(pl[k]);
+  out.push(endPt || pl[n - 1]);
+  return out.length >= 2 ? out : pl;
+}
