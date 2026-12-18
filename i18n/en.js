@@ -3327,7 +3327,7 @@ export const EN = [
 "File from another machine",
 "No file: showing an example (gear and leaf)",
 "Tap to choose SVG, DXF, G-code, HPGL, DST, EXP or PES, or drag the file here",
-"Experimental. The file is only read in the browser and is not sent anywhere. A PNG from a cutter program can be used as an image (the Image section) or as a custom shape (Shape → Custom shape).",
+"Experimental. The file is only read in the browser and is not sent anywhere. A PNG from a cutter program can be used as an image (the Image section) or as an own shape (Shape → Own shape).",
 "No strokes were found in the file.",
 "# clones (<use>) were skipped. Turn them into ordinary objects in Inkscape (Edit → Clone → Unlink Clone).",
 "# texts were skipped. Convert text to paths in Inkscape (Path → Object to Path).",
