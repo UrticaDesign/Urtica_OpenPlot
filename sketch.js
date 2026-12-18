@@ -2019,7 +2019,7 @@ function buildCreditsSection() {
     const ul = document.createElement('ul');
     for (const it of items) {
       const li = document.createElement('li');
-      if (it.name) { const b = document.createElement('b'); b.textContent = it.name + ': '; li.append(b); it.items.forEach((c, i) => { if (i) li.append(' · '); li.append(creditLink(c)); }); }
+      if (it.name) { const b = document.createElement('b'); b.textContent = it.name; li.append(b, ': '); it.items.forEach((c, i) => { if (i) li.append(' · '); li.append(creditLink(c)); }); }
       else li.append(creditLink(it));
       ul.append(li);
     }
@@ -3140,7 +3140,14 @@ function filename(ext) {
 /** Viser hvordan filnavnet blir, under malen i «Filnavn». */
 function updateFilenamePreview() {
   const el = document.getElementById('filename-preview');
-  if (el) el.textContent = `Eksempel: ${filename('svg')}`;
+  if (!el) return;
+  // Ordet «Eksempel» oversettes; selve filnavnet står i et eget element som ikke oversettes
+  const label = document.createElement('span');
+  label.textContent = 'Eksempel';
+  const name = document.createElement('code');
+  name.className = 'no-i18n';
+  name.textContent = filename('svg');
+  el.replaceChildren(label, ': ', name);
 }
 
 // Samlet nedlasting: mens «collector» er en liste, samles filene der i stedet for å lastes ned én og én
