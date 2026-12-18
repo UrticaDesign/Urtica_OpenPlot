@@ -36,7 +36,7 @@ export const meta = {
     { key: 'fillAngleDeg', label: 'Vinkel (°)', type: 'range', min: -90, max: 90, step: 1, default: 45, showIf: { fillStyle: '!none' } },
     { key: 'fillAngleVariationDeg', label: 'Variasjon i vinkel (°)', type: 'range', min: 0, max: 90, step: 1, default: 20, showIf: { fillStyle: '!none' } },
     { key: 'fillOwnLayer', label: 'Fyllet på eget lag', type: 'checkbox', default: false, showIf: { fillStyle: '!none' } },
-    { key: 'overlap', label: 'Når figurene overlapper', type: 'select', options: ['cover', 'through'], labels: { cover: 'De dekker hverandre (bare de forreste er hele)', through: 'Gjennomsiktige (alle linjer vises)' }, default: 'cover', help: 'De nederste radene ligger foran. Linjene bak en figur foran fjernes, som om figurene var papirbiter.' },
+    { key: 'overlap', label: 'Når figurene overlapper', type: 'select', options: ['cover', 'through'], labels: { cover: 'De dekker hverandre (bare de forreste er hele)', through: 'Gjennomsiktige (alle linjer vises)' }, default: 'cover', help: 'De nederste radene ligger foran. Linjene bak en figur foran fjernes, som om figurene var papirbiter. Gjentakelser i samme celle er gjennomsiktige for hverandre.' },
     { key: 'edgeMode', label: 'Figurene ved kanten', type: 'select', options: ['whole', 'cut'], labels: { whole: 'Alle er hele (tegningen krympes om nødvendig)', cut: 'Kan skjæres over ved kanten' }, default: 'whole' },
     { key: 'layerMode', label: 'Lagfordeling', type: 'select', options: ['single', 'by-row', 'by-repeat', 'random'], default: 'single' },
   ],
@@ -137,7 +137,7 @@ export function generate({ boundsMm, params: p, rng, noise }) {
           else if (p.layerMode === 'random') li = rng.int(0, layerCount - 1);
         }
 
-        item = { lines: [], outline: null };
+        item = { lines: [], outline: null, cell: r * cols + c };
         items.push(item);
         for (let k = 0; k < inners; k++) {
           const rr = half * scale - k * p.insetStepMm;
@@ -189,9 +189,18 @@ export function generate({ boundsMm, params: p, rng, noise }) {
       const a = items[i];
       for (let j = i + 1; j < items.length; j++) {
         const f = items[j];
-        if (!f.obox || f.obox.x0 > a.box.x1 || f.obox.x1 < a.box.x0 || f.obox.y0 > a.box.y1 || f.obox.y1 < a.box.y0) continue;
+        if (!f.obox || f.cell === a.cell || f.obox.x0 > a.box.x1 || f.obox.x1 < a.box.x0 || f.obox.y0 > a.box.y1 || f.obox.y1 < a.box.y0) continue;
+        // Bare strekene som når inn i figuren foran klippes, og alle i én omgang per lag
         const next = [];
-        for (const [li, pl] of a.lines) for (const piece of clipToShape([pl], [f.outline], 'outside')) next.push([li, piece]);
+        const touch = new Map();
+        const ob = f.obox;
+        for (const ln of a.lines) {
+          const b = ln[2] || (ln[2] = bbox(ln[1]));
+          if (b.x0 > ob.x1 || b.x1 < ob.x0 || b.y0 > ob.y1 || b.y1 < ob.y0) { next.push(ln); continue; }
+          if (!touch.has(ln[0])) touch.set(ln[0], []);
+          touch.get(ln[0]).push(ln[1]);
+        }
+        for (const [li, pls] of touch) for (const piece of clipToShape(pls, [f.outline], 'outside')) next.push([li, piece]);
         a.lines = next;
         if (!a.lines.length) break;
       }

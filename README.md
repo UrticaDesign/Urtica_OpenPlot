@@ -1,98 +1,177 @@
+<p align="center"><img src="assets/urtica-design-logo.png" alt="Urtica design" width="180"></p>
+
 # Penplotter SVG-generator
 
-Nettleserbasert generator for penplotter-kunst i p5.js. Den lager plotteklare SVG-filer i ekte
-millimeter (1 SVG-enhet = 1 mm) for A5, A4 og A3. Det er ingen byggesteg: bare HTML, CSS og
-native ES-moduler.
+Et program i nettleseren som lager plotteklare SVG-filer for penplottere, i ekte millimeter
+(1 SVG-enhet = 1 mm). Det er laget for iDraw med Inkscape, men filene passer for de fleste plottere
+som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dansk og engelsk.
 
-## Kjøre lokalt
+*Laget av Urtica design.*
+
+[English summary below](#english-summary)
+
+## Innhold
+
+- [Hva programmet gjør](#hva-programmet-gjør)
+- [Bruk på nett](#bruk-på-nett)
+- [Bruk uten nett (offline-versjon)](#bruk-uten-nett-offline-versjon)
+- [Kjøre koden lokalt](#kjøre-koden-lokalt)
+- [Plotte med iDraw og Inkscape](#plotte-med-idraw-og-inkscape)
+- [Personvern](#personvern)
+- [Kilder, kreditering og lisenser](#kilder-kreditering-og-lisenser)
+- [For utviklere](#for-utviklere)
+- [English summary](#english-summary)
+
+## Hva programmet gjør
+
+- **86 algoritmer i 17 grupper:** matematiske kurver, tegnemaskiner og pendler, geometriske mønstre og
+  fliser (blant annet Schotter, Truchet, keltiske knuter og labyrinter), optiske effekter, støy og flyt,
+  vekst og naturprosesser, fysikk, 3D-former, bilde til strek (konturer, skravering, punkter, én
+  sammenhengende linje), kart og stjernehimmel fra ekte data, fiktive verdener, pensel og maling,
+  tekst og lyd, og en eksperimentell gruppe for andre makerspace-maskiner.
+- **Bilde til tegning:** last opp et foto eller en tegning. Knappen «Foreslå innstillinger» tilpasser
+  algoritmen til bildet.
+- **Felles verktøy for alle algoritmer:** former og maler, fyll og skravering, forstyrrelser og avrundede
+  hjørner, rammer og registreringsmerker, signatur, flere kopier på ett ark, utstillingsoppsett,
+  harmoniske proporsjoner (det gylne snitt og 12 andre regler) og fargehjelp.
+- **Pensel og maling:** dyppekar på arket, vannkar, pause før hvert lag, «Mal fra bilde» og
+  «Maling etter tall» med fargenøkkel og blandingsråd.
+- **Plotter-optimalisering:** færre penneløft, kortere vei mellom strekene, sammenslåing av linjer og
+  færre noder.
+- **Eksport:** SVG med Inkscape-lag, PDF med innstillinger, PNG, og filer for laserkutter, vinylkutter
+  (også Silhouette Cameo), CNC og brodermaskin.
+- **Deling:** en kort innstillingskode, delingslenke og QR-kode gjenskaper et design.
+- **Terning og seed:** tilfeldige, men harmoniske varianter som kan gjenskapes.
+
+## Bruk på nett
+
+Programmet er en vanlig nettside uten installasjon. Når GitHub Pages er slått på for repoet, ligger det på
+<https://urticadesign.github.io/Penplotter-svg-generator/>.
+
+Det virker i Chrome, Edge, Firefox og Safari, på datamaskin (Windows, macOS og Linux), iPad og mobil.
+Bildene og innstillingene dine blir på din egen maskin; de sendes ikke til noen server.
+
+## Bruk uten nett (offline-versjon)
+
+Hele programmet finnes i én fil: [`offline/penplotter-generator.html`](offline/penplotter-generator.html)
+(omtrent 4 MB). Den kan også lastes ned fra seksjonen «Bruk uten nett» i selve programmet.
+
+1. Last ned filen og lagre den, for eksempel i mappen *Dokumenter* eller *Nedlastinger*.
+2. Åpne den med et dobbeltklikk. Den åpnes i nettleseren, uten internett.
+
+| System | Slik åpnes filen |
+|---|---|
+| **Windows** | Dobbeltklikk, eller høyreklikk → *Åpne med* → Chrome, Edge eller Firefox. |
+| **macOS** | Dobbeltklikk, eller høyreklikk → *Åpne med* → Safari, Chrome eller Firefox. |
+| **Linux** | Dobbeltklikk i filbehandleren, eller høyreklikk → *Åpne med* → Firefox eller Chromium. Fra terminalen: `xdg-open penplotter-generator.html`, eller `firefox penplotter-generator.html`. |
+
+Tips for Linux: Firefox og Chromium installert som *Snap* eller *Flatpak* kan bare åpne filer i
+hjemmemappen. Lagre derfor filen et sted under `~/` (for eksempel `~/Nedlastinger`), ikke i `/tmp` eller
+på en ekstern disk.
+
+Det som trenger nett også i offline-versjonen: kartdata fra OpenStreetMap og høydedata, stedssøk og
+demobildet. Alt annet virker uten nett. Når en ny versjon kommer, last ned filen på nytt.
+
+## Kjøre koden lokalt
+
+Koden har ingen byggesteg: bare HTML, CSS og ES-moduler. Den må serveres over HTTP, fordi
+ES-moduler ikke lastes fra `file://` (offline-filen over er unntaket).
 
 ```bash
+git clone https://github.com/UrticaDesign/Penplotter-svg-generator.git
+cd Penplotter-svg-generator
 python3 -m http.server 8000
-# åpne http://localhost:8000
+# åpne http://localhost:8000 i nettleseren
 ```
 
-VS Code Live Server fungerer også. Filen må serveres over HTTP fordi ES-moduler ikke lastes fra `file://`.
+Dette virker likt på Windows (bruk `py -m http.server 8000` hvis `python3` mangler), macOS og Linux.
+VS Code-utvidelsen Live Server virker også.
 
 ## Plotte med iDraw og Inkscape
 
-1. Trykk **Eksporter SVG** (eller tasten `S`). Filnavnet blir `{generator}_{format}_{orientering}_seed{seed}.svg`.
-2. Åpne filen i Inkscape. Dokumentet har riktig mm-størrelse, og linjene er allerede klippet mot margen.
-3. Hvert pennelag er et eget Inkscape-lag med et nummer først i navnet (`1 Lag 1`, `2 Lag 2` …).
-   I iDraw-utvidelsen kan du velge plotting per lag og skrive inn nummeret, bytte penn og
-   plotte neste lag på samme ark.
-4. Alle innstillinger, seed og parametere ligger lagret i `<metadata>` i SVG-filen, så et verk kan gjenskapes.
+1. Trykk **Eksporter SVG**. Filnavnet følger malen under Eksport (algoritme, format, seed, dato og mer).
+2. Åpne filen i Inkscape. Dokumentet har riktig størrelse i mm, og strekene er allerede klippet mot margen.
+3. Hvert pennelag er et eget Inkscape-lag med et nummer først i navnet (`1 Lag 1`, `2 Lag 2` …). I
+   iDraw-utvidelsen velges plotting per lag: skriv inn nummeret, bytt penn og plott neste lag på samme ark.
+4. Alle innstillinger ligger lagret i SVG-filen (`<metadata>`), så et verk kan gjenskapes. PDF-en med
+   innstillinger har også en kort innstillingskode.
 
-## Hurtigtaster
+Hurtigtaster: `R` gir ny seed, `S` laster ned SVG.
 
-- `R`: ny tilfeldig seed
-- `S`: last ned SVG
+## Personvern
 
-## Struktur
+Programmet har ingen innlogging, ingen sporing og ingen informasjonskapsler. Bilder, lyd og innstillinger
+behandles bare i nettleseren. Kartsøk sendes til OpenStreetMap sine tjenester (Nominatim og Overpass) bare
+når du selv trykker på søk eller henting. Seksjonen «Personvern og nettvett» i programmet forklarer mer.
+
+## Kilder, kreditering og lisenser
+
+Alle algoritmer er skrevet på nytt i dette prosjektet. Kunstnerne, forskerne og verkene de bygger på er
+kreditert med lenker under «Takk og kilder» i programmet og i [`generators/credits.js`](generators/credits.js).
+Data og kode fra andre (p5.js, OpenStreetMap, høydedata, stjernedata, QR-kode og mer) står med lisens i
+[`LICENSES/README.md`](LICENSES/README.md).
+
+**Lisens for dette prosjektet:** ikke valgt ennå. Inntil en lisens er lagt til, har Urtica design alle
+rettigheter til koden.
+
+## For utviklere
+
+### Struktur
 
 ```
-index.html, style.css, sketch.js   UI og p5.js-forhåndsvisning (instansmodus)
-core/prng.js          Mulberry32, deterministisk
-core/noise.js         Ren-JS Simplex/Perlin + fBm/ridged/billow
-core/paper.js         A5/A4/A3, orientering, marger
-core/clipper.js       Cohen-Sutherland-klipping mot marg
-core/optimizer.js     Deduplisering, linjesammenslåing, nearest neighbor-sortering, statistikk
-core/spatialHash.js   Romlig hash for nabosøk
-core/pipeline.js      generer -> klipp -> optimaliser -> statistikk (DOM-fri, klar for Web Worker)
-core/svgExporter.js   Ren mm-SVG med Inkscape-lag
-core/settings.js      Skjema for globale innstillinger
-core/imageSampler.js  Bildemotor: utsnitt, tone, blur/skarphet, gradient, kanter (Sobel/DoG), CMYK, blekkbuffer
-core/imageFilters.js  Rene bildefiltre (DOM-fri)
-core/imageLoader.js   Dekoder opplastede bilder til rå piksler (hovedtråden) + demobilde
-core/worker.js        Web Worker som kjører pipelinen; core/workerClient.js styrer jobber og avbrudd
-core/download.js      Nedlasting lokalt og i Claude-artifact
-core/pdfExporter.js   PDF uten bibliotek: vektortegning + innstillinger og bildebeskrivelse
-core/presetManager.js Lagrede oppsett (localStorage) og import/eksport som JSON eller fra app-SVG
-core/frame.js         Ramme rundt motivet
-core/hatching.js      Skravering, konturfølgende strøk, skribling, lange linjer
-core/marchingSquares.js Isolinjer med sammenkobling (delt motor for konturer/topografi)
-core/edgeTrace.js     Kantdeteksjon, Zhang-Suen-tynning og sporing til polylinjer
-core/polyline.js      Chaikin, RDP-forenkling, resampling, tangenter
-core/centerline.js    Midtlinje-vektorisering: skjelett -> graf, nøyaktige kryss/T-punkter, skarpe hjørner, glipper
-core/lineInk.js       Rens av strektegninger: papirtone, fargede flater, flater vs. streker, hysterese-terskel
-core/imageEraser.js   Viskelær-maske for bildet (visket område blir hvitt før generatorene)
-core/ranges.js        Utvidede slider-spenn (verdier utenfor kan skrives inn ved å trykke på tallet)
-assets/               Demobildet (ammonitt-gravyr)
-generators/           Joy Plot, Flow Field, Schotter, Foto-til-skisse, Vektorisering, Midtlinje-vektorisering,
-                      SquiggleCam (+ register i index.js)
-tests/                Enhetstester (node --test)
+index.html, style.css, sketch.js   Brukergrensesnitt og p5.js-forhåndsvisning
+core/          Motoren, uten DOM: pipeline, optimalisering, SVG/PDF-eksport, bilde, kart, fyll, former,
+               effekter, språk (i18n), Web Worker og mer
+generators/    Én fil per algoritme + index.js (register), catalog.js (grupper, navn) og credits.js
+i18n/          Oversettelser: keys.js (norsk), da.js og en.js i samme rekkefølge
+assets/        Logo, demobilde og kartdata
+vendor/        Små tredjepartsfiler (QR-kode, MIT)
+offline/       Den ferdige offline-filen
+tools/         build-offline.mjs lager offline-filen
+tests/         Enhetstester (node --test)
 ```
 
-## Legge til en generator
+### Legge til en algoritme
 
-Lag en fil i `generators/` som eksporterer `meta` (id, navn, kategori og parametere) og
-`generate(ctx)`, og registrer den i `generators/index.js`. Generatoren skal være ren JavaScript
-uten p5.js eller DOM, og bare bruke `ctx.rng` og `ctx.noise` (aldri `Math.random()`). Den skal returnere:
+Lag en fil i `generators/` som eksporterer `meta` (id, navn og parametere) og `generate(ctx)`, og
+registrer den i `generators/index.js` og `generators/catalog.js`. Generatoren skal være ren JavaScript uten
+p5.js eller DOM, og bruke `ctx.rng` og `ctx.noise` (aldri `Math.random()`), så seed virker. Den returnerer:
 
 ```js
 [{ layerIndex: 0, color: '#000', name: 'Kontur', polylines: [[[x, y], [x, y], ...], ...] }]
 ```
 
-Parameter-UI-et bygges automatisk fra `meta.params`. Sett `meta.usesImage: true` for bildegeneratorer:
-da får `ctx.imageSampler` bildemotoren, og bildepanelet vises. Kall `ctx.progress(0..1)` i lange løkker
-for å oppdatere fremdriftslinjen.
+Panelet bygges automatisk fra `meta.params`. Ny tekst i grensesnittet må få oversettelse på samme plass i
+`i18n/keys.js`, `i18n/da.js` og `i18n/en.js`. Legg kilden til i `generators/credits.js`.
 
-## Tester
+### Tester
 
 ```bash
-node --test tests/*.test.js
+npm test          # eller: node --test tests/*.test.js
 ```
 
-## Status
+### Bygge offline-filen
 
-- **Steg 1 (ferdig):** kjerne, optimalisering, SVG-eksport og tre generatorer.
-- **Steg 2 (ferdig):** bildemotor (`core/imageSampler.js`, `core/imageFilters.js`), bildeopplasting med demobilde,
-  Web Worker (`core/worker.js`) med fremdriftslinje og «Avbryt», og SquiggleCam som første bildegenerator.
-- **Steg 3 (ferdig):** Foto-til-skisse (`generators/photoSketch.js`) i tre pass: konturpass og skyggepass
-  (`core/edgeTrace.js`, `core/hatching.js`) med overshoot, brudd, wobble og fem skyggestiler, og detalj- og
-  fokuspass med finere detaljer rundt et fokuspunkt og strøk som tones ut mot kantene.
-- **Ekstra (ferdig):** ramme, PDF, beskjæring (med lås), lagrede oppsett, vektorisering, midtlinje-vektorisering
-  med bildetyper (ren strektegning, bokside, fargelagt, gravyr, manuskript), lagstabel (flere generatorer oppå
-  hverandre, hvert med egne innstillinger og egne Inkscape-lag), viskelær, zoom/flytting av visning og bilde,
-  «Fjern bakgrunn», invertering til hvit penn på sort papir, unike filnavn med tidsstempel.
-- **Steg 4:** ny prioritering av resten av katalogen.
+```bash
+npm install --no-save esbuild p5@1.11
+ESBUILD_MODULE=node_modules/esbuild/lib/main.js P5_FILE=node_modules/p5/lib/p5.min.js node tools/build-offline.mjs
+```
 
+## English summary
+
+**Penplotter SVG generator** is a browser app that makes plot-ready SVG files for pen plotters in real
+millimetres. It has 86 algorithms in 17 groups (mathematical curves, drawing machines, tiles and Celtic
+knots, op art, flow fields, growth, 3D, image to line art, maps and star maps from real data, brush and
+paint, text and sound) and shared tools for shapes, fills, stroke effects, frames, proportions and colour.
+The interface is in Norwegian, Danish and English (🌐 menu at the top).
+
+- **Online:** <https://urticadesign.github.io/Penplotter-svg-generator/> (once GitHub Pages is enabled).
+- **Offline:** download [`offline/penplotter-generator.html`](offline/penplotter-generator.html) and open it
+  in a browser on Windows, macOS or Linux (on Linux: `xdg-open penplotter-generator.html`; Snap/Flatpak
+  browsers can only open files in your home folder).
+- **Run the code:** `python3 -m http.server 8000` in the repository, then open <http://localhost:8000>.
+- **Privacy:** everything runs in your browser; nothing is uploaded.
+- **Credits:** every artist, paper and data source is credited with links in the app and in
+  [`LICENSES/README.md`](LICENSES/README.md).
+
+*Made by Urtica design.*

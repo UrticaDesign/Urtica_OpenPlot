@@ -3692,5 +3692,7 @@ export const DA = [
 "Hele programmet i én fil, som kan gemmes på din egen computer. Åbn filen med et dobbeltklik (Chrome, Edge, Firefox eller Safari). Den virker uden internet, og intet sendes nogen steder.",
 "Uden net virker kortdata, steder på kort og demobilledet ikke, men alt andet virker, også egne billeder.",
 "⬇ Download offline-versionen (omkring # MB)",
-"Dette er offline-versionen. Download en ny fil en gang imellem for at få nye funktioner med."
+"Dette er offline-versionen. Download en ny fil en gang imellem for at få nye funktioner med.",
+"Hele programmet i én fil, som kan gemmes på din egen computer med Windows, macOS eller Linux. Åbn filen med et dobbeltklik (Chrome, Edge, Firefox, Safari eller Chromium). Den virker uden internet, og intet sendes nogen steder.",
+"Linux: gem filen i hjemmemappen (for eksempel Overførsler), fordi Firefox og Chromium installeret som Snap eller Flatpak kun åbner filer der. Fra terminalen: xdg-open penplotter-generator.html"
 ];

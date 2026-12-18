@@ -3692,5 +3692,7 @@ export const EN = [
 "The whole program in one file that can be saved on your own computer. Open the file with a double click (Chrome, Edge, Firefox or Safari). It works without internet, and nothing is sent anywhere.",
 "Without internet, map data, map places and the demo image do not work, but everything else does, including your own images.",
 "⬇ Download the offline version (about # MB)",
-"This is the offline version. Download a new file now and then to get new features."
+"This is the offline version. Download a new file now and then to get new features.",
+"The whole program in one file that can be saved on your own computer, with Windows, macOS or Linux. Open the file with a double click (Chrome, Edge, Firefox, Safari or Chromium). It works without internet, and nothing is sent anywhere.",
+"Linux: save the file in your home folder (for example Downloads), because Firefox and Chromium installed as Snap or Flatpak only open files there. From the terminal: xdg-open penplotter-generator.html"
 ];
