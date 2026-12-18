@@ -146,7 +146,7 @@ function addFlourish(pl, r) {
 }
 
 // Andel av punktene som har en annen strek nærmere enn pennebredden
-function crowdedShare(layers, width) {
+export function crowdedShare(layers, width) {
   const cell = Math.max(0.2, width);
   let total = 0, crowded = 0;
   for (const l of layers) {

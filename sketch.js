@@ -15,6 +15,7 @@ import { PEN_TYPES, dipWells } from './core/penTypes.js';
 import { normalizeSignature } from './core/signature.js';
 import { randomSeed } from './core/prng.js';
 import { saveFile } from './core/download.js';
+import { PROFILE_KEYS, listProfiles, getProfile, saveProfile, deleteProfile, makeProfile, parseProfileText, analyzeDrawing, evaluateProfile } from './core/penProfile.js';
 import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
 import { exportPDF, describeImage, dataUrlToBytes } from './core/pdfExporter.js';
 import { PlotWorkerClient } from './core/workerClient.js';
@@ -334,6 +335,7 @@ async function recompute() {
   setBusy(false);
   applyPenColors();
   updateStats();
+  scheduleProfileCheck();
   updateLegend();
   updateFilenamePreview();
   if (needsMap) updateMapStatus();
@@ -1106,6 +1108,7 @@ function buildGlobalPanel() {
       });
       det.insertBefore(fit, rs);
     }
+    if (section.title.startsWith('Penntype')) root.append(buildProfileSection());
     if (section === EXPORT_SECTION) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -2576,6 +2579,275 @@ function bindPresetControls() {
     } catch (err) {
       presetStatus(`Kunne ikke importere: ${err.message}`);
     }
+  });
+}
+
+// ---------------------------------------------------------------- profil for penn og papir
+// Profilen samler papir og penn. Tegningen sjekkes mot profilen etter hver beregning, og
+// forslagene vises med to knapper hver gang: «Bruk forslagene» eller «Bare råd».
+const profileUi = { dismissed: '', timer: null, last: null };
+
+function profileStatus(msg) {
+  const el = document.getElementById('profile-status');
+  if (el) el.textContent = msg;
+}
+
+function refreshProfileList(selected = '') {
+  const sel = document.getElementById('profile-select');
+  if (!sel) return;
+  sel.innerHTML = '';
+  const ph = document.createElement('option');
+  ph.value = '';
+  ph.textContent = 'Velg profil …';
+  sel.append(ph);
+  for (const p of listProfiles()) {
+    const o = document.createElement('option');
+    o.value = p.name;
+    o.textContent = p.builtin ? `${p.name} (ferdig)` : p.name;
+    sel.append(o);
+  }
+  sel.value = selected;
+}
+
+function applyProfile(profile) {
+  const defs = defaultGlobals();
+  const before = state.globals.paperFormat;
+  for (const k of PROFILE_KEYS) {
+    const v = k in profile.values ? profile.values[k] : defs[k];
+    if (v !== undefined) setGlobal(k, v);
+  }
+  if (state.globals.paperFormat !== before) {
+    // Standardmarg for det nye formatet
+    const m = defaultMargin(state.globals.paperFormat);
+    for (const k of MARGIN_KEYS) setGlobal(k, m);
+  }
+  updateLegend();
+  profileUi.dismissed = '';
+  recordNow();
+  saveState();
+  scheduleRecompute();
+}
+
+function buildProfileSection() {
+  const det = document.createElement('details');
+  det.className = 'group';
+  det.id = 'profile-section';
+  const sum = document.createElement('summary');
+  sum.textContent = 'Profil for penn og papir';
+  det.append(sum);
+  const intro = document.createElement('p');
+  intro.className = 'muted';
+  intro.textContent = 'En profil husker papir (format, type, farge) og penn (type og tykkelse). Tegningen sjekkes mot profilen, og du velger hver gang om forslagene bare er råd eller skal brukes.';
+  det.append(intro);
+  const row1 = document.createElement('div');
+  row1.className = 'preset-row';
+  const sel = document.createElement('select');
+  sel.id = 'profile-select';
+  sel.setAttribute('aria-label', 'Profil for penn og papir');
+  const use = document.createElement('button');
+  use.type = 'button';
+  use.textContent = 'Bruk';
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.textContent = 'Slett';
+  del.title = 'Slett valgt profil';
+  row1.append(sel, use, del);
+  const row2 = document.createElement('div');
+  row2.className = 'preset-row two';
+  const name = document.createElement('input');
+  name.type = 'text';
+  name.id = 'profile-name';
+  name.placeholder = 'Navn på profil';
+  name.setAttribute('aria-label', 'Navn på profil');
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.textContent = 'Lagre';
+  saveBtn.title = 'Lagre papir og penn slik de er innstilt nå';
+  row2.append(name, saveBtn);
+  const row3 = document.createElement('div');
+  row3.className = 'preset-row files';
+  const down = document.createElement('button');
+  down.type = 'button';
+  down.className = 'link';
+  down.textContent = 'Last ned profil';
+  const upLabel = document.createElement('label');
+  upLabel.className = 'link';
+  upLabel.textContent = 'Last opp profil (.json)';
+  const up = document.createElement('input');
+  up.type = 'file';
+  up.accept = '.json,application/json';
+  up.hidden = true;
+  upLabel.append(up);
+  row3.append(down, upLabel);
+  const status = document.createElement('p');
+  status.id = 'profile-status';
+  status.className = 'muted status';
+  const auto = document.createElement('label');
+  auto.className = 'field checkbox';
+  const autoBox = document.createElement('input');
+  autoBox.type = 'checkbox';
+  autoBox.id = 'profile-auto';
+  autoBox.checked = state.globals.profileCheck !== false;
+  const autoText = document.createElement('span');
+  autoText.textContent = 'Sjekk tegningen mot penn og papir etter hver endring';
+  auto.append(autoBox, autoText);
+  const check = document.createElement('div');
+  check.id = 'profile-check';
+  check.className = 'profile-check';
+  det.append(row1, row2, row3, status, auto, check);
+
+  use.addEventListener('click', () => {
+    const p = sel.value && getProfile(sel.value);
+    if (!p) return profileStatus('Velg en profil i listen.');
+    applyProfile(p);
+    profileStatus(`Bruker «${p.name}».`);
+  });
+  del.addEventListener('click', () => {
+    const p = sel.value && getProfile(sel.value);
+    if (!p) return profileStatus('Velg en profil å slette.');
+    if (p.builtin) return profileStatus('Ferdige profiler kan ikke slettes.');
+    deleteProfile(p.name);
+    refreshProfileList();
+    profileStatus(`Slettet «${p.name}».`);
+  });
+  saveBtn.addEventListener('click', () => {
+    const n = name.value.trim() || (sel.value && !getProfile(sel.value)?.builtin ? sel.value : '');
+    if (!n) {
+      profileStatus('Skriv inn et navn først.');
+      name.focus();
+      return;
+    }
+    if (saveProfile(makeProfile(n, state.globals))) {
+      refreshProfileList(n);
+      name.value = '';
+      profileStatus(`Lagret «${n}».`);
+    } else profileStatus('Kunne ikke lagre i nettleseren. Bruk «Last ned profil».');
+  });
+  down.addEventListener('click', () => {
+    const chosen = sel.value && getProfile(sel.value);
+    const p = chosen || makeProfile(name.value.trim() || 'Min profil', state.globals);
+    const data = JSON.stringify({ type: 'penplotter-profile', version: 1, name: p.name, values: p.values }, null, 2);
+    saveFile(`profil-${p.name.replace(/[^\w\-æøåÆØÅ ]+/g, '_')}.json`, new Blob([data], { type: 'application/json' }), 'application/json');
+  });
+  up.addEventListener('change', async () => {
+    const file = up.files[0];
+    up.value = '';
+    if (!file) return;
+    try {
+      const p = parseProfileText(await file.text());
+      saveProfile(p);
+      refreshProfileList(p.name);
+      applyProfile(p);
+      profileStatus(`Lastet opp og bruker «${p.name}».`);
+    } catch (err) {
+      profileStatus(`Kunne ikke laste opp: ${err.message}`);
+    }
+  });
+  autoBox.addEventListener('change', () => {
+    state.globals.profileCheck = autoBox.checked;
+    saveState();
+    if (autoBox.checked) runProfileCheck();
+    else renderProfileCheck(null);
+  });
+  det.addEventListener('toggle', () => {
+    if (det.open) runProfileCheck();
+  });
+  queueMicrotask(() => refreshProfileList());
+  return det;
+}
+
+function scheduleProfileCheck() {
+  clearTimeout(profileUi.timer);
+  if (state.globals.profileCheck === false) return;
+  profileUi.timer = setTimeout(runProfileCheck, 60);
+}
+
+function runProfileCheck() {
+  if (!result || state.globals.profileCheck === false) return renderProfileCheck(null);
+  const gen = currentGenerator();
+  const a = analyzeDrawing(result.layers, result.paper, state.globals.penWidthMm);
+  const ev = evaluateProfile(a, state.globals, gen, currentParams(), result.stats?.total?.seconds || 0);
+  renderProfileCheck(ev);
+}
+
+function renderProfileCheck(ev) {
+  const box = document.getElementById('profile-check');
+  if (!box) return;
+  box.innerHTML = '';
+  profileUi.last = ev;
+  if (!ev) return;
+  const badge = document.createElement('p');
+  badge.className = `profile-badge ${ev.level}`;
+  badge.textContent = ev.level === 'good' ? '✓ Passer godt' : ev.level === 'ok' ? '◐ OK' : '⚠ Advarsel';
+  box.append(badge);
+  const ul = document.createElement('ul');
+  ul.className = 'profile-items';
+  for (const it of ev.items) {
+    const li = document.createElement('li');
+    li.className = it.level;
+    li.textContent = it.text;
+    ul.append(li);
+  }
+  box.append(ul);
+  if (!ev.suggestions.length) return;
+  const sig = JSON.stringify(ev.suggestions);
+  const head = document.createElement('p');
+  head.className = 'profile-sugg-head';
+  head.textContent = 'Forslag:';
+  box.append(head);
+  const sl = document.createElement('ul');
+  sl.className = 'profile-suggestions';
+  const fmt = (v) => (typeof v === 'number' ? String(Math.round(v * 100) / 100).replace('.', ',') : String(v));
+  for (const sg of ev.suggestions) {
+    const li = document.createElement('li');
+    const lab = document.createElement('span');
+    lab.textContent = sg.label;
+    const val = document.createElement('span');
+    val.className = 'no-i18n';
+    val.textContent = `: ${fmt(sg.from)} → ${fmt(sg.to)}`;
+    li.append(lab, val);
+    sl.append(li);
+  }
+  box.append(sl);
+  if (profileUi.dismissed === sig) {
+    const note = document.createElement('p');
+    note.className = 'muted';
+    note.textContent = 'Forslagene vises bare som råd.';
+    box.append(note);
+    return;
+  }
+  const ask = document.createElement('p');
+  ask.className = 'muted';
+  ask.textContent = 'Skal forslagene brukes, eller bare være råd?';
+  const row = document.createElement('div');
+  row.className = 'preset-row two';
+  const apply = document.createElement('button');
+  apply.type = 'button';
+  apply.className = 'primary';
+  apply.textContent = 'Bruk forslagene';
+  const advice = document.createElement('button');
+  advice.type = 'button';
+  advice.textContent = 'Bare råd';
+  row.append(apply, advice);
+  box.append(ask, row);
+  apply.addEventListener('click', () => {
+    const params = currentParams();
+    let genChanged = false;
+    for (const sg of ev.suggestions) {
+      if (sg.scope === 'gen') {
+        params[sg.key] = sg.to;
+        genChanged = true;
+      } else setGlobal(sg.key, sg.to);
+    }
+    if (genChanged) buildGeneratorPanel();
+    recordNow();
+    saveState();
+    profileStatus('Forslagene er brukt. Trykk Angre for å gå tilbake.');
+    scheduleRecompute();
+  });
+  advice.addEventListener('click', () => {
+    profileUi.dismissed = sig;
+    renderProfileCheck(ev);
   });
 }
 
