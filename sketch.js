@@ -32,7 +32,7 @@ import { harmonize, isHeavyValue } from './core/harmony.js';
 import { GROUPS, DESCRIPTIONS, groupOf } from './generators/catalog.js';
 import { edgeAt as celticEdgeAt } from './generators/celticKnot.js';
 import { ALGO_CREDITS, ENGINE_CREDITS, DATA_CREDITS, creditsFor } from './generators/credits.js';
-import { analyzeImage, describe as describeImageStats, suggestSettings, IMAGE_NEEDS } from './core/imageAnalysis.js';
+import { analyzeImage, describeBits as describeImageBits, suggestSettings, IMAGE_NEEDS } from './core/imageAnalysis.js';
 import { ringsFromImage, ringsFromSvgText } from './core/customShape.js';
 import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './core/imageEraser.js';
 import { MAP_SECTION } from './core/mapContext.js';
@@ -1276,8 +1276,9 @@ async function suggestFromImage() {
   const undo = { params: { ...params }, globals: Object.fromEntries(Object.keys(s.globals).map((k) => [k, state.globals[k]])) };
   Object.assign(params, s.params);
   for (const [k, v] of Object.entries(s.globals)) setGlobal(k, v);
-  const text = `Bildet: ${describeImageStats(st)}. ${s.notes.join(' ')}`.trim();
-  suggestion = { generatorId: gen.meta.id, imageId: currentImage?.id, text, undo };
+  // Hver bit og hver setning får sin egen tekstnode, så oversettelsen finner dem (Fase 12)
+  const parts = ['Bildet:', describeImageBits(st).join(' · '), ...s.notes];
+  suggestion = { generatorId: gen.meta.id, imageId: currentImage?.id, parts, undo };
   buildGeneratorPanel();
   scheduleRecompute();
 }
@@ -1319,7 +1320,7 @@ function buildSuggestRow(gen) {
   if (suggestion && suggestion.generatorId === gen.meta.id) {
     const note = document.createElement('p');
     note.className = 'muted suggest-note';
-    note.textContent = suggestion.text;
+    appendNoteParts(note, suggestion.parts);
     const undo = document.createElement('button');
     undo.type = 'button';
     undo.className = 'link';
@@ -2274,6 +2275,22 @@ function downloadOther(fmt) {
 
 // ---------------------------------------------------------------- Eksperimentelt: makerspace-maskiner
 /** Statuslinje: hver setning i sitt eget element, så hver setning oversettes for seg. */
+/** Setter sammen en merknad av setninger; etiketter i «» blir egne tekstnoder så de oversettes hver for seg. */
+function appendNoteParts(el, parts) {
+  for (const part of parts) {
+    const span = document.createElement('span');
+    const bits = String(part).split(/(«[^»]*»)/);
+    for (const b of bits) {
+      if (!b) continue;
+      const m = b.match(/^«([^»]*)»$/);
+      if (m) span.append('«', document.createTextNode(m[1]), '»');
+      else span.append(document.createTextNode(b));
+    }
+    span.append(' ');
+    el.append(span);
+  }
+}
+
 function sentenceStatus(el, parts, warn = false) {
   if (!el) return;
   el.textContent = '';
@@ -3573,7 +3590,7 @@ function knotTap(mm) {
   if (!result || !knotEditable()) return;
   const params = currentParams();
   const b = result.paper.boundsMm;
-  const key = celticEdgeAt(params, b, mm, shapeWallFor(state.globals, b, state.globals.seed >>> 0));
+  const key = celticEdgeAt(params, b, mm, shapeWallFor(state.globals, b, state.globals.seed >>> 0, true));
   if (!key) return;
   const list = String(params.tapEdits || '').split(';').filter(Boolean);
   const i = list.indexOf(key);

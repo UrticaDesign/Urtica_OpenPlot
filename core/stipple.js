@@ -28,7 +28,7 @@ export function weightedStipple(density, n, iters, rng, onProgress) {
 
   const owner = new Int32Array(W * H);
   for (let it = 0; it < iters; it++) {
-    assignNearest(pts, W, H, owner);
+    assignNearest(pts, W, H, owner, data);
     const sx = new Float64Array(pts.length);
     const sy = new Float64Array(pts.length);
     const sw = new Float64Array(pts.length);
@@ -57,8 +57,12 @@ export function weightedStipple(density, n, iters, rng, onProgress) {
   });
 }
 
-/** Tilordner hver piksel til nærmeste punkt (rutenettoppslag med voksende søkeradius). */
-function assignNearest(pts, W, H, owner) {
+/**
+ * Tilordner hver piksel til nærmeste punkt (rutenettoppslag med voksende søkeradius).
+ * Hvite piksler (vekt 0) teller ikke i tyngdepunktet og hoppes over; ellers blir bilder med store
+ * hvite flater svært trege, fordi søket der må lete langt etter nærmeste punkt.
+ */
+function assignNearest(pts, W, H, owner, weight = null) {
   const cs = Math.max(2, Math.sqrt((W * H) / pts.length));
   const gw = Math.ceil(W / cs);
   const gh = Math.ceil(H / cs);
@@ -71,6 +75,10 @@ function assignNearest(pts, W, H, owner) {
   for (let y = 0; y < H; y++) {
     const gy = Math.min(gh - 1, Math.floor((y + 0.5) / cs));
     for (let x = 0; x < W; x++) {
+      if (weight && !(weight[y * W + x] > 0)) {
+        owner[y * W + x] = -1;
+        continue;
+      }
       const gx = Math.min(gw - 1, Math.floor((x + 0.5) / cs));
       let best = -1;
       let bd = Infinity;

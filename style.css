@@ -463,3 +463,21 @@ body.ui-beginner .beginner-only { display: block; }
 /* Språkvalg */
 .lang-pick { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
 .lang-pick select { padding: 2px 4px; }
+
+/* Fase 12: smale skjermer (iPad) viser de viktigste tallene først; estimert tid står alltid */
+@media (max-width: 1300px) { .stats span:nth-child(2), .stats span:nth-child(4) { display: none; } }
+@media (max-width: 960px) { .stats span:nth-child(1), .stats span:nth-child(3) { display: none; } }
+
+/* Fase 12: større trykkflater på berøringsskjerm (iPad) */
+@media (pointer: coarse) {
+  .lock-btn { font-size: 15px; padding: 4px 6px; top: -7px; opacity: 0.5; }
+  #gen-params .field:not(.checkbox) > span:first-of-type { padding-right: 32px; }
+  #gen-params .field.checkbox { padding-right: 32px; }
+  #gen-params .field > output { margin-right: 32px; }
+  input[type='checkbox'] { width: 20px; height: 20px; }
+  details > summary { padding-top: 8px; padding-bottom: 8px; }
+  button.link { padding-top: 6px; padding-bottom: 6px; }
+}
+#topbar button { white-space: nowrap; }
+@media (max-width: 960px) { #topbar { gap: 8px; } #topbar button { padding-left: 8px; padding-right: 8px; } }
+@media (max-width: 900px) { .stats { display: none; } }

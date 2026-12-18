@@ -53,16 +53,42 @@ export function generate({ boundsMm: b, params: p, rng, noise, progress }) {
   const margin = 1.5;
   const history = [];
   const total = () => curves.reduce((s, c) => s + c.pts.length, 0);
-  for (let it = 0; it < p.iterations; it++) {
-    // Romlig rutenett for frastøtning
-    const grid = new Map();
-    const all = [];
-    curves.forEach((c, ci) => c.pts.forEach((pt, i) => all.push([pt, ci, i])));
-    for (const e of all) {
-      const k = `${Math.floor(e[0][0] / rr)},${Math.floor(e[0][1] / rr)}`;
-      if (!grid.has(k)) grid.set(k, []);
-      grid.get(k).push(e);
+  // Arbeidsbudsjett (antall naboparsjekker): ytterverdier som pakker nodene tett mot kanten, stopper
+  // i tide i stedet for å henge. Telles, ikke tidsmåles, så samme seed alltid gir samme tegning.
+  const BUDGET = 2.5e8;
+  let work = 0;
+  for (let it = 0; it < p.iterations && work < BUDGET; it++) {
+    // Romlig rutenett for frastøtning: flate tabeller (tellesortering) i stedet for tekstnøkler
+    const N = total();
+    const px = new Float64Array(N);
+    const py = new Float64Array(N);
+    let k0 = 0;
+    for (const c of curves)
+      for (const pt of c.pts) {
+        px[k0] = pt[0];
+        py[k0] = pt[1];
+        k0++;
+      }
+    const gx0 = b.x - rr;
+    const gy0 = b.y - rr;
+    const gc = Math.max(1, Math.ceil((b.w + 2 * rr) / rr) + 1);
+    const gr = Math.max(1, Math.ceil((b.h + 2 * rr) / rr) + 1);
+    const cellOf = (x, y) => {
+      const ci = Math.min(gc - 1, Math.max(0, Math.floor((x - gx0) / rr)));
+      const cj = Math.min(gr - 1, Math.max(0, Math.floor((y - gy0) / rr)));
+      return cj * gc + ci;
+    };
+    const start = new Int32Array(gc * gr + 1);
+    const cellIdx = new Int32Array(N);
+    for (let q = 0; q < N; q++) {
+      cellIdx[q] = cellOf(px[q], py[q]);
+      start[cellIdx[q] + 1]++;
     }
+    for (let q = 0; q < gc * gr; q++) start[q + 1] += start[q];
+    const fillPos = start.slice(0, gc * gr);
+    const items = new Int32Array(N);
+    for (let q = 0; q < N; q++) items[fillPos[cellIdx[q]]++] = q;
+    const rr2 = rr * rr;
     for (const c of curves) {
       const n = c.pts.length;
       const next = c.pts.map((pt) => pt.slice());
@@ -70,20 +96,25 @@ export function generate({ boundsMm: b, params: p, rng, noise, progress }) {
         const [x, y] = c.pts[i];
         let fx = 0;
         let fy = 0;
-        const gi = Math.floor(x / rr);
-        const gj = Math.floor(y / rr);
-        for (let a = gi - 1; a <= gi + 1; a++)
-          for (let bb = gj - 1; bb <= gj + 1; bb++)
-            for (const [q] of grid.get(`${a},${bb}`) || []) {
-              const dx = x - q[0];
-              const dy = y - q[1];
-              const d = Math.hypot(dx, dy);
-              if (d > 1e-6 && d < rr) {
+        const gi = Math.min(gc - 1, Math.max(0, Math.floor((x - gx0) / rr)));
+        const gj = Math.min(gr - 1, Math.max(0, Math.floor((y - gy0) / rr)));
+        for (let bb = Math.max(0, gj - 1); bb <= Math.min(gr - 1, gj + 1); bb++)
+          for (let a = Math.max(0, gi - 1); a <= Math.min(gc - 1, gi + 1); a++) {
+            const cell = bb * gc + a;
+            work += start[cell + 1] - start[cell];
+            for (let t = start[cell]; t < start[cell + 1]; t++) {
+              const q = items[t];
+              const dx = x - px[q];
+              const dy = y - py[q];
+              const d2 = dx * dx + dy * dy;
+              if (d2 > 1e-12 && d2 < rr2) {
+                const d = Math.sqrt(d2);
                 const f = ((rr - d) / rr) * p.repulsionStrength;
                 fx += (dx / d) * f;
                 fy += (dy / d) * f;
               }
             }
+          }
         // Fjær mot midtpunktet av naboene
         const hasPrev = c.closed || i > 0;
         const hasNext = c.closed || i < n - 1;

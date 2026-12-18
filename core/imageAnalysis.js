@@ -151,13 +151,16 @@ const KIND_TEXT = {
 };
 
 /** Kort beskrivelse av det analysen fant. */
-export function describe(st) {
+export function describeBits(st) {
   const detail = st.edgeDensity > 0.15 ? 'mange detaljer' : st.edgeDensity > 0.05 ? 'middels detaljer' : 'få detaljer';
   const bits = [`${KIND_TEXT[st.kind]}`, `lyshet ${pct(st.mean)}`, `toneomfang ${pct(st.range)}`, `hvitt ${pct(st.whiteFrac)}`, detail];
   if (st.straightness > 0.45) bits.push('mange rette linjer');
   if (st.paperTone) bits.push('papirtone i bakgrunnen');
   if (st.colorful) bits.push('mye farge');
-  return bits.join(', ');
+  return bits;
+}
+export function describe(st) {
+  return describeBits(st).join(', ');
 }
 
 /** Forslag til forbehandling (felles «Bilde & forbehandling»). */
@@ -204,7 +207,7 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
       p.toneLevels = toneLevels + (st.highKey ? 1 : 0);
       p.focusCenterX = fcx;
       p.focusCenterY = fcy;
-      notes.push(`Stilen «${labelOf(gen, 'sketchPreset', style)}» passer til ${KIND_TEXT[st.kind]}; fokuspunktet er lagt der motivet er tyngst.`);
+      notes.push(`Stil: «${labelOf(gen, 'sketchPreset', style)}».`, 'Stilen passer til bildetypen; fokuspunktet er lagt der motivet er tyngst.');
       break;
     }
     case 'vectorize':
@@ -237,7 +240,7 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
       const type = st.paperTone || (st.plainBackground && !st.colorful) ? 'oldMap' : st.colorful && st.whiteFrac > 0.25 ? 'printedMap' : st.edgeDensity < 0.08 ? 'aerialLines' : 'aerial';
       Object.assign(p, gen.meta.presets?.[type] || {}, { imageType: type });
       p.resolutionMm = round(clamp(short / 700, 0.18, 0.6), 0.01);
-      notes.push(`Bildetype «${labelOf(gen, 'imageType', type)}». Hver farge blir et eget lag; juster «Antall farger» hvis to ting som skal skilles havner i samme farge.`);
+      notes.push(`Bildetype «${labelOf(gen, 'imageType', type)}».`, 'Hver farge blir et eget lag; juster «Antall farger» hvis to ting som skal skilles havner i samme farge.');
       break;
     }
     case 'squiggleCam':
@@ -274,7 +277,7 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
       p.pointCount = Math.round(clamp(id === 'tspArt' ? n * 0.6 : n, 1500, id === 'tspArt' ? 12000 : 20000) / 100) * 100;
       p.toneCurve = round(st.highKey ? 1 : st.lowKey ? 1.9 : 1.4, 0.05);
       p.whiteThreshold = st.highKey ? 0.02 : 0.04;
-      notes.push(`${p.pointCount.toLocaleString('nb-NO')} punkter ut fra arkstørrelse og hvor mørkt bildet er.`);
+      notes.push(`${p.pointCount} punkter ut fra arkstørrelse og hvor mørkt bildet er.`);
       break;
     }
     case 'imageFlow':
@@ -289,7 +292,7 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
       p.shape = Math.abs(st.aspect - 1) < 0.25 ? 'circle' : 'rectangle';
       p.lineCount = Math.round(clamp(1500 + ink * 5000, 1200, 6000) / 100) * 100;
       p.toneCurve = round(st.highKey ? 1.4 : st.lowKey ? 2.5 : 2, 0.1);
-      notes.push(`${p.shape === 'circle' ? 'Rund' : 'Rektangulær'} ramme etter bildets format, ${p.lineCount.toLocaleString('nb-NO')} tråder.`);
+      notes.push(`${p.shape === 'circle' ? 'Rund' : 'Rektangulær'} ramme etter bildets format, ${p.lineCount} tråder.`);
       break;
     case 'lowPoly':
       p.pointCount = Math.round(clamp(250 + st.edgeDensity * 4000, 250, 2500) / 10) * 10;

@@ -228,12 +228,17 @@ export function dipWells(g, paper, layers = []) {
     const y = horizontal ? y0 : y0 + i * (d + gap);
     list.push({ ...k, x, y, r });
   });
+  let moved = false;
   for (const w of list) {
-    if (w.x - w.r < 0 || w.y - w.r < 0 || w.x + w.r > W || w.y + w.r > H) {
-      notes.push(`«${w.label}» ligger delvis utenfor arket. Flytt karene eller velg mindre kar.`);
-      break;
-    }
+    // Fase 12: karene (og avstrykingen) holdes alltid innenfor arket, så pennen aldri kjører utenfor kanten
+    const m = 1;
+    const nx = Math.max(w.r + m, Math.min(W - w.r - m, w.x));
+    const ny = Math.max(w.r + m, Math.min(H - w.r - m, w.y));
+    if (Math.abs(nx - w.x) > 1e-6 || Math.abs(ny - w.y) > 1e-6) moved = true;
+    w.x = nx;
+    w.y = ny;
   }
+  if (moved) notes.push('Karene fikk ikke plass helt ute ved kanten og er flyttet innover på arket. Øk margen eller velg mindre kar.');
   for (const w of list) {
     const ox = Math.max(0, Math.min(w.x + w.r, b.x + b.w) - Math.max(w.x - w.r, b.x));
     const oy = Math.max(0, Math.min(w.y + w.r, b.y + b.h) - Math.max(w.y - w.r, b.y));

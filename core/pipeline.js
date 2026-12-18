@@ -129,6 +129,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
       mapCtx,
       progress: (f) => report((c + f) / runs),
       shapeWall: shapeWallFor(globals, drawBounds, runSeed),
+      shapeOutline: entries.some((e) => e.generator.meta.shapeAware) ? shapeWallFor(globals, drawBounds, runSeed, true) : null,
     });
     // Fyll: lukkede former, formen eller hele området (design, fyll eller begge)
     layers = applyGlobalFill(layers, globals, drawBounds, runSeed, colors);
@@ -139,7 +140,9 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     const mask = mapCtx ? maskPolygon(globals.maskShape, drawBounds) : null;
     if (mask) layers = layers.map((l) => ({ ...l, polylines: clipToConvex(l.polylines, mask) }));
     // Form som avgrenser mønsteret (sirkel, hjerte, stjerne ...)
-    layers = applyShape(layers, globals, drawBounds, runSeed, colors);
+    // Knuter som er bygget etter formen, klippes ikke (små løkker ved innhakk skal ikke kuttes)
+    const builtForShape = entries.length === 1 && entries[0].generator.meta.shapeAware && (!entries[0].shapeArea || entries[0].shapeArea === 'global') && entries[0].generator.meta.fitsShape?.(entries[0].params);
+    layers = applyShape(layers, globals, drawBounds, runSeed, colors, { noClip: !!builtForShape });
     // Paneler (diptyk, triptyk, rutenett): ett motiv delt opp med luft imellom
     layers = applyPanels(layers, exhibitPanels(drawBounds, globals), !!globals.exhibitPanelOutline);
     // Lagfordeling: linjene fordeles på pennene etter valgt regel
@@ -275,8 +278,9 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
  * «Formen som vegg» til generatorer som selv kan vende langs formen (keltiske knuter):
  * { mode: 'inside' | 'outside', inside(x, y) } i mm, eller null.
  */
-export function shapeWallFor(globals, b, seed) {
-  if (!globals.shapeType || globals.shapeType === 'none' || globals.shapeEdge !== 'wall') return null;
+export function shapeWallFor(globals, b, seed, force = false) {
+  // force: generatorer som bygger seg selv etter formen (keltiske knuter) får formen også når kanten klipper
+  if (!globals.shapeType || globals.shapeType === 'none' || (globals.shapeEdge !== 'wall' && !force)) return null;
   const gap = Math.max(0, globals.shapeGapMm ?? 0);
   const mode = globals.shapeMode === 'outside' ? 'outside' : 'inside';
   const grow = mode === 'outside' ? gap : -gap;
@@ -285,7 +289,7 @@ export function shapeWallFor(globals, b, seed) {
   if (!t) return null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const r of rings) for (const [x, y] of r) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  return { mode, inside: t, bbox: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } };
+  return { mode, inside: t, bbox: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, rings };
 }
 
 export function shapeRingsWithFx(globals, b, seed, grow = 0) {
@@ -310,7 +314,7 @@ export function shapeRingsWithFx(globals, b, seed, grow = 0) {
  * 'inside', 'outside' eller 'all'; ellers gjelder globals.shapeMode.
  * Kanten rundt formen legges på lag 1 eller eget lag.
  */
-export function applyShape(layers, globals, b, seed, colors) {
+export function applyShape(layers, globals, b, seed, colors, opts = {}) {
   if (!globals.shapeType || globals.shapeType === 'none') return layers;
   const gap = Math.max(0, globals.shapeGapMm ?? 0);
   const fx = !!globals.shapeFx;
@@ -330,7 +334,7 @@ export function applyShape(layers, globals, b, seed, colors) {
       const c = clipToShape(pls, rings, keep);
       return wall ? wallJoin(c, rings, maxMm) : c;
     };
-    if (area === 'all') out.push(l);
+    if (area === 'all' || (opts.noClip && area === 'inside')) out.push(l);
     else if (area === 'outside') out.push({ ...l, polylines: cut(l.polylines, ringsOut, 'outside') });
     else if (area === 'both') {
       out.push({ ...l, polylines: cut(l.polylines, ringsIn, 'inside') });
@@ -378,7 +382,7 @@ function needsImage(e) {
 }
 
 /** Kjører alle generatorene i stabelen i ett tegneområde og slår sammen lagene. */
-function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress, shapeWall = null }) {
+function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress, shapeWall = null, shapeOutline = null }) {
   const rng = createRng(seed);
   const noise = createNoise(hashSeed(seed, 99));
   const byIndex = new Map();
@@ -400,7 +404,7 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       modelData: entry.generator.meta.usesModel ? inputs.modelData ?? null : null,
       vectorData: entry.generator.meta.usesVector ? inputs.vectorData ?? null : null,
       // Lag med egen formregel (lagstabelen) får ikke veggen
-      shapeWall: entry.shapeArea && entry.shapeArea !== 'global' ? null : shapeWall,
+      shapeWall: entry.shapeArea && entry.shapeArea !== 'global' ? null : entry.generator.meta.shapeAware ? shapeOutline : shapeWall,
     });
     let maxIdx = -1;
     for (const layer of raw || []) {
