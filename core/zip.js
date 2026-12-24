@@ -45,7 +45,7 @@ export function buildZip(files, date = new Date()) {
     locals.push(new Uint8Array(lh.buffer), name, data);
     const ch = new DataView(new ArrayBuffer(46));
     ch.setUint32(0, 0x02014b50, true);
-    ch.setUint16(4, 20, true);
+    ch.setUint16(4, f.mode ? 0x0314 : 20, true); // laget på Unix når filrettigheter er gitt
     ch.setUint16(6, 20, true);
     ch.setUint16(8, 0x0800, true);
     ch.setUint16(10, 0, true);
@@ -55,6 +55,7 @@ export function buildZip(files, date = new Date()) {
     ch.setUint32(20, data.length, true);
     ch.setUint32(24, data.length, true);
     ch.setUint16(28, name.length, true);
+    if (f.mode) ch.setUint32(38, ((0o100000 | f.mode) << 16) >>> 0, true); // f.mode, for eksempel 0o755 for skript
     ch.setUint32(42, offset, true);
     centrals.push(new Uint8Array(ch.buffer), name);
     offset += 30 + name.length + data.length;

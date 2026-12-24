@@ -2610,8 +2610,7 @@ function buildPenColorSection() {
 // Offline-versjonen viser hvilken versjon den er, i stedet for nedlastingslenken
 function setupOfflineSection() {
   if (!globalThis.__PP_OFFLINE__) return;
-  const link = document.querySelector('.offline-online');
-  if (link) link.hidden = true;
+  for (const el of document.querySelectorAll('.offline-online')) el.hidden = true;
   const note = document.getElementById('offline-note');
   if (note) note.hidden = false;
 }
@@ -3691,7 +3690,7 @@ async function downloadPDF() {
     paper: result.paper,
     penWidthMm: g.penWidthMm,
     title: `${gen.meta.name} – seed ${g.seed}`,
-    subtitle: `Laget ${new Date().toLocaleString('nb-NO')} med Penplotter svg-generator. Side 1 er vektortegningen.`,
+    subtitle: `Laget ${new Date().toLocaleString('nb-NO')} med Urtica OpenPlot. Side 1 er vektortegningen.`,
     sections,
     image,
   });

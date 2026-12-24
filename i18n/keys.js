@@ -1127,7 +1127,7 @@ export const KEYS = [
 "Trykk på et kryss for å gjøre det til en vending (brudd), eller omvendt. Trykk igjen for å angre.",
 "Fjern alle egne endringer i knuten",
 "Avslutt og gå tilbake til visning",
-"Penplotter svg-generator",
+"Urtica OpenPlot",
 "Kurver fra to svingninger på tvers av hverandre.",
 "Frekvens x",
 "Frekvens y",
@@ -2873,7 +2873,7 @@ export const KEYS = [
 "Kunne ikke lese bildet: #",
 "Kunne ikke lese filen:",
 "Kunne ikke lese filen: #",
-"Laget # med Penplotter svg-generator. Side # er vektortegningen.",
+"Laget # med Urtica OpenPlot. Side # er vektortegningen.",
 "Lagre over «#», eller nytt navn",
 "Linjene følger #, #–# mm mellom dem.",
 "Linjer / penneløft",
@@ -3695,7 +3695,7 @@ export const KEYS = [
 "⬇ Last ned offline-versjonen (omtrent # MB)",
 "Dette er offline-versjonen. Last ned en ny fil av og til for å få med nye funksjoner.",
 "Hele programmet i én fil som kan lagres på din egen datamaskin, med Windows, macOS eller Linux. Åpne filen med et dobbeltklikk (Chrome, Edge, Firefox, Safari eller Chromium). Den virker uten internett, og ingenting sendes noe sted.",
-"Linux: lagre filen i hjemmemappen (for eksempel Nedlastinger), fordi Firefox og Chromium installert som Snap eller Flatpak bare åpner filer der. Fra terminalen: xdg-open penplotter-generator.html",
+"Linux: lagre filen i hjemmemappen (for eksempel Nedlastinger), fordi Firefox og Chromium installert som Snap eller Flatpak bare åpner filer der. Fra terminalen: xdg-open urtica-openplot.html",
 "Samme retning på alle strekene",
 "Kulepenn og fineliner gir ofte jevnere blekk og likere skravering når alle strekene går samme vei. Pennen løftes da litt oftere, så plottet tar noe lenger tid. Penntypens egen retning gjelder først, hvis den er valgt.",
 "Fra høyre mot venstre",
@@ -3993,5 +3993,7 @@ export const KEYS = [
 "Natural Earth (naturalearthdata.com): kyst, grenser, innsjøer og elver i verdenskartet, fri bruk (public domain)",
 "Kyst",
 "Gradnett",
-"Detaljer"
+"Detaljer",
+"⬇ Med ikon på skrivebordet (zip for Windows, macOS og Linux)",
+"Zip-filen har programmet, ikonet og en liten installasjonsfil for hver maskin. Pakk ut og les LES-MEG.txt. Installasjonen kopierer bare filer til din egen brukermappe og krever ikke administrator."
 ];

@@ -1,5 +1,5 @@
 {
-  "name": "penplotter-generator",
+  "name": "urtica-openplot",
   "private": true,
   "type": "module",
   "description": "Nettleserbasert SVG-generator for penplottere (p5.js, no-build). package.json brukes kun til tester.",

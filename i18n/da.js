@@ -1126,7 +1126,7 @@ export const DA = [
 "Tryk på et kryds for at gøre det til en vending (brud), eller omvendt. Tryk igen for at fortryde.",
 "Fjern alle egne ændringer i knuden",
 "Afslut og gå tilbage til visning",
-"Penplotter svg-generator",
+"Urtica OpenPlot",
 "Kurver fra to svingninger på tværs af hinanden.",
 "Frekvens x",
 "Frekvens y",
@@ -2872,7 +2872,7 @@ export const DA = [
 "Kunne ikke læse billedet: #",
 "Kunne ikke læse filen:",
 "Kunne ikke læse filen: #",
-"Lavet # med Penplotter svg-generator. Side # er vektortegningen.",
+"Lavet # med Urtica OpenPlot. Side # er vektortegningen.",
 "Gem over «#», eller nyt navn",
 "Linjerne følger #, #–# mm mellem dem.",
 "Linjer / penløft",
@@ -3694,7 +3694,7 @@ export const DA = [
 "⬇ Download offline-versionen (omkring # MB)",
 "Dette er offline-versionen. Download en ny fil en gang imellem for at få nye funktioner med.",
 "Hele programmet i én fil, som kan gemmes på din egen computer med Windows, macOS eller Linux. Åbn filen med et dobbeltklik (Chrome, Edge, Firefox, Safari eller Chromium). Den virker uden internet, og intet sendes nogen steder.",
-"Linux: gem filen i hjemmemappen (for eksempel Overførsler), fordi Firefox og Chromium installeret som Snap eller Flatpak kun åbner filer der. Fra terminalen: xdg-open penplotter-generator.html",
+"Linux: gem filen i hjemmemappen (for eksempel Overførsler), fordi Firefox og Chromium installeret som Snap eller Flatpak kun åbner filer der. Fra terminalen: xdg-open urtica-openplot.html",
 "Samme retning på alle streger",
 "Kuglepen og fineliner giver ofte jævnere blæk og mere ens skravering, når alle streger går samme vej. Pennen løftes lidt oftere, så plottet tager noget længere tid. Pentypens egen retning gælder først, hvis den er valgt.",
 "Fra højre mod venstre",
@@ -3992,5 +3992,7 @@ export const DA = [
 "Natural Earth (naturalearthdata.com): kyst, grænser, søer og floder i verdenskortet, fri brug (public domain)",
 "Kyst",
 "Gradnet",
-"Detaljer"
+"Detaljer",
+"⬇ Med ikon på skrivebordet (zip til Windows, macOS og Linux)",
+"Zip-filen har programmet, ikonet og en lille installationsfil til hver maskine. Pak ud og læs LES-MEG.txt. Installationen kopierer kun filer til din egen brugermappe og kræver ikke administrator."
 ];

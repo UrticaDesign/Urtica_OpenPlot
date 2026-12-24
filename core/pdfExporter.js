@@ -259,7 +259,7 @@ export function exportPDF({ layers, paper, penWidthMm = 0.4, title = 'Penplotter
   w.object(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
   // Info-ordboken bruker PDFDocEncoding: unngå tegn som tolkes annerledes der
   const safeTitle = title.replace(/[\u2013\u2014]/g, '-').replace(/[^\x20-\x7e\xa0-\xff]/g, '?');
-  w.object(5, `<< /Title ${pdfString(safeTitle)} /Producer (penplotter-generator) /Creator (penplotter-generator) >>`);
+  w.object(5, `<< /Title ${pdfString(safeTitle)} /Producer (Urtica OpenPlot) /Creator (Urtica OpenPlot) >>`);
   if (image) {
     w.stream(imgId, `/Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`, image.jpeg);
   }

@@ -1,0 +1,37 @@
+URTICA OPENPLOT – OFFLINE-VERSJON
+=================================
+
+NORSK
+Programmet er én fil: urtica-openplot.html. Den kan åpnes direkte med et dobbeltklikk, uten installering.
+Vil du ha ikonet på skrivebordet, kjør installasjonsfilen for din maskin:
+  Windows: dobbeltklikk installer-windows.bat. Windows kan advare fordi filen er lastet ned:
+           velg «Mer informasjon» og «Kjør likevel».
+  macOS:   høyreklikk installer-mac.command og velg «Åpne» (første gang må det være høyreklikk).
+  Linux:   åpne en terminal i mappen og skriv:  sh installer-linux.sh
+Installasjonen kopierer bare filer til din egen brukermappe. Den krever ikke administrator,
+sender ingenting på nett og kan fjernes ved å slette mappen «Urtica OpenPlot» og ikonet.
+Uten nett virker ikke kartdata, steder på kart og demobildet. Alt annet virker, også egne bilder.
+
+DANSK
+Programmet er én fil: urtica-openplot.html. Den kan åbnes direkte med et dobbeltklik, uden installation.
+Vil du have ikonet på skrivebordet, så kør installationsfilen til din maskine:
+  Windows: dobbeltklik installer-windows.bat. Windows kan advare, fordi filen er hentet fra nettet:
+           vælg «Flere oplysninger» og «Kør alligevel».
+  macOS:   højreklik installer-mac.command og vælg «Åbn» (første gang skal det være højreklik).
+  Linux:   åbn en terminal i mappen og skriv:  sh installer-linux.sh
+Installationen kopierer kun filer til din egen brugermappe. Den kræver ikke administrator,
+sender intet på nettet og kan fjernes ved at slette mappen «Urtica OpenPlot» og ikonet.
+Uden net virker kortdata, steder på kort og demobilledet ikke. Alt andet virker, også egne billeder.
+
+ENGLISH
+The program is one file: urtica-openplot.html. You can open it directly with a double-click, no install needed.
+For an icon on the desktop, run the installer for your computer:
+  Windows: double-click installer-windows.bat. Windows may warn because the file was downloaded:
+           choose "More info" and "Run anyway".
+  macOS:   right-click installer-mac.command and choose "Open" (the first time it must be a right-click).
+  Linux:   open a terminal in the folder and type:  sh installer-linux.sh
+The installer only copies files into your own user folder. It needs no administrator rights,
+sends nothing online, and is removed by deleting the "Urtica OpenPlot" folder and the icon.
+Offline, map data, places on maps and the demo image do not work. Everything else works, including your own images.
+
+Ikon og navn: Urtica design. Lisens for programmet: MIT (se LICENSE på GitHub).

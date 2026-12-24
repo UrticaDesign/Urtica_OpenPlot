@@ -3,8 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Penplotter svg-generator</title>
+    <title>Urtica OpenPlot</title>
     <meta name="claude:search" content="Nettleserbasert generator for penplotter-kunst. Velg en algoritme som Joy Plot, Flow Field eller Schotter, juster parametere og seed, og last ned plotteklar SVG i millimeter. Mørkt arbeidsområde med kontrollpanel til venstre og arket i midten." />
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/icon/urtica-openplot-32.png" />
+    <link rel="apple-touch-icon" href="assets/icon/urtica-openplot-180.png" />
     <link rel="stylesheet" href="style.css" />
     <!-- p5.js v1.11.x (aldri v2.0). Brukes kun til forhåndsvisning og PNG-eksport. -->
     <script src="https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js"></script>
@@ -19,7 +21,7 @@
     </svg>
 
     <header id="topbar">
-      <div class="brand">Penplotter <span>svg-generator</span><img class="brand-logo" src="assets/urtica-design-logo.png" alt="Urtica design" title="Urtica design" /></div>
+      <div class="brand">Urtica <span>OpenPlot</span><img class="brand-logo" src="assets/urtica-design-logo.png" alt="Urtica design" title="Urtica design" /></div>
       <div id="stats" class="stats" aria-live="polite">
         <span><b id="stat-lines">–</b> linjer</span>
         <span><b id="stat-lifts">–</b> penneløft</span>
@@ -204,9 +206,11 @@
       <details class="group" id="offline-section">
         <summary>Bruk uten nett (offline-versjon)</summary>
         <p class="muted">Hele programmet i én fil som kan lagres på din egen datamaskin, med Windows, macOS eller Linux. Åpne filen med et dobbeltklikk (Chrome, Edge, Firefox, Safari eller Chromium). Den virker uten internett, og ingenting sendes noe sted.</p>
-        <p class="muted">Linux: lagre filen i hjemmemappen (for eksempel Nedlastinger), fordi Firefox og Chromium installert som Snap eller Flatpak bare åpner filer der. Fra terminalen: xdg-open penplotter-generator.html</p>
+        <p class="muted">Linux: lagre filen i hjemmemappen (for eksempel Nedlastinger), fordi Firefox og Chromium installert som Snap eller Flatpak bare åpner filer der. Fra terminalen: xdg-open urtica-openplot.html</p>
         <p class="muted">Uten nett virker ikke kartdata, steder på kart og demobildet, men alt annet virker, også egne bilder.</p>
-        <p class="offline-online"><a id="offline-link" class="btn-link" href="offline/penplotter-generator.html" download="penplotter-generator.html">⬇ Last ned offline-versjonen (omtrent 4 MB)</a></p>
+        <p class="offline-online"><a id="offline-link" class="btn-link" href="offline/urtica-openplot.html" download="urtica-openplot.html">⬇ Last ned offline-versjonen (omtrent 4 MB)</a></p>
+        <p class="offline-online"><a id="offline-zip-link" class="btn-link" href="offline/urtica-openplot-offline.zip" download="urtica-openplot-offline.zip">⬇ Med ikon på skrivebordet (zip for Windows, macOS og Linux)</a></p>
+        <p class="muted offline-online">Zip-filen har programmet, ikonet og en liten installasjonsfil for hver maskin. Pakk ut og les LES-MEG.txt. Installasjonen kopierer bare filer til din egen brukermappe og krever ikke administrator.</p>
         <p id="offline-note" class="muted" hidden>Dette er offline-versjonen. Last ned en ny fil av og til for å få med nye funksjoner.</p>
       </details>
       <details class="group" id="credits-section">

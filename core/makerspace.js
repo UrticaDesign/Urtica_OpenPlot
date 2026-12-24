@@ -83,7 +83,7 @@ export function splitClosedOpen(layers, tol = 0.05) {
 // ---------------------------------------------------------------- felles skrivere
 
 /** Enkel SVG med navngitte Inkscape-lag, strekfarge og tynn strek (hårstrek for laser). */
-export function groupsToSVG(groups, paper, { strokeMm = 0.025, title = 'Penplotter svg-generator' } = {}) {
+export function groupsToSVG(groups, paper, { strokeMm = 0.025, title = 'Urtica OpenPlot' } = {}) {
   const W = f3(paper.widthMm);
   const H = f3(paper.heightMm);
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -438,7 +438,7 @@ export function exportCncGcode(layers, paper, opts = {}) {
   const Y = (y) => (o.origin === 'topLeft' ? -y : o.origin === 'center' ? H / 2 - y : H - y);
   const list = usable(layers);
   const out = [
-    '; Penplotter svg-generator – G-code for CNC-fres (EKSPERIMENTELT: test i luft eller skrapmateriale først)',
+    '; Urtica OpenPlot – G-code for CNC-fres (EKSPERIMENTELT: test i luft eller skrapmateriale først)',
     `; Arbeidsflate ${f3(W)} x ${f3(H)} mm, origo ${{ bottomLeft: 'nede til venstre', topLeft: 'oppe til venstre', center: 'i midten' }[o.origin] || 'nede til venstre'}, Z=0 på overflaten`,
     'G21 ; millimeter',
     'G90 ; absolutte koordinater',

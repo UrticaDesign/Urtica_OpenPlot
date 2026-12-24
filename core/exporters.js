@@ -31,7 +31,7 @@ export function exportGcode(layers, paper, opts = {}) {
   const up = [o.penUpCommand, dwell].filter(Boolean);
   const down = [o.penDownCommand, dwell].filter(Boolean);
   const out = [
-    '; Penplotter svg-generator – G-code (GRBL)',
+    '; Urtica OpenPlot – G-code (GRBL)',
     `; Papir ${paper.format} ${f3(paper.widthMm)} x ${f3(paper.heightMm)} mm${o.flipY ? ', origo nede til venstre' : ', origo oppe til venstre'}`,
     'G21 ; millimeter',
     'G90 ; absolutte koordinater',

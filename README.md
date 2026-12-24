@@ -1,6 +1,6 @@
-<p align="center"><img src="assets/urtica-design-logo.png" alt="Urtica design" width="180"></p>
+<p align="center"><img src="assets/icon/urtica-openplot-256.png" alt="Ikonet til Urtica OpenPlot" width="128"> <img src="assets/urtica-design-logo.png" alt="Urtica design" width="180"></p>
 
-# Penplotter svg-generator
+# Urtica OpenPlot
 
 Et program i nettleseren som lager plotteklare SVG-filer for penplottere, i ekte millimeter
 (1 SVG-enhet = 1 mm). Det er laget for iDraw med Inkscape, men filene passer for de fleste plottere
@@ -53,8 +53,13 @@ Bildene og innstillingene dine blir på din egen maskin; de sendes ikke til noen
 
 ## Bruk uten nett (offline-versjon)
 
-Hele programmet finnes i én fil: [`offline/penplotter-generator.html`](offline/penplotter-generator.html)
-(omtrent 4 MB). Den kan også lastes ned fra seksjonen «Bruk uten nett» i selve programmet.
+Hele programmet finnes i én fil: [`offline/urtica-openplot.html`](offline/urtica-openplot.html)
+(omtrent 5 MB). Den kan også lastes ned fra seksjonen «Bruk uten nett» i selve programmet.
+
+Med ikon på skrivebordet: last ned [`offline/urtica-openplot-offline.zip`](offline/urtica-openplot-offline.zip),
+pakk den ut og kjør installasjonsfilen for maskinen din (`installer-windows.bat`, `installer-mac.command`
+eller `sh installer-linux.sh`). Den kopierer bare programmet og ikonet til din egen brukermappe, lager
+et ikon på skrivebordet og i programmenyen, og krever ikke administrator. Se `LES-MEG.txt` i zip-filen.
 
 1. Last ned filen og lagre den, for eksempel i mappen *Dokumenter* eller *Nedlastinger*.
 2. Åpne den med et dobbeltklikk. Den åpnes i nettleseren, uten internett.
@@ -63,7 +68,7 @@ Hele programmet finnes i én fil: [`offline/penplotter-generator.html`](offline/
 |---|---|
 | **Windows** | Dobbeltklikk, eller høyreklikk → *Åpne med* → Chrome, Edge eller Firefox. |
 | **macOS** | Dobbeltklikk, eller høyreklikk → *Åpne med* → Safari, Chrome eller Firefox. |
-| **Linux** | Dobbeltklikk i filbehandleren, eller høyreklikk → *Åpne med* → Firefox eller Chromium. Fra terminalen: `xdg-open penplotter-generator.html`, eller `firefox penplotter-generator.html`. |
+| **Linux** | Dobbeltklikk i filbehandleren, eller høyreklikk → *Åpne med* → Firefox eller Chromium. Fra terminalen: `xdg-open urtica-openplot.html`, eller `firefox urtica-openplot.html`. |
 
 Tips for Linux: Firefox og Chromium installert som *Snap* eller *Flatpak* kan bare åpne filer i
 hjemmemappen. Lagre derfor filen et sted under `~/` (for eksempel `~/Nedlastinger`), ikke i `/tmp` eller
@@ -113,7 +118,7 @@ Data og kode fra andre (p5.js, OpenStreetMap, høydedata, stjernedata, QR-kode o
 
 **Lisens for dette prosjektet:** [MIT](LICENSE) © 2026 Urtica design. Koden kan brukes, endres og deles
 fritt, også kommersielt, så lenge lisensteksten og opphavsangivelsen følger med. Data og kode fra andre
-har sine egne lisenser, se over. Logoen «Urtica design» er ikke en del av MIT-lisensen. Tegningene du lager
+har sine egne lisenser, se over. Logoen «Urtica design» og ikonet til Urtica OpenPlot er ikke en del av MIT-lisensen. Tegningene du lager
 med programmet, er dine.
 
 ## For utviklere
@@ -161,21 +166,22 @@ ESBUILD_MODULE=node_modules/esbuild/lib/main.js P5_FILE=node_modules/p5/lib/p5.m
 
 ## English summary
 
-**Penplotter svg-generator** is a browser app that makes plot-ready SVG files for pen plotters in real
+**Urtica OpenPlot** is a browser app that makes plot-ready SVG files for pen plotters in real
 millimetres. It has 87 algorithms in 17 groups (mathematical curves, drawing machines, tiles and Celtic
 knots, op art, flow fields, growth, 3D, image to line art, maps and star maps from real data, brush and
 paint, text and sound) and shared tools for shapes, fills, stroke effects, frames, proportions and colour.
 The interface is in Norwegian, Danish and English (🌐 menu at the top).
 
 - **Online:** <https://urticadesign.github.io/Penplotter-svg-generator/> (once GitHub Pages is enabled).
-- **Offline:** download [`offline/penplotter-generator.html`](offline/penplotter-generator.html) and open it
-  in a browser on Windows, macOS or Linux (on Linux: `xdg-open penplotter-generator.html`; Snap/Flatpak
-  browsers can only open files in your home folder).
+- **Offline:** download [`offline/urtica-openplot.html`](offline/urtica-openplot.html) and open it
+  in a browser on Windows, macOS or Linux (on Linux: `xdg-open urtica-openplot.html`; Snap/Flatpak
+  browsers can only open files in your home folder). For a desktop icon, download
+  [`offline/urtica-openplot-offline.zip`](offline/urtica-openplot-offline.zip) and run the installer for your system.
 - **Run the code:** `python3 -m http.server 8000` in the repository, then open <http://localhost:8000>.
 - **Privacy:** everything runs in your browser; nothing is uploaded.
 - **Credits:** every artist, paper and data source is credited with links in the app and in
   [`LICENSES/README.md`](LICENSES/README.md).
-- **License:** [MIT](LICENSE) © 2026 Urtica design (the Urtica design logo is not covered). Third-party data
+- **License:** [MIT](LICENSE) © 2026 Urtica design (the Urtica design logo and the Urtica OpenPlot icon are not covered). Third-party data
   and code keep their own licenses. The drawings you make are yours.
 
 *Made by Urtica design.*

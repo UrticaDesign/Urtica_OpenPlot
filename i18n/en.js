@@ -1126,7 +1126,7 @@ export const EN = [
 "Tap a crossing to turn it into a turn (break), or the other way round. Tap again to undo.",
 "Remove all your own changes to the knot",
 "Finish and go back to view",
-"Penplotter svg-generator",
+"Urtica OpenPlot",
 "Curves from two oscillations at right angles.",
 "Frequency x",
 "Frequency y",
@@ -2872,7 +2872,7 @@ export const EN = [
 "Could not read the image: #",
 "Could not read the file:",
 "Could not read the file: #",
-"Made # with Penplotter svg-generator. Page # is the vector drawing.",
+"Made # with Urtica OpenPlot. Page # is the vector drawing.",
 "Save over \"#\", or a new name",
 "The lines follow #, #–# mm between them.",
 "Lines / pen lifts",
@@ -3694,7 +3694,7 @@ export const EN = [
 "⬇ Download the offline version (about # MB)",
 "This is the offline version. Download a new file now and then to get new features.",
 "The whole program in one file that can be saved on your own computer, with Windows, macOS or Linux. Open the file with a double click (Chrome, Edge, Firefox, Safari or Chromium). It works without internet, and nothing is sent anywhere.",
-"Linux: save the file in your home folder (for example Downloads), because Firefox and Chromium installed as Snap or Flatpak only open files there. From the terminal: xdg-open penplotter-generator.html",
+"Linux: save the file in your home folder (for example Downloads), because Firefox and Chromium installed as Snap or Flatpak only open files there. From the terminal: xdg-open urtica-openplot.html",
 "Same direction for all strokes",
 "Ballpoint and fineliner pens often give more even ink and more uniform hatching when all strokes go the same way. The pen lifts a little more often, so the plot takes somewhat longer. The pen type's own direction comes first, if one is chosen.",
 "From right to left",
@@ -3992,5 +3992,7 @@ export const EN = [
 "Natural Earth (naturalearthdata.com): coasts, borders, lakes and rivers in the world map, free use (public domain)",
 "Coast",
 "Graticule",
-"Details"
+"Details",
+"⬇ With a desktop icon (zip for Windows, macOS and Linux)",
+"The zip file has the program, the icon and a small installer for each kind of computer. Unzip it and read LES-MEG.txt. The installer only copies files into your own user folder and needs no administrator rights."
 ];

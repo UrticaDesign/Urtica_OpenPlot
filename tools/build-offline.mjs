@@ -1,5 +1,5 @@
 // tools/build-offline.mjs
-// Lager offline-versjonen: én HTML-fil (offline/penplotter-generator.html) som kan lagres på egen
+// Lager offline-versjonen: én HTML-fil (offline/urtica-openplot.html) som kan lagres på egen
 // datamaskin og åpnes med et dobbeltklikk, uten internett og uten server.
 // Alt er lagt inn i filen: p5.js (LGPL-2.1), stilene, logoen, appen og Web Workeren.
 // Kart og demobildet hentes fra GitHub når maskinen er på nett.
@@ -41,8 +41,29 @@ swap(
   '<script type="module" src="sketch.js"></script>',
   `<script>\n// Web Workeren lagt inn som tekst, så den virker fra file://\nglobalThis.__PP_OFFLINE__ = ${JSON.stringify(version)};\nglobalThis.__PP_WORKER_URL__ = URL.createObjectURL(new Blob([${safe(JSON.stringify(worker))}], { type: 'text/javascript' }));\n</script>\n<script>\n${safe(app)}\n</script>`
 );
-swap('<title>Penplotter svg-generator</title>', `<title>Penplotter svg-generator (offline ${version})</title>`);
+swap('<title>Urtica OpenPlot</title>', `<title>Urtica OpenPlot (offline ${version})</title>`);
+const icon = (f) => 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets/icon', f)).toString('base64');
+swap('href="assets/icon/urtica-openplot-32.png"', `href="${icon('urtica-openplot-32.png')}"`);
+swap('href="assets/icon/urtica-openplot-180.png"', `href="${icon('urtica-openplot-180.png')}"`);
 fs.mkdirSync(path.join(root, 'offline'), { recursive: true });
-const out = path.join(root, 'offline/penplotter-generator.html');
+const out = path.join(root, 'offline/urtica-openplot.html');
 fs.writeFileSync(out, html);
 console.log('Skrev', out, (html.length / 1e6).toFixed(2), 'MB');
+
+// Zip med skrivebordsikon: programmet, ikonene og en installasjonsfil for Windows, macOS og Linux
+const { buildZip } = await import(path.join(root, 'core/zip.js'));
+const inst = path.join(root, 'tools/offline-install');
+const dir = 'Urtica OpenPlot/';
+const read = (p) => new Uint8Array(fs.readFileSync(p));
+const files = [
+  { name: dir + 'urtica-openplot.html', data: new TextEncoder().encode(html) },
+  { name: dir + 'LES-MEG.txt', data: read(path.join(inst, 'LES-MEG.txt')) },
+  { name: dir + 'installer-windows.bat', data: fs.readFileSync(path.join(inst, 'installer-windows.bat'), 'utf8').replace(/\r?\n/g, '\r\n') },
+  { name: dir + 'installer-mac.command', data: read(path.join(inst, 'installer-mac.command')), mode: 0o755 },
+  { name: dir + 'installer-linux.sh', data: read(path.join(inst, 'installer-linux.sh')), mode: 0o755 },
+  ...['urtica-openplot.ico', 'urtica-openplot.icns', 'urtica-openplot-256.png', 'urtica-openplot-512.png'].map((f) => ({ name: dir + f, data: read(path.join(root, 'assets/icon', f)) })),
+];
+const zip = buildZip(files, new Date());
+const zipOut = path.join(root, 'offline/urtica-openplot-offline.zip');
+fs.writeFileSync(zipOut, zip);
+console.log('Skrev', zipOut, (zip.length / 1e6).toFixed(2), 'MB');
