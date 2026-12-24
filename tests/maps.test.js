@@ -188,3 +188,21 @@ test('kart: kildehenvisning følger dataene generatoren faktisk bruker', async (
   const st = runPipeline({ generator: street, params: defaultParams(street), globals: mapGlobals, inputs: { mapData } });
   assert.ok(count(st) > 0);
 });
+
+test('worldMap: verden, Europa og globus gir linjer innenfor arket, uten hopp over sømmen', async () => {
+  const W = await import('../generators/worldMap.js');
+  const b = { x: 10, y: 10, w: 277, h: 190 };
+  const base = Object.fromEntries(W.meta.params.filter((p) => p.key).map((p) => [p.key, p.default]));
+  for (const extra of [{}, { centerLon: 150 }, { region: 'europe' }, { region: 'globe' }, { projection: 'mollweide', centerLon: -90 }, { rippleCount: 3 }]) {
+    const layers = W.generate({ boundsMm: b, params: { ...base, ...extra } });
+    const coast = layers.find((l) => l.name === 'Kyst');
+    assert.ok(coast && coast.polylines.length > 20, JSON.stringify(extra));
+    for (const l of layers)
+      for (const pl of l.polylines)
+        for (let i = 0; i < pl.length; i++) {
+          const [x, y] = pl[i];
+          assert.ok(Number.isFinite(x) && x >= b.x - 0.01 && x <= b.x + b.w + 0.01 && y >= b.y - 0.01 && y <= b.y + b.h + 0.01, 'utenfor arket');
+          if (i && l.name !== 'Gradnett') assert.ok(Math.hypot(x - pl[i - 1][0], y - pl[i - 1][1]) < 60, `langt hopp i ${l.name} ${JSON.stringify(extra)}`);
+        }
+  }
+});

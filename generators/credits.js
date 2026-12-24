@@ -104,6 +104,7 @@ export const ALGO_CREDITS = {
   streetMap: [['Kartdata © OpenStreetMap-bidragsytere (ODbL)', 'https://www.openstreetmap.org/copyright']],
   figureGround: [['Giambattista Nolli: figur-grunn-kartet over Roma (1748)', W('Giambattista_Nolli')], ['Kartdata © OpenStreetMap-bidragsytere (ODbL)', 'https://www.openstreetmap.org/copyright']],
   gpxTrack: [['GPX-formatet (TopoGrafix)', 'https://www.topografix.com/gpx.asp'], ['Kartdata © OpenStreetMap-bidragsytere (ODbL)', 'https://www.openstreetmap.org/copyright']],
+  worldMap: [['Natural Earth: kyst, landegrenser, innsjøer og elver (fri bruk, public domain)', 'https://www.naturalearthdata.com/about/terms-of-use/'], ['Equal Earth-projeksjonen: Šavrič, Patterson og Jenny (2018)', 'https://doi.org/10.1080/13658816.2018.1504949'], ['Natural Earth-projeksjonen: Tom Patterson', 'https://www.shadedrelief.com/NE_proj/'], ['Mollweide-, Mercator- og Lambert-projeksjonene', W('List_of_map_projections')]],
   starMap: [['Olaf Frohn: d3-celestial (BSD-3), som stjernene, stjernebildene og Melkeveien er hentet fra', 'https://github.com/ofrohn/d3-celestial'], ['ESA: Hipparcos-katalogen', 'https://www.cosmos.esa.int/web/hipparcos'], ['Jean Meeus: «Astronomical Algorithms» (stjernetid og koordinater)', W('Jean_Meeus')]],
   audioWave: [['Web Audio API (W3C)', 'https://www.w3.org/TR/webaudio/'], ['Spektrogram og Fourier-transform', W('Spectrogram')], ['Anslagsdeteksjon (rytme) fra endring i lydstyrke', W('Onset_(audio)')], ['Tonehøyde fra spekteret (toppfrekvens)', W('Pitch_detection_algorithm')], ['Oscilloskop med forsinket kopi (Takens 1981)', W("Takens's_theorem")]],
   morseCode: [['Morsekode: Samuel Morse og Alfred Vail (1830- og 1840-årene)', W('Morse_code')], ['Internasjonal morsekode, ITU-R M.1677-1', 'https://www.itu.int/rec/R-REC-M.1677-1-200910-I/'], ['Web Speech API (talegjenkjenning)', 'https://webaudio.github.io/web-speech-api/']],
@@ -161,6 +162,7 @@ export const DATA_CREDITS = [
   ['p5.js (Processing Foundation), LGPL-2.1: forhåndsvisningen på skjermen', 'https://p5js.org/'],
   ['d3-celestial av Olaf Frohn, BSD-3-Clause: stjernedata, stjernebilder og Melkeveien (lisensteksten ligger i LICENSES/)', 'https://github.com/ofrohn/d3-celestial'],
   ['Høydedata fra Terrain Tiles (Tilezen/Mapzen) på AWS Open Data: «Norway terrain data © Kartverket» (CC BY 4.0); «Europe terrain data produced using Copernicus data and information funded by the European Union – EU-DEM layers»; SRTM og GMTED2010 «courtesy of the U.S. Geological Survey»; ETOPO1 (NOAA)', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md'],
+  ['Natural Earth (naturalearthdata.com): kyst, grenser, innsjøer og elver i verdenskartet, fri bruk (public domain)', 'https://www.naturalearthdata.com/about/terms-of-use/'],
   ['OpenStreetMap: kartdata © OpenStreetMap-bidragsytere, lisens ODbL. Stedssøk med Nominatim og gatedata med Overpass følger bruksreglene deres.', 'https://www.openstreetmap.org/copyright'],
   ['Demolyden er laget av programmet selv. Demobildet (ammonitt-gravyr) er lastet opp av eieren av prosjektet.', ''],
 ];
