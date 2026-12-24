@@ -108,6 +108,8 @@ export const ALGO_CREDITS = {
   starMap: [['Olaf Frohn: d3-celestial (BSD-3), som stjernene, stjernebildene og Melkeveien er hentet fra', 'https://github.com/ofrohn/d3-celestial'], ['ESA: Hipparcos-katalogen', 'https://www.cosmos.esa.int/web/hipparcos'], ['Jean Meeus: «Astronomical Algorithms» (stjernetid og koordinater)', W('Jean_Meeus')]],
   audioWave: [['Web Audio API (W3C)', 'https://www.w3.org/TR/webaudio/'], ['Spektrogram og Fourier-transform', W('Spectrogram')], ['Anslagsdeteksjon (rytme) fra endring i lydstyrke', W('Onset_(audio)')], ['Tonehøyde fra spekteret (toppfrekvens)', W('Pitch_detection_algorithm')], ['Oscilloskop med forsinket kopi (Takens 1981)', W("Takens's_theorem")]],
   morseCode: [['Morsekode: Samuel Morse og Alfred Vail (1830- og 1840-årene)', W('Morse_code')], ['Internasjonal morsekode, ITU-R M.1677-1', 'https://www.itu.int/rec/R-REC-M.1677-1-200910-I/'], ['Web Speech API (talegjenkjenning)', 'https://webaudio.github.io/web-speech-api/']],
+  jigsaw: [['Puslespill: John Spilsbury lagde de første (1760-årene)', W('Jigsaw_puzzle')], ['Idé til puslespill og kalender som plotterark: Plotcaster (Click Clack Labs)', 'https://www.plotcaster.com']],
+  calendar: [['Ukenummer etter ISO 8601 (uke 1 har årets første torsdag)', W('ISO_week_date')], ['Idé til puslespill og kalender som plotterark: Plotcaster (Click Clack Labs)', 'https://www.plotcaster.com']],
   penTest: [['Nonius-skala: Pierre Vernier (1631)', W('Vernier_scale')]],
   harmonograph: [['Hugh Blackburn (1844) og harmonografen', W('Harmonograph')]],
   pintograph: [['Pintograf (lissajous-tegnemaskin)', W('Harmonograph')]],
@@ -133,6 +135,8 @@ export const ENGINE_CREDITS = [
 
 /** Designlære: harmoniske proporsjoner og farger. */
 export const DESIGN_CREDITS = [
+  ['Inspirasjon: Plot Lab av Lenka Planietová (flere generatorer i samme tegning, hvert lag plassert for seg)', 'https://plotlab.studio/about'],
+  ['Inspirasjon: Plotcaster av Click Clack Labs (puslespill, kalender, Marlin- og Klipper-G-code)', 'https://www.plotcaster.com'],
   ['Det gylne snitt (Euklid: «Elementer», bok VI)', W('Golden_ratio')],
   ['Fibonacci-tallene (Leonardo av Pisa, «Liber Abaci», 1202)', W('Fibonacci_sequence')],
   ['Sølvsnittet og Pell-tallene', W('Silver_ratio')],

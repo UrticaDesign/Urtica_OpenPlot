@@ -20,6 +20,8 @@ export const GCODE_DEFAULTS = {
   travelFeed: 6000,
   flipY: true,
   layerPause: true,
+  flavor: 'GRBL',
+  pauseCommand: 'M0',
 };
 
 /** G-code for GRBL-baserte penplottere: G21 (mm), G90 (absolutt), pen opp/ned som kommandoer. */
@@ -31,7 +33,7 @@ export function exportGcode(layers, paper, opts = {}) {
   const up = [o.penUpCommand, dwell].filter(Boolean);
   const down = [o.penDownCommand, dwell].filter(Boolean);
   const out = [
-    '; Urtica OpenPlot – G-code (GRBL)',
+    `; Urtica OpenPlot – G-code (${o.flavor})`,
     `; Papir ${paper.format} ${f3(paper.widthMm)} x ${f3(paper.heightMm)} mm${o.flipY ? ', origo nede til venstre' : ', origo oppe til venstre'}`,
     'G21 ; millimeter',
     'G90 ; absolutte koordinater',
@@ -40,7 +42,7 @@ export function exportGcode(layers, paper, opts = {}) {
   const list = usable(layers);
   list.forEach((layer, k) => {
     out.push('', `; Lag ${label(layer)}`);
-    if (k > 0 && o.layerPause) out.push(...up, 'G0 X0 Y0', `M0 ; Bytt penn: lag ${label(layer)}`);
+    if (k > 0 && o.layerPause) out.push(...up, 'G0 X0 Y0', `${o.pauseCommand} ; Bytt penn: lag ${label(layer)}`);
     for (const pl of layer.polylines) {
       if (pl.length < 2) continue;
       out.push(`G0 X${f3(pl[0][0])} Y${f3(Y(pl[0][1]))} F${o.travelFeed}`, ...down);
@@ -52,7 +54,7 @@ export function exportGcode(layers, paper, opts = {}) {
       out.push(...up);
     }
   });
-  out.push('', 'G0 X0 Y0', 'M5', '; slutt');
+  out.push('', 'G0 X0 Y0', ...(o.flavor === 'GRBL' ? ['M5'] : []), '; slutt');
   return out.join('\n') + '\n';
 }
 

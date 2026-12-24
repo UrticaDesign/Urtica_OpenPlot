@@ -6,7 +6,7 @@ import { createRng, hashSeed } from './prng.js';
 import { distanceGrid } from './fillEngine.js';
 import { createNoise } from './noise.js';
 import { createPaper } from './paper.js';
-import { clipLayers } from './clipper.js';
+import { clipLayers, clipPolyline } from './clipper.js';
 import { buildFrame, buildRegistrationMarks, buildPrintMarks } from './frame.js';
 export { buildRegistrationMarks };
 import { buildSignature } from './signature.js';
@@ -519,7 +519,7 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       shapeWall: entry.shapeArea && entry.shapeArea !== 'global' ? null : entry.generator.meta.shapeAware ? shapeOutline : shapeWall,
     });
     let maxIdx = -1;
-    const turned = rotateDesign(raw || [], boundsMm, entry.params.designRotateDeg, entry.params.designRotateFit !== false);
+    const turned = placeDesign(rotateDesign(raw || [], boundsMm, entry.params.designRotateDeg, entry.params.designRotateFit !== false), boundsMm, entry.params);
     for (const layer of turned) {
       // Vanligvis høyst 6 lag per algoritme; maling kan ha flere (én farge per lag)
       const local = Math.max(0, Math.min((entry.generator.meta.maxLayers ?? 6) - 1, layer.layerIndex | 0));
@@ -572,6 +572,16 @@ export function rotateDesign(layers, b, deg, fit = true) {
   const k = Math.min(1, mx > 0 ? limX / mx : 1, my > 0 ? limY / my : 1);
   if (k >= 0.9999) return out;
   return out.map((l) => ({ ...l, polylines: l.polylines.map((pl) => pl.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k])) }));
+}
+
+/** Skalerer og flytter ett design (ett lag i lagstabelen) i tegneområdet, og klipper mot margen. */
+export function placeDesign(layers, b, p = {}) {
+  const k = (p.designScalePct ?? 100) / 100;
+  const dx = ((p.designOffsetXPct ?? 0) / 100) * b.w, dy = ((p.designOffsetYPct ?? 0) / 100) * b.h;
+  if (Math.abs(k - 1) < 1e-6 && !dx && !dy) return layers;
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const move = ([x, y]) => [cx + (x - cx) * k + dx, cy + (y - cy) * k + dy];
+  return layers.map((l) => ({ ...l, polylines: l.polylines.flatMap((pl) => clipPolyline(pl.map(move), b)) }));
 }
 
 /** Deler tegneområdet i kolonner × rader med mellomrom. */

@@ -19,7 +19,7 @@ export const GROUPS = [
   ['Kart og himmel (ekte data)', ['topoContours', 'terrainJoy', 'coastline', 'streetMap', 'figureGround', 'gpxTrack', 'mapFromImage', 'worldMap', 'starMap']],
   ['Fiktive verdener', ['landscape', 'fantasyMap', 'skyline', 'metroMap', 'cityMap']],
   ['Pensel og maling', ['brushStrokes', 'enso', 'watercolorWash', 'brushDabs', 'paintFromImage', 'paintByNumber']],
-  ['Tekst, lyd og verktøy', ['textFrame', 'morseCode', 'audioWave', 'penTest']],
+  ['Tekst, lyd og verktøy', ['textFrame', 'calendar', 'jigsaw', 'morseCode', 'audioWave', 'penTest']],
   ['Eksperimentelt: andre makerspace-maskiner', ['vectorImport']],
 ];
 
@@ -103,6 +103,8 @@ export const NAMES = {
   audioWave: 'Lyd: bølgeform, spektrum, rytme og tonehøyde',
   morseCode: 'Morsekode (skrevet eller snakket inn)',
   penTest: 'Pennetest og kalibrering',
+  jigsaw: 'Puslespill',
+  calendar: 'Kalender',
 };
 
 export const DESCRIPTIONS = {
@@ -194,6 +196,8 @@ export const DESCRIPTIONS = {
   audioWave: 'Lyd som bølge, vinylspiral, 3D-spektrogram, radiale søyler, frekvensringer, linjetetthet, oscilloskop, tonehøyde eller rytmeprikker.',
   morseCode: 'Tekst som morsekode i rader, ringer eller spiral; teksten kan snakkes inn.',
   penTest: 'Testark for nye penner og papir.',
+  jigsaw: 'Puslespillbrikker med knotter, til å tegne på et bilde eller skjære med laser eller kniv.',
+  calendar: 'Årskalender eller månedskalender med ukenummer, på norsk, dansk eller engelsk.',
 };
 
 /** Gruppen en algoritme hører til (faller tilbake til meta.category). */

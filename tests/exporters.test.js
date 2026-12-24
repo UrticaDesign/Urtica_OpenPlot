@@ -67,3 +67,12 @@ test('multi-up: 2 × 3 celler, kopier, skjæremerker og registreringsmerker', ()
   const all = many.layers.flatMap((l) => l.polylines.flat());
   assert.ok(all.every(([x, y]) => x >= 0 && x <= 148 && y >= 0 && y <= 210));
 });
+
+test('G-code for Marlin og Klipper: egne pennkommandoer og pause', () => {
+  const layers = [{ layerIndex: 0, polylines: [[[0, 0], [10, 0]]] }, { layerIndex: 1, polylines: [[[0, 5], [10, 5]]] }];
+  const paper = { format: 'A4', widthMm: 210, heightMm: 297 };
+  const m = exportGcode(layers, paper, { flavor: 'Marlin', penUpCommand: 'M280 P0 S90', penDownCommand: 'M280 P0 S30', layerPause: true });
+  assert.ok(m.includes('M280 P0 S30') && m.includes('(Marlin)') && m.includes('M0 ; Bytt penn'));
+  const k = exportGcode(layers, paper, { flavor: 'Klipper', pauseCommand: 'PAUSE', penUpCommand: 'SET_SERVO SERVO=pen ANGLE=90', penDownCommand: 'SET_SERVO SERVO=pen ANGLE=30', layerPause: true });
+  assert.ok(k.includes('PAUSE ; Bytt penn') && !k.includes('\nM5'));
+});

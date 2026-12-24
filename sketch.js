@@ -3330,8 +3330,11 @@ function downloadOther(fmt) {
       servo: [`M3 S${g.gcodePenUpS}`, `M3 S${g.gcodePenDownS}`],
       z: ['G0 Z5', 'G1 Z0 F1000'],
       spindle: ['M5', 'M3'],
+      marlin: [`M280 P0 S${g.gcodePenUpS}`, `M280 P0 S${g.gcodePenDownS}`],
+      klipper: [`SET_SERVO SERVO=pen ANGLE=${g.gcodePenUpS}`, `SET_SERVO SERVO=pen ANGLE=${g.gcodePenDownS}`],
     }[g.gcodePenMode] || ['M3 S0', 'M3 S90'];
-    const opts = { penUpCommand: pen[0], penDownCommand: pen[1], penDelayMs: g.gcodePenDelayMs, drawFeed: g.gcodeDrawFeed, travelFeed: g.gcodeTravelFeed, flipY: g.gcodeFlipY };
+    const flavor = { marlin: 'Marlin', klipper: 'Klipper' }[g.gcodePenMode] || 'GRBL';
+    const opts = { flavor, pauseCommand: flavor === 'Klipper' ? 'PAUSE' : 'M0', penUpCommand: pen[0], penDownCommand: pen[1], penDelayMs: g.gcodePenDelayMs, drawFeed: g.gcodeDrawFeed, travelFeed: g.gcodeTravelFeed, flipY: g.gcodeFlipY };
     const used = layers.filter((l) => l.polylines.length);
     if (g.gcodeLayers === 'files' && used.length > 1) {
       return zip(used.map((l) => ({ name: `${base}_lag${l.layerIndex + 1}.gcode`, data: exportGcode([l], paper, { ...opts, layerPause: false }) })));
