@@ -24,11 +24,12 @@ som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dan
 
 ## Hva programmet gjør
 
-- **87 algoritmer i 17 grupper:** matematiske kurver, tegnemaskiner og pendler, geometriske mønstre og
+- **95 algoritmer i 17 grupper:** matematiske kurver, tegnemaskiner og pendler, geometriske mønstre og
   fliser (blant annet Schotter, Truchet, keltiske knuter og labyrinter), optiske effekter, støy og flyt,
   vekst og naturprosesser, fysikk, 3D-former, bilde til strek (konturer, skravering, punkter, én
-  sammenhengende linje), kart og stjernehimmel fra ekte data, fiktive verdener, pensel og maling,
-  tekst og lyd, og en eksperimentell gruppe for andre makerspace-maskiner.
+  sammenhengende linje), kart og stjernehimmel fra ekte data (blant annet verdenskart, orienteringskart,
+  sjøkart, relieffkart, elver og «by i sirkel»), fiktive verdener, pensel og maling, tekst og lyd
+  (også kalender og puslespill), og en eksperimentell gruppe for andre makerspace-maskiner.
 - **Bilde til tegning:** last opp et foto eller en tegning. Knappen «Foreslå innstillinger» tilpasser
   algoritmen til bildet.
 - **Felles verktøy for alle algoritmer:** former og maler, fyll og skravering, forstyrrelser og avrundede
@@ -167,8 +168,8 @@ ESBUILD_MODULE=node_modules/esbuild/lib/main.js P5_FILE=node_modules/p5/lib/p5.m
 ## English summary
 
 **Urtica OpenPlot** is a browser app that makes plot-ready SVG files for pen plotters in real
-millimetres. It has 87 algorithms in 17 groups (mathematical curves, drawing machines, tiles and Celtic
-knots, op art, flow fields, growth, 3D, image to line art, maps and star maps from real data, brush and
+millimetres. It has 95 algorithms in 17 groups (mathematical curves, drawing machines, tiles and Celtic
+knots, op art, flow fields, growth, 3D, image to line art, maps from real data (world, orienteering, sea charts, relief, rivers, city in a circle) and star maps, calendars and jigsaw puzzles, brush and
 paint, text and sound) and shared tools for shapes, fills, stroke effects, frames, proportions and colour.
 The interface is in Norwegian, Danish and English (🌐 menu at the top).
 

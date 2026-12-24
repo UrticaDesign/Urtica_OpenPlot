@@ -134,3 +134,29 @@ function rounded(pl) {
   }
   return cur;
 }
+
+/**
+ * Tekst langs en sirkelbue med sentrum (cx, cy) og radius r (grunnlinjen). angleDeg er midten av
+ * teksten (0 = øverst, med klokka). Bokstavene står utenfor radien. bottom: true gir tekst langs
+ * undersiden som leses fra venstre mot høyre med toppen inn mot sentrum, slik det er vanlig på segl.
+ */
+export function textOnArc(str, cx, cy, r, angleDeg, sizeMm, { bottom = false, letterSpacing = 0, keepCase = false, style = 'simplex' } = {}) {
+  const chars = [...String(str)];
+  const widths = chars.map((ch) => textWidth(ch, sizeMm, { keepCase, style }));
+  const gap = (GAP * sizeMm) / 6 + letterSpacing;
+  const total = widths.reduce((s, w) => s + w, 0) + gap * Math.max(0, chars.length - 1);
+  const out = [];
+  let s = -total / 2;
+  chars.forEach((ch, i) => {
+    const mid = s + widths[i] / 2;
+    const a = ((angleDeg * Math.PI) / 180) + (bottom ? -mid / r : mid / r);
+    // Tegnet lages rundt (0, 0) med grunnlinjen på y = 0, og roteres på plass
+    const glyphs = textPolylines(ch, 0, bottom ? sizeMm : 0, sizeMm, { align: 'center', keepCase, style });
+    const rot = bottom ? a + Math.PI : a;
+    const px = cx + Math.sin(a) * r, py = cy - Math.cos(a) * r;
+    const c = Math.cos(rot), sn = Math.sin(rot);
+    for (const pl of glyphs) out.push(pl.map(([x, y]) => [px + x * c - y * sn, py + x * sn + y * c]));
+    s += widths[i] + gap;
+  });
+  return out;
+}

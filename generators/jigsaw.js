@@ -94,7 +94,8 @@ function roundedRect(x, y, w, h, r) {
   return out;
 }
 
-export function generate({ boundsMm: b, params: p, rng }) {
+export function generate({ boundsMm: b, params: p, rng: R }) {
+  const rng = typeof R === 'function' ? R : () => R.random();
   const cols = Math.max(2, Math.round(p.cols));
   const rows = p.squarePieces ? Math.max(2, Math.round((b.h / b.w) * cols)) : Math.max(2, Math.round(p.rows));
   const cw = b.w / cols, ch = b.h / rows;

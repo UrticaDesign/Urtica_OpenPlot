@@ -22,6 +22,18 @@ export function classifyTags(t = {}) {
   return 'other';
 }
 
+/** Marktype for orienteringskart: skog, åpen mark, tett vegetasjon, myr eller stup. */
+export function landClass(t = {}) {
+  const lu = t.landuse, n = t.natural;
+  if (n === 'cliff' || n === 'rock' || n === 'bare_rock' || n === 'scree') return n === 'cliff' ? 'cliff' : 'rock';
+  if (n === 'wetland' || lu === 'wetland') return 'marsh';
+  if (n === 'scrub' || lu === 'orchard' || lu === 'vineyard') return 'scrub';
+  if (n === 'wood' || lu === 'forest') return 'forest';
+  if (['farmland', 'meadow', 'grass', 'recreation_ground', 'village_green'].includes(lu) || ['grassland', 'heath', 'fell', 'sand', 'beach'].includes(n) || t.leisure === 'park' || t.leisure === 'golf_course') return 'open';
+  if (['residential', 'industrial', 'commercial', 'retail'].includes(lu)) return 'settlement';
+  return null;
+}
+
 const attr = (s, name) => {
   const m = new RegExp(`\\b${name}="([^"]*)"`).exec(s);
   return m ? m[1] : null;
@@ -32,7 +44,8 @@ function makeWay(tags, coords) {
   if (coords.length < 2) return null;
   const a = coords[0];
   const z = coords[coords.length - 1];
-  return { kind: classifyTags(tags), closed: a[0] === z[0] && a[1] === z[1], coords, name: tags.name };
+  const land = landClass(tags);
+  return { kind: classifyTags(tags), closed: a[0] === z[0] && a[1] === z[1], coords, name: tags.name, ...(land ? { land } : {}) };
 }
 
 /** OSM XML (fra openstreetmap.org «Eksporter», JOSM eller Overpass med out:xml). */
@@ -208,9 +221,10 @@ export function overpassQuery(lat, lon, radiusM, { buildings = true } = {}) {
 way["highway"]${a};
 way["railway"~"^(rail|light_rail|subway|tram|narrow_gauge)$"]${a};
 way["waterway"]${a};
-way["natural"~"^(water|coastline)$"]${a};
+way["natural"~"^(water|coastline|wood|scrub|wetland|heath|grassland|cliff|bare_rock|scree|sand|beach)$"]${a};
 relation["natural"="water"]${a};
-way["leisure"="park"]${a};
+way["leisure"~"^(park|golf_course)$"]${a};
+way["landuse"~"^(forest|farmland|meadow|grass|orchard|recreation_ground)$"]${a};
 ${buildings ? `way["building"]${a};` : ''}
 );out geom;`;
 }
