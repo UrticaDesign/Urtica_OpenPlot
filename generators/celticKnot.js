@@ -300,7 +300,7 @@ function buildBase(p, b, wall = null, minCols = 0) {
     const pt = (x, y) => [place.ox + x * place.sc, place.oy + y * place.sc];
     for (let y = 0; y + m <= rows; y += m + 1)
       for (let x = 0; x + m <= cols; x += m + 1) {
-        const x0 = gx(x) - 0.45, y0 = gx(y) - 0.45, w = m + 0.9; // med plass til løkkene rundt
+        const x0 = gx(x) - 0.65, y0 = gx(y) - 0.65, w = m + 1.3; // med plass til løkkene rundt
         let ok = true;
         for (let k = 0; k <= 4 && ok; k++)
           for (const [fx, fy] of [[k / 4, 0], [k / 4, 1], [0, k / 4], [1, k / 4]]) if (!wall.inside(...pt(x0 + fx * w, y0 + fy * w))) { ok = false; break; }
@@ -1433,7 +1433,29 @@ function shapeParts(p, wall) {
       p: { ...p, cols: Math.max(thin ? 4 : 6, Math.round(p.cols * share)), rows: Math.max(4, Math.round((p.rows * k.bbox.h) / wall.bbox.h)), keyPrefix: `${n}/` },
     };
   });
-  return parts.length > 1 || parts[0].wall.minCols > p.cols ? parts : null;
+  if (!(parts.length > 1 || parts[0].wall.minCols > p.cols)) return null;
+  if (p.breaks === 'islands' && !p.islandBorder)
+    for (const k of parts) if (k.wall.minCols) k.wall.minCols = wholeCols(k.p, k.wall, Math.max(k.wall.minCols, k.p.cols));
+  return parts;
+}
+
+/**
+ * «Frittstående knuter» i en smal del (en bokstav): hvor mange ruter i bredden som lar hele knuter dekke
+ * mest av delen, uten at de blir unødig små. Knutene ligger i et fast mønster, så litt større eller mindre ruter kan avgjøre om en
+ * hel strek i bokstaven får knuter eller blir tom.
+ */
+function wholeCols(p, wall, from) {
+  const area = wall.bbox.w * wall.bbox.h;
+  let best = from, most = 0;
+  for (let cols = from; cols <= Math.min(80, from * 1.3); cols++) {
+    const { E, V, place } = buildBase({ ...p, cols }, wall.bbox, { ...wall, minCols: cols });
+    if (!E.length) continue;
+    const m = Math.max(1, Math.round(p.islandSize));
+    const size = (m + 1.3) * place.sc;
+    const cover = ((V.length / (m + 1) ** 2) * size * size) / area;
+    if (cover > most * 1.2) { most = cover; best = cols; }
+  }
+  return best;
 }
 
 function generateAny({ boundsMm: b, params: p, rng, shapeWall = null, fillGuides = false }) {
