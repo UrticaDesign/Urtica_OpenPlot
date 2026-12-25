@@ -49,10 +49,11 @@ function randomRange(def, current, rng, spread = 0.35) {
  * @param {object} params   nåværende innstillinger
  * @param {object} o
  * @param {Set<string>} [o.keep]  nøkler som ikke skal endres (låst eller endret av brukeren)
+ * @param {Set<string>} [o.hidden]  nøkler som ikke vises nå (enkel visning); bare en stil kan endre dem
  * @param {() => number} [o.random]  tilfeldighetskilde 0..1
  * @returns {{ params: object, changed: string[], preset: string|null }}
  */
-export function harmonize(meta, params, { keep = new Set(), random = Math.random, rule = null } = {}) {
+export function harmonize(meta, params, { keep = new Set(), hidden = new Set(), random = Math.random, rule = null } = {}) {
   const out = { ...params };
   const changed = [];
   let preset = null;
@@ -74,7 +75,7 @@ export function harmonize(meta, params, { keep = new Set(), random = Math.random
     }
   }
   for (const def of defs) {
-    if (keep.has(def.key) || def.preset || def.noRandom) continue;
+    if (keep.has(def.key) || hidden.has(def.key) || def.preset || def.noRandom) continue;
     // Etter en stil endres bare tallene litt, så stilen fortsatt kjennes igjen
     const nudge = fromPreset.has(def.key);
     if (def.type === 'range') {

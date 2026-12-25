@@ -39,12 +39,16 @@ export function relevantKeys(defs, params) {
 /**
  * Skjuler irrelevante felt i et panel. Elementene må ha `_def`.
  * En overskrift skjules når alle feltene under den (til neste overskrift) er skjult.
+ * Relevante felt som `hide` tar bort (enkel visning), får klassen level-hidden i stedet for `hidden`,
+ * så søket i innstillingene fortsatt kan finne dem.
+ * @returns {number} antall innstillinger som `hide` skjuler
  */
 export function refreshRelevance(root, params, hide = null) {
   const els = [...root.children].filter((el) => el._def);
   let heading = null;
   let headingHidden = false;
   let any = false;
+  let levelHidden = 0;
   const closeHeading = () => {
     if (heading) heading.hidden = !any || !isRelevant(heading._def, params);
   };
@@ -56,9 +60,13 @@ export function refreshRelevance(root, params, hide = null) {
       any = false;
       continue;
     }
-    const show = !headingHidden && isRelevant(el._def, params) && !hide?.(el._def);
-    el.hidden = !show;
-    if (show) any = true;
+    const relevant = isRelevant(el._def, params);
+    const level = relevant && (headingHidden || !!hide?.(el._def));
+    el.hidden = !relevant;
+    el.classList.toggle('level-hidden', level);
+    if (level) levelHidden++;
+    else if (relevant) any = true;
   }
   closeHeading();
+  return levelHidden;
 }

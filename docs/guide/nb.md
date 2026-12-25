@@ -34,9 +34,11 @@ Knip med to fingre eller bruk musehjulet for å zoome. [[Hele arket]] viser hele
 
 ### Enkel eller alle innstillinger {#niva}
 
-Øverst i panelet velger du [[🌱 Enkel]] eller [[🛠 Alle innstillinger]]. Enkel viser det viktigste. Tegningen er den samme, og ingenting går tapt når du bytter. Står det i veiledningen at en innstilling ikke er synlig hos deg, bytt til [[🛠 Alle innstillinger]].
+Øverst i panelet velger du [[🌱 Enkel]] eller [[🛠 Alle innstillinger]]. Enkel viser de viktigste innstillingene for hver algoritme, og [[Plassering på arket]] med rotasjon, størrelse og flytting. Tegningen er den samme, og ingenting går tapt når du bytter.
 
-Knappen ❔ skjuler eller viser forklaringene under innstillingene. Leter du etter noe bestemt, skriv det i feltet [[Søk i innstillingene]].
+Nederst i hver seksjon står det hvor mange innstillinger som er skjult. Trykk der for å vise dem, uten å bytte visning. Finner du ikke en innstilling fra veiledningen, trykk der, søk etter den eller bytt til [[🛠 Alle innstillinger]]. Terningen lar skjulte innstillinger stå, men en ny stil kan ha egne verdier for dem.
+
+Knappen ❔ skjuler eller viser forklaringene under innstillingene. Leter du etter noe bestemt, skriv det i feltet [[Søk i innstillingene]]. Søket finner også innstillinger som er skjult.
 
 ## Velg og juster en algoritme {#algoritme}
 

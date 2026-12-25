@@ -40,7 +40,7 @@ import { motifCrop, paletteOfImage } from './core/imagePalette.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
 import { loadImageFile, loadImageUrl, loadDemoImage } from './core/imageLoader.js';
 import { refreshRelevance, isRelevant } from './core/relevance.js';
-import { getUiLevel, setUiLevel, isAdvanced } from './core/uiLevel.js';
+import { getUiLevel, setUiLevel, isAdvanced, advancedKeys } from './core/uiLevel.js';
 import { applyEraseMarks } from './core/lineEraser.js';
 import { computeStats } from './core/optimizer.js';
 import { buildTimeline, eventIndexAt, partialPolyline, penAt, densityGrid, inkLook, formatClock } from './core/plotSim.js';
@@ -1524,12 +1524,43 @@ function buildFavSection() {
 const globalSections = [];
 let uiLevel = getUiLevel();
 const beginner = () => uiLevel === 'beginner';
-function refreshGlobalRelevance() {
-  const hide = beginner() ? (d) => isAdvanced(d) : null;
-  for (const det of globalSections) {
-    refreshRelevance(det, state.globals, hide);
-    det.hidden = beginner() && !!det._section?.advanced;
+// Seksjoner der brukeren har trykket «vis alle» i enkel visning (gjelder til siden lastes på nytt)
+const revealed = new Set();
+const FIELDS_HIDDEN = [(n) => (n === 1 ? '1 innstilling er skjult – vis den' : `${n} innstillinger er skjult – vis alle`), 'Vis færre innstillinger'];
+const SECTIONS_HIDDEN = [(n) => (n === 1 ? '1 seksjon er skjult – vis den' : `${n} seksjoner er skjult – vis alle`), 'Vis færre seksjoner'];
+
+/** Knappen nederst i en seksjon som sier hvor mye enkel visning skjuler, og viser det. */
+function paintLevelMore(box, n, [more, less], refresh) {
+  let btn = box.querySelector(':scope > .level-more');
+  const open = beginner() && revealed.has(box);
+  if (!btn) {
+    if (!n && !open) return;
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'link level-more';
+    btn.addEventListener('click', () => {
+      if (!revealed.delete(box)) revealed.add(box);
+      refresh();
+    });
+    box.append(btn);
   }
+  btn.hidden = !n && !open;
+  btn.setAttribute('aria-expanded', String(open));
+  const text = open ? less : more(n);
+  if (btn._text !== text) btn.textContent = btn._text = text;
+}
+
+function refreshGlobalRelevance() {
+  for (const det of globalSections) {
+    const whole = !!det._section?.advanced;
+    const hide = beginner() && !whole ? (d) => isAdvanced(d) : null;
+    const n = refreshRelevance(det, state.globals, revealed.has(det) ? null : hide);
+    det.classList.toggle('level-hidden', whole && beginner() && !revealed.has(det.parentElement));
+    paintLevelMore(det, hide ? n : 0, FIELDS_HIDDEN, refreshGlobalRelevance);
+  }
+  // Hele seksjoner som er skjult, meldes nederst i temaet de hører til
+  const boxes = new Set(globalSections.filter((d) => d._section?.advanced && d.parentElement).map((d) => d.parentElement));
+  for (const box of boxes) paintLevelMore(box, box.querySelectorAll(':scope > details.level-hidden').length, SECTIONS_HIDDEN, refreshGlobalRelevance);
   const fit = document.querySelector('.dip-fit');
   if (fit) fit.hidden = !state.globals.dipEnabled || state.globals.dipWellPlacement === 'custom';
 }
@@ -1576,15 +1607,17 @@ function bindSettingsSearch() {
   if (!input) return;
   const status = document.getElementById('settings-search-status');
   let opened = null;
+  const themes = () => [...document.querySelectorAll('#global-params > .theme')];
+  const others = () => [document.getElementById('fav-section'), ...document.querySelectorAll('#global-params > .theme > details')].filter((d) => d && !globalSections.includes(d));
   const run = () => {
     const q = input.value.trim().toLowerCase();
     const panel = document.getElementById('panel');
-    const fields = [...panel.querySelectorAll('#gen-params [data-key], #global-params [data-key]')].filter((f) => f.classList.contains('field'));
-    const groups = [document.getElementById('gen-section'), ...panel.querySelectorAll('#global-params > details.group')].filter(Boolean);
+    const fields = [...panel.querySelectorAll('#gen-params .field[data-key], #global-params .field[data-key]')];
+    const groups = [document.getElementById('gen-section'), ...globalSections];
     document.body.classList.toggle('searching', !!q);
     if (!q) {
       for (const f of fields) f.classList.remove('search-miss');
-      for (const g of groups) g.classList.remove('search-miss');
+      for (const g of [...groups, ...themes(), ...others()]) g.classList.remove('search-miss');
       if (opened) for (const [g, was] of opened) g.open = was;
       opened = null;
       if (status) status.textContent = '';
@@ -1596,7 +1629,8 @@ function bindSettingsSearch() {
       let any = false;
       for (const f of g.querySelectorAll('[data-key].field')) {
         if (f.closest('#fav-section') && g.id !== 'fav-section') continue;
-        const text = (f.querySelector('span')?.textContent || '') + ' ' + (f.querySelector('.field-help')?.textContent || '');
+        // Navn, forklaring og valgene i nedtrekkslister, så «G-code» finner formatvalget
+        const text = [...f.querySelectorAll('span, .field-help, option')].map((el) => el.textContent).join(' ');
         const ok = text.toLowerCase().includes(q) && !f.hidden;
         f.classList.toggle('search-miss', !ok);
         if (ok) {
@@ -1607,6 +1641,9 @@ function bindSettingsSearch() {
       g.classList.toggle('search-miss', !any);
       g.open = any;
     }
+    // Temaer og seksjoner uten treff tas bort, så treffene står rett under søkefeltet
+    for (const g of others()) g.classList.add('search-miss');
+    for (const t of themes()) t.classList.toggle('search-miss', !t.querySelector('.field[data-key]:not(.search-miss)'));
     if (status) status.textContent = hits ? `${hits} treff` : 'Ingen treff';
     // Ingen innstilling heter slik, men kartet er i bruk: kanskje det er et sted (f.eks. «Bryne»)
     const mapSec = document.getElementById('map-section');
@@ -1874,8 +1911,9 @@ function rollDice() {
   const gen = currentGenerator();
   const id = gen.meta.id;
   const keep = new Set([...keySet(state.locks, id), ...keySet(state.userSet, id)]);
+  const hidden = beginner() && !revealed.has(document.getElementById('gen-params')) ? advancedKeys(gen.meta) : new Set();
   const rule = state.globals.propDice !== false && state.globals.propRule && state.globals.propRule !== 'none' ? state.globals.propRule : null;
-  const res = harmonize(gen.meta, currentParams(), { keep, rule });
+  const res = harmonize(gen.meta, currentParams(), { keep, hidden, rule });
   state.paramsByGenerator[id] = res.params;
   buildGeneratorPanel();
   const note = document.getElementById('dice-note');
@@ -2239,7 +2277,7 @@ function buildSharedFill(shared) {
   more.type = 'button';
   more.className = 'link shared-fill-more';
   more.textContent = 'Flere valg for fyllet';
-  more._def = { key: 'knotFillMore', showIf: shared.showIf };
+  more._def = { key: 'knotFillMore', basic: true, showIf: shared.showIf };
   more.addEventListener('click', () => {
     const det = globalControls.get('fillShow').closest('details');
     det.open = true;
@@ -2252,7 +2290,9 @@ function buildSharedFill(shared) {
 function refreshGenRelevance() {
   const root = document.getElementById('gen-params');
   const gid = state.generatorId;
-  if (root) refreshRelevance(root, { layerCount: state.globals.layerCount, ...(currentGenerator().meta.sharedFill ? { ...state.globals, knotFillArea: knotAreaOf(state.globals) } : {}), ...currentParams() }, uiLevel === 'beginner' ? (d) => isAdvanced(d, gid) : null);
+  const hide = uiLevel === 'beginner' ? (d) => isAdvanced(d, gid) : null;
+  const n = !root ? 0 : refreshRelevance(root, { layerCount: state.globals.layerCount, ...(currentGenerator().meta.sharedFill ? { ...state.globals, knotFillArea: knotAreaOf(state.globals) } : {}), ...currentParams() }, revealed.has(root) ? null : hide);
+  if (root) paintLevelMore(root, n, FIELDS_HIDDEN, refreshGenRelevance);
   const sg = document.querySelector('#gen-params .suggest-globals');
   const cond = currentGenerator().meta.suggestGlobalsIf;
   if (sg) sg.hidden = !!cond && !cond(currentParams());
