@@ -5,6 +5,7 @@
 // fyll med mønster innenfor kronens omriss, omriss rundt kronen og en bakkelinje.
 
 import { patternFill, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
+import { ownFiller } from '../core/ownFill.js';
 
 export const meta = {
   id: 'spaceColonization',
@@ -43,7 +44,9 @@ export const meta = {
   ],
 };
 
-export function generate({ boundsMm: b, params: p, rng, noise, progress }) {
+export function generate(ctx) {
+  const { boundsMm: b, params: p, rng, noise, progress } = ctx;
+  const own = ownFiller(ctx);
   const cx = b.x + b.w / 2;
   const cy = b.y + b.h / 2;
   const R = Math.min(b.w, b.h) / 2;
@@ -365,7 +368,11 @@ export function generate({ boundsMm: b, params: p, rng, noise, progress }) {
       }
       ring.push(ring[0]);
       if (p.crownOutline) crownLines.push(ring);
-      if (p.crownFill && p.crownFill !== 'none') fillLines.push(...patternFill(ring, p.crownFill, p.crownFillSpacingMm, (p.crownFillAngleDeg * Math.PI) / 180, rng, noise, { insetMm: 0.4 }));
+      if (p.crownFill && p.crownFill !== 'none') {
+        const angle = (p.crownFillAngleDeg * Math.PI) / 180;
+        const split = p.separateLayers !== false;
+        own.fill({ to: fillLines, layer: split ? 2 : 0, name: split ? 'Krone' : 'Greiner', rings: [ring], pattern: p.crownFill, spacing: p.crownFillSpacingMm, angle, extra: { insetMm: 0.4 }, draw: () => patternFill(ring, p.crownFill, p.crownFillSpacingMm, angle, rng, noise, { insetMm: 0.4 }) });
+      }
     }
   }
 
@@ -385,11 +392,11 @@ export function generate({ boundsMm: b, params: p, rng, noise, progress }) {
   }
 
   const clipB = (arr) => arr.map((pl) => pl.map(([x, y]) => [Math.min(b.x + b.w, Math.max(b.x, x)), Math.min(b.y + b.h, Math.max(b.y, y))]));
-  if (p.separateLayers === false) return [{ layerIndex: 0, name: 'Greiner', polylines: [...main, ...thick, ...leaves, ...crownLines, ...fillLines, ...ground] }];
+  if (p.separateLayers === false) return [{ layerIndex: 0, name: 'Greiner', polylines: [...main, ...thick, ...leaves, ...crownLines, ...fillLines, ...ground] }, ...own.guides];
   return [
     { layerIndex: 0, name: 'Greiner', polylines: [...main, ...thick] },
     { layerIndex: 1, name: 'Blader', polylines: leaves },
     { layerIndex: 2, name: 'Krone', polylines: [...crownLines, ...fillLines] },
     { layerIndex: 3, name: 'Bakke', polylines: clipB(ground) },
-  ].filter((l) => l.polylines.length);
+  ].filter((l) => l.polylines.length).concat(own.guides);
 }

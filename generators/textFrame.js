@@ -8,12 +8,13 @@ import { textPolylines, textWidth, FONT_STYLES, FONT_STYLE_LABELS } from '../cor
 import { DEG, TAU } from '../core/machine.js';
 import { clipPolyline } from '../core/clipper.js';
 import { glyphTextPolylines, glyphTextWidth } from '../core/glyphText.js';
-import { fillRings, FILL_LABELS } from '../core/fillEngine.js';
+import { fillRings, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
+import { ownFiller } from '../core/ownFill.js';
 import { formatDate } from '../core/i18n.js';
 
 const STYLES = [...FONT_STYLES, 'uploaded', 'hand'];
 const STYLE_LABELS = { ...FONT_STYLE_LABELS, uploaded: 'Skrift fra fil (TTF, OTF, WOFF)', hand: 'Egen håndskrift' };
-const LETTER_FILLS = ['none', 'parallel', 'cross', 'concentric', 'wavy', 'zigzag', 'dots', 'stipple', 'grain'];
+const LETTER_FILLS = ['none', ...FILL_PATTERNS];
 const TEMPLATES = ['free', 'letter', 'card', 'envelope'];
 const TEMPLATE_LABELS = { free: 'Fri tekst', letter: 'Brev', card: 'Kort (brettes på midten)', envelope: 'Konvolutt' };
 const OUTLINE = { fontStyle: 'uploaded' };
@@ -138,7 +139,9 @@ function textBlock(str, size, p, fontData, wrapW = 0, align = p.align) {
   return { pls, rings, W, H, outline: eng.outline, lines: lines.length };
 }
 
-export function generate({ boundsMm: b, params: p, widthMm, heightMm, fontData, rng, noise, uiLang }) {
+export function generate(ctx) {
+  const { boundsMm: b, params: p, widthMm, heightMm, fontData, rng, noise, uiLang } = ctx;
+  const own = ownFiller(ctx);
   const text = [];
   const frame = [];
   const fill = [];
@@ -248,7 +251,13 @@ export function generate({ boundsMm: b, params: p, widthMm, heightMm, fontData, 
     }
     if (blk.outline && p.fontFill && p.fontFill !== 'none') {
       const fo = { pattern: p.fontFill, spacingMm: p.fontFillSpacingMm ?? 0.6, angleDeg: p.fontFillAngleDeg ?? 45, insetMm: p.fontFillInsetMm ?? 0.2, dotSizeMm: 0.3 };
-      for (const rings of blk.rings) for (const pl of fillRings(rings, fo, rng, noise)) fill.push(pl.map(place));
+      const split = p.layerMode === 'text-frame';
+      const o = place([0, 0]), q = place([1, 0]);
+      const turned = Math.atan2(q[1] - o[1], q[0] - o[0]); // blokken kan stå på skrå
+      for (const rings of blk.rings) own.fill({
+        to: fill, layer: split ? 2 : 0, name: split ? 'Fyll i bokstavene' : 'Tekst og ramme', rings: rings.map((r) => r.map(place)), pattern: fo.pattern, spacing: fo.spacingMm, angle: (fo.angleDeg * Math.PI) / 180 + turned, extra: { insetMm: fo.insetMm, dotSizeMm: fo.dotSizeMm },
+        draw: () => fillRings(rings, fo, rng, noise).map((pl) => pl.map(place)),
+      });
     }
   };
   const at = (x0, y0) => ([x, y]) => [x0 + x, y0 + y];
@@ -374,8 +383,8 @@ export function generate({ boundsMm: b, params: p, widthMm, heightMm, fontData, 
       { layerIndex: 0, name: 'Tekst', polylines: clip(text) },
       { layerIndex: 1, name: 'Ramme', polylines: clip(frame) },
       { layerIndex: 2, name: 'Fyll i bokstavene', polylines: clip(fill) },
-    ].filter((l) => l.polylines.length);
-  return [{ layerIndex: 0, name: 'Tekst og ramme', polylines: clip([...text, ...fill, ...frame]) }];
+    ].filter((l) => l.polylines.length).concat(own.guides);
+  return [{ layerIndex: 0, name: 'Tekst og ramme', polylines: clip([...text, ...fill, ...frame]) }, ...own.guides];
 }
 
 function intersect(a, c) {

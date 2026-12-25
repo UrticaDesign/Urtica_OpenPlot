@@ -13,7 +13,8 @@ import { gaussianBlur } from '../core/imageFilters.js';
 import { traceCenterlines } from '../core/centerline.js';
 import { opening, flattenPaper } from '../core/lineInk.js';
 import { isolines, polygonArea } from '../core/marchingSquares.js';
-import { fillRings, FILL_LABELS } from '../core/fillEngine.js';
+import { fillRings, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
+import { ownFiller } from '../core/ownFill.js';
 import { simplify, chaikin, length } from '../core/polyline.js';
 
 const MAX_COLORS = 6; // farger med egne valg (utenom papiret)
@@ -25,7 +26,7 @@ const TREAT_LABELS = {
   both: 'Streker og flater (begge)',
   skip: 'Hopp over',
 };
-const FILLS = ['auto', 'none', 'parallel', 'cross', 'wavy', 'zigzag', 'dots', 'stipple', 'circles', 'concentric', 'grain'];
+const FILLS = ['auto', 'none', ...FILL_PATTERNS];
 const FILL_SELECT_LABELS = { auto: 'Etter fargen (blått = bølger, grønt = prikker)', none: 'Ingen fyll', ...FILL_LABELS };
 
 const perColor = [];
@@ -239,7 +240,9 @@ const CENTERLINE_BASE = {
   junctionRefine: true, cornerRecovery: true, cornerAngleDeg: 35, thickLines: 'single', penSpacingMm: 0.35,
 };
 
-export function generate({ boundsMm, params: p, imageSampler: img, rng, noise, progress }) {
+export function generate(ctx) {
+  const { boundsMm, params: p, imageSampler: img, rng, noise, progress } = ctx;
+  const own = ownFiller(ctx);
   const res = Math.max(0.1, p.resolutionMm);
   progress?.(0.02);
   const ch = (c) => sampleGrid(boundsMm, res, (x, y) => img.sampleChannel(x, y, c));
@@ -307,7 +310,7 @@ export function generate({ boundsMm, params: p, imageSampler: img, rng, noise, p
     if (p.layerMode === 'single') li = 0;
     else if (p.layerMode === 'split') li = slot * 2 + (kind === 'fill' ? 1 : 0);
     if (!layers.has(li)) layers.set(li, { layerIndex: li, name: p.layerMode === 'single' ? 'Kart' : name, color: p.layerMode === 'single' ? '#000000' : color, polylines: [] });
-    return layers.get(li).polylines;
+    return layers.get(li);
   };
 
   const rad = Math.max(1, Math.ceil(p.maxLineWidthMm / res / 2));
@@ -404,7 +407,7 @@ export function generate({ boundsMm, params: p, imageSampler: img, rng, noise, p
         smoothCurves: p.smoothCurves,
         minLengthMm: p.minLengthMm,
       });
-      const out = layerFor(slot, 'line', name, color);
+      const out = layerFor(slot, 'line', name, color).polylines;
       for (const pl of lines) out.push(pl);
     }
     if (doAreas) {
@@ -418,7 +421,7 @@ export function generate({ boundsMm, params: p, imageSampler: img, rng, noise, p
         })
         .filter((r) => r.length >= 4);
       if (p.drawOutlines) {
-        const out = layerFor(slot, 'line', name, color);
+        const out = layerFor(slot, 'line', name, color).polylines;
         for (const r of raw) {
           // Del ringen i biter der omrisset skal tegnes
           const flags = r.map(([x, y]) => keepOutline(slot, x, y));
@@ -448,7 +451,7 @@ export function generate({ boundsMm, params: p, imageSampler: img, rng, noise, p
         const t = used.length <= 1 ? 1 : 1 - slot / (used.length - 1); // mørkest = 1
         const spacing = p.darkerIsDenser ? p.fillSpacingMm * (1.5 - 0.8 * t) : p.fillSpacingMm;
         const angle = p.fillAngleDeg + slot * p.angleStepDeg;
-        const lines = fillRings(rings, {
+        const o = {
           pattern: fill,
           spacingMm: Math.max(0.3, spacing),
           angleDeg: fill === 'wavy' ? 0 : angle,
@@ -457,13 +460,13 @@ export function generate({ boundsMm, params: p, imageSampler: img, rng, noise, p
           dotSizeMm: fill === 'circles' ? spacing * 0.5 : Math.min(0.4, spacing * 0.3),
           insetMm: Math.min(0.6, spacing * 0.3),
           phase: 0.37,
-        }, rng, noise);
-        const out = layerFor(slot, 'fill', `${name} fyll`, color);
-        for (const pl of lines) out.push(pl);
+        };
+        const L = layerFor(slot, 'fill', `${name} fyll`, color);
+        own.fill({ to: L.polylines, layer: L.layerIndex, name: L.name, color: L.color, rings, pattern: fill, spacing: o.spacingMm, angle: (o.angleDeg * Math.PI) / 180, extra: { waveAmpMm: o.waveAmpMm, waveLenMm: o.waveLenMm, dotSizeMm: o.dotSizeMm, insetMm: o.insetMm, phase: o.phase }, draw: () => fillRings(rings, o, rng, noise) });
       }
     }
     progress?.(0.35 + (0.63 * (pi + 1)) / plans.length);
   });
   progress?.(1);
-  return [...layers.values()].filter((l) => l.polylines.length).sort((a, b) => a.layerIndex - b.layerIndex);
+  return [...layers.values()].filter((l) => l.polylines.length).sort((a, b) => a.layerIndex - b.layerIndex).concat(own.guides);
 }

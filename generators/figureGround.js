@@ -3,7 +3,8 @@
 // skravering inni hvert bygg og gatenes midtlinjer på eget lag.
 
 import { polygonArea } from '../core/marchingSquares.js';
-import { patternFill, EXTRA_FILLS, EXTRA_FILL_LABELS } from '../core/fillEngine.js';
+import { patternFill, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
+import { ownFiller } from '../core/ownFill.js';
 
 export const meta = {
   id: 'figureGround',
@@ -14,7 +15,7 @@ export const meta = {
   params: [
     { key: 'fillBuildingsWithHatch', label: 'Skraver byggene', type: 'checkbox', default: true },
     { key: 'hatchSpacingMm', label: 'Skraveringsavstand (mm)', type: 'range', min: 0.3, max: 2.5, step: 0.05, default: 0.7, showIf: { fillBuildingsWithHatch: true } },
-    { key: 'buildingFillPattern', label: 'Mønster i byggene', type: 'select', options: ['parallel', ...EXTRA_FILLS], labels: { parallel: 'Parallelle linjer', ...EXTRA_FILL_LABELS }, default: 'parallel', showIf: { fillBuildingsWithHatch: true } },
+    { key: 'buildingFillPattern', label: 'Mønster i byggene', type: 'select', options: FILL_PATTERNS, labels: FILL_LABELS, default: 'parallel', showIf: { fillBuildingsWithHatch: true } },
     { key: 'hatchAngleMode', label: 'Skraveringsvinkel', type: 'select', options: ['fixed', 'align-to-building', 'random'], labels: { fixed: 'Fast', 'align-to-building': 'Langs byggets lengste vegg', random: 'Tilfeldig per bygg' }, default: 'align-to-building', showIf: { fillBuildingsWithHatch: true } },
     { key: 'hatchAngleDeg', label: 'Fast vinkel (°)', type: 'range', min: 0, max: 180, step: 1, default: 45, showIf: { fillBuildingsWithHatch: true, hatchAngleMode: 'fixed' } },
     { key: 'includeStreetCenterlines', label: 'Gatenes midtlinjer (eget lag)', type: 'checkbox', default: false },
@@ -54,7 +55,9 @@ export function hatchPolygon(poly, angle, spacing) {
   return out;
 }
 
-export function generate({ params: p, mapData: map, rng }) {
+export function generate(ctx) {
+  const { params: p, mapData: map, rng } = ctx;
+  const own = ownFiller(ctx);
   if (!map?.ways?.length) return [];
   const outlines = [];
   const hatch = [];
@@ -85,10 +88,14 @@ export function generate({ params: p, mapData: map, rng }) {
         }
       }
     }
-    hatch.push(...(p.buildingFillPattern && p.buildingFillPattern !== 'parallel' ? patternFill(pl, p.buildingFillPattern, p.hatchSpacingMm, angle, rng, null) : hatchPolygon(pl, angle, p.hatchSpacingMm)));
+    const pattern = p.buildingFillPattern || 'parallel';
+    own.fill({
+      to: hatch, layer: 1, name: 'Skravur', rings: [pl], pattern, spacing: p.hatchSpacingMm, angle,
+      draw: () => (pattern !== 'parallel' ? patternFill(pl, pattern, p.hatchSpacingMm, angle, rng, null) : hatchPolygon(pl, angle, p.hatchSpacingMm)),
+    });
   }
   const layers = [{ layerIndex: 0, color: '#000000', name: 'Bygninger', polylines: outlines }];
   if (hatch.length) layers.push({ layerIndex: 1, color: '#000000', name: 'Skravur', polylines: hatch });
   if (p.includeStreetCenterlines) layers.push({ layerIndex: 2, color: '#868e96', name: 'Gater', polylines: map.project(['motorway', 'primary', 'residential']) });
-  return layers;
+  return layers.concat(own.guides);
 }

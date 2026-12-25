@@ -10,6 +10,9 @@ import { joinPolylines } from './optimizer.js';
 import { fillRings, insideRings, ringsBounds } from './fillEngine.js';
 import { isolines } from './marchingSquares.js';
 import { isKnotSource } from './knotFill.js';
+import { ownRegion } from './ownFill.js';
+import { clipToShape } from './shapes.js';
+import { clipPolyline } from './clipper.js';
 
 const LINE_PATTERNS = ['parallel', 'cross', 'wavy', 'zigzag'];
 
@@ -89,11 +92,12 @@ export function imageToneFill(rings, opts, sampler, levels = 4, strength = 0.6, 
 
 const closedOf = (pl) => pl.length >= 4 && Math.hypot(pl[0][0] - pl[pl.length - 1][0], pl[0][1] - pl[pl.length - 1][1]) < 0.05;
 
-function area(pl) {
+function signedArea(pl) {
   let a = 0;
   for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) a += (pl[j][0] + pl[i][0]) * (pl[j][1] - pl[i][1]);
-  return Math.abs(a / 2);
+  return a / 2;
 }
+const area = (pl) => Math.abs(signedArea(pl));
 
 export function fillActive(g) {
   return g.fillShow && g.fillShow !== 'design';
@@ -122,7 +126,8 @@ export function applyGlobalFill(input, g, b, seed = 1, colors = [], sampler = nu
   // Hjelpelinjene fra keltiske knuter brukes bare her og blir aldri med i tegningen
   const guides = input.filter((l) => l.guide);
   const layers = guides.length ? input.filter((l) => !l.guide) : input;
-  if (!fillActive(g)) return layers;
+  // Mønsterets egne felt er allerede fylt (av mønsteret selv eller applyOwnFill)
+  if (!fillActive(g) || g.fillSource === 'own') return layers;
   const rng = createRng(hashSeed(seed, 8811));
   const noise = createNoise(hashSeed(seed, 8812));
   const source = g.fillSource || 'closed';
@@ -161,40 +166,14 @@ export function applyGlobalFill(input, g, b, seed = 1, colors = [], sampler = nu
   }
   if (!regions.length) return layers;
   // Hvilke av områdene: alle, annenhver, tilfeldig andel, største eller minste
-  const which = g.fillWhich || 'all';
-  const share = (g.fillSharePct ?? 50) / 100;
-  let chosen = regions;
-  if (which === 'alternate') chosen = regions.filter((_, i) => i % 2 === 0);
-  else if (which === 'random') chosen = regions.filter(() => rng.random() < share);
-  else if (which === 'largest' || which === 'smallest') {
-    const sorted = [...regions].sort((p, q) => (which === 'largest' ? q.area - p.area : p.area - q.area));
-    chosen = sorted.slice(0, Math.max(1, Math.round(regions.length * share)));
-  }
-  const areas = regions.map((r) => r.area).sort((p, q) => p - q);
-  const aMin = areas[0] || 1;
-  const aMax = areas[areas.length - 1] || 1;
-  const vary = g.fillDensityVariation || 'none';
-  const steps = Math.max(2, Math.round(g.fillToneSteps ?? 4));
-  const strength = g.fillDensityRange ?? 0.6; // hvor mye tettheten kan variere
-  const angleMode = g.fillAngleMode || 'fixed';
+  const chosen = chooseRegions(regions, g, rng);
+  const rule = regionRules(regions, g, b, rng);
   let budget = 400000;
   chosen.forEach((r, i) => {
     if (budget <= 0) return;
-    // Tetthet 0..1 etter valgt regel
-    let t = 0.5;
-    if (vary === 'random') t = rng.random();
-    else if (vary === 'size') t = aMax > aMin ? Math.log(r.area / aMin) / Math.log(aMax / aMin) : 0.5;
-    else if (vary === 'position') t = (r.cy - b.y) / b.h;
-    else if (vary === 'center') t = 1 - Math.min(1, Math.hypot(r.cx - (b.x + b.w / 2), r.cy - (b.y + b.h / 2)) / (Math.hypot(b.w, b.h) / 2));
-    else if (vary === 'steps') t = Math.floor(rng.random() * steps) / (steps - 1);
-    const density = vary === 'none' ? 1 : Math.max(0.15, 1 + (t - 0.5) * 2 * strength);
-    let angle = g.fillAngleDeg ?? 45;
-    if (angleMode === 'random') angle += rng.range(-180, 180);
-    else if (angleMode === 'alternate') angle += (i % 2) * (g.fillAngleStepDeg ?? 90);
-    else if (angleMode === 'jitter') angle += rng.range(-1, 1) * (g.fillAngleStepDeg ?? 15);
-    const lines = vary === 'image' && sampler
-      ? imageToneFill(r.rings, fillOptions(g, { angleDeg: angle }), sampler, steps, strength, rng, noise)
-      : fillRings(r.rings, fillOptions(g, { density, angleDeg: angle }), rng, noise);
+    const { density, turn } = rule(r, i);
+    const angleDeg = (g.fillAngleDeg ?? 45) + turn;
+    const lines = regionFill(r.rings, fillOptions(g, { density, angleDeg }), g, sampler, rng, noise);
     budget -= lines.length;
     append(split && r.kind === 'holes' ? holeFills : fills, lines);
   });
@@ -222,6 +201,100 @@ export function applyGlobalFill(input, g, b, seed = 1, colors = [], sampler = nu
   const has = out.some((l) => l.layerIndex === target);
   if (!has) return [...out, { layerIndex: target, name: 'Fyll', color: colors[target % colors.length] || '#111111', polylines: fills }];
   return out.map((l) => (l.layerIndex === target ? { ...l, polylines: [...l.polylines, ...fills] } : l));
+}
+
+/** Hvilke av områdene som fylles: alle, annenhver, tilfeldig andel, største eller minste. */
+function chooseRegions(regions, g, rng) {
+  const which = g.fillWhich || 'all';
+  const share = (g.fillSharePct ?? 50) / 100;
+  if (which === 'alternate') return regions.filter((_, i) => i % 2 === 0);
+  if (which === 'random') return regions.filter(() => rng.random() < share);
+  if (which === 'largest' || which === 'smallest') {
+    const sorted = [...regions].sort((p, q) => (which === 'largest' ? q.area - p.area : p.area - q.area));
+    return sorted.slice(0, Math.max(1, Math.round(regions.length * share)));
+  }
+  return regions;
+}
+
+/** Tettheten og dreiningen til hvert område etter reglene i «Fyll og skravering». */
+function regionRules(regions, g, b, rng) {
+  let aMin = Infinity;
+  let aMax = 0;
+  for (const r of regions) {
+    aMin = Math.min(aMin, r.area);
+    aMax = Math.max(aMax, r.area);
+  }
+  aMin = aMin || 1;
+  aMax = aMax || 1;
+  const vary = g.fillDensityVariation || 'none';
+  const steps = Math.max(2, Math.round(g.fillToneSteps ?? 4));
+  const strength = g.fillDensityRange ?? 0.6; // hvor mye tettheten kan variere
+  const angleMode = g.fillAngleMode || 'fixed';
+  return (r, i) => {
+    // Tetthet 0..1 etter valgt regel
+    let t = 0.5;
+    if (vary === 'random') t = rng.random();
+    else if (vary === 'size') t = aMax > aMin ? Math.log(r.area / aMin) / Math.log(aMax / aMin) : 0.5;
+    else if (vary === 'position') t = (r.cy - b.y) / b.h;
+    else if (vary === 'center') t = 1 - Math.min(1, Math.hypot(r.cx - (b.x + b.w / 2), r.cy - (b.y + b.h / 2)) / (Math.hypot(b.w, b.h) / 2));
+    else if (vary === 'steps') t = Math.floor(rng.random() * steps) / (steps - 1);
+    const density = vary === 'none' ? 1 : Math.max(0.15, 1 + (t - 0.5) * 2 * strength);
+    let turn = 0;
+    if (angleMode === 'random') turn = rng.range(-180, 180);
+    else if (angleMode === 'alternate') turn = (i % 2) * (g.fillAngleStepDeg ?? 90);
+    else if (angleMode === 'jitter') turn = rng.range(-1, 1) * (g.fillAngleStepDeg ?? 15);
+    return { density, turn };
+  };
+}
+
+function regionFill(rings, opts, g, sampler, rng, noise) {
+  if (g.fillDensityVariation === 'image' && sampler) return imageToneFill(rings, { ...opts, density: undefined }, sampler, Math.max(2, Math.round(g.fillToneSteps ?? 4)), g.fillDensityRange ?? 0.6, rng, noise);
+  return fillRings(rings, opts, rng, noise);
+}
+
+/**
+ * Mønsterets egne felt (fliser, ruter, figurer …) når noe i «Fyll og skravering» er endret: feltene
+ * kommer som hjelpelinjer fra mønsteret (se core/ownFill.js) og fylles her, i laget mønsteret har valgt.
+ */
+export function applyOwnFill(input, g, b, seed = 1, colors = [], sampler = null) {
+  const layers = input.filter((l) => l.guide !== 'own');
+  const guides = input.filter((l) => l.guide === 'own');
+  // Bare fyll: designet fjernes, og fyllet står igjen
+  const out = layers.map((l) => ({ ...l, polylines: g.fillShow === 'fill' && !l.guide ? [] : [...l.polylines] }));
+  const rng = createRng(hashSeed(seed, 8811));
+  const noise = createNoise(hashSeed(seed, 8812));
+  const put = (region, lines) => {
+    let res = lines;
+    if (!region.fixed && region.post) res = region.post(res);
+    for (const c of region.covers) if (res.length) res = clipToShape(res, [c], 'outside');
+    let to = out.find((l) => !l.guide && l.layerIndex === region.target.layerIndex);
+    if (!to) out.push((to = { ...region.target, color: region.target.color || colors[region.target.layerIndex % colors.length] || '#111111', polylines: [] }));
+    for (const pl of res) for (const piece of clipPolyline(pl, b)) to.polylines.push(piece);
+  };
+  const regions = [];
+  let last = null;
+  for (const guide of guides) {
+    const r = ownRegion(guide, g);
+    if (r.fixed) { put(r, r.lines); continue; }
+    if (!r.rings.length) continue;
+    const q = ringsBounds(r.rings);
+    const full = { ...r, area: Math.max(1e-6, Math.abs(r.rings.reduce((s, ring) => s + signedArea(ring), 0))), cx: q.x + q.w / 2, cy: q.y + q.h / 2, more: [] };
+    if (r.follow && last) last.more.push(full);
+    else regions.push((last = full));
+  }
+  const rule = regionRules(regions, g, b, rng);
+  let budget = 400000;
+  chooseRegions(regions, g, rng).forEach((r, i) => {
+    if (budget <= 0) return;
+    const { density, turn } = rule(r, i);
+    for (const part of [r, ...r.more]) {
+      const o = part.options;
+      const lines = part.special ? part.lines : regionFill(part.rings, { ...o, density, angleDeg: o.angleDeg + turn }, g, sampler, rng, noise);
+      budget -= lines.length;
+      put(part, lines);
+    }
+  });
+  return out.filter((l) => l.guide || l.polylines.length || layers.some((q) => q.layerIndex === l.layerIndex)).sort((p, q) => (p.guide ? 1 : 0) - (q.guide ? 1 : 0) || p.layerIndex - q.layerIndex);
 }
 
 /**

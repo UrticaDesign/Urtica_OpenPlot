@@ -245,7 +245,7 @@ export function evaluateProfile(analysis, globals, gen = null, params = {}, seco
       const to = Math.min(def.max, Math.max(def.min, Math.round(target / def.step) * def.step));
       if (to > v) suggestions.push({ scope: 'gen', key: def.key, label: def.label, from: v, to: Number(to.toFixed(3)) });
     }
-    if (globals.fillShow && globals.fillShow !== 'design' && (globals.fillSpacingMm ?? 1.5) < target)
+    if (globals.fillShow && globals.fillShow !== 'design' && globals.fillSource !== 'own' && (globals.fillSpacingMm ?? 1.5) < target)
       suggestions.push({ scope: 'global', key: 'fillSpacingMm', label: 'Fyll: avstand (mm)', from: globals.fillSpacingMm, to: target });
     if (!suggestions.length) add('ok', 'Prøv en tynnere penn, større papir eller færre linjer i algoritmens innstillinger.');
   }

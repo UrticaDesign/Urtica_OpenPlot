@@ -6,6 +6,7 @@ import { sampleGrid } from '../core/edgeTrace.js';
 import { gaussianBlur, sobel } from '../core/imageFilters.js';
 import { delaunay } from '../core/delaunay.js';
 import { patternFill, EXTRA_FILLS, EXTRA_FILL_LABELS } from '../core/fillEngine.js';
+import { ownFiller } from '../core/ownFill.js';
 
 export const meta = {
   id: 'lowPoly',
@@ -25,7 +26,7 @@ export const meta = {
     { key: 'toneCurve', label: 'Tonekurve', type: 'range', min: 0.3, max: 4, step: 0.05, default: 1, showIf: { fillStyle: '!none' } },
     { key: 'whiteThreshold', label: 'Ikke fyll der mørkhet er under', type: 'range', min: 0, max: 0.6, step: 0.01, default: 0.12, showIf: { fillStyle: '!none' } },
     { key: 'hatchAngle', label: 'Skraveringsvinkel', type: 'select', options: ['random', 'longest-edge', 'fixed'], labels: { random: 'Tilfeldig per trekant', 'longest-edge': 'Langs lengste kant', fixed: 'Fast vinkel' }, default: 'longest-edge', showIf: { fillStyle: ['hatch', 'cross-hatch'] } },
-    { key: 'fixedAngleDeg', label: 'Fast vinkel (°)', type: 'range', min: -90, max: 90, step: 1, default: 45, showIf: { fillStyle: ['hatch', 'cross-hatch'], hatchAngle: 'fixed' } },
+    { key: 'fixedAngleDeg', label: 'Fast vinkel (°)', type: 'range', min: -90, max: 90, step: 1, default: 45, showIf: { fillStyle: (v) => v !== 'none' && v !== 'shrink', hatchAngle: 'fixed' } },
   ],
 };
 
@@ -61,7 +62,10 @@ function hatchTriangle(tri, angle, spacing, phase) {
   return out;
 }
 
-export function generate({ boundsMm: b, params: p, imageSampler: img, rng, progress }) {
+export function generate(ctx) {
+  const { boundsMm: b, params: p, imageSampler: img, rng, progress } = ctx;
+  const own = ownFiller(ctx);
+  const fillAt = { layer: p.drawEdges ? 1 : 0, name: 'Fyll' };
   const cell = Math.max(0.4, Math.sqrt((b.w * b.h) / 250000));
   const grid = sampleGrid(b, cell, (x, y) => img.sampleDarkness(x, y));
   const W = grid.cols;
@@ -111,14 +115,19 @@ export function generate({ boundsMm: b, params: p, imageSampler: img, rng, progr
     const spacing = maxS + (minS - maxS) * tone;
     if (p.fillStyle === 'shrink') {
       // Krympende trekanter mot tyngdepunktet
-      const r = Math.max(...T.map(([x, y]) => Math.hypot(x - cx, y - cy)));
-      const steps = Math.floor(r / spacing);
-      for (let k = 1; k <= steps; k++) {
-        const f = 1 - k / (steps + 1);
-        const ring = T.map(([x, y]) => [cx + (x - cx) * f, cy + (y - cy) * f]);
-        ring.push(ring[0]);
-        fills.push(ring);
-      }
+      const shrink = () => {
+        const out = [];
+        const r = Math.max(...T.map(([x, y]) => Math.hypot(x - cx, y - cy)));
+        const steps = Math.floor(r / spacing);
+        for (let k = 1; k <= steps; k++) {
+          const f = 1 - k / (steps + 1);
+          const ring = T.map(([x, y]) => [cx + (x - cx) * f, cy + (y - cy) * f]);
+          ring.push(ring[0]);
+          out.push(ring);
+        }
+        return out;
+      };
+      own.fill({ to: fills, ...fillAt, rings: [T], spacing, draw: shrink, special: true });
       continue;
     }
     let angle;
@@ -139,15 +148,22 @@ export function generate({ boundsMm: b, params: p, imageSampler: img, rng, progr
     }
     const sp = p.fillStyle === 'cross-hatch' ? spacing * 1.6 : spacing;
     if (EXTRA_FILLS.includes(p.fillStyle)) {
-      fills.push(...patternFill(T, p.fillStyle, spacing, angle, rng, null));
+      own.fill({ to: fills, ...fillAt, rings: [T], pattern: p.fillStyle, spacing, angle, draw: () => patternFill(T, p.fillStyle, spacing, angle, rng, null) });
       continue;
     }
-    fills.push(...hatchTriangle(T, angle, sp, rng.range(0, sp)));
-    if (p.fillStyle === 'cross-hatch' && tone > 0.35) fills.push(...hatchTriangle(T, angle + Math.PI / 2, sp, rng.range(0, sp)));
+    const crossed = p.fillStyle === 'cross-hatch' && tone > 0.35;
+    own.fill({
+      to: fills, ...fillAt, rings: [T], pattern: crossed ? 'cross' : 'parallel', spacing: sp, angle,
+      draw: () => {
+        const out = hatchTriangle(T, angle, sp, rng.range(0, sp));
+        if (crossed) out.push(...hatchTriangle(T, angle + Math.PI / 2, sp, rng.range(0, sp)));
+        return out;
+      },
+    });
   }
   progress?.(1);
   const layers = [];
   if (edgeSet.size) layers.push({ layerIndex: 0, color: '#000000', name: 'Trekanter', polylines: [...edgeSet.values()] });
   if (fills.length) layers.push({ layerIndex: edgeSet.size ? 1 : 0, color: '#000000', name: 'Fyll', polylines: fills });
-  return layers;
+  return layers.concat(own.guides);
 }
