@@ -967,3 +967,13 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .pen-row.pen-one-color { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--track, #ccc); }
 .pen-row.pen-one-color { grid-template-columns: 1fr 40px; }
 .pen-row.pen-one-color .pen-label { font-weight: 600; }
+
+/* Bilde i flere lag: oppskriften i bildepanelet og fargeruten i lagstabelen */
+.layer-recipe { margin: 10px 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+.layer-recipe p { margin: 4px 0 8px; }
+.layer-recipe button { width: 100%; }
+#stack-list li, #stack-list li:has(.stack-area) { display: flex; flex-wrap: wrap; }
+#stack-list li .stack-name { flex: 1 1 130px; }
+#stack-list li .stack-color { display: inline-flex; align-items: center; gap: 2px; }
+#stack-list li .stack-color input { width: 26px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: none; cursor: pointer; }
+#stack-list li .stack-color input:disabled { opacity: 0.3; cursor: default; }

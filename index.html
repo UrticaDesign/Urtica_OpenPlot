@@ -118,6 +118,15 @@
           <input id="image-input" type="file" accept="image/*" />
         </label>
         <button id="btn-demo-image" type="button" class="link">Bruk demobilde (ammonitt)</button>
+        <div class="layer-recipe" id="layer-recipe">
+          <strong>Farge og strek i flere lag</strong>
+          <p class="muted">Løse fargelag nederst og en presis strektegning øverst. Hvert lag kan endres for seg, både innstillinger og farge.</p>
+          <label class="field" for="recipe-colors"><span>Antall fargelag</span>
+            <select id="recipe-colors"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+          </label>
+          <label class="field checkbox"><input id="recipe-crop" type="checkbox" checked /><span>Beskjær til motivet når bakgrunnen er jevn</span></label>
+          <button id="btn-image-layers" type="button" title="Erstatter lagene du har nå. Angre henter dem tilbake.">Bygg bildet i lag</button>
+        </div>
         <p class="muted privacy-note">🔒 Bildet blir i nettleseren og sendes ikke noe sted. Siste bilde huskes på denne enheten (i nettleserens lager), til du laster opp et nytt eller trykker «Glem alt som er lagret på denne enheten» under «Personvern og nettvett». Tenk over hvem som er på bildet før du deler tegningen.</p>
         <details class="sub">
           <summary>Bildejustering (beskjæring, bakgrunn, tone …)</summary>
