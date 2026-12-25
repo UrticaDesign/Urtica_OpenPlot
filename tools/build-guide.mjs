@@ -175,6 +175,8 @@ main > h2:first-child { break-before: page; }
 h3 { font-size: 12.5pt; margin: 7mm 0 2mm; break-after: avoid; }
 h2 .no, h3 .no { color: #b85510; margin-right: 1.5mm; }
 p { margin: 0 0 3mm; orphans: 3; widows: 3; }
+/* Tysk tekst er lengre: litt tettere, så kapitlene ikke får en nesten tom side til slutt */
+:lang(de) main { font-size: 96%; line-height: 1.46; }
 ul, ol { margin: 0 0 3.5mm; padding-left: 6mm; }
 li { margin-bottom: 1.2mm; }
 .cover { min-height: 215mm; }
