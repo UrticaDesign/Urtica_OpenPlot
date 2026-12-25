@@ -1,0 +1,586 @@
+# Benutzeranleitung
+
+Urtica OpenPlot erstellt Zeichnungen, die ein Stiftplotter zeichnen kann. Du wählst einen Algorithmus, passt ihn an, bis dir das Ergebnis gefällt, und lädst eine Datei in der richtigen Größe herunter. Alles geschieht in deinem Browser.
+
+Wenn du neu bist, lies Kapitel 1 und mach die erste Zeichnung. Die übrigen Kapitel kannst du lesen, wenn du sie brauchst. Namen von Knöpfen und Einstellungen sind **fett** gedruckt und lauten genauso wie im Programm.
+
+## Mach deine erste Zeichnung {#start}
+
+1. Öffne [urticadesign.github.io/Urtica_OpenPlot](https://urticadesign.github.io/Urtica_OpenPlot/).
+2. Wähle oben im Menü 🌐 die Sprache.
+3. Wähle im grünen Feld oben links einen Algorithmus. [[gen:mathCurves]] ist ein guter Anfang.
+4. Drücke einige Male auf [[🎲 Tilfeldig design]], bis dir etwas gefällt.
+5. Ziehe an zwei oder drei Reglern unter [[Innstillinger for algoritmen]] und sieh, was auf dem Blatt passiert.
+6. Drücke unter der Zeichnung auf [[▶ Simuler]], um zu sehen, wie der Plotter sie zeichnen wird.
+7. Drücke auf [[Eksporter SVG]]. Die Datei liegt danach bei deinen Downloads.
+8. Öffne die Datei in Inkscape und plotte sie. Die Schritte stehen in [Mit iDraw und Inkscape plotten](#plott).
+
+> A4-Papier und ein Kugelschreiber sind ein guter Anfang.
+
+### So ist der Bildschirm aufgeteilt {#skjermen}
+
+{{shot:overview}}
+
+| Nr. | Teil | Was du dort machst |
+|---|---|---|
+| 1 | Algorithmus wählen | Suche, wähle ein Thema und wähle, was gezeichnet werden soll. ☆ setzt den Algorithmus beim nächsten Mal oben in die Liste. |
+| 2 | Einstellungen | Alles, was angepasst werden kann. Drücke auf eine Überschrift, um einen Abschnitt zu öffnen. |
+| 3 | Das Blatt | Zeigt die Zeichnung so, wie sie auf dem Papier wird. Die gestrichelte Linie ist der Rand. |
+| 4 | Werkzeuge auf dem Blatt | Zoom, Simulation, Vergleich und Radierer. Die Knöpfe ändern sich je nach Algorithmus. |
+| 5 | Zahlen zum Plot | Anzahl der Linien und Stifthebungen, Meter Strich und geschätzte Plotzeit. |
+| 6 | Herunterladen | SVG, PDF und PNG. [[Mer ▾]] zeigt alle Formate. |
+
+Zum Zoomen ziehst du zwei Finger auseinander oder zusammen, oder du benutzt das Mausrad. [[Hele arket]] zeigt wieder das ganze Papier. Ziehe an der Trennlinie zwischen Panel und Blatt, um die Breite des Panels zu ändern, und doppelklicke darauf, um die normale Breite zurückzubekommen. Auf dem Handy steht die Zeichnung oben, und der Knopf ⇕ ändert ihre Höhe.
+
+### Einfach oder alle Einstellungen {#niva}
+
+Oben im Panel wählst du [[🌱 Enkel]] oder [[🛠 Alle innstillinger]]. Die einfache Ansicht zeigt das Wichtigste. Die Zeichnung bleibt gleich, und beim Wechseln geht nichts verloren. Siehst du eine Einstellung aus dieser Anleitung nicht, wechsle zu [[🛠 Alle innstillinger]].
+
+Der Knopf ❔ blendet die Erklärungen unter den Einstellungen aus oder ein. Suchst du etwas Bestimmtes, schreib es in das Feld [[Søk i innstillingene]].
+
+## Einen Algorithmus wählen und anpassen {#algoritme}
+
+### Den richtigen Algorithmus finden {#finn}
+
+Die Themenknöpfe [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] und [[Maling, tekst og verktøy]] machen die Liste kürzer. Du kannst auch nach dem Namen suchen oder nach dem, was der Algorithmus macht. Unter der Liste steht eine kurze Beschreibung. [Alle Algorithmen](#alle) sind hinten in der Anleitung mit Beispielbildern zu sehen.
+
+| Du möchtest | Probiere |
+|---|---|
+| Eine ruhige, mathematische Figur | [[gen:mathCurves]], [[gen:harmonograph]], [[gen:spirograph]] |
+| Ein Muster, das das Blatt füllt | [[gen:truchet]], [[gen:celticKnot]], [[gen:voronoi]] |
+| Etwas Organisches | [[gen:flowField]], [[gen:differentialGrowth]], [[gen:phyllotaxis]] |
+| Ein Foto als Zeichnung | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
+| Eine Karte von einem Ort, den du kennst | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
+| Text, Brief oder Karte | [[gen:textFrame]] |
+| Etwas zum Malen mit dem Pinsel | [[gen:brushStrokes]], [[gen:paintFromImage]] |
+
+### Mit den Reglern anpassen {#glidebrytere}
+
+- Die Regler gehen von wenig (links) bis viel (rechts).
+- Drücke auf die Zahl, um einen Wert einzugeben. Er darf auch außerhalb des Reglerbereichs liegen.
+- ⚠ unter einer Einstellung bedeutet, dass der Wert die Berechnung aufwendig macht.
+- ☆ neben einer Einstellung sammelt sie unter [[★ Favoritter]].
+- [[↶ Angre]] geht einen Schritt zurück, ↷ geht wieder vor, und [[⟲ Nullstill]] setzt alles auf den Anfang zurück. Auch das Zurücksetzen lässt sich rückgängig machen.
+
+### Der Würfel und der Seed {#seed}
+
+Viele Algorithmen arbeiten mit Zufall, und du kannst ihn auf zwei Arten steuern:
+
+- **Der Würfel** ([[🎲 Tilfeldig design]]) wählt neue Einstellungen. Was du mit 🔒 gesperrt oder selbst geändert hast, bleibt erhalten. [[Glem mine endringer]] gibt es wieder frei, außer dem, was gesperrt ist.
+- **Der Seed** ist die Zahl, mit der der Zufall beginnt. Eine neue Zahl ergibt eine neue Variante im gleichen Stil. Gleicher Seed und gleiche Einstellungen ergeben immer genau die gleiche Zeichnung.
+
+Manche Algorithmen sind reine Mathematik oder folgen einem Bild. Dort ändert der Seed nichts, und das Programm weist darauf hin.
+
+### Zwei Varianten vergleichen {#sammenlign}
+
+Drücke auf [[⇄ Sammenlign]], um die Zeichnung als Variante A aufzuheben. Ändere etwas und drücke noch einmal, um A und die neue Variante nebeneinander zu sehen. Dann wählst du, welche du verwenden willst.
+
+### Mehrere Zeichnungen übereinanderlegen {#lagstabel}
+
+1. Mach die erste Zeichnung.
+2. Drücke auf [[+ Legg til lag oppå]] und wähle einen neuen Algorithmus.
+3. Drücke auf eine Ebene in der Liste, um sie zu bearbeiten. Das Kästchen schaltet die Ebene ein und aus.
+4. Unter [[Plassering på arket]] lässt sich jede Ebene verschieben, drehen und verkleinern, sodass mehrere Designs nebeneinander stehen können.
+
+Jede Ebene bekommt in der Datei eine eigene Ebenennummer und kann mit einem eigenen Stift geplottet werden. Ist **[[Behold forrige algoritme som lag når du bytter]]** angekreuzt, wird ein neuer Algorithmus darübergelegt, statt den alten zu ersetzen.
+
+### Tipps zu einigen Algorithmen {#tips}
+
+- **[[gen:celticKnot]]:** Wähle zuerst einen [[Stil]]. Drücke unter der Zeichnung auf [[✂ Endre knuten]] und dann auf eine Kreuzung, um sie in eine Kehre zu verwandeln. Drücke noch einmal, um es rückgängig zu machen.
+- **[[gen:spaceFilling]]:** Beginne mit wenigen Stufen. Jede Stufe macht die Linie viel länger.
+- **[[gen:harmonograph]]:** Kleine Änderungen an der Stimmung ergeben ganz neue Figuren.
+- **[[gen:landscape]] und die anderen erfundenen Welten:** Wechsle den Seed, bis dir der Ort gefällt. Danach passt du die Details an.
+- **[[gen:physarum]] und [[gen:reactionDiffusion]]:** Rechnen lange. Finde den Ausdruck mit wenig Details, und erhöhe die Details zum Schluss.
+- **[[gen:jigsaw]] und [[gen:calendar]]:** Können als Ebene über ein anderes Design gelegt werden.
+
+## Vom Bild zur Zeichnung {#bilde}
+
+{{shot:image}}
+
+1. Wähle das Thema [[Bilde]] und einen Algorithmus.
+2. Drücke auf das Feld unter [[Bilde]] und wähle ein Bild, oder ziehe das Bild dorthin. Das letzte Bild wird auf deinem Gerät gemerkt.
+3. Drücke auf [[✨ Foreslå innstillinger ut fra bildet]]. Das Programm liest das Bild und setzt passende Startwerte. Unter dem Knopf steht, warum, und welche anderen Algorithmen auch passen.
+4. Verfeinere das Ergebnis mit den Reglern.
+5. Zoome hinein und sieh dir die Striche an, und prüfe oben die Plotzeit.
+6. Lade die SVG herunter.
+
+### Den Algorithmus nach dem Bild wählen {#bildevalg}
+
+| Dein Bild | Passende Algorithmen | Vermeide |
+|---|---|---|
+| Strichzeichnung, Stich oder Handschrift | [[gen:centerline]] | Unscharfe Fotos und Rauschen |
+| Porträt oder Motiv in der Bildmitte | [[gen:photoSketch]], [[gen:spiralPortrait]], [[gen:concentricRings]] | Kleine Details weit weg von der Mitte |
+| Deutliches Licht und Schatten | [[gen:stippling]], [[gen:halftone]], [[gen:tspArt]] | Grauer Hintergrund mit viel Struktur |
+| Weiche Übergänge | [[gen:crossHatching]], [[gen:flowHatching]], [[gen:imageFlow]] | Flaue, graue Bilder |
+| Klare Farbflächen oder Logo | [[gen:vectorize]], [[gen:connectedSketch]] | Viele fast gleiche Farben |
+| Einfaches Motiv mit dunklen Umrissen | [[gen:stringArt]], [[gen:greedyLines]] | Viele kleine Details |
+| Symbol oder kleines Motiv mit wenigen Tönen | [[gen:crossStitch]] | Detailreiche Fotos |
+
+### Das Bild vorbereiten {#bildeklar}
+
+Öffne [[Bildejustering (beskjæring, bakgrunn, tone …)]] unter dem Bild.
+
+- **Zuschneiden:** Schneide das Bild auf das Motiv zu, damit es das Blatt füllt.
+- **Hintergrund:** [[Fjern bakgrunn (papirtone, skygger)]] hilft, wenn der Hintergrund hell und gleichmäßig ist.
+- **Ton:** Dunkle Bereiche bekommen viele Striche. Ist die Zeichnung zu dunkel, erhöhe [[Hvitpunkt: så mye av det lyseste blir helt hvitt|short]]. Ist sie zu blass, erhöhe [[Svartpunkt: så mye av det mørkeste blir helt mørkt|short]].
+- **Kontrolle:** [[Vis bildet under (kun skjerm)]] zeigt das Foto schwach unter den Strichen. Es kommt nicht mit in die Datei.
+- **Umkehren** ergibt weiße Striche auf schwarzem Papier. Nimm dafür einen weißen Gelstift oder einen anderen deckenden Stift.
+
+### Etwas aus dem Bild entfernen {#viskelaer}
+
+Drücke unter der Zeichnung auf [[Viskelær]] und übermale, was weg soll. [[Gjenopprett]] malt es zurück. [[⤡ Krymp til det som er igjen]] schneidet das Bild auf das Motiv zu. Drücke auf [[✓ Ferdig]], wenn du fertig bist. Die Zeichnung wird aus dem radierten Bild neu berechnet.
+
+Möchtest du Striche in der Zeichnung selbst entfernen, nimm [[Visk linjer]] oder [[Fjern hele linjer]] in einem Algorithmus ohne Bild.
+
+### Einen Bereich hervorheben oder abschwächen {#tone}
+
+Wird ein Bereich fast leer oder zu dicht, kannst du darauf malen:
+
+- [[✚ Forsterk]] ergibt mehr Striche oder Punkte, wo du malst.
+- [[− Demp]] ergibt weniger.
+- [[○ Fjern maling]] entfernt, was du gemalt hast.
+
+Der Algorithmus zeichnet den Bereich im gleichen Stil wie den Rest neu. Stelle unten [[Størrelse]], [[Styrke]] und [[Myk kant]] ein. Auf dem iPad malt der Apple Pencil sofort, während zwei Finger zoomen und verschieben. Das Gemalte bleibt, wenn du den Algorithmus wechselst, verschwindet aber, wenn du ein neues Bild lädst. In [[gen:centerline]] und [[gen:imageTopography]] hat das Werkzeug wenig Wirkung.
+
+### Mittellinie: Strichzeichnungen und Stiche {#midtlinje}
+
+[[gen:centerline]] legt eine Linie in die Mitte jedes Strichs. Wähle zuerst [[Bildetype]], zum Beispiel reine Strichzeichnung, Foto einer Buchseite oder Kupferstich. Der Algorithmus kann auch eine neue Schraffur auf eine eigene Ebene legen:
+
+- Wähle Schraffur oder Kreuzschraffur unter [[Skravering]].
+- [[Mengde skravering]] und [[Tonekontrast]] bestimmen, wie dunkel es wird.
+- [[Vinkelvariasjon (°)|short]], [[Håndskjelving (mm)|short]] und [[Bue i strøkene]] lassen die Schraffur handgezeichneter wirken. Mit dem Wert 0 wird sie gleichmäßig und mechanisch.
+
+### Eine zusammenhängende Linie {#sammenhengende}
+
+[[gen:connectedSketch]] macht aus jeder Farbe im Bild eine Ebene, in der alle Striche zusammenhängen. Das eignet sich für Linienstickerei und zum Plotten fast ohne Stifthebungen.
+
+1. Wähle [[Antall farger fra bildet (lag)]]. Die hellste Farbe gilt als Papier.
+2. Stelle [[Minste avstand mellom linjene, i mørke områder (mm)|short]] so ein, dass dunkle Bereiche nicht zu dicht werden, und [[Største avstand mellom linjene, i lyse områder (mm)|short]] so, dass auch helle Bereiche Linien bekommen.
+3. Wähle unter [[Trådene går]], ob die Fäden zwischen den Farbflecken den Konturen folgen, versteckt unter dunkleren Farben laufen oder den kürzesten Weg nehmen sollen.
+4. Drücke unter der Zeichnung auf [[🧵 Tråder]], um die Fäden gestrichelt und mit Länge zu sehen. Drücke auf einen Faden, um ihn auszuwählen, oder ziehe ihn dorthin, wo er verlaufen soll. Du kannst ihn auch mit einem anderen Fleck verbinden oder entfernen.
+
+Das Panel zeigt, ob jede Ebene eine zusammenhängende Linie ist. Das Ergebnis wird als SVG heruntergeladen. Möchtest du das ganze Bild als eine Linie ohne Kreuzungen, nimm [[gen:tspArt]].
+
+## Karten und Touren {#kart}
+
+### Eine Karte machen {#kartlag}
+
+1. Wähle das Thema [[Kart]] und einen Kartenalgorithmus.
+2. Wähle einen Ort unter [[Område]] im Abschnitt [[Kart]]. Zu den fertigen Gebieten gehören Höhendaten.
+3. Öffne [[Område, målestokk, form og pynt]] und stelle Radius oder Maßstab, Form und Beschriftung der Karte ein.
+4. Möchtest du einen anderen Ort, suche danach und drücke auf [[Hent kartdata]]. Die Suche umfasst Norwegen, Schweden und Dänemark.
+
+| Karte | Daten, die sie braucht |
+|---|---|
+| [[gen:topoContours]], [[gen:terrainJoy]], [[gen:reliefMap]], [[gen:riverMap]] | Höhendaten, bei den fertigen Gebieten dabei |
+| [[gen:streetMap]], [[gen:figureGround]] | Straßendaten, aus dem Netz oder aus einer Datei |
+| [[gen:gpxTrack]] | Eine GPX-Datei von einer Tour |
+| [[gen:orienteeringMap]] | Höhendaten. Wege und offenes Land brauchen auch Straßendaten |
+| [[gen:seaChart]] | Ein Küstengebiet. Nicht zur Navigation |
+| [[gen:worldMap]] | Nichts, alles ist dabei |
+
+### Straßendaten selbst holen {#osm}
+
+Funktioniert [[Hent kartdata]] nicht, kannst du eine Datei herunterladen und verwenden:
+
+1. Gehe zu [openstreetmap.org](https://www.openstreetmap.org/) und finde den Ort.
+2. Wähle oben im Menü den Export, und wähle den Bereich bei Bedarf von Hand.
+3. Lade die Datei `map.osm` herunter. Ist der Bereich zu groß, wähle einen kleineren oder nimm [overpass-turbo.eu](https://overpass-turbo.eu/).
+4. Wähle in Urtica OpenPlot das fertige Gebiet, in dem der Ort liegt, dann bekommst du auch Höhendaten.
+5. Drücke auf [[Last opp kartfil (.gpx, .osm, .geojson)]] und wähle die Datei.
+
+In overpass-turbo fügst du diese Abfrage ein, führst sie aus und exportierst das Ergebnis als GeoJSON oder als rohe OSM-Daten. Entferne die Zeile mit `building`, wenn das Gebiet größer als einige Kilometer ist.
+
+```
+[out:json][timeout:90];
+(
+  way["highway"]({{bbox}});
+  way["railway"]({{bbox}});
+  way["waterway"]({{bbox}});
+  way["natural"~"^(water|coastline)$"]({{bbox}});
+  relation["natural"="water"]({{bbox}});
+  way["leisure"="park"]({{bbox}});
+  way["building"]({{bbox}});
+);
+out geom;
+```
+
+### Eine Tour zeichnen {#gpx}
+
+1. Exportiere die Tour als GPX aus deiner Touren-App, zum Beispiel Strava, Garmin Connect oder Komoot.
+2. Wähle [[gen:gpxTrack]] und lade die Datei hoch. Die Karte springt zur Tour.
+3. Wähle [[Bakgrunn]]: Höhenlinien, Straßen oder Küstenlinie.
+4. Schalte [[Høydeprofil nederst]] ein oder aus.
+
+> Schneide Anfang und Ende der Strecke ab, bevor du die Karte teilst, falls die Tour zu Hause begann.
+
+### Eine alte Karte oder ein Luftbild verwenden {#kartbilde}
+
+Wähle [[gen:mapFromImage]] und lade das Bild unter [[Bilde]] hoch. Jede Farbe wird eine Ebene. Schmale Striche werden zu einer Linie, und Flächen bekommen Umriss und Füllung. Landen zwei Dinge in derselben Farbe, erhöhe die Anzahl der Farben. Scanne oder fotografiere genau von oben, ohne Spiegelungen.
+
+### Eigene Daten und QGIS {#qgis}
+
+Mit einer GeoJSON-Datei kannst du Schutzgebiete, Artenfunde oder eigene Orte auf die Karte legen. In QGIS klickst du mit der rechten Maustaste auf die Ebene, exportierst die Objekte als GeoJSON und wählst das Koordinatensystem EPSG:4326 (WGS 84). Bekommst du eine Meldung zu den Koordinaten, ist die Datei vermutlich in UTM gespeichert und muss neu exportiert werden.
+
+Eine fertige Karte aus QGIS kann auch als SVG exportiert und mit [[gen:vectorImport]] geöffnet werden.
+
+| Daten | Quelle |
+|---|---|
+| Schutzgebiete in Norwegen | [Miljødirektoratet](https://kartkatalog.miljodirektoratet.no/MapService/Details/vern) |
+| Artenfunde in Norwegen | [Artskart, Artsdatabanken](https://artskart.artsdatabanken.no/) |
+| Höhendaten in Norwegen | [Høyde DTM1, Kartverket](https://data.norge.no/en/datasets/1a7327eb-1fa5-3432-8dea-fc198a5ede13/hoyde-dtm1) |
+| Natur und Umwelt in Dänemark | [Danmarks Miljøportal](https://miljoeportal.dk/en/danmarks-miljoeportal-s-systems/arealdata) |
+
+Veröffentliche keine genauen Fundorte seltener Arten. Prüfe die Lizenz jedes Datensatzes, und schreibe die Quelle auf die Karte. Der Quellentext für OpenStreetMap und Höhendaten wird automatisch eingefügt und sollte stehen bleiben, wenn die Karte geteilt oder verkauft wird.
+
+## Sterne, Klang und Morse {#stjerner}
+
+### Der Sternenhimmel an einem bestimmten Tag {#stjernekart}
+
+Wähle [[gen:starMap]] und gib Ort, Datum, Uhrzeit und Zeitzone an. Die Karte zeigt den Himmel so, wie du ihn auf dem Rücken liegend siehst, mit Norden oben und Osten links. Ort und Datum stehen unter der Karte. Alles wird ohne Internet berechnet.
+
+### Einen Klang zeichnen {#lyd}
+
+1. Wähle [[gen:audioWave]].
+2. Lade unter [[Lyd]] eine Tondatei hoch, oder drücke auf [[● Ta opp]].
+3. Wähle [[Uttrykk]], zum Beispiel Schallwelle, Spirale, Spektrogramm oder Rhythmuspunkte.
+4. Wähle mit [[Start (sekunder)|short]] und [[Lengde (sekunder)|short]], welcher Teil des Klangs gezeichnet werden soll.
+
+Klang kann auch Wellen in den Strichen anderer Algorithmen erzeugen. Wähle den Typ Klang unter [[Streker: forstyrrelser, hjørner og noder]].
+
+### Mit Morse schreiben {#morse}
+
+Wähle [[gen:morseCode]] und schreibe den Text. Er kann in Zeilen, Ringen oder einer Spirale stehen. Mit [[🎤 Snakk inn]] kannst du den Text stattdessen sprechen, in Browsern, die das unterstützen. Der Ton wird dann zur Erkennung an den Anbieter des Browsers geschickt.
+
+## Text, Handschrift und Briefe {#tekst}
+
+Das alles findest du in [[gen:textFrame]].
+
+### Einen Text schreiben {#skriv}
+
+Schreibe in das Textfeld und wähle [[Skrift]]. Die eingebauten Schriften haben einen Strich pro Buchstabe und sind für Plotter gemacht. Lege den Text mit [[+ Legg til lag oppå]] über ein anderes Design.
+
+### Eine eigene Schriftdatei verwenden {#skriftfil}
+
+1. Wähle Schrift aus Datei unter [[Skrift]].
+2. Lade eine TTF-, OTF- oder WOFF-Datei unter [[Skrift og håndskrift]] hoch.
+3. Wähle [[Fyll i bokstavene]], zum Beispiel parallele Linien. Der Umriss der Buchstaben lässt sich ausschalten.
+
+Verwende nur Schriften, die du benutzen darfst. Schriften mit der SIL Open Font License, zum Beispiel von Google Fonts, dürfen in eigenen Zeichnungen frei verwendet werden.
+
+### Die eigene Handschrift verwenden {#handskrift}
+
+1. Drücke auf [[✍ Tegn din egen håndskrift]].
+2. Zeichne jeden Buchstaben mit Finger, Stift oder Maus zwischen die Hilfslinien.
+3. Wähle die eigene Handschrift unter [[Skrift]].
+4. Möchtest du Schreibschrift, schalte die verbundene Schrift ein. Am schönsten wird es, wenn jeder Buchstabe links an der Grundlinie beginnt und rechts endet.
+
+Lade die Handschrift als Datei herunter, damit du sie sicher aufbewahrst und auf einem anderen Rechner verwenden kannst.
+
+### Briefe, Karten und Umschläge {#brev}
+
+Wähle eine [[Mal]]. Trage Absender, Empfänger und Gruß ein, dann werden sie richtig platziert. Die Felder `{dato}`, `{år}`, `{mottaker}` und `{avsender}` werden durch den Inhalt ersetzt. Umschläge gibt es als Papierformat (C4, C5, C6 und DL) unter [[Papir & layout]].
+
+## Papier, Stift und Farben {#papir}
+
+### Papier wählen {#papirvalg}
+
+Unter [[Papir & layout]] wählst du Format, Hoch- oder Querformat, Ränder und Papierart. Du kannst auch ein eigenes Format in Millimetern eingeben. Die Papierfarbe wird auf dem Bildschirm gezeigt, damit du siehst, wie die Stiftfarben wirken. Das Programm beginnt immer mit einem weißen Blatt.
+
+### Stift wählen {#pennvalg}
+
+Unter [[Penntype, pensel og maling]] wählst du, was im Plotter steckt. Die Wahl setzt passende Werte und gibt Ratschläge. [[Pennetykkelse (mm)]] wählst du unter [[Penn, lag & forhåndsvisning]]. Miss am besten an einem Probestrich.
+
+[[Profil for penn og papir]] merkt sich Papier und Stift zusammen. Wähle ein fertiges Profil oder speichere ein eigenes. Ist die Prüfung eingeschaltet, meldet das Programm, wenn die Striche für den Stift oder das Papier zu dicht liegen.
+
+### Mehrere Farben verwenden {#farger}
+
+1. Erhöhe [[Antall lag]] unter [[Penn, lag & forhåndsvisning]].
+2. Wähle für jede Ebene eine Farbe, oder wähle ein fertiges Stiftset.
+3. Wähle [[Lagfordeling (hvilken penn tegner hva)]], wenn die Farben anders verteilt werden sollen, zum Beispiel jede zweite Linie oder in Zonen.
+4. Schalte [[Registreringsmerker (på hvert lag)]] unter [[Ramme & merker]] ein, wenn die Stifte genau treffen müssen.
+
+Drücke in der Übersicht auf dem Blatt auf eine Ebene, um sie auf dem Bildschirm auszublenden. Die Datei enthält immer alle Ebenen.
+
+[[Fargehjelp]] schlägt Farben vor, die zusammenpassen, holt Farben aus einem Bild und warnt vor Farben, die auf dem Papier schwer zu sehen sind. Helle Farben sollten vor dunklen geplottet werden.
+
+### Harmonische Proportionen {#proporsjoner}
+
+Unter [[Harmoniske proporsjoner]] kannst du die Zeichnung nach dem Goldenen Schnitt, der Drittelregel und mehreren anderen Regeln platzieren und formen. Die Hilfslinien sind nur auf dem Bildschirm zu sehen. Hier findest du auch [[Symmetri]], womit die Zeichnung gespiegelt oder um die Mitte wiederholt wird.
+
+## Form, Striche und Füllung {#form}
+
+### Das Muster in einer Form zeichnen {#formvalg}
+
+1. Öffne [[Form (avgrens mønsteret)]] und wähle eine Form, zum Beispiel ein Herz, ein Blatt oder ein Wort.
+2. Wähle, ob das Muster in der Form, außerhalb oder an beiden Stellen gezeichnet werden soll.
+3. Wähle [[Ved formens kant]]: Die Linien können abgeschnitten werden oder umkehren und der Kante folgen.
+4. Passe Größe, Drehung und Platzierung an.
+
+Du kannst eine eigene Form aus einer SVG-Datei oder einem Bild verwenden. Eine schwarze Form auf weißem Hintergrund funktioniert am besten. [[Mange former på arket]] ergibt ein Raster oder eine Streuung von Formen.
+
+### Die Striche verändern {#streker}
+
+[[Streker: forstyrrelser, hjørner og noder]] wirkt bei allen Algorithmen.
+
+| Du möchtest | Nimm |
+|---|---|
+| Eine handgezeichnete Wirkung | Handzittern oder Rauschen unter [[Forstyrrelse 1]] |
+| Die ganze Zeichnung verbiegen | Wellen, Wirbel, Linse oder Ringe im Wasser |
+| Scharfe Ecken abrunden | [[Avrunding av hjørner]] |
+| Eine dickere Linie, als der Stift ergibt | [[Tykkere strek]] |
+| Jede Linie doppelt zeichnen | [[Doble og flere streker]] |
+| Punkte oder Ringe in die Ecken setzen | [[Noder i streken]] |
+
+Bis zu drei Störungen lassen sich kombinieren. Sie können auf einen Teil des Blatts begrenzt werden.
+
+### Flächen mit Muster füllen {#fyll}
+
+1. Öffne [[Fyll og skravering]] und wähle unter [[Vis]] Design und Füllung oder nur Füllung.
+2. Wähle [[Hva fylles]]: die Räume zwischen den Strichen, geschlossene Formen, die Form oder den ganzen Bereich.
+3. Wähle [[Fyllmønster]], [[Avstand (mm)]] und [[Vinkel (°)]].
+4. Unter [[Tetthet]] kann die Füllung an manchen Stellen dichter werden als an anderen.
+
+Die Füllung bekommt eine eigene Ebene. Geht es langsam, erhöhe [[Minste form som fylles (mm²)]].
+
+> Der Abstand zwischen den Füllstrichen sollte nicht kleiner sein als die Breite des Stifts. Sonst kann das Papier nass und abgenutzt werden.
+
+## Rahmen, Marken, Signatur und Kopien {#ramme}
+
+- **Rahmen:** Schalte [[Vis ramme]] unter [[Ramme & merker]] ein und wähle [[Rammestil]]. Der Rahmen kann um das Motiv oder entlang der Blattkante liegen.
+- **Marken:** Im selben Abschnitt gibt es Schnittmarken, Falzmarken, Löcher für Ringordner, eine Schnittlinie und einen QR-Code mit den Einstellungen. Probiere den QR-Code mit einem Scanner aus, bevor du viel plottest.
+- **Signatur:** Schalte [[Skriv signatur i margen]] unter [[Signatur]] ein. `{år}`, `{dato}` und `{seed}` werden ausgefüllt. Du kannst auch deine eigene Unterschrift als SVG hochladen.
+- **Mehrere Kopien:** [[Flere kopier på arket]] verteilt die Zeichnung in Reihen und Spalten, zum Beispiel für Karten. Jede Kopie kann gleich oder eine neue Variante sein. Die Schneidemarken liegen auf einer eigenen Ebene.
+- **Ausstellung:** [[Utstilling og vegg]] unter [[Papir & layout]] bietet Passepartout, optische Mitte und mehrere Tafeln auf demselben Blatt.
+
+## Pinsel und Farbe {#maling}
+
+1. Wähle Pinsel, Pinselstift oder Tauchfeder als [[Penntype]] unter [[Penntype, pensel og maling]].
+2. Schalte [[Dypp pennen i kar med maling eller blekk]] ein.
+3. Wähle, wie oft der Plotter eintauchen soll. 40 bis 80 mm Strich passen für eine Tauchfeder, 100 bis 250 mm für einen Pinsel mit Aquarellfarbe.
+4. Wähle, wo die Näpfe stehen. Sie müssen in Reichweite des Plotters, aber außerhalb der Zeichnung stehen. [[⇲ Gjør plass til karene i margen]] vergrößert den Rand gerade genug.
+5. Schalte [[Tegn plasseringen av karene på eget lag]] ein, und plotte diese Ebene zuerst mit Bleistift. Stelle die Näpfe auf die Marken.
+6. Probiere es auf einem Testblatt, bevor du gutes Papier nimmst.
+
+Helle Farben werden zuerst gemalt. Du kannst vor jeder Ebene eine Pause verlangen, damit die Farbe trocknen kann. Pause und Geschwindigkeit werden als Codes in den Ebenennamen geschrieben, siehe [Codes in den Ebenennamen](#koder).
+
+**[[gen:paintFromImage]]** teilt ein Bild in wenige Malfarben auf, eine pro Ebene, mit Strichen, die der Form folgen. **[[gen:paintByNumber]]** zeichnet Umrisse und Zahlen, die du selbst ausmalst, oder lässt den Plotter die Flächen malen. Beide liefern einen Farbschlüssel mit Mischhinweisen.
+
+## Den Plot vorbereiten und simulieren {#klargjor}
+
+### Den Plot verkürzen {#optimaliser}
+
+Unter [[Plotter-optimalisering]] ist das Wichtigste von Anfang an eingeschaltet: Doppelte Linien werden entfernt, Linien, die sich treffen, werden verbunden, und die Reihenfolge wird so kurz wie möglich. Lass das eingeschaltet. Dauert der Plot trotzdem lange, probiere Folgendes:
+
+- Wähle weniger Linien oder einen größeren Abstand im Algorithmus.
+- Stelle [[Linjer som henger sammen]] auf einen Zug, damit der Stift seltener gehoben wird.
+- Wähle die gründliche Variante von [[Sortering]].
+- Teile einen langen Plot in mehrere Dateien mit [[Del opp lange plott: høyst minutter per fil (0 = av)|short]].
+
+[[Plottehastighet (mm/s)]] beeinflusst nur die geschätzte Zeit, nicht die Geschwindigkeit des Plotters. Stelle den Wert ein, den du verwendest, dann stimmt die Zeit besser.
+
+### Den Plot vor dem Start ansehen {#simuler}
+
+{{shot:sim}}
+
+Drücke auf [[▶ Simuler]]. Der Punkt zeigt den Stift: rot, wenn er zeichnet, und weiß, wenn er gehoben ist. Unter [[Simulering av plottet]] wählst du Geschwindigkeit, Ebene und Ansicht:
+
+- **Luftbewegungen** zeigen, wo sich der Stift bewegt, ohne zu zeichnen.
+- **Tinte auf Papier** zeigt ungefähr, wie der Stift aussehen wird.
+- **Die Reihenfolge in Farben** geht von Blau am Anfang bis Rot am Ende.
+- **Dichte** zeigt, wo der Stift mehrmals über dieselbe Stelle fährt. Viel Rot bedeutet, dass das Papier nass oder abgenutzt werden kann. Vergrößere den Abstand zwischen den Strichen.
+
+## Herunterladen {#lastned}
+
+| Taste | Knopf | Wofür |
+|---|---|---|
+| 1 | [[Eksporter SVG]] | Plotten aus Inkscape. Richtige Maße in Millimetern und eine Ebene pro Stift. |
+| 2 | [[PDF med innstillinger]] | Archiv. Die Zeichnung, alle Einstellungen und ein Einstellungscode. |
+| 3 | [[PNG]] | Zeigen oder teilen. |
+
+[[Mer ▾]] bietet weitere Formate: PDF nur mit der Zeichnung, eine SVG pro Ebene, G-code, HPGL, DXF und mehrere Dateien zusammen in einer Zip-Datei. Die Einstellungen dafür stehen unter [[Eksport til andre formater]].
+
+Auf iPad und iPhone findest du die Dateien in der App Dateien. Hast du das Programm installiert, öffnet sich das Teilen-Menü, in dem du in Dateien sichern kannst. Firefox öffnet PDFs nach dem Speichern in einem neuen Tab. Das lässt sich in den Einstellungen von Firefox unter Anwendungen und PDF ändern.
+
+### Dem Design einen Namen geben {#navn}
+
+Schreibe einen Namen in das Feld [[Designnavn]] unter der Algorithmusauswahl. Nennst du es „Vogel im Wald“, heißen die Dateien `Vogel-im-Wald_v01.svg`, `.pdf` und `.png`. Änderst du das Design, bekommt der nächste Download `v02`. Unter [[Versjoner]] kannst du eine frühere Version zurückholen. Das Bild wird nicht in der Version gespeichert und muss neu geladen werden.
+
+Ohne Designnamen werden Algorithmus, Format, Seed, Datum und Uhrzeit verwendet. Unter [[Filnavn]] kannst du eine eigene Vorlage machen.
+
+## Mit iDraw und Inkscape plotten {#plott}
+
+Die Schritte gelten auch für AxiDraw, NextDraw und andere Plotter, die aus Inkscape gesteuert werden.
+
+### Vor dem ersten Plot {#forste}
+
+1. Installiere Inkscape und die Erweiterung, die zum Plotter gehört. Folge der Anleitung des Herstellers.
+2. Plotte [[gen:penTest]] mit dem Stift und dem Papier, die du verwenden willst. Siehe [Das Testblatt lesen](#testark).
+
+### Eine Zeichnung plotten {#plottsteg}
+
+1. Wähle in Urtica OpenPlot dasselbe Papierformat wie das Blatt, das du in den Plotter legst.
+2. Lade die SVG herunter und öffne die Datei in Inkscape. Prüfe, ob das Dokument die richtige Größe hat.
+3. Klebe das Blatt an allen Ecken fest. Bei A3 solltest du auch die Kanten festkleben.
+4. Bringe den Stift in die Ausgangsposition, normalerweise oben links.
+5. Stelle die Höhe ein. Oben soll der Stift frei über dem Blatt sein, unten soll er es gerade berühren.
+6. Öffne die iDraw-Erweiterung. Hat die Zeichnung mehrere Ebenen, wähle den Reiter für Ebenen und gib die Ebenennummer 1 ein.
+7. Plotte. Wechsle den Stift, gib die nächste Ebenennummer ein und plotte wieder, ohne das Blatt zu verschieben.
+
+### Geschwindigkeit und Druck {#fart}
+
+Das sind Startwerte. Probiere sie zuerst auf dem Testblatt.
+
+| Stift | Zeichengeschwindigkeit | Hinweis |
+|---|---|---|
+| Kugelschreiber | 25 bis 40 % | Zu hohe Geschwindigkeit ergibt unterbrochene Striche |
+| Fineliner und Gelstift | 30 bis 50 % | 50 bis 100 ms Pause nach dem Absenken ergeben einen saubereren Anfang |
+| Pinsel und Tauchfeder | 10 bis 20 % | Langsam absenken und 150 bis 300 ms warten, damit die Farbe fließt |
+
+Bei A3 können lange Bewegungen zum Schwingen führen. Senke die Beschleunigung, wenn die Linien zittern.
+
+### Codes in den Ebenennamen {#koder}
+
+Die Ebenen heißen zum Beispiel `1 Lag 1`. Verwendest du Pause oder Geschwindigkeit pro Ebene, bekommt der Name auch Codes: `!` bedeutet Pause vor der Ebene, und `+S` mit einer Zahl bedeutet Geschwindigkeit in Prozent. Die Codes sind für die AxiDraw-Software gemacht. Es ist nicht bestätigt, dass alle Versionen der iDraw-Erweiterung sie verstehen, also probiere es zuerst mit einem kleinen Blatt mit zwei Ebenen.
+
+### Das Testblatt lesen {#testark}
+
+- **Die Schraffur** zeigt, wie dicht die Linien liegen können, bevor das Papier gesättigt ist. Verwende diesen Abstand in deinen Designs.
+- **Die Kreise** sollen rund und geschlossen sein.
+- **Spiel:** Striche, die von beiden Seiten kommen, sollen sich auf der Mittellinie treffen.
+- **Tintenstart:** Zeigt, ob der Stift bei kurzen Strichen sofort Tinte abgibt.
+- **Ausrichtung:** Die Kreuze jedes Stifts sollen übereinander liegen.
+
+## Speichern und teilen {#lagre}
+
+- **Auf dem Gerät speichern:** Schreibe einen Namen unter [[Lagrede oppsett]] und drücke auf [[Lagre]]. Wähle den Eintrag und drücke auf [[Bruk]], um ihn zu laden.
+- **Auf einen anderen Rechner übertragen:** Drücke auf [[Eksporter som fil]], und importiere die Datei auf dem anderen Rechner. Eine SVG aus Urtica OpenPlot kann auch importiert werden.
+- **Mit anderen teilen:** [[Del lenke]] kopiert einen Link, der das Programm mit denselben Einstellungen öffnet. [[QR-kode (PNG)]] liefert dasselbe als Bild.
+- **Einen Code verwenden:** Füge den Einstellungscode aus einer PDF ein und drücke auf [[Bruk koden]].
+
+Gespeichertes liegt nur in dem Browser, den du verwendest. Bewahre Wichtiges auch als Datei auf. Bilder sind in Links und Codes nicht enthalten.
+
+## Andere Maschinen {#maskiner}
+
+Dieser Teil ist experimentell. Teste immer zuerst in der Luft oder an einem Probestück. Wähle [[🛠 Alle innstillinger]] und öffne [[Eksperimentelt: andre makerspace-maskiner]].
+
+| Maschine | Datei | Beachte |
+|---|---|---|
+| Lasercutter | SVG oder DXF | Schnitte sind rot, Ritzlinien blau. Die Schnittbreite wird im Laserprogramm eingestellt. |
+| Vinylschneider | SVG, HPGL oder DXF | Nur geschlossene Formen werden verwendet, damit sich die Folie entgittern lässt. |
+| Aufkleber (print and cut) | Zip mit Druck und Schnittlinie | Genug Rand für die Eckmarken. |
+| Silhouette Cameo | DXF oder SVG | Die kostenlose Version von Silhouette Studio liest DXF. |
+| CNC-Fräse | G-code oder DXF | Jede Ebene kann eine eigene Tiefe haben. |
+| Stickmaschine | PES, DST oder EXP | Einfache Strichzeichnungen werden am besten. |
+
+Für den umgekehrten Weg öffnet [[gen:vectorImport]] eine Datei aus einer anderen Maschine oder einem Zeichenprogramm und zeichnet sie mit dem Stift. Wandle Text vorher in Pfade um. Steuerst du den Plotter ohne Inkscape, gibt es G-code für GRBL, Marlin und Klipper unter [[Eksport til andre formater]].
+
+## Installieren und ohne Internet verwenden {#installer}
+
+Drücke oben auf [[📲 Installer]]. Dort stehen die Schritte für deinen Browser. Die App bekommt ein eigenes Symbol und funktioniert nach dem ersten Start ohne Internet.
+
+| Gerät | So geht es |
+|---|---|
+| iPhone und iPad | Öffne die Adresse in Safari, drücke auf den Teilen-Knopf und füge sie zum Home-Bildschirm hinzu |
+| Android | Drücke in Chrome auf den Installieren-Knopf |
+| Windows, macOS und Linux | Drücke in Chrome oder Edge auf den Installieren-Knopf |
+| Mac mit Safari | Füge sie über das Menü Ablage zum Dock hinzu (macOS 14 und neuer) |
+| Firefox unter Windows | Füge den Tab über die Adressleiste zur Taskleiste hinzu |
+| Firefox unter Mac und Linux | Nimm die Zip-Datei unten |
+
+**Ohne Installation:** Unter [[Installer som app og bruk uten nett]] kannst du das ganze Programm als eine Datei herunterladen und mit einem Doppelklick öffnen. Die Zip-Datei legt auch ein Symbol auf den Schreibtisch. Entpacke sie und lies `LES-MEG.txt`. Unter Linux speicherst du die Datei im persönlichen Ordner.
+
+**Unter macOS 15 und neuer** kann die Installationsdatei beim ersten Mal blockiert werden. Schließe die Meldung, gehe in den Systemeinstellungen zu Datenschutz & Sicherheit und wähle, die Datei trotzdem zu öffnen.
+
+**Ohne Internet** funktionieren die Ortssuche, das Holen von Kartendaten und Kartengebiete, die du noch nicht geöffnet hast, nicht. In der Offline-Datei fehlen ohne Internet auch die fertigen Kartengebiete und das Demobild. Alles andere funktioniert.
+
+**Neue Ausgaben** kommen von selbst, wenn du online bist. Arbeitest du gerade an etwas, fragt das Programm zuerst. Welche Ausgabe du verwendest, steht unten im Panel. Hast du die Offline-Datei heruntergeladen, musst du sie neu herunterladen.
+
+## Datenschutz und Rechte {#personvern}
+
+### Was gesendet wird {#data}
+
+Das Programm hat keine Anmeldung und keine Nachverfolgung. Bilder, Ton, Schriften und Einstellungen bleiben im Browser. Es gibt zwei Ausnahmen:
+
+- Die Ortssuche und [[Hent kartdata]] senden das Suchwort oder den Kartenausschnitt an OpenStreetMap.
+- [[🎤 Snakk inn]] kann den Ton je nach Browser an Google, Microsoft oder Apple senden.
+
+### Bevor du eine Datei teilst {#delefil}
+
+Die SVG-Datei enthält die Einstellungen, auch Ortsnamen, Daten und Text, den du geschrieben hast. Schalte [[Lagre innstillingene inne i SVG-filen (kan inneholde steder og tekst du har skrevet)|short]] unter [[Filnavn]] aus, bevor du die Datei öffentlich teilst. Links, QR-Codes und PDFs mit Einstellungen enthalten dieselben Angaben.
+
+Sei vorsichtig mit Karten, Touren und Sternkarten, die zeigen, wo du wohnst, oder die wichtige Daten verraten. [[Glem alt som er lagret på denne enheten]] löscht alles, was das Programm gespeichert hat.
+
+### Bilder, die du verwenden kannst {#rettigheter}
+
+Verwende eigene Bilder oder Bilder, die du benutzen darfst. Eine Plotterzeichnung nach einem Bild gilt als Bearbeitung des Bildes.
+
+| Kennzeichnung | Was sie bedeutet |
+|---|---|
+| Gemeinfrei (public domain) oder CC0 | Frei verwendbar, auch in Dingen, die du verkaufst |
+| CC BY | Verwendbar und verkäuflich, wenn du die Urheberin oder den Urheber nennst |
+| CC BY-SA | Wie CC BY, aber die Zeichnung muss unter derselben Lizenz geteilt werden |
+| NC | Nicht kommerziell verwendbar |
+| ND | Zeichnungen nach dem Bild dürfen nicht geteilt werden |
+| © oder keine Kennzeichnung | Du brauchst eine Erlaubnis |
+
+Frage Personen auf dem Bild, bevor du etwas veröffentlichst oder verkaufst. Verwende keine Logos und Marken auf Dingen, die du verkaufst. Das sind allgemeine Hinweise, keine Rechtsberatung.
+
+Gute Fundorte, bei denen du die Lizenz jedes Bildes prüfen musst: [Wikimedia Commons](https://commons.wikimedia.org/), [SMK Open](https://open.smk.dk/), [Rijksmuseum](https://www.rijksmuseum.nl/), [The Met](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access), [Biodiversity Heritage Library](https://www.biodiversitylibrary.org/), [DigitaltMuseum](https://digitaltmuseum.no/) und [Openverse](https://openverse.org/).
+
+Die Zeichnungen, die du machst, gehören dir.
+
+## Fehlersuche {#feil}
+
+| Problem | Probiere das |
+|---|---|
+| Das Blatt ist leer | Lies die Meldung auf dem Blatt. Manche Algorithmen brauchen ein Bild, eine Kartendatei oder eine Tondatei. Prüfe auch, ob die Ebenen ausgeblendet sind. |
+| Die Berechnung dauert lange | Senke Einstellungen mit ⚠, oder drücke auf [[Avbryt]]. Nimm wenig Details, während du ausprobierst. |
+| Der Plot dauert zu lange | Siehe [Den Plot verkürzen](#optimaliser). |
+| Die Zeichnung ist zu dunkel oder zu dicht | Vergrößere den Abstand zwischen den Linien, oder nimm [[− Demp]] für den Bereich. |
+| Helle Bereiche bleiben leer | Nimm [[✚ Forsterk]], oder erhöhe [[Svartpunkt: så mye av det mørkeste blir helt mørkt|short]]. |
+| Der Hintergrund kommt mit | Schalte [[Fjern bakgrunn (papirtone, skygger)]] ein, oder nimm [[Viskelær]]. |
+| Die Striche zerfallen in kleine Stücke | Erhöhe [[Hold svake streker sammen]] und [[Lukk glipper opp til (mm)|short]] in [[gen:centerline]]. |
+| Viele kleine Flecken | Erhöhe [[Fjern flekker mindre enn (mm²)|short]]. |
+| Der Seed ändert nichts | Der Algorithmus arbeitet nicht mit Zufall. Ändere stattdessen die Einstellungen. |
+| Auf der Karte fehlen Straßen | Hole Straßendaten, siehe [Straßendaten selbst holen](#osm). |
+| Die Zeichnung hat in Inkscape die falsche Größe | Prüfe das Papierformat in beiden Programmen, und ob die Datei beim Import skaliert wurde. |
+| Die Farben passen nicht aufeinander | Schalte Passermarken ein, und verschiebe das Blatt zwischen den Ebenen nicht. |
+| Der Kugelschreiber beginnt ohne Tinte | Nimm [[Prøvestrek i margen før hvert lag]] oder [[Startsløyfe for kulepenn (mm, 0 = av)|short]]. |
+| Das Symbol auf dem Schreibtisch zeigt das Browser-Logo | Folge den Hinweisen unter [[Installer som app og bruk uten nett]]. |
+
+Hast du einen Fehler gefunden, oder fehlt dir etwas? Nimm [[Tilbakemelding]] im Panel, oder schreibe an [urticaopenplot@gmail.com](mailto:urticaopenplot@gmail.com). Der Einstellungscode wird mitgeschickt, damit das Design nachgebaut werden kann.
+
+## Alle Algorithmen {#alle}
+
+Das Programm hat {{count}} Algorithmen in {{groups}} Gruppen. Die Bilder zeigen die Standardeinstellungen.
+
+{{algorithms}}
+
+## Nützliche Werkzeuge {#verktoy}
+
+| Du möchtest | Kostenloses Werkzeug |
+|---|---|
+| Bilder zuschneiden und Kontrast ändern | [GIMP](https://www.gimp.org/), [Photopea](https://www.photopea.com/) |
+| Formen und Unterschrift als SVG | [Inkscape](https://inkscape.org/) |
+| Tonaufnahmen kürzen | [Audacity](https://www.audacityteam.org/) |
+| 3D-Modelle (STL) | [Tinkercad](https://www.tinkercad.com/), [Printables](https://www.printables.com/) |
+| Karten und eigene Kartendaten | [QGIS](https://qgis.org/) |
+| Plotterdateien weiterbearbeiten | [vpype](https://github.com/abey79/vpype) |
+| Mehr Plotterwerkzeuge finden | [awesome-plotters](https://github.com/beardicus/awesome-plotters) |
+
+## Quellen und Lizenz {#kilder}
+
+Die Algorithmen sind von Grund auf neu geschrieben, bauen aber auf Ideen, Forschung und Kunst von vielen auf. Danke an alle unten Genannten. Das Programm selbst steht unter der Lizenz GPL-3.0 (© 2026 Urtica design). Das Logo von Urtica design und das Symbol von Urtica OpenPlot gehören nicht zur Lizenz.
+
+### Daten und Code von anderen {#datakilder}
+
+{{datacredits}}
+
+### Quellen zu den Algorithmen {#algokilder}
+
+{{credits}}
+
+### Mehr lesen {#litteratur}
+
+{{literature}}

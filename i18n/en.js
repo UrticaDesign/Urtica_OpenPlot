@@ -4616,5 +4616,18 @@ export const EN = [
 "Remove the thread; the patch becomes its own layer in the same colour",
 "Reset",
 "Back to the thread the program suggested",
-"Remove all your own changes to the threads"
+"Remove all your own changes to the threads",
+"Choose colour",
+"Colour wheel: hue around the circle, saturation towards the centre",
+"Back to the colour you had",
+"Colour code (hex)",
+"Recent colours",
+"Done",
+"Custom colour",
+"Copy colour",
+"Paste colour",
+"Copy a colour first",
+"Copied",
+"Whole design in one colour",
+"Choose one colour for all layers"
 ];

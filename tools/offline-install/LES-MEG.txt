@@ -1,7 +1,14 @@
 URTICA OPENPLOT – OFFLINE-VERSJON
 =================================
 
-NORSK
+INNHOLD / INDHOLD / CONTENTS / INNEHÅLL / INHALT
+  1. Norsk
+  2. Dansk
+  3. English
+  4. Svenska
+  5. Deutsch
+
+1. NORSK
 Programmet er én fil: urtica-openplot.html. Den kan åpnes direkte med et dobbeltklikk, uten installering.
 Vil du ha ikonet på skrivebordet, kjør installasjonsfilen for din maskin:
   Windows: dobbeltklikk installer-windows.bat. Windows kan advare fordi filen er lastet ned:
@@ -14,7 +21,7 @@ Installasjonen kopierer bare filer til din egen brukermappe. Den krever ikke adm
 sender ingenting på nett og kan fjernes ved å slette mappen «Urtica OpenPlot» og ikonet.
 Uten nett virker ikke kartdata, steder på kart og demobildet. Alt annet virker, også egne bilder.
 
-DANSK
+2. DANSK
 Programmet er én fil: urtica-openplot.html. Den kan åbnes direkte med et dobbeltklik, uden installation.
 Vil du have ikonet på skrivebordet, så kør installationsfilen til din maskine:
   Windows: dobbeltklik installer-windows.bat. Windows kan advare, fordi filen er hentet fra nettet:
@@ -27,7 +34,7 @@ Installationen kopierer kun filer til din egen brugermappe. Den kræver ikke adm
 sender intet på nettet og kan fjernes ved at slette mappen «Urtica OpenPlot» og ikonet.
 Uden net virker kortdata, steder på kort og demobilledet ikke. Alt andet virker, også egne billeder.
 
-ENGLISH
+3. ENGLISH
 The program is one file: urtica-openplot.html. You can open it directly with a double-click, no install needed.
 For an icon on the desktop, run the installer for your computer:
   Windows: double-click installer-windows.bat. Windows may warn because the file was downloaded:
@@ -40,6 +47,34 @@ The installer only copies files into your own user folder. It needs no administr
 sends nothing online, and is removed by deleting the "Urtica OpenPlot" folder and the icon.
 Offline, map data, places on maps and the demo image do not work. Everything else works, including your own images.
 
+4. SVENSKA
+Programmet är en fil: urtica-openplot.html. Den kan öppnas direkt med ett dubbelklick, utan installation.
+Vill du ha ikonen på skrivbordet, kör installationsfilen för din dator:
+  Windows: dubbelklicka på installer-windows.bat. Windows kan varna eftersom filen är hämtad från nätet:
+           välj «Mer information» och «Kör ändå».
+  macOS:   högerklicka på installer-mac.command och välj «Öppna» (första gången måste det vara högerklick).
+           macOS 15 Sequoia och nyare: om «Öppna» inte finns, gå till Systeminställningar >
+           Integritet och säkerhet och välj att öppna filen ändå längst ner.
+  Linux:   öppna en terminal i mappen och skriv:  sh installer-linux.sh
+Installationen kopierar bara filer till din egen användarmapp. Den kräver ingen administratör,
+skickar ingenting på nätet och kan tas bort genom att radera mappen «Urtica OpenPlot» och ikonen.
+Utan nät fungerar inte kartdata, platser på kartor och demobilden. Allt annat fungerar, även egna bilder.
+
+5. DEUTSCH
+Das Programm ist eine Datei: urtica-openplot.html. Sie lässt sich direkt mit einem Doppelklick öffnen, ohne Installation.
+Möchtest du das Symbol auf dem Schreibtisch, starte die Installationsdatei für deinen Rechner:
+  Windows: Doppelklick auf installer-windows.bat. Windows kann warnen, weil die Datei heruntergeladen wurde:
+           wähle „Weitere Informationen“ und „Trotzdem ausführen“.
+  macOS:   Rechtsklick auf installer-mac.command und „Öffnen“ wählen (beim ersten Mal muss es ein Rechtsklick sein).
+           macOS 15 Sequoia und neuer: Fehlt „Öffnen“, gehe zu Systemeinstellungen >
+           Datenschutz & Sicherheit und wähle ganz unten, die Datei trotzdem zu öffnen.
+  Linux:   Öffne ein Terminal im Ordner und schreibe:  sh installer-linux.sh
+Die Installation kopiert nur Dateien in deinen eigenen Benutzerordner. Sie braucht keine Administratorrechte,
+sendet nichts ins Internet und lässt sich entfernen, indem du den Ordner „Urtica OpenPlot“ und das Symbol löschst.
+Ohne Internet funktionieren Kartendaten, Orte auf Karten und das Demobild nicht. Alles andere funktioniert, auch eigene Bilder.
+
 Ikon og navn: Urtica design. Lisens for programmet: GNU GPL v3.0 (se LICENSE på GitHub).
 Ikon og navn: Urtica design. Licens for programmet: GNU GPL v3.0 (se LICENSE på GitHub).
 Icon and name: Urtica design. Program licence: GNU GPL v3.0 (see LICENSE on GitHub).
+Ikon och namn: Urtica design. Licens för programmet: GNU GPL v3.0 (se LICENSE på GitHub).
+Symbol und Name: Urtica design. Lizenz des Programms: GNU GPL v3.0 (siehe LICENSE auf GitHub).

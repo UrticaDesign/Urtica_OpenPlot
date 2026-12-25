@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { GUIDES } from './build-guide.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const esbuild = await import(process.env.ESBUILD_MODULE || 'esbuild');
@@ -63,8 +64,8 @@ const files = [
   { name: dir + 'installer-windows.bat', data: fs.readFileSync(path.join(inst, 'installer-windows.bat'), 'utf8').replace(/\r?\n/g, '\r\n') },
   { name: dir + 'installer-mac.command', data: read(path.join(inst, 'installer-mac.command')), mode: 0o755 },
   { name: dir + 'installer-linux.sh', data: read(path.join(inst, 'installer-linux.sh')), mode: 0o755 },
-  // Brukerveiledningen som PDF på norsk, dansk og engelsk
-  ...['veiledning-nb.pdf', 'vejledning-da.pdf', 'guide-en.pdf'].map((f) => ({ name: dir + 'veiledning/' + f, data: read(path.join(root, 'assets/guide', f)) })),
+  // Brukerveiledningen som PDF, én fil per språk
+  ...Object.values(GUIDES).map((g) => g.file).filter((f) => fs.existsSync(path.join(root, 'assets/guide', f))).map((f) => ({ name: dir + 'veiledning/' + f, data: read(path.join(root, 'assets/guide', f)) })),
   ...['urtica-openplot.ico', 'urtica-openplot.icns', 'urtica-openplot-256.png', 'urtica-openplot-512.png'].map((f) => ({ name: dir + f, data: read(path.join(root, 'assets/icon', f)) })),
 ];
 const zip = buildZip(files, new Date());

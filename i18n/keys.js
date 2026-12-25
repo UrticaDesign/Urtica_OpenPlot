@@ -4617,5 +4617,18 @@ export const KEYS = [
 "Fjern tråden; klatten blir et eget lag i samme farge",
 "Tilbakestill",
 "Tilbake til tråden programmet foreslo",
-"Fjern alle egne endringer av trådene"
+"Fjern alle egne endringer av trådene",
+"Velg farge",
+"Fargesirkel: kulør rundt, metning inn mot midten",
+"Tilbake til fargen du hadde",
+"Fargekode (hex)",
+"Siste farger",
+"Ferdig",
+"Egen farge",
+"Kopier farge",
+"Lim inn farge",
+"Kopier en farge først",
+"Kopiert",
+"Hele designet i én farge",
+"Velg én farge for alle lag"
 ];
