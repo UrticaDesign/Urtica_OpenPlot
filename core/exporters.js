@@ -119,9 +119,9 @@ export function exportDXF(layers, paper) {
 }
 
 /** Én SVG per pennelag, samme arkstørrelse, så de kan legges nøyaktig oppå hverandre. */
-export function exportLayerSVGs(layers, paper, { penWidthMm, meta, background, baseName }) {
+export function exportLayerSVGs(layers, paper, { penWidthMm, meta, background, baseName, nodeType = 'corner' }) {
   return usable(layers).map((layer) => ({
     name: `${baseName}_lag${layer.layerIndex + 1}_${(layer.name || 'lag').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'lag'}.svg`,
-    data: exportSVG({ layers: [layer], paper, penWidthMm, meta, background }),
+    data: exportSVG({ layers: [layer], paper, penWidthMm, meta, background, nodeType }),
   }));
 }

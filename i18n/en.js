@@ -4249,5 +4249,21 @@ export const EN = [
 "Fill angle (°)",
 "Fill in the band",
 "Fill between the bands",
-"# = the lines under the crossing meet the edge of the band above. More air makes over and under clearer."
+"# = the lines under the crossing meet the edge of the band above. More air makes over and under clearer.",
+"Slider, small details protected",
+"Simplify with a fixed limit in mm (the shape changes)",
+"Choose with the slider how many nodes are removed. Small shapes (letters, dots, small loops) are simplified less than large ones, so details keep their shape. The node count before and after is shown below.",
+"Fewer nodes (%)",
+"# = only points that do not change the shape are removed. # = as few nodes as possible without small details losing their shape.",
+"Node type in the SVG file",
+"Corner (straight pieces between nodes)",
+"Smooth (curves, sharp corners kept)",
+"Symmetric (equal handles on both sides)",
+"Only applies to the SVG file. Smooth and symmetric make curves through the nodes, as in Inkscape (Ctrl+F# shows the nodes). With few nodes the curves become rounder than on screen.",
+"Redwork: each line is drawn there and back",
+"Like redwork in Ink/Stitch: connected lines are drawn in one stroke where each line is traced twice, once in each direction. Gives darker lines without lifts. Plot time roughly doubles.",
+"Join lines: largest gap that is closed (mm)",
+"Line pieces with ends closer than this become one line. Larger values join broken-up lines (for example from vectorising), but can connect lines that should stay apart.",
+"⤡ Shrink to what is left",
+"Crops the image to what has not been erased, so the drawing area shrinks to the subject"
 ];

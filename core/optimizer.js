@@ -186,6 +186,8 @@ export function optimizeLayers(layers, opts = {}) {
       } else if (allowReverse) pls = joinPolylines(pls, opts.joinToleranceMm ?? 0.1);
       else pls = joinForward(pls, opts.joinToleranceMm ?? 0.1);
     }
+    // Redwork: hvert sammenhengende nett tegnes i ett strøk, hver linje fram og tilbake
+    if (opts.redwork && allowReverse) pls = redworkRoute(pls, Math.max(0.05, opts.joinToleranceMm ?? 0.1));
     if (opts.enablePathSorting) {
       pls = sortPolylines(pls, pos, allowReverse);
       if (allowReverse && opts.sortQuality === 'better') pls = improveOrder(pls, { start: pos });
@@ -193,11 +195,86 @@ export function optimizeLayers(layers, opts = {}) {
     // Færre noder: 'exact' fjerner bare punkter som ikke endrer formen synlig (0,01 mm), 'simplify' forenkler
     const nr = opts.nodeReduce ?? 'exact';
     if (nr === 'exact') pls = pls.map((pl) => reduceNodes(pl, 0.01));
+    else if (nr === 'percent') pls = pls.map((pl) => reduceNodesPct(pl, opts.nodeReducePct ?? 30));
     else if (nr === 'simplify') pls = pls.map((pl) => reduceNodes(pl, Math.max(0.01, opts.nodeSimplifyMm ?? 0.5)));
     if ((opts.penDownGapMm ?? 0) > 0) pls = bridgeGaps(pls, opts.penDownGapMm);
     if (pls.length) pos = pls[pls.length - 1][pls[pls.length - 1].length - 1];
     return { ...layer, polylines: pls };
   });
+}
+
+/**
+ * Færre noder med glidebryter (0–100 %). Toleransen vokser med prosenten, men små former får
+ * en mindre toleranse (høyst 2 % av formens størrelse), så bokstaver, prikker og små løkker beholder formen.
+ */
+export function reduceNodesPct(pl, pct) {
+  const f = Math.max(0, Math.min(100, pct)) / 100;
+  const tol = 0.01 + f * f * 1.5;
+  if (pl.length < 3 || f <= 0) return reduceNodes(pl, 0.01);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of pl) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const size = Math.hypot(x1 - x0, y1 - y0);
+  return reduceNodes(pl, Math.max(0.01, Math.min(tol, size * 0.02)));
+}
+
+/**
+ * Redwork (som i Ink/Stitch): linjene i et sammenhengende nett blir én rute der hver linje går
+ * to ganger, fram og tilbake. Med hver linje doblet har alle knutepunkter partall grad, så en slik
+ * rute finnes alltid (dybde-først: gå ut langs en linje, ta alt bak den, kom tilbake samme vei).
+ */
+export function redworkRoute(polylines, tol = 0.1) {
+  const pls = polylines.filter((pl) => pl && pl.length >= 2);
+  if (!pls.length) return pls;
+  const key = ([x, y]) => `${Math.round(x / tol)},${Math.round(y / tol)}`;
+  const nodeOf = new Map();
+  const node = (p) => {
+    const k = key(p);
+    if (!nodeOf.has(k)) nodeOf.set(k, nodeOf.size);
+    return nodeOf.get(k);
+  };
+  const adj = [];
+  const ends = pls.map((pl) => [node(pl[0]), node(pl[pl.length - 1])]);
+  ends.forEach(([a, b], i) => {
+    (adj[a] ||= []).push(i);
+    (adj[b] ||= []).push(i);
+  });
+  const used = new Uint8Array(pls.length);
+  const out = [];
+  for (let s = 0; s < pls.length; s++) {
+    if (used[s]) continue;
+    const route = [];
+    const push = (pts) => {
+      for (const q of pts) {
+        const last = route[route.length - 1];
+        if (!last || Math.abs(last[0] - q[0]) > 1e-9 || Math.abs(last[1] - q[1]) > 1e-9) route.push(q);
+      }
+    };
+    // Iterativ dybde-først fra startnoden til linje s
+    const start = ends[s][0];
+    const stack = [{ at: start, k: 0, back: null }];
+    while (stack.length) {
+      const top = stack[stack.length - 1];
+      const list = adj[top.at] || [];
+      let next = -1;
+      while (top.k < list.length) {
+        const e = list[top.k++];
+        if (!used[e]) { next = e; break; }
+      }
+      if (next < 0) {
+        stack.pop();
+        if (top.back) push(top.back);
+        continue;
+      }
+      used[next] = 1;
+      const [a, b] = ends[next];
+      const fwd = a === top.at ? pls[next] : pls[next].slice().reverse();
+      push(fwd);
+      const far = a === top.at ? b : a;
+      stack.push({ at: far, k: 0, back: fwd.slice().reverse() });
+    }
+    if (route.length >= 2) out.push(route);
+  }
+  return out;
 }
 
 /**

@@ -4250,5 +4250,21 @@ export const KEYS = [
 "Vinkel i fyllet (°)",
 "Fyll i båndet",
 "Fyll mellom båndene",
-"# = strekene under krysset møter kanten av båndet over. Mer luft gir tydeligere over og under."
+"# = strekene under krysset møter kanten av båndet over. Mer luft gir tydeligere over og under.",
+"Glidebryter, små detaljer beskyttes",
+"Forenkle med fast grense i mm (formen endres)",
+"Velg hvor mange noder som fjernes med glidebryteren. Små former (bokstaver, prikker, små løkker) forenkles mindre enn store, så detaljene beholder formen. Antall noder før og etter står under.",
+"Færre noder (%)",
+"# = bare punkter som ikke endrer formen fjernes. # = så få noder som mulig uten at små detaljer mister formen.",
+"Nodetype i SVG-filen",
+"Hjørne (rette biter mellom nodene)",
+"Glatt (kurver, skarpe hjørner beholdes)",
+"Symmetrisk (like lange håndtak på begge sider)",
+"Gjelder bare SVG-filen. Glatt og symmetrisk lager kurver gjennom nodene, som i Inkscape (Ctrl+F# viser nodene). Med få noder blir kurvene rundere enn på skjermen.",
+"Redwork: hver linje tegnes fram og tilbake",
+"Som redwork i Ink/Stitch: linjer som henger sammen, tegnes i ett strøk der hver linje går to ganger, én vei hver gang. Gir mørkere streker uten løft. Plottetiden dobles omtrent.",
+"Samle linjer: største mellomrom som lukkes (mm)",
+"Linjebiter med ender nærmere enn dette, blir én linje. Større tall samler oppdelte linjer (for eksempel fra vektorisering), men kan binde sammen linjer som skulle vært adskilt.",
+"⤡ Krymp til det som er igjen",
+"Beskjærer bildet til det som ikke er visket bort, så tegneområdet krymper til motivet"
 ];

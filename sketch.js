@@ -3664,7 +3664,7 @@ async function downloadSeries(n = 10, btn = null) {
       document.getElementById('seed-input').value = state.globals.seed;
       await recompute();
       if (!result) continue;
-      files.push({ name: filename('svg'), data: exportSVG({ layers: exportLayers(), paper: result.paper, penWidthMm: state.globals.penWidthMm, meta: exportMeta(), background: exportBackground() }) });
+      files.push({ name: filename('svg'), data: exportSVG({ layers: exportLayers(), paper: result.paper, penWidthMm: state.globals.penWidthMm, meta: exportMeta(), background: exportBackground(), nodeType: state.globals.svgNodeType }) });
       thumbs.push({ seed: state.globals.seed, url: thumbnailDataUrl(240) });
     }
   } finally {
@@ -3717,7 +3717,7 @@ function downloadSVG() {
       const base = filename('x').replace(/\.x$/, '');
       const files = parts.map((part, i) => ({
         name: `${base}_del${i + 1}av${parts.length}_${Math.max(1, Math.round(part.seconds / 60))}min.svg`,
-        data: exportSVG({ layers: part.layers, paper: result.paper, penWidthMm: state.globals.penWidthMm, meta: exportMeta(), background: exportBackground() }),
+        data: exportSVG({ layers: part.layers, paper: result.paper, penWidthMm: state.globals.penWidthMm, meta: exportMeta(), background: exportBackground(), nodeType: state.globals.svgNodeType }),
       }));
       return saveFile(`${base}_${parts.length}-deler.zip`, new Blob([buildZip(files)], { type: 'application/zip' }), 'application/zip');
     }
@@ -3728,6 +3728,7 @@ function downloadSVG() {
     penWidthMm: state.globals.penWidthMm,
     meta: exportMeta(),
     background: exportBackground(),
+    nodeType: state.globals.svgNodeType,
   });
   save(filename('svg'), new Blob([svg], { type: 'image/svg+xml' }), 'image/svg+xml');
 }
@@ -3763,7 +3764,7 @@ function downloadOther(fmt) {
   }
   if (g.exportFormat === 'hpgl') return save(`${base}.plt`, new Blob([exportHPGL(layers, paper)], { type: 'text/plain' }), 'text/plain');
   if (g.exportFormat === 'dxf') return save(`${base}.dxf`, new Blob([exportDXF(layers, paper)], { type: 'application/dxf' }), 'application/dxf');
-  const files = exportLayerSVGs(layers, paper, { penWidthMm: g.penWidthMm, meta: exportMeta(), background: exportBackground(), baseName: base });
+  const files = exportLayerSVGs(layers, paper, { penWidthMm: g.penWidthMm, meta: exportMeta(), background: exportBackground(), baseName: base, nodeType: g.svgNodeType });
   if (files.length === 1) return save(files[0].name, new Blob([files[0].data], { type: 'image/svg+xml' }), 'image/svg+xml');
   return zip(files);
 }
@@ -4948,7 +4949,7 @@ window.penplotter = {
   },
   state,
   buildSVG: () =>
-    result && exportSVG({ layers: exportLayers(), paper: result.paper, penWidthMm: state.globals.penWidthMm, meta: exportMeta(), background: exportBackground() }),
+    result && exportSVG({ layers: exportLayers(), paper: result.paper, penWidthMm: state.globals.penWidthMm, meta: exportMeta(), background: exportBackground(), nodeType: state.globals.svgNodeType }),
   setSeed,
   client,
   cancel: cancelCompute,
@@ -5390,6 +5391,34 @@ function eraserUndo() {
   scheduleRecompute();
 }
 
+/** Viskelæret krymper området (Urtica 25. des.): bildet beskjæres til det som ikke er visket bort. */
+function eraserShrink() {
+  if (lineTool() || !eraser.mask || eraser.mask.count === 0 || !currentImage) return;
+  const { width: W, height: H, data } = eraser.mask;
+  const g = state.globals;
+  const l0 = Math.floor((W * (g.cropLeftPct || 0)) / 100), r0 = W - Math.floor((W * (g.cropRightPct || 0)) / 100);
+  const t0 = Math.floor((H * (g.cropTopPct || 0)) / 100), b0 = H - Math.floor((H * (g.cropBottomPct || 0)) / 100);
+  let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+  for (let y = t0; y < b0; y++)
+    for (let x = l0; x < r0; x++) {
+      if (data[y * W + x]) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  if (x1 < 0) return;
+  const pct = (v) => Math.max(0, Math.min(45, Math.round(v * 2) / 2));
+  if (g.linkCrop) setGlobal('linkCrop', false);
+  setGlobal('cropLeftPct', pct((x0 / W) * 100));
+  setGlobal('cropRightPct', pct(((W - 1 - x1) / W) * 100));
+  setGlobal('cropTopPct', pct((y0 / H) * 100));
+  setGlobal('cropBottomPct', pct(((H - 1 - y1) / H) * 100));
+  saveState();
+  requestRedraw();
+  scheduleRecompute();
+}
+
 function eraserClear() {
   if (lineTool()) return lineEraseClear();
   if (!eraser.mask || eraser.mask.count === 0) return;
@@ -5407,12 +5436,19 @@ function updateEraserButtons() {
   const u = document.getElementById('btn-erase-undo');
   const c = document.getElementById('btn-erase-clear');
   if (lineTool()) {
+    const k = document.getElementById('btn-erase-shrink');
+    if (k) k.hidden = true;
     if (u) u.disabled = !lineEraseHistory.length;
     if (c) c.disabled = !state.globals.eraseMarks?.length;
     return;
   }
   if (u) u.disabled = !eraser.history.length;
   if (c) c.disabled = !eraser.mask || eraser.mask.count === 0;
+  const k = document.getElementById('btn-erase-shrink');
+  if (k) {
+    k.hidden = false;
+    k.disabled = !eraser.mask || eraser.mask.count === 0;
+  }
 }
 
 function setTool(t) {
@@ -5725,6 +5761,7 @@ function bindStageTools() {
   });
   document.getElementById('btn-erase-undo').addEventListener('click', eraserUndo);
   document.getElementById('btn-erase-clear').addEventListener('click', eraserClear);
+  document.getElementById('btn-erase-shrink')?.addEventListener('click', eraserShrink);
   document.getElementById('btn-erase-done').addEventListener('click', () => setTool('view'));
   document.getElementById('btn-knot-clear')?.addEventListener('click', () => {
     if (!knotEditable()) return;

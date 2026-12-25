@@ -25,6 +25,61 @@ export function polylineToPathData(pl, decimals = 3) {
 }
 
 /**
+ * Kurver gjennom nodene (Urtica 25. des.: nodetype i SVG-filen, som i Inkscape).
+ * 'symmetric': Catmull-Rom, like lange håndtak på begge sider av hver node (Inkscape «z»).
+ * 'smooth': håndtakene på linje, lengden følger nabobitene; skarpe hjørner (over 70°) blir hjørnenoder.
+ * Gir { d, types } der types er Inkscapes sodipodi:nodetypes.
+ */
+export function polylineToCurveData(pl, kind = 'smooth', decimals = 3) {
+  const n = pl.length;
+  if (n < 3) return { d: polylineToPathData(pl, decimals), types: 'c'.repeat(n) };
+  const closed = Math.abs(pl[0][0] - pl[n - 1][0]) < 1e-6 && Math.abs(pl[0][1] - pl[n - 1][1]) < 1e-6;
+  const P = (i) => {
+    if (closed) {
+      const m = n - 1;
+      return pl[((i % m) + m) % m];
+    }
+    return pl[Math.max(0, Math.min(n - 1, i))];
+  };
+  const f = (v) => fmt(v, decimals);
+  const corner = (i) => {
+    if (kind !== 'smooth' || (!closed && (i === 0 || i === n - 1))) return false;
+    const a = P(i - 1), b = P(i), c = P(i + 1);
+    const ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - b[0], vy = c[1] - b[1];
+    const lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy);
+    if (lu < 1e-9 || lv < 1e-9) return true;
+    return (ux * vx + uy * vy) / (lu * lv) < Math.cos((70 * Math.PI) / 180);
+  };
+  // Håndtak ut fra node i mot neste (out) og inn fra forrige (in)
+  const handle = (i, dir) => {
+    const b = P(i);
+    if (corner(i)) return b;
+    if (!closed && (i === 0 || i === n - 1)) {
+      const o = P(i + dir);
+      return [b[0] + (o[0] - b[0]) / 3, b[1] + (o[1] - b[1]) / 3];
+    }
+    const a = P(i - 1), c = P(i + 1);
+    let tx = c[0] - a[0], ty = c[1] - a[1];
+    if (kind === 'symmetric') return [b[0] + (dir * tx) / 6, b[1] + (dir * ty) / 6];
+    const lt = Math.hypot(tx, ty) || 1;
+    tx /= lt;
+    ty /= lt;
+    const o = P(i + dir);
+    const len = Math.hypot(o[0] - b[0], o[1] - b[1]) / 3;
+    return [b[0] + dir * tx * len, b[1] + dir * ty * len];
+  };
+  let d = `M${f(pl[0][0])} ${f(pl[0][1])}`;
+  for (let i = 0; i < n - 1; i++) {
+    const c1 = handle(i, 1), c2 = handle(i + 1, -1), e = pl[i + 1];
+    d += `C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${f(e[0])} ${f(e[1])}`;
+  }
+  const t = kind === 'symmetric' ? 'z' : 's';
+  let types = '';
+  for (let i = 0; i < n; i++) types += !closed && (i === 0 || i === n - 1) ? 'c' : corner(i) ? 'c' : t;
+  return { d, types };
+}
+
+/**
  * @param {object} o
  * @param {Array<{layerIndex:number,color:string,name?:string,polylines:Array<Array<[number,number]>>}>} o.layers
  * @param {{widthMm:number,heightMm:number,format:string,orientation:string}} o.paper
@@ -32,7 +87,7 @@ export function polylineToPathData(pl, decimals = 3) {
  * @param {object} [o.meta]  Lagres i <metadata> som JSON for å kunne gjenskape verket.
  * @param {number} [o.decimals]
  */
-export function exportSVG({ layers, paper, penWidthMm = 0.5, meta = null, decimals = 3, background = null }) {
+export function exportSVG({ layers, paper, penWidthMm = 0.5, meta = null, decimals = 3, background = null, nodeType = 'corner' }) {
   const W = paper.widthMm;
   const H = paper.heightMm;
   const lines = [];
@@ -74,7 +129,10 @@ export function exportSVG({ layers, paper, penWidthMm = 0.5, meta = null, decima
     );
     for (const pl of layer.polylines) {
       if (pl.length < 2) continue;
-      lines.push(`    <path d="${polylineToPathData(pl, decimals)}"/>`);
+      if (nodeType === 'smooth' || nodeType === 'symmetric') {
+        const c = polylineToCurveData(pl, nodeType, decimals);
+        lines.push(`    <path d="${c.d}" sodipodi:nodetypes="${c.types}"/>`);
+      } else lines.push(`    <path d="${polylineToPathData(pl, decimals)}"/>`);
     }
     lines.push('  </g>');
   }
