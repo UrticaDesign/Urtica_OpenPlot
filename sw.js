@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = '4cd35ea2060c';
+const VERSION = 'b79d70ca9f8e';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
@@ -213,8 +213,11 @@ const FILES = ["./",
   "generators/wireframe3d.js",
   "generators/worldMap.js",
   "i18n/da.js",
+  "i18n/de.js",
   "i18n/en.js",
   "i18n/keys.js",
+  "i18n/nb.js",
+  "i18n/sv.js",
   "vendor/opentype.mjs",
   "vendor/qrcode.mjs",
   "assets/icon/urtica-openplot-180.png",

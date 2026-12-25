@@ -65,10 +65,10 @@ export const meta = {
 export function fillVariables(str, p, lang = 'nb', date = new Date()) {
   const first = (t) => String(t ?? '').split(/\r?\n/)[0].trim();
   return String(str ?? '')
-    .replace(/\{dato\}|\{date\}/gi, formatDate(date, 'auto', lang))
-    .replace(/\{år\}|\{year\}/gi, String(date.getFullYear()))
-    .replace(/\{mottaker\}|\{recipient\}|\{navn\}|\{name\}/gi, first(p.recipient))
-    .replace(/\{avsender\}|\{sender\}/gi, first(p.sender));
+    .replace(/\{dato\}|\{date\}|\{datum\}/gi, formatDate(date, 'auto', lang))
+    .replace(/\{år\}|\{year\}|\{jahr\}/gi, String(date.getFullYear()))
+    .replace(/\{mottaker\}|\{recipient\}|\{mottagare\}|\{empfänger\}|\{navn\}|\{name\}|\{namn\}/gi, first(p.recipient))
+    .replace(/\{avsender\}|\{sender\}|\{avsändare\}|\{absender\}/gi, first(p.sender));
 }
 
 /** Skriftmotoren for valgt skrift: mål og polylinjer, med omriss (ringer) for skrift fra fil. */

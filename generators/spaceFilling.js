@@ -16,7 +16,7 @@ const CURVES = {
   dragon: { axiom: 'FX', rules: { X: 'X+YF+', Y: '-FX-Y' }, angle: 90, max: 16, label: 'Dragekurven (Heighway, Harter og Banks, 1966)' },
   sierpinski: { axiom: 'A', rules: { A: 'B-A-B', B: 'A+B+A' }, angle: 60, max: 9, draw: 'AB', label: 'Sierpinski-pilspiss (Wacław Sierpiński)' },
   sierpinskiSquare: { axiom: 'F--XF--F--XF', rules: { X: 'XF+G+XF--F--XF+G+X' }, angle: 45, max: 7, draw: 'FG', closed: true, rot0: 45, label: 'Sierpinski-kurven (lukket, 1912)' },
-  koch: { axiom: 'F--F--F', rules: { F: 'F+F--F+F' }, angle: 60, max: 6, closed: true, label: 'Koch-snøfnugg (Helge von Koch, 1904)' },
+  koch: { axiom: 'F--F--F', rules: { F: 'F+F--F+F' }, angle: 60, max: 6, closed: true, label: 'Koch-snøflak (Helge von Koch, 1904)' },
   quadKoch: { axiom: 'F+F+F+F', rules: { F: 'F+F-F-FF+F+F-F' }, angle: 90, max: 4, closed: true, label: 'Kvadratisk Koch-øy (Minkowski-pølse)' },
   levy: { axiom: 'F', rules: { F: '+F--F+' }, angle: 45, max: 16, label: 'Lévy C-kurven (Paul Lévy, 1938)' },
   terdragon: { axiom: 'F', rules: { F: 'F+F-F' }, angle: 120, max: 9, label: 'Terdragen (tredelt drage)' },

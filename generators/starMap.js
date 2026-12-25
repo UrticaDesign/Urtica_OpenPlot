@@ -3,10 +3,10 @@
 // dato og et klokkeslett, som en rund skive sett nedenfra (nord opp, øst til venstre).
 // Innebygd katalog (8 874 stjerner til størrelsesklasse 6,5), stjernebilder og Melkeveien.
 
-import { makeSky, eachStar, localToUtc, formatDateNo, CONSTELLATION_LINES, CONSTELLATION_NAMES, MILKY_WAY } from '../core/starCatalog.js';
+import { makeSky, eachStar, localToUtc, formatSkyDate, CONSTELLATION_LINES, CONSTELLATION_NAMES, MILKY_WAY } from '../core/starCatalog.js';
 import { maskPolygon, clipToConvex } from '../core/mapGeometry.js';
 import { textPolylines, textWidth } from '../core/strokeFont.js';
-import { formatLatLon } from '../core/geoProjection.js';
+import { formatLatLon, COMPASS } from '../core/geoProjection.js';
 
 const PLACES = {
   oslo: ['Oslo', 59.9139, 10.7522],
@@ -98,7 +98,7 @@ function starShape(x, y, r, style, fill) {
   return [circle(x, y, r)];
 }
 
-export function generate({ boundsMm: b, params: p }) {
+export function generate({ boundsMm: b, params: p, uiLang = 'nb' }) {
   const place = PLACES[p.place];
   const lat = p.lat;
   const lon = p.lon;
@@ -226,7 +226,7 @@ export function generate({ boundsMm: b, params: p }) {
   }
   if (p.showCompass) {
     const size = 3;
-    for (const [az, ch] of [[0, 'N'], [90, 'Ø'], [180, 'S'], [270, 'V']]) {
+    for (const [az, ch] of (COMPASS[uiLang] || COMPASS.nb).map((ch, i) => [i * 90, ch])) {
       const [x0, y0] = toXY(0, az);
       const ux = (x0 - cx) / R;
       const uy = (y0 - cy) / R;
@@ -238,8 +238,8 @@ export function generate({ boundsMm: b, params: p }) {
     const name = place && Math.abs(place[1] - lat) < 0.02 && Math.abs(place[2] - lon) < 0.02 ? place[0] : '';
     const hh = String(p.hour).padStart(2, '0');
     const mm = String(p.minute).padStart(2, '0');
-    const line2 = `${formatDateNo(p.year, p.month, p.day)} · KL. ${hh}:${mm}`;
-    const line3 = formatLatLon(lat, lon);
+    const line2 = formatSkyDate(p.year, p.month, p.day, `${hh}:${mm}`, uiLang);
+    const line3 = formatLatLon(lat, lon, 4, uiLang);
     const top = cy + R + pad + 4;
     let y = top;
     const fit = (txt, size) => Math.min(size, (b.w * 0.9) / Math.max(1, textWidth(txt, 1)));

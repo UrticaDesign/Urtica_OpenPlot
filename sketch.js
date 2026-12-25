@@ -2,7 +2,7 @@
 // Hovedkontroller: p5.js i instansmodus, dynamisk parameter-UI, seed-kontroll og eksport.
 // p5 brukes kun til forhåndsvisning (og PNG). SVG bygges direkte fra polylinjene.
 
-import { setLang, getLang, LANGS, LANG_NAMES, t as tr } from './core/i18n.js';
+import { setLang, getLang, LANGS, LANG_NAMES, LANG_LOCALES, t as tr } from './core/i18n.js';
 import { translateDocument } from './core/i18nDom.js';
 import { GENERATORS, getGenerator, defaultParams } from './generators/index.js';
 import { GLOBAL_SECTIONS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, MAKER_SECTION, MARK_COLORS, defaultGlobals } from './core/settings.js';
@@ -655,7 +655,7 @@ async function handleModelFile(file) {
     const n = triangles.length / 9;
     if (n < 1) throw new Error('Fant ingen trekanter i filen.');
     currentModel = { id: `${file.name}:${file.size}:${Date.now()}`, name: file.name, triangles };
-    document.getElementById('model-name').textContent = `${file.name} · ${n.toLocaleString('nb-NO')} trekanter`;
+    document.getElementById('model-name').textContent = `${file.name} · ${n.toLocaleString(LANG_LOCALES[getLang()])} trekanter`;
     status.textContent = n > 200000 ? 'Stor modell: beregningen kan ta litt tid. Forenkle modellen (f.eks. i Blender eller en slicer) for raskere svar.' : '';
     const params = currentParams();
     if (currentGenerator().meta.id === 'meshModel' && params.source !== 'upload') {
@@ -2071,7 +2071,7 @@ function fillGeneratorOptions(filter = '') {
     const group = groupOf(g.meta);
     // Tema (nivå 1): bare gruppene i valgt tema, men den valgte algoritmen står alltid i listen
     if (themeGroups && !themeGroups.has(group) && g.meta.id !== state.generatorId) continue;
-    const hay = fold(`${g.meta.name} ${DESCRIPTIONS[g.meta.id] || ''} ${group} ${g.meta.id}`);
+    const hay = fold(`${g.meta.name} ${tr(g.meta.name)} ${DESCRIPTIONS[g.meta.id] || ''} ${tr(DESCRIPTIONS[g.meta.id] || '')} ${group} ${tr(group)} ${g.meta.id}`);
     const match = !q || q.split(/\s+/).every((w) => hay.includes(w));
     if (!match && g.meta.id !== state.generatorId) continue;
     if (!byGroup.has(group)) byGroup.set(group, []);
@@ -2080,7 +2080,7 @@ function fillGeneratorOptions(filter = '') {
   }
   // Favorittalgoritmer (★) står øverst, i tillegg til plassen i sin egen gruppe
   const favs = readGenFavs().filter((id) => getGenerator(id).meta.id === id);
-  const favList = gens.filter((g) => favs.includes(g.meta.id) && (!q || fold(`${g.meta.name} ${DESCRIPTIONS[g.meta.id] || ''}`).includes(q)));
+  const favList = gens.filter((g) => favs.includes(g.meta.id) && (!q || fold(`${g.meta.name} ${tr(g.meta.name)} ${DESCRIPTIONS[g.meta.id] || ''} ${tr(DESCRIPTIONS[g.meta.id] || '')}`).includes(q)));
   if (favList.length) {
     const og = document.createElement('optgroup');
     og.label = '★ Favoritter';
@@ -2529,8 +2529,8 @@ function updateStats() {
     return;
   }
   const t = result.stats.total;
-  $('stat-lines').textContent = t.polylines.toLocaleString('nb-NO');
-  $('stat-lifts').textContent = t.penLifts.toLocaleString('nb-NO');
+  $('stat-lines').textContent = t.polylines.toLocaleString(LANG_LOCALES[getLang()]);
+  $('stat-lifts').textContent = t.penLifts.toLocaleString(LANG_LOCALES[getLang()]);
   $('stat-draw').textContent = (t.drawMm / 1000).toFixed(1);
   $('stat-travel').textContent = (t.travelMm / 1000).toFixed(1);
   $('stat-time').textContent = formatDuration(t.seconds);
@@ -2588,6 +2588,8 @@ function exportLayers() {
       layers.push({ layerIndex: idx, name: 'Fokuspunkt', color: '#d81e1e', polylines: [[[f.x - f.arm, f.y], [f.x + f.arm, f.y]], [[f.x, f.y - f.arm], [f.x, f.y + f.arm]]] });
     }
   }
+  // Lagnavnene i filen skrives på valgt språk
+  for (let i = 0; i < layers.length; i++) if (layers[i].name) layers[i] = { ...layers[i], name: tr(layers[i].name) };
   if (!isDarkPaper()) return layers;
   return layers.map((l) => ({ ...l, color: l.color === '#111111' || l.color === '#000000' ? '#ffffff' : l.color }));
 }
@@ -3072,7 +3074,7 @@ function openInstallSection() {
   sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 // Brukerveiledningen som PDF (Urtica 25. des.): én fil per språk i assets/guide, lagret i appen for bruk uten nett
-const GUIDE_FILES = { nb: 'veiledning-nb.pdf', da: 'vejledning-da.pdf', en: 'guide-en.pdf' };
+const GUIDE_FILES = { nb: 'veiledning-nb.pdf', da: 'vejledning-da.pdf', en: 'guide-en.pdf', sv: 'vagledning-sv.pdf', de: 'anleitung-de.pdf' };
 function markGuideLang() {
   for (const b of document.querySelectorAll('[data-guide]')) b.setAttribute('aria-current', String(b.dataset.guide === getLang()));
 }
@@ -3984,11 +3986,11 @@ function exportMeta() {
 
 function filenameFields() {
   const entries = state.stack.length > 1 ? state.stack.filter((e) => e.enabled !== false) : [{ generatorId: state.generatorId }];
-  const names = entries.map((e) => getGenerator(e.generatorId).meta.name);
+  const names = entries.map((e) => tr(getGenerator(e.generatorId).meta.name));
   const gen = currentGenerator();
   const styleDef = gen.meta.params.find((d) => d.preset);
   const styleVal = styleDef ? currentParams()[styleDef.key] : '';
-  const style = styleVal && styleVal !== 'custom' ? styleDef.labels?.[styleVal] || styleVal : '';
+  const style = styleVal && styleVal !== 'custom' ? tr(styleDef.labels?.[styleVal] || styleVal) : '';
   const used = result?.layers ? result.layers.filter((l) => l.polylines?.length).length : 0;
   const g = state.globals;
   return {
@@ -4060,7 +4062,7 @@ function renderVersionList() {
       const label = document.createElement('span');
       label.className = 'no-i18n';
       const d = new Date(x.created);
-      label.textContent = `${versionLabel(x.v)} · ${d.toLocaleDateString(getLang())} ${d.toLocaleTimeString(getLang(), { hour: '2-digit', minute: '2-digit' })}`;
+      label.textContent = `${versionLabel(x.v)} · ${d.toLocaleDateString(LANG_LOCALES[getLang()])} ${d.toLocaleTimeString(LANG_LOCALES[getLang()], { hour: '2-digit', minute: '2-digit' })}`;
       const load = document.createElement('button');
       load.type = 'button';
       load.className = 'link';
@@ -4402,7 +4404,7 @@ async function downloadMaker() {
   const layers = exportLayers();
   const paper = result.paper;
   const base = filename('x').replace(/\.x$/, '');
-  const fmt = (v, d = 0) => Number(v).toLocaleString('nb-NO', { maximumFractionDigits: d });
+  const fmt = (v, d = 0) => Number(v).toLocaleString(LANG_LOCALES[getLang()], { maximumFractionDigits: d });
   const txt = (name, text, mime = 'text/plain') => save(name, new Blob([text], { type: mime }), mime);
   try {
     if (g.makerMachine === 'laser') {
@@ -4537,7 +4539,7 @@ async function handleVectorFile(file) {
     const n = parsed.layers.reduce((s2, l) => s2 + (l.travel ? 0 : l.polylines.length), 0);
     currentVector = { id: `${file.name}:${file.size}:${Date.now()}`, ...parsed };
     const kindName = { svg: 'SVG', dxf: 'DXF', gcode: 'G-code', hpgl: 'HPGL', dst: 'DST', exp: 'EXP', pes: 'PES' }[kind];
-    document.getElementById('vector-name').textContent = `${file.name} · ${kindName} · ${n.toLocaleString('nb-NO')} linjer`;
+    document.getElementById('vector-name').textContent = `${file.name} · ${kindName} · ${n.toLocaleString(LANG_LOCALES[getLang()])} linjer`;
     const z = parsed.gcode?.zLevels?.length > 1 ? `${parsed.gcode.zLevels.length} Z-høyder.` : '';
     sentenceStatus(status, [...(parsed.notes || []), z.trim()]);
     scheduleRecompute();
@@ -4569,7 +4571,7 @@ function buildVectorPanel() {
 // ---------------------------------------------------------------- skrift fra fil og egen håndskrift (steg 7)
 const FONTS_KEY = 'urtica-openplot:fonts:v1';
 const HAND_KEY = 'urtica-openplot:hand:v1';
-const HAND_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅabcdefghijklmnopqrstuvwxyzæøå0123456789.,:;!?-–\'"()&/+@';
+const HAND_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅabcdefghijklmnopqrstuvwxyzæøåÄÖÜäöüß0123456789.,:;!?-–\'"()&/+@';
 let fontStore = { active: null, list: [] };
 let handFont = { name: 'Min håndskrift', kind: 'strokes', glyphs: {}, rev: 0 };
 
@@ -4667,7 +4669,7 @@ async function handleFontFile(file) {
 
 function updateHandStatus() {
   const n = Object.values(handFont.glyphs || {}).filter((g) => g.contours?.length).length;
-  document.getElementById('hand-status').textContent = n ? tr(`${n} tegn er tegnet.`) : 'Ingen bokstaver tegnet ennå.';
+  document.getElementById('hand-status').textContent = n ? tr(`${n} tegn er tegnet.`) : tr('Ingen bokstaver tegnet ennå.');
 }
 
 function buildFontPanel() {
@@ -4996,15 +4998,15 @@ function draftTools(input, onChange) {
 }
 
 function formatParam(def, value) {
-  if (def.type === 'checkbox') return value ? 'Ja' : 'Nei';
-  if (def.type === 'select') return String(def.labels?.[value] ?? value);
+  if (def.type === 'checkbox') return tr(value ? 'Ja' : 'Nei');
+  if (def.type === 'select') return tr(String(def.labels?.[value] ?? value));
   if (typeof value === 'number') return formatValue(value, def.step);
   return String(value ?? '');
 }
 
 function paramRows(defs, values) {
   const ctx = { layerCount: state.globals.layerCount, ...values };
-  return defs.filter((d) => d.key && !d.previewOnly && isRelevant(d, ctx)).map((d) => [d.label, formatParam(d, values[d.key])]);
+  return defs.filter((d) => d.key && !d.previewOnly && isRelevant(d, ctx)).map((d) => [tr(d.label), formatParam(d, values[d.key])]);
 }
 
 async function downloadPDF() {
@@ -5017,19 +5019,21 @@ async function downloadPDF() {
   let code = '';
   try { code = await currentCode(); } catch (err) { console.warn(err); }
   if (code) sections.push({ title: 'Innstillingskode', text: 'Kopier koden og lim den inn under «Lagrede oppsett» > «Bruk koden» for å lage samme design igjen. Mellomrom og linjeskift i koden gjør ingenting.', lines: chunkCode(code, 64) });
+  const trRows = (rows) => rows.map(([a, b]) => [tr(a), tr(b)]);
+  const num = (n) => n.toLocaleString(LANG_LOCALES[getLang()]);
   sections.push({
     title: 'Plott',
-    rows: [
+    rows: trRows([
       ['Generator', gen.meta.name],
       ['Seed', String(g.seed)],
       ['Papir', `${g.paperFormat === 'custom' ? 'Eget format' : g.paperFormat} ${g.orientation === 'landscape' ? 'liggende' : 'stående'} (${result.paper.widthMm} × ${result.paper.heightMm} mm)`],
       ['Tegneområde', `${result.paper.boundsMm.w.toFixed(1)} × ${result.paper.boundsMm.h.toFixed(1)} mm`],
-      ['Linjer / penneløft', `${t.polylines.toLocaleString('nb-NO')} / ${t.penLifts.toLocaleString('nb-NO')}`],
+      ['Linjer / penneløft', `${num(t.polylines)} / ${num(t.penLifts)}`],
       ['Tegnelengde', `${(t.drawMm / 1000).toFixed(1)} m (luft ${(t.travelMm / 1000).toFixed(1)} m)`],
       ['Estimert plottetid', `${formatDuration(t.seconds)} ved ${g.plotSpeedMmPerSec} mm/s`],
       ...result.layers.map((l) => [`Lag ${l.layerIndex + 1}`, `${l.name || 'Lag ' + (l.layerIndex + 1)} · ${l.polylines.length} linjer`]),
       ['SVG-fil', filename('svg')],
-    ],
+    ]),
   });
   let image = null;
   if (stackUsesImage() && currentImage) {
@@ -5039,13 +5043,13 @@ async function downloadPDF() {
       title: 'Originalbilde',
       image: true,
       text: d.summary,
-      rows: [
+      rows: trRows([
         ['Fil', currentImage.name === 'demo' ? 'Demobilde' : currentImage.name],
         ['Gj.snitt lysstyrke', `${Math.round(d.meanBrightness * 100)} %`],
         ['Kontrast (std.avvik)', d.contrast.toFixed(2)],
         ['Mørke partier', `${Math.round(d.darkShare * 100)} % av bildet`],
         ['Lyse partier', `${Math.round(d.lightShare * 100)} % av bildet`],
-      ],
+      ]),
     });
     sections.push({ title: 'Bilde & forbehandling', rows: paramRows(IMAGE_SECTION.params, g) });
   }
@@ -5061,12 +5065,17 @@ async function downloadPDF() {
   }
   for (const sec of GLOBAL_SECTIONS) sections.push({ title: sec.title, rows: paramRows(sec.params, g) });
 
+  // Hele PDF-en skrives på språket som er valgt i generatoren
+  for (const sec of sections) {
+    sec.title = tr(sec.title);
+    if (sec.text) sec.text = tr(sec.text);
+  }
   const bytes = exportPDF({
     layers: exportLayers(),
     paper: result.paper,
     penWidthMm: g.penWidthMm,
-    title: `${gen.meta.name} – seed ${g.seed}`,
-    subtitle: `Laget ${new Date().toLocaleString('nb-NO')} med Urtica OpenPlot. Side 1 er vektortegningen.`,
+    title: `${tr(gen.meta.name)} – seed ${g.seed}`,
+    subtitle: `${tr('Laget med Urtica OpenPlot.')} ${tr('Side 1 er vektortegningen.')} ${new Date().toLocaleString(LANG_LOCALES[getLang()])}`,
     sections,
     image,
   });
@@ -7414,7 +7423,7 @@ function init() {
   recompute();
 }
 
-/** Språkvalg øverst: norsk, dansk eller engelsk. Huskes på enheten. */
+/** Språkvalg øverst: norsk, dansk, engelsk, svensk eller tysk. Huskes på enheten. */
 function bindLanguage() {
   let lang = 'nb';
   try {
@@ -7483,7 +7492,7 @@ function speechButton(input, onText) {
     }
     rec = new SR();
     const lang = document.documentElement.lang || 'nb';
-    rec.lang = { nb: 'nb-NO', no: 'nb-NO', da: 'da-DK', en: 'en-GB' }[lang] || 'nb-NO';
+    rec.lang = LANG_LOCALES[lang] || 'nb-NO';
     rec.interimResults = true;
     rec.continuous = false;
     const before = input.value.trim();

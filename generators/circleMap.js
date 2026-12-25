@@ -34,7 +34,7 @@ export const meta = {
 
 const circle = (cx, cy, r, n = 180) => Array.from({ length: n + 1 }, (_, i) => [cx + r * Math.cos((i / n) * 2 * Math.PI), cy + r * Math.sin((i / n) * 2 * Math.PI)]);
 
-export function generate({ boundsMm: b, params: p, mapData: map, progress }) {
+export function generate({ boundsMm: b, params: p, mapData: map, progress, uiLang = 'nb' }) {
   if (!map?.view) return [];
   const ts = p.textSizeMm ?? 7;
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
@@ -80,7 +80,7 @@ export function generate({ boundsMm: b, params: p, mapData: map, progress }) {
   const rText = R + (p.doubleRing !== false ? 1.2 : 0) + ts * 0.45;
   if (title) text.push(...textOnArc(title.toUpperCase(), cx, cy, rText, 0, ts, { letterSpacing: ts * 0.25 }));
   const [lat, lon] = map.view.center || [0, 0];
-  const sub = p.subtitle === 'custom' ? (p.subtitleText || '') : p.subtitle === 'none' ? '' : formatLatLon(lat, lon, 3);
+  const sub = p.subtitle === 'custom' ? (p.subtitleText || '') : p.subtitle === 'none' ? '' : formatLatLon(lat, lon, 3, uiLang);
   if (sub) text.push(...textOnArc(sub.toUpperCase(), cx, cy, rText, 180, ts * 0.6, { bottom: true, letterSpacing: ts * 0.12 }));
 
   const layers = [];
