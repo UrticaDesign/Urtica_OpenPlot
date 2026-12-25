@@ -11,7 +11,11 @@ import { isolines, polygonArea } from '../core/marchingSquares.js';
 import { sampleGrid, detectEdgeLines } from '../core/edgeTrace.js';
 import { gaussianBlur } from '../core/imageFilters.js';
 import { chaikin, simplify, length, isClosed } from '../core/polyline.js';
-import { hatchRegion } from '../core/hatching.js';
+import { fillRings, FILL_LABELS } from '../core/fillEngine.js';
+import { TONE_PARAMS, makeTone } from '../core/toneControls.js';
+
+// Fyllmønstre som passer i flater fra et bilde (25. des.: flere justeringsverktøy)
+const VEC_PATTERNS = ['wavy', 'zigzag', 'concentric', 'dots', 'stipple', 'circles', 'grain'];
 
 export const meta = {
   id: 'vectorize',
@@ -38,27 +42,30 @@ export const meta = {
 
     { type: 'heading', label: 'Utfylling' },
     { key: 'drawOutlines', label: 'Tegn omriss', type: 'checkbox', default: true, showIf: { mode: '!edges' } },
-    { key: 'fillMode', label: 'Fyll', type: 'select', options: ['none', 'hatch', 'cross-hatch'], labels: { none: 'Ingen', hatch: 'Skravering', 'cross-hatch': 'Kryss-skravering' }, default: 'hatch', showIf: { mode: '!edges' } },
+    { key: 'fillMode', label: 'Fyll', type: 'select', options: ['none', 'hatch', 'cross-hatch', 'pattern'], labels: { none: 'Ingen', hatch: 'Skravering', 'cross-hatch': 'Kryss-skravering', pattern: 'Mønster' }, default: 'hatch', showIf: { mode: '!edges' } },
+    { key: 'fillPattern', label: 'Fyllmønster', type: 'select', options: VEC_PATTERNS, labels: Object.fromEntries(VEC_PATTERNS.map((k) => [k, FILL_LABELS[k] || k])), default: 'wavy', showIf: { mode: '!edges', fillMode: 'pattern' } },
+    { key: 'fillInsetMm', label: 'Fyllets avstand fra omrisset (mm)', type: 'range', min: 0, max: 3, step: 0.05, default: 0.25, showIf: { mode: '!edges', fillMode: '!none' }, help: 'Litt luft mellom omriss og fyll gir et roligere resultat og hindrer at fyllet tetter seg mot kanten.' },
+    { key: 'fillMinRunMm', label: 'Fjern fyllstreker kortere enn (mm)', type: 'range', min: 0, max: 10, step: 0.1, default: 1.2, showIf: { mode: '!edges', fillMode: '!none' }, help: 'Korte stumper i smale hjørner gir uro. Høyere verdi fjerner flere av dem.' },
     { key: 'hatchSpacingMm', label: 'Linjeavstand (mm)', type: 'range', min: 0.3, max: 4, step: 0.05, default: 1.2, showIf: { mode: '!edges', fillMode: '!none' } },
     { key: 'darkerIsDenser', label: 'Tettere i mørke nivåer', type: 'checkbox', default: true, showIf: { mode: '!edges', fillMode: '!none' } },
     { key: 'hatchAngleDeg', label: 'Skraveringsvinkel (°)', type: 'range', min: -90, max: 90, step: 1, default: 45, showIf: { mode: '!edges', fillMode: '!none' } },
     { key: 'hatchAngleStepDeg', label: 'Vinkelendring per nivå (°)', type: 'range', min: 0, max: 90, step: 1, default: 30, showIf: { mode: '!edges', fillMode: '!none' } },
 
     { type: 'heading', label: 'Opprydding og lag' },
+    { key: 'shapeSmoothMm', label: 'Rolige former: jevn ut flekkete kanter (mm)', type: 'range', min: 0, max: 4, step: 0.05, default: 0.5, showIf: { mode: '!edges' }, help: 'Jevner ut hver flate før den spores, så små hakk, hull og prikker i bildet ikke blir egne former og fyllet blir roligere.' },
     { key: 'smoothingPasses', label: 'Glatting av kurver', type: 'range', min: 0, max: 4, step: 1, default: 2 },
     { key: 'simplifyToleranceMm', label: 'Forenkling (mm)', type: 'range', min: 0.02, max: 1, step: 0.01, default: 0.1 },
     { key: 'minAreaMm2', label: 'Fjern flekker mindre enn (mm²)', type: 'range', min: 0, max: 50, step: 0.5, default: 3, showIf: { mode: '!edges' } },
     { key: 'minLengthMm', label: 'Min. linjelengde (mm)', type: 'range', min: 0, max: 20, step: 0.5, default: 2 },
     { key: 'layerMode', label: 'Lag', type: 'select', options: ['per-level', 'single'], labels: { 'per-level': 'Ett lag per nivå/farge', single: 'Alt på ett lag' }, default: 'per-level' },
+    ...TONE_PARAMS.map((q) => (q.type === 'heading' || q.key ? { ...q, showIf: { mode: '!color' } } : q)),
   ],
+  presets: {
+    calm: { label: 'Rolige flater', presmoothing: 1.5, shapeSmoothMm: 1, minAreaMm2: 6, smoothingPasses: 3, fillInsetMm: 0.4, fillMinRunMm: 2 },
+    detailed: { label: 'Mange detaljer', resolutionMm: 0.3, presmoothing: 0.5, shapeSmoothMm: 0.2, minAreaMm2: 1, fillInsetMm: 0.15, fillMinRunMm: 0.6 },
+    poster: { label: 'Plakat (få nivåer, kraftig fyll)', mode: 'multilevel', levels: 3, shapeSmoothMm: 1.2, minAreaMm2: 10, fillMode: 'cross-hatch', hatchSpacingMm: 1 },
+  },
 };
-
-function gridAt(grid, x, y) {
-  const i = Math.floor((x - grid.x0) / grid.cellMm);
-  const j = Math.floor((y - grid.y0) / grid.cellMm);
-  if (i < 0 || j < 0 || i >= grid.cols || j >= grid.rows) return 0;
-  return grid.data[j * grid.cols + i];
-}
 
 function cleanup(lines, p) {
   const out = [];
@@ -123,20 +130,29 @@ export function generate({ boundsMm, params: p, rng, imageSampler: img, progress
     for (const pl of lines) L.polylines.push(pl);
   };
 
-  const hatchFor = (test, levelIdx, levelCount) => {
-    if (p.fillMode === 'none') return [];
+  // Fyllet følger de ryddede omrissene (ikke de rå bildepikslene), så det ikke blir uro i flatene,
+  // og flekker som er fjernet får heller ikke fyll (Urtica 25. des.)
+  const fillFor = (rings, levelIdx, levelCount) => {
+    if (p.fillMode === 'none' || !rings.length) return [];
     const t = levelCount <= 1 ? 1 : levelIdx / (levelCount - 1);
-    const spacing = p.darkerIsDenser ? p.hatchSpacingMm * (1.6 - 1.1 * t) : p.hatchSpacingMm;
-    const angle = p.hatchAngleDeg + levelIdx * p.hatchAngleStepDeg;
-    let runs = hatchRegion(boundsMm, (angle * Math.PI) / 180, Math.max(0.25, spacing), test, { sampleMm: Math.min(0.3, res), phase: rng.random() * spacing });
-    if (p.fillMode === 'cross-hatch') {
-      runs = runs.concat(hatchRegion(boundsMm, ((angle + 90) * Math.PI) / 180, Math.max(0.25, spacing), test, { sampleMm: Math.min(0.3, res), phase: rng.random() * spacing }));
-    }
-    return runs.map((r) => [r[0], r[r.length - 1]]); // rette linjer: bare endepunkter
+    const spacing = Math.max(0.25, p.darkerIsDenser ? p.hatchSpacingMm * (1.6 - 1.1 * t) : p.hatchSpacingMm);
+    const angleDeg = p.hatchAngleDeg + levelIdx * p.hatchAngleStepDeg;
+    const pattern = p.fillMode === 'pattern' ? p.fillPattern || 'wavy' : p.fillMode === 'cross-hatch' ? 'cross' : 'parallel';
+    const o = { pattern, angleDeg, spacingMm: spacing, angleCount: pattern === 'cross' ? 2 : 1, crossAngleDeg: 90, insetMm: p.fillInsetMm ?? 0.25, dotSizeMm: Math.min(0.6, spacing * 0.4), phase: rng.random() };
+    const minRun = p.fillMinRunMm ?? 0;
+    return fillRings(rings, o, rng).filter((pl) => pl.length >= 2 && (minRun <= 0 || length(pl) >= minRun));
+  };
+  /** Sporer én flate (maske 0/1) til ryddede, lukkede omriss. */
+  const traceMask = (base, mask) => {
+    let m = mask;
+    const sig = Math.max(0, (p.shapeSmoothMm ?? 0) / res);
+    if (sig > 0.05) m = gaussianBlur(m, base.cols, base.rows, sig);
+    return cleanup(isolines({ ...base, data: m }, 0.5, { padValue: 0 }), p).filter((pl) => pl.length >= 4);
   };
 
   if (p.mode === 'edges') {
-    const grid = sampleGrid(boundsMm, res, (x, y) => img.sampleBrightness(x, y));
+    const tone = makeTone(p);
+    const grid = sampleGrid(boundsMm, res, (x, y) => 1 - tone(img.sampleDarkness(x, y)));
     progress?.(0.3);
     const lines = detectEdgeLines(grid, { method: p.edgeMethod, sensitivity: p.edgeSensitivity, blurCells: Math.max(0.5, p.presmoothing) });
     add(0, 'Kanter', '#000000', cleanup(lines, { ...p, minAreaMm2: 0 }));
@@ -172,17 +188,18 @@ export function generate({ boundsMm, params: p, rng, imageSampler: img, progress
       let mask = new Float32Array(n);
       for (let i = 0; i < n; i++) mask[i] = labels[i] === k ? 1 : 0;
       if (p.presmoothing > 0) mask = gaussianBlur(mask, R.cols, R.rows, p.presmoothing);
-      const mgrid = { ...R, data: mask };
+      const rings = traceMask(R, mask);
       const lines = [];
-      if (p.drawOutlines) lines.push(...cleanup(isolines(mgrid, 0.5, { padValue: 0 }), p));
-      lines.push(...hatchFor((x, y) => gridAt(mgrid, x, y) >= 0.5, k - start, centers.length - start));
+      if (p.drawOutlines) lines.push(...rings);
+      lines.push(...fillFor(rings, k - start, centers.length - start));
       const c = centers[k];
       add(k - start, `Farge ${k - start + 1}`, toHex(c[0], c[1], c[2]), lines);
       progress?.(0.4 + (0.6 * (k + 1)) / centers.length);
     }
   } else {
     // Terskel / flere nivåer på mørkhet
-    let grid = sampleGrid(boundsMm, res, (x, y) => img.sampleDarkness(x, y));
+    const tone = makeTone(p);
+    let grid = sampleGrid(boundsMm, res, (x, y) => tone(img.sampleDarkness(x, y)));
     if (p.presmoothing > 0) grid = { ...grid, data: gaussianBlur(grid.data, grid.cols, grid.rows, p.presmoothing) };
     progress?.(0.3);
     let thresholds;
@@ -202,9 +219,12 @@ export function generate({ boundsMm, params: p, rng, imageSampler: img, progress
       }
     }
     thresholds.forEach((t, k) => {
+      const mask = new Float32Array(grid.data.length);
+      for (let i = 0; i < mask.length; i++) mask[i] = grid.data[i] >= t ? 1 : 0;
+      const rings = traceMask(grid, mask);
       const lines = [];
-      if (p.drawOutlines) lines.push(...cleanup(isolines(grid, t, { padValue: 0 }), p));
-      lines.push(...hatchFor((x, y) => gridAt(grid, x, y) >= t, k, thresholds.length));
+      if (p.drawOutlines) lines.push(...rings);
+      lines.push(...fillFor(rings, k, thresholds.length));
       const g = Math.round(200 - (170 * (k + 1)) / thresholds.length);
       add(k, `Nivå ${k + 1}`, thresholds.length > 1 ? toHex(g / 255, g / 255, g / 255) : '#000000', lines);
       progress?.(0.3 + (0.7 * (k + 1)) / thresholds.length);

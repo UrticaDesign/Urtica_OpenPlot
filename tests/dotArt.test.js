@@ -68,3 +68,35 @@ test('mindre design regnes ut på nytt: samme strektetthet, men innenfor det min
   const b = designBounds(runPipeline({ generator: g, params: defaultParams(g), globals }).paper.boundsMm, { designScalePct: 50 });
   if (b.w > 1) for (const [x, y] of all) assert.ok(x >= b.x - 0.5 && x <= b.x + b.w + 0.5 && y >= b.y - 0.5 && y <= b.y + b.h + 0.5);
 });
+
+test('forslag: rangering av bildealgoritmer og vektorisering med mørkhet (ikke lyshet)', async () => {
+  const { rankAlgorithms, suggestSettings } = await import('../core/imageAnalysis.js');
+  const base = { lineArt: false, colorful: false, kind: 'photo', plainBackground: true, paperTone: false, borderMean: 0.95, p02: 0.2, p50: 0.7, p98: 0.95, edgeDensity: 0.08, straightness: 0.1, flat: false, std: 0.22, cx: 0.5, cy: 0.5, mean: 0.7, whiteFrac: 0.3, highKey: false, lowKey: false, inkCoverage: 0.3, subjectMean: 0.5 };
+  const lineArt = rankAlgorithms({ ...base, lineArt: true, kind: 'line-art' });
+  assert.equal(lineArt[0].id, 'centerline');
+  const colour = rankAlgorithms({ ...base, colorful: true, kind: 'illustration' });
+  assert.equal(colour[0].id, 'vectorize');
+  const v = suggestSettings(gen('vectorize'), base, { w: 180, h: 120 });
+  // lyseste nivå rett over papiret (mørkhet ≈ 0,05), mørkeste under blekket (mørkhet ≈ 0,8)
+  assert.ok(v.params.minLevel < 0.2, `minLevel ${v.params.minLevel}`);
+  assert.ok(v.params.maxLevel > 0.6, `maxLevel ${v.params.maxLevel}`);
+  const t = suggestSettings(gen('vectorize'), { ...base, lineArt: true, kind: 'line-art', p50: 0.97, p02: 0.4 }, { w: 180, h: 120 });
+  assert.ok(t.params.thresholdLevel < 0.45, `threshold ${t.params.thresholdLevel}`);
+  // vanlige bilder med papirtone: ikke «Fjern bakgrunn» (visker ut lyse motiver)
+  const pt = suggestSettings(gen('stippling'), { ...base, paperTone: true, borderMean: 0.85 }, { w: 180, h: 120 });
+  assert.equal(pt.globals.backgroundRemoval, 0);
+  assert.ok(pt.params.whiteThreshold >= 0.15);
+});
+
+test('vektorisering: fyllet følger ryddede omriss (få korte stumper)', () => {
+  const g = gen('vectorize');
+  const r = createRng(7);
+  const noise = new Map();
+  const img = { sampleDarkness: (x, y) => { const k = Math.round(x * 4) + ',' + Math.round(y * 4); if (!noise.has(k)) noise.set(k, (r.random() - 0.5) * 0.35); return Math.max(0, Math.min(1, 0.5 + 0.4 * Math.sin(x / 15) * Math.cos(y / 19) + noise.get(k))); } };
+  const run = (extra) => g.generate({ boundsMm: B, params: { ...defaultParams(g), mode: 'threshold', ...extra }, rng: createRng(1), imageSampler: img })[0].polylines;
+  const len = (pl) => pl.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pl[i][0], p[1] - pl[i][1]), 0);
+  const raw = run({ shapeSmoothMm: 0, fillInsetMm: 0, fillMinRunMm: 0 }).filter((pl) => len(pl) < 1.5).length;
+  const calm = run({}).filter((pl) => len(pl) < 1.5).length;
+  assert.ok(calm < raw * 0.3, `${calm} vs ${raw}`);
+  for (const fillPattern of ['wavy', 'concentric', 'dots']) assert.ok(run({ fillMode: 'pattern', fillPattern }).length > 10, fillPattern);
+});

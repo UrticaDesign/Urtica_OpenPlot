@@ -105,11 +105,13 @@ export function analyzeImage(image, globals = {}) {
 
   // Motivet alene (når bakgrunnen er jevn): et lyst ark rundt et mørkt motiv skal ikke gjøre at
   // hele bildet regnes som «lyst», og antall punkter/streker skal følge motivets flate.
-  let subN = 0, subSum = 0;
+  let subN = 0, subSum = 0, subC = 0;
   if (plainBackground) {
     const lim = borderMean - 0.08;
-    for (let i = 0; i < N; i++) if (L[i] < lim) (subN++, (subSum += L[i]));
+    for (let i = 0; i < N; i++) if (L[i] < lim) (subN++, (subSum += L[i]), (subC += C[i]));
   }
+  // Fargemetning i selve motivet: et fargerikt motiv på hvitt ark skal regnes som fargerikt
+  const subjectChroma = plainBackground && subN ? subC / subN : chroma;
   const subjectFrac = plainBackground ? subN / N : 1;
   const subjectMean = plainBackground && subN ? subSum / subN : mean;
   // Andel av flaten som skal ha blekk (0..1): motivets størrelse × hvor mørkt det er
@@ -119,7 +121,7 @@ export function analyzeImage(image, globals = {}) {
   // Strektegning: mest papir, lite mellomtoner, og blekket ligger langs kanter
   const ink = 1 - whiteFrac;
   const lineArt = whiteFrac > 0.45 && midFrac < 0.3 && edgeDensity > ink * 0.25;
-  const colorful = chroma > 0.18;
+  const colorful = chroma > 0.15 || subjectChroma > 0.18;
   const highKey = !lineArt && subjectMean > 0.68;
   const lowKey = subjectMean < 0.38;
   const flat = !lineArt && range < 0.55;
@@ -134,7 +136,7 @@ export function analyzeImage(image, globals = {}) {
   return {
     width: img.width, height: img.height, aspect: img.width / img.height,
     mean, std, range, p02: q(0.02), p50: q(0.5), p98: q(0.98),
-    whiteFrac, darkFrac, midFrac, edgeDensity, straightness, chroma,
+    whiteFrac, darkFrac, midFrac, edgeDensity, straightness, chroma, subjectChroma,
     borderMean, plainBackground, paperTone, cx, cy, subjectFrac, subjectMean, inkCoverage,
     lineArt, colorful, highKey, lowKey, flat, kind,
   };
@@ -170,7 +172,9 @@ function suggestGlobals(st) {
   // gamma > 1 lysner mellomtonene, < 1 mørkner dem
   g.gamma = round(st.highKey ? 0.8 : st.lowKey ? 1.3 : 1, 0.05);
   g.brightness = 0;
-  g.backgroundRemoval = st.paperTone ? 0.5 : st.lineArt && !st.plainBackground ? 0.3 : 0;
+  // Fjern bakgrunn sammenligner med papiret rundt hvert punkt. Det passer strektegninger og boksider,
+  // men visker ut store lyse flater i motivet på vanlige bilder (fisken ble borte, 25. des.)
+  g.backgroundRemoval = st.lineArt && st.paperTone ? 0.5 : st.lineArt && !st.plainBackground ? 0.3 : 0;
   g.blurRadiusPx = st.lineArt ? 0.4 : st.edgeDensity > 0.2 ? 1.2 : 0.8;
   g.sharpenAmount = st.lineArt ? 0.2 : st.edgeDensity < 0.06 ? 0.5 : 0.3;
   return g;
@@ -194,7 +198,9 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
   const spacing = round(clamp(short / (st.edgeDensity > 0.15 ? 85 : 70), 1.2, 4), 0.1);
   const toneCurve = round(st.highKey ? 0.7 : st.lowKey ? 1.5 : st.flat ? 1.2 : 1, 0.05);
   const liftOnWhite = st.whiteFrac > 0.3;
-  const whiteThr = st.highKey ? 0.02 : 0.05;
+  // Papirtone uten «Fjern bakgrunn»: ingen streker/prikker der det bare er papir
+  const paperDark = st.paperTone && !st.lineArt ? round(clamp(1 - st.borderMean + 0.04, 0, 0.3), 0.01) : 0;
+  const whiteThr = Math.max(paperDark, st.highKey ? 0.02 : 0.05);
   const fcx = round(clamp(st.cx, 0.2, 0.8), 0.01);
   const fcy = round(clamp(st.cy, 0.2, 0.8), 0.01);
   const toneLevels = st.std > 0.24 ? 5 : st.std > 0.15 ? 4 : 3;
@@ -213,8 +219,10 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
     case 'vectorize':
       if (st.lineArt && !st.colorful) {
         p.mode = 'threshold';
-        p.thresholdLevel = round(clamp((st.p50 + st.p02) / 2, 0.3, 0.7), 0.01);
-        notes.push('Strektegning: én terskel gir rene flater.');
+        // p02/p50 er lyshet; algoritmen bruker mørkhet (1 − lyshet). Terskelen legges midt mellom papir og blekk.
+        p.thresholdLevel = round(clamp(1 - (st.p50 + st.p02) / 2, 0.15, 0.7), 0.01);
+        p.fillMode = 'none';
+        notes.push('Strektegning: én terskel gir rene flater. For selve strekene passer «Midtlinje-vektorisering (strektegning)» bedre (se forslagene under).');
       } else if (st.colorful) {
         p.mode = 'color';
         p.colorCount = st.kind === 'illustration' ? 5 : 4;
@@ -222,11 +230,21 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
       } else {
         p.mode = 'multilevel';
         p.levels = toneLevels + 1;
-        p.minLevel = round(clamp(st.p02 + 0.05, 0.05, 0.4), 0.01);
-        p.maxLevel = round(clamp(st.p98 - 0.08, 0.6, 0.95), 0.01);
+        // Fra litt mørkere enn papiret til litt lysere enn det mørkeste (mørkhet = 1 − lyshet)
+        const paperDark = st.plainBackground ? 1 - st.borderMean : 1 - st.p98;
+        p.minLevel = round(clamp(paperDark + 0.06, 0.04, 0.45), 0.01);
+        p.maxLevel = round(clamp(Math.max(1 - st.p02 - 0.05, p.minLevel + 0.25), 0.5, 0.95), 0.01);
+        p.levelDistribution = 'equalize';
         notes.push('Foto: flere tonenivåer innenfor bildets eget toneomfang.');
       }
       p.hatchSpacingMm = round(clamp(short / 150, 0.8, 2), 0.1);
+      // Rolige flater: mer utjevning og større minsteflate jo flere små detaljer (støy) bildet har
+      // (tynne streker i strektegninger forsvinner hvis de jevnes ut, så der holdes det lavt)
+      p.shapeSmoothMm = st.lineArt ? 0.1 : round(clamp(0.3 + st.edgeDensity * 2, 0.3, 0.8), 0.05);
+      p.minAreaMm2 = st.lineArt ? 0.5 : round(clamp(2 + st.edgeDensity * 15, 2, 8), 0.5);
+      p.fillInsetMm = 0.3;
+      p.fillMinRunMm = 1.5;
+      notes.push(`Kantene jevnes ut ${num(p.shapeSmoothMm)} mm, og flekker under ${num(p.minAreaMm2)} mm² fjernes, så fyllet blir roligere.`);
       break;
     case 'centerline': {
       const type = !st.lineArt ? 'ink-sketch' : st.paperTone ? 'book-photo' : st.colorful ? (st.whiteFrac > 0.6 ? 'colored-outline' : 'colored') : st.edgeDensity > 0.25 ? 'engraving' : 'clean';
@@ -266,7 +284,7 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
     case 'halftone':
       p.cellSizeMm = round(clamp(short / (st.edgeDensity > 0.15 ? 60 : 48), 1.5, 6), 0.1);
       p.toneCurve = toneCurve;
-      p.whiteThreshold = st.highKey ? 0.02 : 0.04;
+      p.whiteThreshold = Math.max(paperDark, st.highKey ? 0.02 : 0.04);
       notes.push(`Rutestørrelse ${num(p.cellSizeMm)} mm.`);
       break;
     case 'stippling':
@@ -275,16 +293,17 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
       const cov = clamp(st.inkCoverage ?? ink, 0.03, 0.9);
       const n = area * cov * (st.lineArt ? 0.55 : 0.9);
       p.pointCount = Math.round(clamp(id === 'tspArt' ? n * 0.6 : n, 1500, id === 'tspArt' ? 12000 : 20000) / 100) * 100;
-      p.toneCurve = round(st.highKey ? 1 : st.lowKey ? 1.9 : 1.4, 0.05);
-      p.whiteThreshold = st.highKey ? 0.02 : 0.04;
+      p.toneCurve = round(st.highKey ? 1 : st.lowKey ? 1.9 : st.flat ? 1.8 : 1.4, 0.05);
+      p.whiteThreshold = Math.max(paperDark, st.highKey ? 0.02 : 0.04);
       notes.push(`${p.pointCount} punkter ut fra arkstørrelse og hvor mørkt bildet er.`);
       break;
     }
     case 'shortStrokes': {
       const cov = clamp(st.inkCoverage ?? ink, 0.03, 0.9);
       p.strokeCount = Math.round(clamp(area * cov * 0.35, 1500, 30000) / 100) * 100;
-      p.toneCurve = round(st.highKey ? 1 : st.lowKey ? 1.7 : 1.3, 0.05);
-      p.direction = st.edgeDensity > 0.05 ? 'contour' : 'cross';
+      p.toneCurve = round(st.highKey ? 1 : st.lowKey ? 1.7 : st.flat ? 1.8 : 1.3, 0.05);
+      p.direction = st.edgeDensity > 0.02 ? 'contour' : 'cross';
+      p.whiteThreshold = Math.max(paperDark, 0.06);
       notes.push(`${p.strokeCount} streker ut fra arkstørrelse og hvor mørkt bildet er.`);
       break;
     }
@@ -293,7 +312,7 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
       p.minSpacingMm = round(clamp(short / 260, 0.5, 1.2), 0.05);
       p.maxSpacingMm = round(clamp(short / 40, 3, 7), 0.5);
       p.toneCurve = round(toneCurve * 0.8, 0.05);
-      p.whiteThreshold = st.highKey ? 0.03 : 0.06;
+      p.whiteThreshold = Math.max(paperDark, st.highKey ? 0.03 : 0.06);
       notes.push(`Linjene følger ${p.direction === 'contour' ? 'formene' : 'lysforskjellene'}, ${num(p.minSpacingMm)}–${num(p.maxSpacingMm)} mm mellom dem.`);
       break;
     case 'stringArt':
@@ -306,7 +325,7 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
       p.pointCount = Math.round(clamp(250 + st.edgeDensity * 4000, 250, 2500) / 10) * 10;
       p.edgeFocus = round(clamp(0.6 + st.edgeDensity, 0.6, 0.9), 0.05);
       p.toneCurve = toneCurve;
-      p.whiteThreshold = st.highKey ? 0.06 : 0.12;
+      p.whiteThreshold = Math.max(paperDark, st.highKey ? 0.06 : 0.12);
       notes.push(`${p.pointCount} punkter, flest langs kantene.`);
       break;
     case 'crossHatching':
@@ -336,6 +355,7 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
     globals.contrast = Math.min(globals.contrast, 1.15);
   }
   if (globals.backgroundRemoval > 0) notes.push('Papirtone i bakgrunnen fjernes.');
+  else if (paperDark > 0.05 && 'whiteThreshold' in p) notes.push('Papiret i bildet har en farge: det lyseste blir ikke tegnet.');
   if (globals.gamma !== 1) notes.push(globals.gamma < 1 ? 'Mellomtonene gjøres mørkere fordi bildet er lyst.' : 'Mellomtonene lysnes fordi bildet er mørkt.');
   if (globals.contrast > 1.2) notes.push('Kontrasten økes fordi toneomfanget er lite.');
 
@@ -350,6 +370,57 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
     else params[k] = val;
   }
   return { params, globals, notes };
+}
+
+/**
+ * Hvilke bildealgoritmer som passer dette bildet best (Urtica 25. des.: sjekk de andre algoritmene).
+ * Gir [{ id, score, why }] sortert, høyest først. Score 0–1.
+ */
+export function rankAlgorithms(st) {
+  const s = {};
+  const why = {};
+  const set = (id, v, w) => {
+    if ((s[id] ?? -1) < v) {
+      s[id] = v;
+      why[id] = w;
+    }
+  };
+  const photo = !st.lineArt;
+  // Fargerike illustrasjoner passer også for tonealgoritmene, men litt svakere enn fargeseparasjon
+  const k = st.kind === 'illustration' ? 0.8 : 1;
+  if (st.lineArt) {
+    set('centerline', 1, 'strektegning: følger midten av strekene');
+    set('photoSketch', 0.75, 'gjør strekene om til en penneskisse');
+    set('vectorize', st.colorful ? 0.8 : 0.6, st.colorful ? 'fargeflater med omriss, ett lag per farge' : 'flater og omriss');
+    set('crossHatching', 0.35, 'skravering av de mørke partiene');
+  }
+  if (st.colorful) {
+    set('vectorize', st.kind === 'illustration' ? 0.95 : 0.7, 'mye farge: ett lag per farge');
+    set('paintByNumber', 0.7, 'fargeflater med nummer');
+    set('paintFromImage', 0.65, 'maling med pensel, farge for farge');
+    set('mapFromImage', st.straightness > 0.35 ? 0.6 : 0.35, 'fargeflater og linjer som et kart');
+  }
+  if (photo) {
+    const clean = st.plainBackground;
+    set('stippling', k * (clean ? 0.9 : 0.6), clean ? 'lys bakgrunn: prikkene samler seg på motivet' : 'punkter etter tonen');
+    set('shortStrokes', k * (0.8), 'korte streker etter tonen, som en blyantskisse');
+    set('flowHatching', k * (st.edgeDensity > 0.05 ? 0.8 : 0.6), 'skravering som følger formene');
+    set('crossHatching', k * (0.7), 'klassisk kryss-skravering');
+    set('tspArt', k * (clean ? 0.75 : 0.45), 'én sammenhengende linje');
+    set('halftone', k * (st.flat ? 0.85 : 0.65), st.flat ? 'lite kontrast: tydelige prikker i raster' : 'prikker i raster');
+    set('squiggleCam', k * (st.std > 0.2 ? 0.7 : 0.5), 'bølgelinjer etter tonen');
+    set('photoSketch', k * (st.edgeDensity > 0.05 ? 0.75 : 0.55), 'tegner kontur og skygge');
+    set('imageTopography', k * (st.flat ? 0.6 : 0.45), 'høydekurver etter tonen');
+    const centred = Math.abs(st.cx - 0.5) < 0.12 && Math.abs(st.cy - 0.5) < 0.12;
+    set('spiralPortrait', k * (centred ? 0.6 : 0.4), centred ? 'motivet står midt i bildet' : 'spiral etter tonen');
+    set('concentricRings', k * (centred ? 0.6 : 0.35), 'ringer etter tonen');
+    set('vectorize', k * (0.55), 'tonenivåer som flater');
+  }
+  if (st.straightness > 0.45 && st.edgeDensity > 0.05) {
+    set('photoSketch', 0.85, 'mange rette linjer: arkitekturstil');
+    set('centerline', Math.max(s.centerline ?? 0, 0.6), 'rette streker');
+  }
+  return Object.keys(s).map((id) => ({ id, score: Math.round(s[id] * 100) / 100, why: why[id] })).sort((a, b) => b.score - a.score);
 }
 
 /** Hva slags bilde hver bildealgoritme liker best (vises i panelet og i veiledningen). */

@@ -43,7 +43,7 @@ import { ABOUT_DOT_ART, PREPARE_IMAGE, DOT_ART_IDS } from './generators/about.js
 import { edgeAt as celticEdgeAt } from './generators/celticKnot.js';
 import { saveLastImage, loadLastImage, clearLastImage } from './core/imageStore.js';
 import { ALGO_CREDITS, ENGINE_CREDITS, DATA_CREDITS, DESIGN_CREDITS, creditsFor } from './generators/credits.js';
-import { analyzeImage, describeBits as describeImageBits, suggestSettings, IMAGE_NEEDS } from './core/imageAnalysis.js';
+import { analyzeImage, describeBits as describeImageBits, suggestSettings, rankAlgorithms, IMAGE_NEEDS } from './core/imageAnalysis.js';
 import { ringsFromImage, ringsFromSvgText } from './core/customShape.js';
 import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './core/imageEraser.js';
 import { MAP_SECTION } from './core/mapContext.js';
@@ -1590,7 +1590,12 @@ async function suggestFromImage() {
   for (const [k, v] of Object.entries(s.globals)) setGlobal(k, v);
   // Hver bit og hver setning får sin egen tekstnode, så oversettelsen finner dem (Fase 12)
   const parts = ['Bildet:', describeImageBits(st).join(' · '), ...s.notes];
-  suggestion = { generatorId: gen.meta.id, imageId: currentImage?.id, parts, undo };
+  // De andre bildealgoritmene: hvilke passer dette bildet best? (Urtica 25. des.)
+  const ranked = rankAlgorithms(st);
+  const mine = ranked.find((r) => r.id === gen.meta.id);
+  const alts = ranked.filter((r) => r.id !== gen.meta.id && GENERATORS.some((g) => g.meta.id === r.id)).slice(0, 4);
+  if (alts.length && (!mine || mine.score < alts[0].score - 0.15)) parts.push('Denne algoritmen passer mindre godt for dette bildet. Prøv heller en av dem under.');
+  suggestion = { generatorId: gen.meta.id, imageId: currentImage?.id, parts, undo, alts };
   buildGeneratorPanel();
   scheduleRecompute();
 }
@@ -1642,6 +1647,34 @@ function buildSuggestRow(gen) {
     undo.textContent = 'Angre forslaget';
     undo.addEventListener('click', undoSuggestion);
     wrap.append(note, undo);
+    if (suggestion.alts?.length) {
+      const box = document.createElement('div');
+      box.className = 'suggest-alts';
+      const h = document.createElement('p');
+      h.className = 'muted';
+      h.textContent = 'Passer også godt for dette bildet:';
+      box.append(h);
+      for (const a of suggestion.alts) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'suggest-alt';
+        const nm = document.createElement('strong');
+        nm.textContent = getGenerator(a.id).meta.name;
+        const why = document.createElement('span');
+        why.textContent = a.why;
+        b.append(nm, why);
+        b.title = 'Bytt til denne algoritmen og foreslå innstillinger';
+        b.addEventListener('click', () => {
+          switchGenerator(a.id);
+          // Listen kan være filtrert på tema eller søk: vis den nye algoritmen i den
+          fillGeneratorOptions(document.getElementById('generator-search')?.value || '');
+          document.getElementById('generator-select').value = a.id;
+          suggestFromImage().catch(() => {});
+        });
+        box.append(b);
+      }
+      wrap.append(box);
+    }
   }
   return wrap;
 }
