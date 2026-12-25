@@ -7,6 +7,11 @@
     <meta name="claude:search" content="Nettleserbasert generator for penplotter-kunst. Velg en algoritme som Joy Plot, Flow Field eller Schotter, juster parametere og seed, og last ned plotteklar SVG i millimeter. Mørkt arbeidsområde med kontrollpanel til venstre og arket i midten." />
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icon/urtica-openplot-32.png" />
     <link rel="apple-touch-icon" href="assets/icon/urtica-openplot-180.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#e8792b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="OpenPlot" />
     <link rel="stylesheet" href="style.css" />
     <!-- p5.js v1.11.x (aldri v2.0). Brukes kun til forhåndsvisning og PNG-eksport. -->
     <script src="https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js"></script>
@@ -37,6 +42,7 @@
         <button id="btn-redo" type="button" title="Gjør om (Ctrl/Cmd+Shift+Z)" aria-label="Gjør om">↷</button>
         <button id="btn-reset-all" type="button" title="Sett alle innstillinger tilbake til start (kan angres)">⟲ Nullstill</button>
       </div>
+      <button id="btn-install-top" type="button" class="install-top" title="Installer Urtica OpenPlot som app, eller last ned offline-versjonen">📲 Installer</button>
       <div class="actions">
         <button id="btn-png" type="button" title="Last ned PNG-forhåndsvisning">PNG</button>
         <button id="btn-pdf" type="button" title="PDF: vektortegning + innstillinger og bildebeskrivelse">PDF med innstillinger</button>
@@ -45,18 +51,20 @@
     </header>
 
     <aside id="panel">
-      <section class="group">
-        <h2>Generator</h2>
+      <section class="group algo-pick" id="algo-pick">
+        <h2>Velg algoritme</h2>
         <div class="ui-level" role="group" aria-label="Hvor mange innstillinger som vises">
           <button type="button" data-uilevel="beginner" title="Viser de viktigste innstillingene og forklaringer. Tekniske innstillinger beholder gode standardverdier.">🌱 Enkel</button>
           <button type="button" data-uilevel="expert" title="Viser alle innstillinger">🛠 Alle innstillinger</button>
           <button type="button" id="btn-help-toggle" class="help-toggle" aria-pressed="true" title="Skjul forklaringene under innstillingene">❔</button>
         </div>
-        <label class="field">
-          <span>Algoritme</span>
-          <input id="generator-search" type="search" placeholder="Søk etter algoritme …" autocomplete="off" />
-          <select id="generator-select"></select>
-        </label>
+        <div class="algo-box">
+          <input id="generator-search" type="search" placeholder="Søk etter algoritme …" autocomplete="off" aria-label="Søk etter algoritme" />
+          <div class="algo-row">
+            <select id="generator-select" aria-label="Algoritme"></select>
+            <button id="btn-gen-fav" type="button" class="gen-fav" aria-pressed="false" title="Legg algoritmen til i favoritter (vises øverst i listen)">☆</button>
+          </div>
+        </div>
         <p id="generator-desc" class="muted gen-desc"></p>
         <p id="generator-credits" class="muted gen-credits"></p>
         <label class="field checkbox keep-switch" title="Når du bytter algoritme, legges den nye oppå som et eget lag i stedet for å erstatte den du har">
@@ -68,6 +76,20 @@
           <button id="btn-stack-add" type="button" class="link" title="Legg et nytt lag oppå, med egen generator og egne innstillinger">+ Legg til lag oppå</button>
           <p class="muted stack-hint">Hvert lag har egen generator og egne innstillinger. Trykk på et lag for å redigere det.</p>
         </div>
+
+      </section>
+
+
+      <section class="theme" id="theme-algo">
+        <h2 class="theme-head">Innstillinger for algoritmen</h2>
+      <div class="settings-search">
+        <input id="settings-search" type="search" placeholder="Søk i innstillingene, for eksempel «vinkel»" aria-label="Søk i innstillingene" autocomplete="off" />
+        <span id="settings-search-status" class="muted"></span>
+      </div>
+
+      <details class="group" id="gen-section" open>
+        <summary id="gen-title">Parametere</summary>
+        <div id="gen-params"></div>
         <div class="seed-row compact" title="Seed er startnummeret for tilfeldighetene. Samme seed og samme innstillinger gir samme tegning.">
           <label class="seed-label" for="seed-input">Seed</label>
           <input id="seed-input" type="number" min="1" max="999999" step="1" />
@@ -77,17 +99,6 @@
         </div>
         <details class="seed-help beginner-only"><summary>Hva er seed?</summary><p class="muted">Seed er startnummeret for tilfeldighetene. Samme seed og samme innstillinger gir alltid nøyaktig samme tegning. Trykk 🎲 for en ny variant, og noter nummeret hvis du vil finne den igjen.</p></details>
         <p id="seed-note" class="muted seed-note" hidden>Denne algoritmen er ren matematikk eller følger bildet, så seed endrer ingenting. Endre innstillingene for å få nye varianter.</p>
-      </section>
-
-
-      <div class="settings-search">
-        <input id="settings-search" type="search" placeholder="Søk i innstillingene, for eksempel «vinkel»" aria-label="Søk i innstillingene" autocomplete="off" />
-        <span id="settings-search-status" class="muted"></span>
-      </div>
-
-      <details class="group" id="gen-section" open>
-        <summary id="gen-title">Parametere</summary>
-        <div id="gen-params"></div>
         <button id="btn-reset-params" type="button" class="link">↺ Nullstill algoritmen (også låser og egne endringer)</button>
       </details>
 
@@ -165,8 +176,23 @@
         </details>
       </section>
 
+      </section>
+
       <div id="global-params"></div>
 
+      <details class="group beginner-only" id="faq-section">
+        <summary>Ofte stilte spørsmål</summary>
+        <details class="sub faq"><summary>Hvordan kommer jeg i gang?</summary><p class="muted">Velg en algoritme i den grønne boksen øverst. Endre noen få glidebrytere under «Innstillinger for algoritmen» og se tegningen endre seg. Trykk «Eksporter SVG» øverst til høyre, og åpne filen i Inkscape for å plotte.</p></details>
+        <details class="sub faq"><summary>Hva er seed og terningen?</summary><p class="muted">Seed er startnummeret for tilfeldighetene: samme seed og samme innstillinger gir alltid samme tegning. 🎲 ved seed gir en ny variant av den samme tegningen. Terningen øverst i algoritmen stiller innstillingene tilfeldig; innstillinger med 🔒 endres ikke.</p></details>
+        <details class="sub faq"><summary>Hva er forskjellen på Enkel og Alle innstillinger?</summary><p class="muted">Enkel viser de viktigste innstillingene og skjuler tekniske felt. Alle innstillinger viser alt. Valget endrer bare hva som vises; tegningen blir den samme.</p></details>
+        <details class="sub faq"><summary>Hvorfor er arket tomt?</summary><p class="muted">Noen algoritmer trenger et bilde, kartdata, en lydfil eller en vektorfil. Da står det en beskjed på arket om hva som mangler. Sjekk også at ikke alle lag er skjult i oversikten over lagene øverst til høyre.</p></details>
+        <details class="sub faq"><summary>Hvordan får jeg flere farger?</summary><p class="muted">Under «Penn, lag &amp; forhåndsvisning» velges antall lag og en farge for hvert lag. Hvert lag blir et eget lag i Inkscape, så du kan bytte penn mellom lagene.</p></details>
+        <details class="sub faq"><summary>Plottingen tar for lang tid. Hva kan jeg gjøre?</summary><p class="muted">Se estimert tid øverst. Færre linjer i algoritmen, «Færre noder» og «Plotter-optimalisering» gjør plottet kortere.</p></details>
+        <details class="sub faq"><summary>Hvordan lagrer jeg et oppsett?</summary><p class="muted">Nederst i panelet, under «Lagrede oppsett». Et navn foreslås av seg selv, og du kan skrive ditt eget.</p></details>
+        <details class="sub faq"><summary>Blir bildene mine sendt noe sted?</summary><p class="muted">Nei. Bilder, lyd og filer blir i nettleseren. Se «Personvern og nettvett».</p></details>
+        <details class="sub faq"><summary>Kan jeg bruke programmet uten nett?</summary><p class="muted">Ja. Trykk «📲 Installer» øverst. Da får programmet eget ikon og virker uten nett. Det finnes også en offline-fil til egen datamaskin.</p></details>
+        <details class="sub faq"><summary>Hvordan slår jeg av de små forklaringene?</summary><p class="muted">Under «Utseende» kan du slå av forklaringene som dukker opp når pekeren holdes over. Knappen ❔ øverst skjuler hjelpetekstene under innstillingene.</p></details>
+      </details>
       <details class="group" id="theme-section">
         <summary>Utseende (farger i programmet)</summary>
         <label class="field"><span>Tema</span><select id="theme-select"></select></label>
@@ -176,6 +202,7 @@
           <label class="color-field"><input type="color" data-k="text" /><span>Tekst</span></label>
           <label class="color-field"><input type="color" data-k="accent" /><span>Uthevingsfarge</span></label>
         </div>
+        <label class="field checkbox"><input id="tooltips-toggle" type="checkbox" checked /><span>Vis små forklaringer når pekeren holdes over knapper og felt</span></label>
         <p class="muted">Gjelder bare programmet, ikke tegningen. Velg «Egne farger» for å bygge videre på temaet du har.</p>
       </details>
       <details class="group" id="privacy-section">
@@ -204,7 +231,23 @@
         <p id="fb-status" class="muted status"></p>
       </details>
       <details class="group" id="offline-section">
-        <summary>Bruk uten nett (offline-versjon)</summary>
+        <summary>Installer som app og bruk uten nett</summary>
+        <div class="install-box offline-online" id="install-box">
+          <p><b>Installer som app</b></p>
+          <p class="muted">Appen får eget ikon på Hjem-skjermen eller skrivebordet, åpner i eget vindu og virker uten nett etter første oppstart. Den installeres fra nettadressen <a id="app-url" href="https://urticadesign.github.io/Urtica_OpenPlot/" target="_blank" rel="noopener">urticadesign.github.io/Urtica_OpenPlot</a>. Ingen konto, ingen sporing, og ingenting sendes noe sted.</p>
+          <p><button id="btn-install" type="button" class="primary" hidden>📲 Installer appen</button></p>
+          <p id="install-status" class="install-status" hidden></p>
+          <details class="sub" id="install-how"><summary>Slik installerer du på hver enhet</summary>
+            <ul class="muted install-list">
+              <li><b>iPhone og iPad (Safari):</b> åpne adressen over, trykk Del-knappen (firkant med pil opp) og velg «Legg til på Hjem-skjerm».</li>
+              <li><b>Android (Chrome):</b> trykk «Installer appen» over, eller menyen ⋮ og «Installer app».</li>
+              <li><b>Windows, macOS og Linux (Chrome eller Edge):</b> trykk «Installer appen» over, eller installasjonsikonet til høyre i adressefeltet.</li>
+              <li><b>Mac (Safari 17 og nyere):</b> menyen Arkiv › «Legg til i Dock».</li>
+              <li><b>Firefox:</b> kan ikke installere nett-apper på datamaskin. Bruk offline-filen under, eller Chrome eller Edge.</li>
+            </ul>
+          </details>
+        </div>
+        <p><b>Offline-fil til egen datamaskin</b></p>
         <p class="muted">Hele programmet i én fil som kan lagres på din egen datamaskin, med Windows, macOS eller Linux. Åpne filen med et dobbeltklikk (Chrome, Edge, Firefox, Safari eller Chromium). Den virker uten internett, og ingenting sendes noe sted.</p>
         <p class="muted">Linux: lagre filen i hjemmemappen (for eksempel Nedlastinger), fordi Firefox og Chromium installert som Snap eller Flatpak bare åpner filer der. Fra terminalen: xdg-open urtica-openplot.html</p>
         <p class="muted">Uten nett virker ikke kartdata, steder på kart og demobildet, men alt annet virker, også egne bilder.</p>
@@ -251,6 +294,7 @@
         <p id="preset-status" class="muted status"></p>
         <div id="preset-gallery" class="preset-gallery" hidden></div>
       </details>
+      <button id="btn-panel-top" type="button" class="panel-top" title="Tilbake til toppen av panelet">↑ Til toppen</button>
       <footer class="made-by">
         <img src="assets/urtica-design-logo.png" alt="Urtica design" />
         <span>Laget av Urtica design</span>
@@ -258,6 +302,7 @@
     </aside>
 
     <main id="stage">
+      <div id="stage-title" class="stage-title" aria-live="polite"></div>
       <div id="stage-notice" class="stage-notice" role="status" hidden><span></span></div>
       <div id="busy" class="busy" hidden>
         <span>Beregner <b id="busy-pct"></b></span>

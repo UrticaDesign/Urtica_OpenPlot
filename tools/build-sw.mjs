@@ -1,0 +1,101 @@
+// Lager sw.js (tjenestearbeider for den installerbare nett-appen) med liste over alle filene appen trenger.
+// Kjør etter endringer i koden: node tools/build-sw.mjs
+// Versjonen er en hash av filinnholdet, så en ny versjon av appen gir ny hurtigbuffer og gammel slettes.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const P5_URL = 'https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js';
+const include = ['index.html', 'style.css', 'sketch.js', 'feedback.config.js', 'manifest.webmanifest', 'LICENSE'];
+const dirs = ['core', 'generators', 'i18n', 'vendor', 'assets/icon'];
+const extra = ['assets/urtica-design-logo.png', 'assets/demo-ammonite.jpg'];
+const files = [...include];
+const walk = (d) => {
+  for (const name of fs.readdirSync(path.join(root, d)).sort()) {
+    const rel = `${d}/${name}`;
+    const st = fs.statSync(path.join(root, rel));
+    if (st.isDirectory()) walk(rel);
+    else if (/\.(js|mjs|json|png|ico|txt)$/.test(name)) files.push(rel);
+  }
+};
+for (const d of dirs) walk(d);
+for (const f of extra) if (fs.existsSync(path.join(root, f))) files.push(f);
+const hash = crypto.createHash('sha256');
+for (const f of files) hash.update(f).update(fs.readFileSync(path.join(root, f)));
+const version = hash.digest('hex').slice(0, 12);
+
+const sw = `// Laget av tools/build-sw.mjs. Ikke rediger for hånd.
+// Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
+// så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
+const VERSION = '${version}';
+const CACHE = 'urtica-openplot-' + VERSION;
+const RUNTIME = 'urtica-openplot-data';
+const P5_URL = '${P5_URL}';
+const FILES = ${JSON.stringify(['./', ...files], null, 0).replace(/","/g, '",\n  "')};
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    (async () => {
+      const c = await caches.open(CACHE);
+      // cache: 'reload' går forbi nettleserens vanlige hurtigbuffer, så alle filene er fra samme versjon
+      await c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })));
+      try {
+        const r = await fetch(P5_URL, { mode: 'no-cors' });
+        await c.put(P5_URL, r);
+      } catch {
+        /* p5 lagres neste gang appen er på nett */
+      }
+      await self.skipWaiting();
+    })()
+  );
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    (async () => {
+      for (const k of await caches.keys()) if (k.startsWith('urtica-openplot-') && k !== CACHE && k !== RUNTIME) await caches.delete(k);
+      await self.clients.claim();
+    })()
+  );
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data === 'version') e.source?.postMessage({ type: 'version', version: VERSION });
+});
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const same = url.origin === self.location.origin;
+  if (!same && req.url !== P5_URL) return;
+  e.respondWith(
+    (async () => {
+      const hit = await caches.match(req, { ignoreSearch: same && req.mode === 'navigate' });
+      if (hit) return hit;
+      try {
+        const res = await fetch(req);
+        // Kartdata og andre filer som hentes ved bruk, lagres også, så de virker uten nett neste gang
+        if (res.ok && same) (await caches.open(RUNTIME)).put(req, res.clone());
+        return res;
+      } catch (err) {
+        if (req.mode === 'navigate') return (await caches.match('./')) || Response.error();
+        throw err;
+      }
+    })()
+  );
+});
+`;
+if (process.argv.includes('--check')) {
+  // Brukes av testene: feiler hvis sw.js ikke er laget på nytt etter en endring i koden
+  const cur = fs.existsSync(path.join(root, 'sw.js')) ? fs.readFileSync(path.join(root, 'sw.js'), 'utf8') : '';
+  if (cur !== sw) {
+    console.error('sw.js er utdatert. Kjør: node tools/build-sw.mjs');
+    process.exit(1);
+  }
+  console.log('sw.js er oppdatert (' + version + ')');
+  process.exit(0);
+}
+fs.writeFileSync(path.join(root, 'sw.js'), sw);
+console.log(`sw.js: ${files.length + 1} filer, versjon ${version}`);

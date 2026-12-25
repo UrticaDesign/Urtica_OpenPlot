@@ -378,6 +378,8 @@ export const EXPORT_SECTION = {
     { key: 'pngMode', label: 'PNG viser', type: 'select', options: ['sheet', 'screen'], labels: { sheet: 'Hele arket med ekte pennetykkelse', screen: 'Det du ser på skjermen nå (med zoom)' }, default: 'sheet', previewOnly: true },
     { key: 'pngDpi', label: 'Oppløsning (dpi)', type: 'select', options: [72, 150, 300, 600], default: 300, previewOnly: true, showIf: { pngMode: 'sheet' }, help: '300 dpi passer for trykk og nettbutikk, 150 dpi for sosiale medier.' },
     { key: 'pngTransparent', label: 'Gjennomsiktig bakgrunn (uten papir)', type: 'checkbox', default: false, previewOnly: true, showIf: { pngMode: 'sheet' } },
+    { type: 'heading', label: 'Fokuspunkt' },
+    { key: 'focusMarkInFile', label: 'Ta med fokuskrysset i filen (eget lag)', type: 'checkbox', default: false, previewOnly: true, help: 'Det røde krysset vises på skjermen mens et midtpunkt flyttes. Det kommer bare med i filen når dette er krysset av.' },
     { type: 'heading', label: 'Samlet nedlasting: kryss av formatene som skal med' },
     { key: 'bundleSvg', label: 'SVG (som «Eksporter SVG»)', type: 'checkbox', default: true, previewOnly: true },
     { key: 'bundlePng', label: 'PNG-bilde', type: 'checkbox', default: false, previewOnly: true },

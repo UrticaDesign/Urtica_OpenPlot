@@ -1,0 +1,264 @@
+// Laget av tools/build-sw.mjs. Ikke rediger for hånd.
+// Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
+// så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
+const VERSION = '013bd91659a8';
+const CACHE = 'urtica-openplot-' + VERSION;
+const RUNTIME = 'urtica-openplot-data';
+const P5_URL = 'https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js';
+const FILES = ["./",
+  "index.html",
+  "style.css",
+  "sketch.js",
+  "feedback.config.js",
+  "manifest.webmanifest",
+  "LICENSE",
+  "core/audioLoader.js",
+  "core/audioSampler.js",
+  "core/centerline.js",
+  "core/clipper.js",
+  "core/colorHelp.js",
+  "core/convex.js",
+  "core/customShape.js",
+  "core/delaunay.js",
+  "core/demTools.js",
+  "core/download.js",
+  "core/edgeTrace.js",
+  "core/elevation.js",
+  "core/exhibit.js",
+  "core/exporters.js",
+  "core/fillEngine.js",
+  "core/frame.js",
+  "core/geoProjection.js",
+  "core/globalFill.js",
+  "core/harmony.js",
+  "core/hatching.js",
+  "core/i18n.js",
+  "core/i18nDom.js",
+  "core/imageAnalysis.js",
+  "core/imageColors.js",
+  "core/imageEraser.js",
+  "core/imageFilters.js",
+  "core/imageLoader.js",
+  "core/imageSampler.js",
+  "core/imageShading.js",
+  "core/imageStore.js",
+  "core/keyProfiles.js",
+  "core/layerDistribution.js",
+  "core/lineEraser.js",
+  "core/lineInk.js",
+  "core/lsystem.js",
+  "core/machine.js",
+  "core/makerspace.js",
+  "core/mapContext.js",
+  "core/mapFetcher.js",
+  "core/mapGeometry.js",
+  "core/mapPresets.js",
+  "core/marchingSquares.js",
+  "core/mesh3d.js",
+  "core/noise.js",
+  "core/optimizer.js",
+  "core/osmData.js",
+  "core/paintSegment.js",
+  "core/paper.js",
+  "core/pdfExporter.js",
+  "core/penProfile.js",
+  "core/penRoute.js",
+  "core/penSets.js",
+  "core/penTypes.js",
+  "core/pipeline.js",
+  "core/plotExtras.js",
+  "core/polyline.js",
+  "core/presetManager.js",
+  "core/prng.js",
+  "core/proportions.js",
+  "core/ranges.js",
+  "core/raster.js",
+  "core/relevance.js",
+  "core/settings.js",
+  "core/shapes.js",
+  "core/shareCode.js",
+  "core/signature.js",
+  "core/spatialHash.js",
+  "core/splitPlot.js",
+  "core/starCatalog.js",
+  "core/starData.js",
+  "core/stipple.js",
+  "core/strokeEffects.js",
+  "core/strokeFont.js",
+  "core/svgExporter.js",
+  "core/symmetry.js",
+  "core/themes.js",
+  "core/toneControls.js",
+  "core/toneShading.js",
+  "core/tsp.js",
+  "core/tube.js",
+  "core/uiLevel.js",
+  "core/vectorImport.js",
+  "core/waveModulation.js",
+  "core/worker.js",
+  "core/workerClient.js",
+  "core/worldData.js",
+  "core/zip.js",
+  "generators/attractors.js",
+  "generators/audioWave.js",
+  "generators/boids.js",
+  "generators/brushDabs.js",
+  "generators/brushStrokes.js",
+  "generators/calendar.js",
+  "generators/catalog.js",
+  "generators/cellularAutomaton.js",
+  "generators/celticKnot.js",
+  "generators/centerline.js",
+  "generators/chaosPendulum.js",
+  "generators/chladni.js",
+  "generators/circleMap.js",
+  "generators/circlePacking.js",
+  "generators/cityMap.js",
+  "generators/coastline.js",
+  "generators/concentricRings.js",
+  "generators/credits.js",
+  "generators/crossHatching.js",
+  "generators/crossStitch.js",
+  "generators/cycloidMachine.js",
+  "generators/differentialGrowth.js",
+  "generators/dla.js",
+  "generators/enso.js",
+  "generators/epicycles.js",
+  "generators/fantasyMap.js",
+  "generators/fieldLines.js",
+  "generators/figureGround.js",
+  "generators/flowField.js",
+  "generators/flowHatching.js",
+  "generators/fractals.js",
+  "generators/gpxTrack.js",
+  "generators/greedyLines.js",
+  "generators/guilloche.js",
+  "generators/halftone.js",
+  "generators/harmonograph.js",
+  "generators/imageFlow.js",
+  "generators/imageTopography.js",
+  "generators/index.js",
+  "generators/isometric.js",
+  "generators/jigsaw.js",
+  "generators/joyPlot.js",
+  "generators/lSystem.js",
+  "generators/landscape.js",
+  "generators/lissajous.js",
+  "generators/lowPoly.js",
+  "generators/mapFromImage.js",
+  "generators/mathCurves.js",
+  "generators/maze.js",
+  "generators/meshModel.js",
+  "generators/metroMap.js",
+  "generators/modularCircle.js",
+  "generators/moire.js",
+  "generators/mondrian.js",
+  "generators/morseCode.js",
+  "generators/noiseTopo.js",
+  "generators/opArt.js",
+  "generators/orienteeringMap.js",
+  "generators/paintByNumber.js",
+  "generators/paintFromImage.js",
+  "generators/penTest.js",
+  "generators/photoSketch.js",
+  "generators/phyllotaxis.js",
+  "generators/physarum.js",
+  "generators/pintograph.js",
+  "generators/reactionDiffusion.js",
+  "generators/reliefMap.js",
+  "generators/rhythm.js",
+  "generators/riverMap.js",
+  "generators/sandLines.js",
+  "generators/schotter.js",
+  "generators/scribbleSketch.js",
+  "generators/seaChart.js",
+  "generators/skyline.js",
+  "generators/spaceColonization.js",
+  "generators/spaceFilling.js",
+  "generators/spiralPortrait.js",
+  "generators/spirograph.js",
+  "generators/squiggleCam.js",
+  "generators/starMap.js",
+  "generators/stippling.js",
+  "generators/streetMap.js",
+  "generators/stringArt.js",
+  "generators/substrate.js",
+  "generators/tenPrint.js",
+  "generators/terrainJoy.js",
+  "generators/tessellation.js",
+  "generators/textFrame.js",
+  "generators/topoContours.js",
+  "generators/torusKnot.js",
+  "generators/truchet.js",
+  "generators/tspArt.js",
+  "generators/vectorImport.js",
+  "generators/vectorize.js",
+  "generators/voronoi.js",
+  "generators/watercolorWash.js",
+  "generators/wireframe3d.js",
+  "generators/worldMap.js",
+  "i18n/da.js",
+  "i18n/en.js",
+  "i18n/keys.js",
+  "vendor/qrcode.mjs",
+  "assets/icon/urtica-openplot-180.png",
+  "assets/icon/urtica-openplot-192.png",
+  "assets/icon/urtica-openplot-256.png",
+  "assets/icon/urtica-openplot-32.png",
+  "assets/icon/urtica-openplot-512.png",
+  "assets/icon/urtica-openplot.ico",
+  "assets/urtica-design-logo.png",
+  "assets/demo-ammonite.jpg"];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    (async () => {
+      const c = await caches.open(CACHE);
+      // cache: 'reload' går forbi nettleserens vanlige hurtigbuffer, så alle filene er fra samme versjon
+      await c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })));
+      try {
+        const r = await fetch(P5_URL, { mode: 'no-cors' });
+        await c.put(P5_URL, r);
+      } catch {
+        /* p5 lagres neste gang appen er på nett */
+      }
+      await self.skipWaiting();
+    })()
+  );
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    (async () => {
+      for (const k of await caches.keys()) if (k.startsWith('urtica-openplot-') && k !== CACHE && k !== RUNTIME) await caches.delete(k);
+      await self.clients.claim();
+    })()
+  );
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data === 'version') e.source?.postMessage({ type: 'version', version: VERSION });
+});
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const same = url.origin === self.location.origin;
+  if (!same && req.url !== P5_URL) return;
+  e.respondWith(
+    (async () => {
+      const hit = await caches.match(req, { ignoreSearch: same && req.mode === 'navigate' });
+      if (hit) return hit;
+      try {
+        const res = await fetch(req);
+        // Kartdata og andre filer som hentes ved bruk, lagres også, så de virker uten nett neste gang
+        if (res.ok && same) (await caches.open(RUNTIME)).put(req, res.clone());
+        return res;
+      } catch (err) {
+        if (req.mode === 'navigate') return (await caches.match('./')) || Response.error();
+        throw err;
+      }
+    })()
+  );
+});

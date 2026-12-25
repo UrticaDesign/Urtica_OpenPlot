@@ -46,8 +46,22 @@ som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dan
 
 ## Bruk på nett
 
-Programmet er en vanlig nettside uten installasjon. Når GitHub Pages er slått på for repoet, ligger det på
+Programmet er en vanlig nettside og ligger på
 <https://urticadesign.github.io/Urtica_OpenPlot/>.
+
+### Installer som app
+
+Fra adressen over kan programmet installeres som app med eget ikon (en installerbar nett-app, PWA).
+Etter første oppstart virker det uten nett. Ingen konto, ingen sporing, og ingenting sendes noe sted.
+
+- **iPhone og iPad (Safari):** Del-knappen › «Legg til på Hjem-skjerm».
+- **Android (Chrome):** «📲 Installer» i appen, eller menyen ⋮ › «Installer app».
+- **Windows, macOS og Linux (Chrome eller Edge):** «📲 Installer» i appen, eller ikonet i adressefeltet.
+- **Mac (Safari 17+):** Arkiv › «Legg til i Dock».
+- **Firefox** kan ikke installere nett-apper på datamaskin; bruk offline-filen (se under).
+
+For utviklere: `sw.js` lages av `node tools/build-sw.mjs` og må lages på nytt etter hver endring i koden
+(testen `tests/sw.test.js` sier fra). Alt som sendes til `main`, blir publisert på adressen over.
 
 Det virker i Chrome, Edge, Firefox og Safari, på datamaskin (Windows, macOS og Linux), iPad og mobil.
 Bildene og innstillingene dine blir på din egen maskin; de sendes ikke til noen server.

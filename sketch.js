@@ -108,6 +108,13 @@ function loadState() {
   } catch {
     /* ignorer ødelagt lagring */
   }
+  // Hver økt starter med hvitt ark (Urtica 25. des.): sort eller farget papir og invertering
+  // huskes ikke til neste gang. Papirfarge velges under «Papir & layout» (lenker og oppsett kan sette den).
+  if (base.globals.paperBackground !== 'white' || base.globals.invert) {
+    base.globals.paperBackground = 'white';
+    base.globals.invert = false;
+    base.globals.paperBeforeInvert = undefined;
+  }
   for (const g of GENERATORS) {
     base.paramsByGenerator[g.meta.id] = { ...defaultParams(g), ...(base.paramsByGenerator[g.meta.id] || {}) };
   }
@@ -1102,6 +1109,7 @@ function buildGlobalPanel() {
   const root = document.getElementById('global-params');
   root.innerHTML = '';
   globalSections.length = 0;
+  const byTitle = new Map();
   GLOBAL_SECTIONS.forEach((section, i) => {
     const det = document.createElement('details');
     det.className = 'group';
@@ -1189,7 +1197,7 @@ function buildGlobalPanel() {
       });
       det.insertBefore(clean, rs);
     }
-    if (section.title.startsWith('Penntype')) root.append(buildProfileSection());
+    if (section.title.startsWith('Penntype')) det._after = buildProfileSection();
     if (section === EXPORT_SECTION) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1222,10 +1230,48 @@ function buildGlobalPanel() {
       ns.className = 'muted node-status';
       det.append(ns);
     }
-    root.append(det);
+    byTitle.set(section.title, det);
   });
-  root.prepend(buildFavSection());
+  arrangeThemes(root, byTitle);
+  document.getElementById('gen-section').after(buildFavSection());
   refreshGlobalRelevance();
+}
+
+/** Panelet i to nivåer (Urtica 25. des.): temaer med blå overskrift, og seksjonene under hvert tema.
+ *  Det viktigste står øverst; lagrede oppsett står nederst. */
+const PANEL_THEMES = [
+  { id: 'paper', title: 'Papir og penn', sections: ['Papir & layout', 'Penn, lag & forhåndsvisning', 'Penntype, pensel og maling', 'Harmoniske proporsjoner'] },
+  { id: 'lines', title: 'Form, streker og fyll', sections: ['Form (avgrens mønsteret)', 'Streker: forstyrrelser, hjørner og noder', 'Fyll og skravering'] },
+  { id: 'frame', title: 'Ramme, signatur og kopier', sections: ['Ramme & merker', 'Signatur', 'Flere kopier på arket'] },
+  { id: 'plot', title: 'Plotting og eksport', sections: ['Plotter-optimalisering', 'Filnavn', 'Eksport til andre formater', 'Eksperimentelt: andre makerspace-maskiner'] },
+  { id: 'help', title: 'Hjelp og program', ids: ['faq-section', 'theme-section', 'privacy-section', 'feedback-section', 'offline-section', 'credits-section'] },
+  { id: 'save', title: 'Lagring og deling', ids: ['preset-section'] },
+];
+function arrangeThemes(root, byTitle) {
+  const placed = new Set();
+  for (const t of PANEL_THEMES) {
+    const box = document.createElement('section');
+    box.className = 'theme';
+    box.id = `theme-${t.id}`;
+    const h = document.createElement('h2');
+    h.className = 'theme-head';
+    h.textContent = t.title;
+    box.append(h);
+    for (const title of t.sections || []) {
+      const det = byTitle.get(title);
+      if (!det) continue;
+      box.append(det);
+      if (det._after) box.append(det._after);
+      placed.add(title);
+    }
+    for (const id of t.ids || []) {
+      const el = document.getElementById(id);
+      if (el) box.append(el);
+    }
+    root.append(box);
+  }
+  // Seksjoner som ikke står i listen, havner under «Papir og penn» så ingenting forsvinner
+  for (const [title, det] of byTitle) if (!placed.has(title)) document.getElementById('theme-paper').append(det);
 }
 
 // ---------------------------------------------------------------- favoritter (★)
@@ -1430,6 +1476,7 @@ function bindSettingsSearch() {
 
 function onGlobalChange(key, value) {
   state.globals[key] = value;
+  if (/^fxCenter[XY]Pct$/.test(key)) showFocusCross({ key, type: 'range', min: 0 }, value, state.globals);
   favControls.get(key)?._set?.(value);
   if (key === 'fileNamePreset' && value !== 'custom' && FILENAME_PRESETS[value]) setGlobal('fileNameTemplate', FILENAME_PRESETS[value]);
   if (key === 'fileNameTemplate' || key === 'fileNamePreset' || key === 'fileTitle') updateFilenamePreview();
@@ -1734,6 +1781,9 @@ function buildGeneratorPanel() {
   const gen = currentGenerator();
   const id = gen.meta.id;
   document.getElementById('gen-title').textContent = gen.meta.name;
+  updateStageTitle();
+  paintGenFav();
+  refreshPresetNameSuggestion();
   const desc = document.getElementById('generator-desc');
   if (desc) desc.textContent = DESCRIPTIONS[id] || '';
   const cred = document.getElementById('generator-credits');
@@ -1760,6 +1810,7 @@ function buildGeneratorPanel() {
       setKey(state.userSet, id, def.key, true);
       ctrl.classList.add('user-set');
       if (def.type === 'range') heavyNote(ctrl, def, v);
+      if (def.type === 'range') showFocusCross(def, v, params);
       // Stil-presets fyller inn mange parametere på én gang
       if (def.preset && gen.meta.presets?.[v]) {
         Object.assign(params, gen.meta.presets[v]);
@@ -1936,6 +1987,20 @@ function fillGeneratorOptions(filter = '') {
     byGroup.get(group).push(g);
     if (match) shown++;
   }
+  // Favorittalgoritmer (★) står øverst, i tillegg til plassen i sin egen gruppe
+  const favs = readGenFavs().filter((id) => getGenerator(id).meta.id === id);
+  const favList = gens.filter((g) => favs.includes(g.meta.id) && (!q || fold(`${g.meta.name} ${DESCRIPTIONS[g.meta.id] || ''}`).includes(q)));
+  if (favList.length) {
+    const og = document.createElement('optgroup');
+    og.label = '★ Favoritter';
+    for (const g of favList) {
+      const o = document.createElement('option');
+      o.value = g.meta.id;
+      o.textContent = `★ ${tr(g.meta.name)}`;
+      og.append(o);
+    }
+    sel.append(og);
+  }
   for (const [name, list] of byGroup) {
     if (!list.length) continue;
     const og = document.createElement('optgroup');
@@ -2000,9 +2065,144 @@ function autoSuggestForImage() {
   return true;
 }
 
+/** Navneforslag for nye oppsett (Urtica 25. des.): «<Algoritme> N», første ledige nummer. Kan overskrives. */
+function suggestPresetName() {
+  const base = tr(currentGenerator().meta.name);
+  const taken = new Set(listPresets().map((p) => (typeof p === 'string' ? p : p.name)));
+  let n = 1;
+  while (taken.has(`${base} ${n}`)) n++;
+  return `${base} ${n}`;
+}
+function refreshPresetNameSuggestion() {
+  const input = document.getElementById('preset-name');
+  if (!input) return;
+  try {
+    input.placeholder = suggestPresetName();
+  } catch {
+    /* lagringen er utilgjengelig */
+  }
+}
+
+/** Algoritmens navn i den tomme toppkanten av tegneflaten. */
+function updateStageTitle() {
+  const el = document.getElementById('stage-title');
+  if (!el) return;
+  const gen = currentGenerator();
+  el.textContent = gen.meta.name;
+  el.title = DESCRIPTIONS[gen.meta.id] || '';
+}
+
+/** Knapp «↑ Til toppen» i panelet: vises når panelet er rullet ned (alle skjermer). */
+function bindPanelTop() {
+  const btn = document.getElementById('btn-panel-top');
+  const panel = document.getElementById('panel');
+  if (!btn || !panel) return;
+  const scroller = () => (panel.scrollHeight > panel.clientHeight + 4 && getComputedStyle(panel).overflowY !== 'visible' ? panel : document.scrollingElement);
+  const update = () => btn.classList.toggle('show', scroller().scrollTop > 400);
+  panel.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('scroll', update, { passive: true });
+  btn.addEventListener('click', () => {
+    scroller().scrollTo({ top: 0, behavior: 'smooth' });
+    panel.scrollTo?.({ top: 0, behavior: 'smooth' });
+    document.getElementById('generator-search')?.focus({ preventScroll: true });
+  });
+  update();
+}
+
+/** Små forklaringer ved pekeren (title) kan slås av under «Utseende». Huskes på enheten.
+ *  Avslått: title flyttes til data-tip, også for elementer som lages senere. */
+const TIPS_KEY = 'penplotter-generator:tooltips';
+let tipsOff = false;
+let tipsObserver = null;
+function stripTitles(root) {
+  const els = root.querySelectorAll ? root.querySelectorAll('[title]') : [];
+  for (const el of [root, ...els]) {
+    if (!el.getAttribute || !el.hasAttribute('title')) continue;
+    if (el.closest?.('svg')) continue;
+    el.dataset.tip = el.getAttribute('title');
+    el.removeAttribute('title');
+  }
+}
+function applyTooltips(on) {
+  tipsOff = !on;
+  document.body.classList.toggle('no-tips', tipsOff);
+  if (tipsOff) {
+    stripTitles(document.body);
+    if (!tipsObserver) {
+      tipsObserver = new MutationObserver((muts) => {
+        if (!tipsOff) return;
+        for (const m of muts) {
+          if (m.type === 'attributes') stripTitles(m.target);
+          else for (const n of m.addedNodes) if (n.nodeType === 1) stripTitles(n);
+        }
+      });
+    }
+    tipsObserver.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['title'] });
+  } else {
+    tipsObserver?.disconnect();
+    for (const el of document.querySelectorAll('[data-tip]')) {
+      el.setAttribute('title', el.dataset.tip);
+      delete el.dataset.tip;
+    }
+  }
+}
+function bindTooltipToggle() {
+  const box = document.getElementById('tooltips-toggle');
+  let on = true;
+  try {
+    on = localStorage.getItem(TIPS_KEY) !== 'off';
+  } catch {
+    /* standard: på */
+  }
+  if (box) {
+    box.checked = on;
+    box.addEventListener('change', () => {
+      try {
+        localStorage.setItem(TIPS_KEY, box.checked ? 'on' : 'off');
+      } catch {
+        /* ikke lagret */
+      }
+      applyTooltips(box.checked);
+    });
+  }
+  if (!on) applyTooltips(false);
+}
+
+const GEN_FAV_KEY = 'penplotter-generator:fav-generators:v1';
+function readGenFavs() {
+  try {
+    const v = JSON.parse(localStorage.getItem(GEN_FAV_KEY) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+function paintGenFav() {
+  const btn = document.getElementById('btn-gen-fav');
+  if (!btn) return;
+  const on = readGenFavs().includes(state.generatorId);
+  btn.textContent = on ? '★' : '☆';
+  btn.classList.toggle('on', on);
+  btn.setAttribute('aria-pressed', String(on));
+  btn.title = on ? 'Fjern algoritmen fra favoritter' : 'Legg algoritmen til i favoritter (vises øverst i listen)';
+}
+
 function buildGeneratorSelect() {
   const sel = document.getElementById('generator-select');
   fillGeneratorOptions();
+  document.getElementById('btn-gen-fav')?.addEventListener('click', () => {
+    const list = readGenFavs();
+    const i = list.indexOf(state.generatorId);
+    if (i >= 0) list.splice(i, 1);
+    else list.push(state.generatorId);
+    try {
+      localStorage.setItem(GEN_FAV_KEY, JSON.stringify(list));
+    } catch {
+      /* ikke lagret */
+    }
+    fillGeneratorOptions(document.getElementById('generator-search').value);
+    paintGenFav();
+  });
   sel.addEventListener('change', () => switchGenerator(sel.value));
   const search = document.getElementById('generator-search');
   search.addEventListener('input', () => {
@@ -2205,8 +2405,34 @@ function formatDuration(sec) {
 const isDarkPaper = () => DARK_PAPERS.has(state.globals.paperBackground);
 
 /** Lag for eksport: på mørkt papir blir sort/standard strek hvit. */
+/** Fokuspunktet til algoritmen (eller strekeffekten) i mm, eller null når algoritmen ikke har noe midtpunkt. */
+function currentFocusMm() {
+  const params = { layerCount: state.globals.layerCount, ...currentParams() };
+  const g = state.globals;
+  const cands = [
+    ...currentGenerator().meta.params.filter((d) => d.key && isRelevant(d, params)).map((d) => [d, params]),
+    ...GLOBAL_SECTIONS.flatMap((sec) => sec.params).filter((d) => d.key && /^fxCenterXPct$/.test(d.key) && isRelevant(d, g)).map((d) => [d, g]),
+  ];
+  for (const [d, src] of cands) {
+    if (!/X/.test(d.key)) continue;
+    const fr = focusFraction(d, src[d.key], src);
+    if (!fr || !result?.paper) continue;
+    const b = result.paper.boundsMm;
+    return { x: b.x + b.w * fr.fx, y: b.y + b.h * fr.fy, arm: Math.max(4, Math.min(b.w, b.h) * 0.05) };
+  }
+  return null;
+}
+
 function exportLayers() {
   const layers = result.layers.filter((l) => !l.screenOnly);
+  // Fokuskrysset kommer bare med i filen når det er krysset av (Urtica 25. des.)
+  if (state.globals.focusMarkInFile) {
+    const f = currentFocusMm();
+    if (f) {
+      const idx = Math.max(-1, ...result.layers.map((l) => l.layerIndex)) + 1;
+      layers.push({ layerIndex: idx, name: 'Fokuspunkt', color: '#d81e1e', polylines: [[[f.x - f.arm, f.y], [f.x + f.arm, f.y]], [[f.x, f.y - f.arm], [f.x, f.y + f.arm]]] });
+    }
+  }
   if (!isDarkPaper()) return layers;
   return layers.map((l) => ({ ...l, color: l.color === '#111111' || l.color === '#000000' ? '#ffffff' : l.color }));
 }
@@ -2608,6 +2834,94 @@ function buildPenColorSection() {
 }
 
 // Offline-versjonen viser hvilken versjon den er, i stedet for nedlastingslenken
+/** Installerbar nett-app (Urtica 25. des.): tjenestearbeider (sw.js) lagrer programmet i nettleseren,
+ *  og «Installer» gir eget ikon. Uten støtte (offline-filen, testsiden i Claude, Firefox) vises veiledning og nedlasting. */
+let installPrompt = null;
+const isStandalone = () => matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+function setInstallStatus(text) {
+  const el = document.getElementById('install-status');
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = !text;
+}
+function openInstallSection() {
+  const sec = document.getElementById('offline-section');
+  if (!sec) return;
+  sec.open = true;
+  const how = document.getElementById('install-how');
+  if (how && !installPrompt) how.open = true;
+  sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function bindInstall() {
+  const top = document.getElementById('btn-install-top');
+  const btn = document.getElementById('btn-install');
+  if (globalThis.__PP_OFFLINE__ || isStandalone()) {
+    if (top) top.hidden = true;
+    if (isStandalone()) setInstallStatus('Appen er installert og kjører i eget vindu. Den virker uten nett.');
+  }
+  const ask = async () => {
+    if (!installPrompt) return openInstallSection();
+    installPrompt.prompt();
+    const choice = await installPrompt.userChoice.catch(() => null);
+    installPrompt = null;
+    if (btn) btn.hidden = true;
+    if (choice?.outcome === 'accepted') setInstallStatus('Appen installeres. Se etter ikonet Urtica OpenPlot.');
+  };
+  top?.addEventListener('click', ask);
+  btn?.addEventListener('click', ask);
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installPrompt = e;
+    if (btn) btn.hidden = false;
+  });
+  window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    if (btn) btn.hidden = true;
+    if (top) top.hidden = true;
+    setInstallStatus('Appen er installert. Den virker uten nett.');
+  });
+  registerServiceWorker();
+}
+function registerServiceWorker() {
+  if (globalThis.__PP_OFFLINE__ || !('serviceWorker' in navigator) || !window.isSecureContext) return;
+  // Testsiden i Claude ligger i en ramme der appen ikke kan installeres; da brukes bare vanlig nett
+  if (window.top !== window.self) return;
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker
+    .register('sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => {
+      if (!hadController && !isStandalone()) setInstallStatus('Programmet er lagret i nettleseren og kan nå også brukes uten nett.');
+    })
+    .catch(() => {
+      /* uten tjenestearbeider virker appen som vanlig nettside */
+    });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;
+    showUpdateToast();
+  });
+}
+function showUpdateToast() {
+  if (document.getElementById('update-toast')) return;
+  const t = document.createElement('div');
+  t.id = 'update-toast';
+  t.className = 'update-toast';
+  t.setAttribute('role', 'status');
+  const txt = document.createElement('span');
+  txt.textContent = 'En ny versjon av Urtica OpenPlot er klar.';
+  const go = document.createElement('button');
+  go.type = 'button';
+  go.className = 'primary';
+  go.textContent = 'Last inn på nytt';
+  go.addEventListener('click', () => location.reload());
+  const later = document.createElement('button');
+  later.type = 'button';
+  later.textContent = 'Senere';
+  later.addEventListener('click', () => t.remove());
+  t.append(txt, go, later);
+  document.body.append(t);
+}
+
 function setupOfflineSection() {
   if (!globalThis.__PP_OFFLINE__) return;
   for (const el of document.querySelectorAll('.offline-online')) el.hidden = true;
@@ -3108,6 +3422,8 @@ function updateColorAdvice() {
   }
 }
 
+/** Lag som er skjult på skjermen (Urtica 25. des.). Gjelder bare visningen i denne økten; filen får alle lag. */
+const hiddenLayers = new Set();
 function updateLegend() {
   buildPenColorRows();
   updateColorAdvice();
@@ -3115,13 +3431,52 @@ function updateLegend() {
   const el = document.getElementById('layer-legend');
   el.innerHTML = '';
   if (!result || result.layers.length < 2) return;
+  for (const idx of [...hiddenLayers]) if (!result.layers.some((l) => l.layerIndex === idx)) hiddenLayers.delete(idx);
   for (const layer of result.layers) {
-    const s = document.createElement('span');
-    s.innerHTML = `<i class="swatch" style="background:${layerColor(layer.layerIndex)}"></i>${layer.layerIndex + 1} <span>${
+    const s = document.createElement('button');
+    s.type = 'button';
+    s.className = 'legend-item';
+    const off = hiddenLayers.has(layer.layerIndex);
+    s.classList.toggle('off', off);
+    s.setAttribute('aria-pressed', String(!off));
+    s.title = off ? 'Vis laget på skjermen' : 'Skjul laget på skjermen (filen får alltid alle lag)';
+    s.innerHTML = `<span class="eye" aria-hidden="true">${off ? '○' : '●'}</span><i class="swatch" style="background:${layerColor(layer.layerIndex)}"></i>${layer.layerIndex + 1} <span>${
       layer.name || 'Lag ' + (layer.layerIndex + 1)
     }</span> · ${layer.polylines.length}`;
+    s.addEventListener('click', () => {
+      if (hiddenLayers.has(layer.layerIndex)) hiddenLayers.delete(layer.layerIndex);
+      else hiddenLayers.add(layer.layerIndex);
+      updateLegend();
+      requestRedraw();
+    });
     el.append(s);
   }
+}
+
+/** Fokuspunkt mens en glidebryter for midtpunkt dras: brøkdel av arket (0–1). Ryddes litt etter slipp. */
+let focusCross = null;
+let focusTimer = 0;
+const FOCUS_KEYS = /^(focusCenter|center|fxCenter)([XY])(Ratio|Pct)?$/;
+function focusFraction(def, v, all) {
+  const m = FOCUS_KEYS.exec(def.key);
+  // Bare glidebrytere som beskriver en plass på arket (0–1, eller 0–100 %); ikke fraktalens koordinater
+  if (!m || def.type !== 'range' || (def.min ?? 0) < 0) return null;
+  const scale = m[3] === 'Pct' ? 100 : 1;
+  const f = (x) => Math.max(0, Math.min(1, Number(x) / scale));
+  const partner = `${m[1]}${m[2] === 'X' ? 'Y' : 'X'}${m[3] || ''}`;
+  const other = all?.[partner] == null ? 0.5 : f(all[partner]);
+  return m[2] === 'X' ? { fx: f(v), fy: other } : { fx: other, fy: f(v) };
+}
+function showFocusCross(def, v, all) {
+  const fr = focusFraction(def, v, all);
+  if (!fr) return;
+  focusCross = fr;
+  clearTimeout(focusTimer);
+  focusTimer = setTimeout(() => {
+    focusCross = null;
+    requestRedraw();
+  }, 900);
+  requestRedraw();
 }
 
 // ---------------------------------------------------------------- eksport
@@ -4176,7 +4531,7 @@ function bindPresetControls() {
   const sel = document.getElementById('preset-select');
   const nameInput = document.getElementById('preset-name');
   document.getElementById('btn-preset-save').addEventListener('click', () => {
-    const name = nameInput.value.trim() || sel.value;
+    const name = nameInput.value.trim() || nameInput.placeholder.replace(/^Forslag: /, '').trim() || sel.value;
     if (!name) {
       presetStatus('Skriv inn et navn først.');
       nameInput.focus();
@@ -4185,6 +4540,7 @@ function bindPresetControls() {
     if (savePreset(name, { ...currentPreset(), thumb: thumbnailDataUrl(140) })) {
       refreshPresetList(name);
       nameInput.value = '';
+      refreshPresetNameSuggestion();
       presetStatus(`Lagret «${name}».`);
     } else presetStatus('Kunne ikke lagre i nettleseren. Bruk «Eksporter som fil».');
   });
@@ -4505,7 +4861,10 @@ function downloadPNG() {
     const maxSide = 12000;
     const big = Math.max(result.paper.widthMm, result.paper.heightMm) * pxPerMm;
     if (big > maxSide) pxPerMm *= maxSide / big;
-    const layers = exportLayers().map((l) => ({ ...l, color: g.monochromePreview ? (isDarkPaper() ? '#ffffff' : '#111111') : l.color }));
+    // Lag som er skjult i oversikten (bare på skjermen, filen får alle lag)
+    const layers = exportLayers()
+      .filter((l) => !hiddenLayers.has(l.layerIndex))
+      .map((l) => ({ ...l, color: g.monochromePreview ? (isDarkPaper() ? '#ffffff' : '#111111') : l.color }));
     const canvas = renderLayersCanvas(layers, result.paper, pxPerMm, g.pngTransparent ? null : paperHex(), Number(g.penWidthMm) || 0.4);
     return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob && save(filename('png'), blob, 'image/png')), 'image/png'));
   }
@@ -4702,6 +5061,18 @@ function createSketch(holder) {
           }
         }
         ctx.restore();
+      }
+
+      // Fokuspunkt: rødt, tykt kryss mens en glidebryter for midtpunkt flyttes (bare på skjermen)
+      if (focusCross) {
+        const b = paper.boundsMm;
+        const fx = b.x + b.w * focusCross.fx;
+        const fy = b.y + b.h * focusCross.fy;
+        const arm = Math.max(4, Math.min(b.w, b.h) * 0.05);
+        p.stroke(220, 30, 30, 235);
+        p.strokeWeight(Math.max(0.8, 3.5 / s));
+        p.line(fx - arm, fy, fx + arm, fy);
+        p.line(fx, fy - arm, fx, fy + arm);
       }
 
       // Penselmarkør for viskelæret
@@ -5328,6 +5699,9 @@ function init() {
   bindStackControls();
   bindStageTools();
   bindLanguage();
+  bindPanelTop();
+  bindTooltipToggle();
+  bindInstall();
   if (typeof window.p5 === 'function') p5inst = createSketch(document.getElementById('canvas-holder'));
   recompute();
 }

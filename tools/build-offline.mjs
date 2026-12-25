@@ -41,6 +41,8 @@ swap(
   '<script type="module" src="sketch.js"></script>',
   `<script>\n// Web Workeren lagt inn som tekst, så den virker fra file://\nglobalThis.__PP_OFFLINE__ = ${JSON.stringify(version)};\nglobalThis.__PP_WORKER_URL__ = URL.createObjectURL(new Blob([${safe(JSON.stringify(worker))}], { type: 'text/javascript' }));\n</script>\n<script>\n${safe(app)}\n</script>`
 );
+// Manifestet hører til nett-appen; offline-filen installeres med zip-filen i stedet
+swap('    <link rel="manifest" href="manifest.webmanifest" />\n', '');
 swap('<title>Urtica OpenPlot</title>', `<title>Urtica OpenPlot (offline ${version})</title>`);
 const icon = (f) => 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets/icon', f)).toString('base64');
 swap('href="assets/icon/urtica-openplot-32.png"', `href="${icon('urtica-openplot-32.png')}"`);

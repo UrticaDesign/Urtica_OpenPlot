@@ -699,3 +699,117 @@ body.hide-help .field-help { display: none !important; }
   background: var(--panel); color: var(--text); border: 1px solid var(--line); border-left: 4px solid var(--head-blue);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); font-size: 13px; line-height: 1.4; pointer-events: none;
 }
+
+/* ---------------------------------------------------------------- Panel i to nivåer (Urtica 25. des.)
+   Nivå 1: tema med helt blått felt. Nivå 2: seksjonene under, med lyseblått felt som før. */
+section.theme { margin: 14px 0 4px; }
+section.theme > .theme-head {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--head-blue);
+  border-radius: 5px;
+  padding: 8px 10px;
+  margin: 0 0 4px;
+}
+:root[data-scheme='dark'] section.theme > .theme-head { color: #0d1726; }
+section.theme > details.group,
+section.theme > .group { padding-left: 6px; }
+
+/* Grønn boks for å velge algoritme, så den skiller seg tydelig fra resten */
+.algo-pick > h2 {
+  background: color-mix(in srgb, #2e9d58 22%, var(--panel)) !important;
+  border-left-color: #2e9d58 !important;
+}
+.algo-box {
+  background: color-mix(in srgb, #2e9d58 10%, var(--panel));
+  border: 2px solid color-mix(in srgb, #2e9d58 55%, var(--panel));
+  border-radius: 8px;
+  padding: 8px;
+  margin: 0 0 10px;
+  display: grid;
+  gap: 6px;
+}
+.algo-box input[type='search'] { width: 100%; box-sizing: border-box; }
+.algo-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+.algo-row select { width: 100%; font-weight: 600; font-size: 14px; }
+.gen-fav { font-size: 18px; line-height: 1; padding: 5px 9px; color: #c99a06; }
+.gen-fav.on { background: color-mix(in srgb, #f2c230 25%, var(--panel)); }
+
+/* Seed står nå nede i algoritmens seksjon */
+#gen-section .seed-row { margin-top: 10px; }
+
+/* Algoritmens navn i den tomme toppkanten av tegneflaten */
+.stage-title {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  max-width: 45%;
+  z-index: 5;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-2);
+  background: var(--overlay);
+  border-radius: 6px;
+  padding: 3px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.stage-title:empty { display: none; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .stage-title { left: 100px; top: 9px; font-size: 13px; max-width: calc(100% - 116px); }
+}
+
+/* «↑ Til toppen»: står fast nederst i panelet når det er rullet ned */
+.panel-top {
+  position: sticky;
+  bottom: 10px;
+  display: block;
+  margin: 12px 0 0 auto;
+  z-index: 10;
+  border-radius: 16px;
+  padding: 6px 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.panel-top.show { visibility: visible; opacity: 0.95; }
+
+/* Lag i oversikten kan skjules på skjermen */
+#layer-legend .legend-item {
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+}
+#layer-legend .legend-item:hover { background: color-mix(in srgb, var(--head-blue) 15%, transparent); }
+#layer-legend .legend-item.off { opacity: 0.45; text-decoration: line-through; }
+#layer-legend .legend-item .eye { margin-right: 4px; font-size: 10px; }
+
+/* Ofte stilte spørsmål */
+details.faq > summary { color: var(--text); font-weight: 600; }
+details.faq p { margin: 0 0 8px 14px; }
+
+/* Installerbar nett-app */
+.install-top { white-space: nowrap; border-color: color-mix(in srgb, #2e9d58 60%, var(--line)); background: color-mix(in srgb, #2e9d58 14%, var(--panel)); font-weight: 600; }
+.install-top[hidden] { display: none; }
+.install-box { background: color-mix(in srgb, #2e9d58 8%, var(--panel)); border: 1px solid color-mix(in srgb, #2e9d58 45%, var(--panel)); border-radius: 8px; padding: 4px 10px 8px; margin: 0 0 12px; }
+.install-box p { margin: 6px 0; }
+.install-list { padding-left: 18px; margin: 4px 0; }
+.install-list li { margin: 0 0 5px; }
+.install-status { color: #2e7d4a; font-weight: 600; }
+.update-toast {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 100;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-left: 4px solid #2e9d58;
+  border-radius: 8px; padding: 8px 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); font-size: 13px;
+}
+@media (max-width: 760px) { .install-top { padding: 5px 7px; font-size: 12px; } }
