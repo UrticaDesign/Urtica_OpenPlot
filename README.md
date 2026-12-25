@@ -47,7 +47,7 @@ som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dan
 ## Bruk på nett
 
 Programmet er en vanlig nettside uten installasjon. Når GitHub Pages er slått på for repoet, ligger det på
-<https://urticadesign.github.io/Penplotter-svg-generator/>.
+<https://urticadesign.github.io/Urtica_OpenPlot/>.
 
 Det virker i Chrome, Edge, Firefox og Safari, på datamaskin (Windows, macOS og Linux), iPad og mobil.
 Bildene og innstillingene dine blir på din egen maskin; de sendes ikke til noen server.
@@ -84,8 +84,8 @@ Koden har ingen byggesteg: bare HTML, CSS og ES-moduler. Den må serveres over H
 ES-moduler ikke lastes fra `file://` (offline-filen over er unntaket).
 
 ```bash
-git clone https://github.com/UrticaDesign/Penplotter-svg-generator.git
-cd Penplotter-svg-generator
+git clone https://github.com/UrticaDesign/Urtica_OpenPlot.git
+cd Urtica_OpenPlot
 python3 -m http.server 8000
 # åpne http://localhost:8000 i nettleseren
 ```
@@ -173,7 +173,7 @@ knots, op art, flow fields, growth, 3D, image to line art, maps from real data (
 paint, text and sound) and shared tools for shapes, fills, stroke effects, frames, proportions and colour.
 The interface is in Norwegian, Danish and English (🌐 menu at the top).
 
-- **Online:** <https://urticadesign.github.io/Penplotter-svg-generator/> (once GitHub Pages is enabled).
+- **Online:** <https://urticadesign.github.io/Urtica_OpenPlot/>.
 - **Offline:** download [`offline/urtica-openplot.html`](offline/urtica-openplot.html) and open it
   in a browser on Windows, macOS or Linux (on Linux: `xdg-open urtica-openplot.html`; Snap/Flatpak
   browsers can only open files in your home folder). For a desktop icon, download

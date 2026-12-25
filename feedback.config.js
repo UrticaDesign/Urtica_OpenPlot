@@ -6,4 +6,4 @@ export const FEEDBACK_EMAIL = '';
 
 // Den offentlige adressen til programmet (GitHub Pages). Delingslenker og QR-koder peker hit,
 // også når programmet åpnes fra testsiden eller offline-filen. Tom = adressen siden ble åpnet fra.
-export const PUBLIC_URL = 'https://urticadesign.github.io/Penplotter-svg-generator/';
+export const PUBLIC_URL = 'https://urticadesign.github.io/Urtica_OpenPlot/';

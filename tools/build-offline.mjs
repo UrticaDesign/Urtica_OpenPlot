@@ -19,7 +19,7 @@ const p5src = fs.readFileSync(p5File, 'utf8');
 if (!p5src.startsWith('/*! p5.js v1.11.13')) throw new Error('Feil p5-versjon: ' + p5src.slice(0, 40));
 
 // Filer som appen henter med relative stier (kart, demobilde), hentes fra GitHub
-const BASE = 'https://raw.githubusercontent.com/UrticaDesign/Penplotter-svg-generator/main/core/offline.js';
+const BASE = 'https://raw.githubusercontent.com/UrticaDesign/Urtica_OpenPlot/main/core/offline.js';
 const common = { bundle: true, format: 'iife', write: false, charset: 'utf8', define: { 'import.meta.url': JSON.stringify(BASE) }, logLevel: 'warning', legalComments: 'inline', minifyWhitespace: true, minifySyntax: true };
 const app = (await esbuild.build({ ...common, entryPoints: [path.join(root, 'sketch.js')] })).outputFiles[0].text;
 const worker = (await esbuild.build({ ...common, entryPoints: [path.join(root, 'core/worker.js')] })).outputFiles[0].text;
