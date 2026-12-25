@@ -8,6 +8,7 @@ import { decodeTerrarium, demSampler, tilesFor } from '../core/elevation.js';
 import { parseMapFile, parseOverpassJson, mergeWays, classifyTags } from '../core/osmData.js';
 import { textPolylines, textWidth } from '../core/strokeFont.js';
 import { maskPolygon, clipToConvex } from '../core/mapGeometry.js';
+import { linkOwnFill } from '../core/ownFill.js';
 import { MAP_PRESETS } from '../core/mapPresets.js';
 
 const LAT = 60.0;
@@ -205,4 +206,16 @@ test('worldMap: verden, Europa og globus gir linjer innenfor arket, uten hopp ov
           if (i && l.name !== 'Gradnett') assert.ok(Math.hypot(x - pl[i - 1][0], y - pl[i - 1][1]) < 60, `langt hopp i ${l.name} ${JSON.stringify(extra)}`);
         }
   }
+});
+
+test('byplan: skraveringen i byggene styres også fra «Fyll og skravering»', () => {
+  const generator = GENERATORS.find((g) => g.meta.id === 'figureGround');
+  const params = { ...defaultParams(generator), fillBuildingsWithHatch: true };
+  const go = (g) => runPipeline({ generator, params, globals: { ...mapGlobals, ...g }, inputs: { mapData } }).layers;
+  const e = { generatorId: 'figureGround', params };
+  const linked = linkOwnFill([e], e, { ...mapGlobals });
+  const n = (layers) => layers.find((l) => l.name === 'Skravur').polylines.length;
+  assert.deepEqual(go(linked).map((l) => l.polylines), go({}).map((l) => l.polylines));
+  assert.ok(n(go({ ...linked, fillInsetMm: 0.8 })) < n(go({})));
+  assert.ok(n(go({ ...linked, fillInsetMm: 0.1 })) > 0);
 });
