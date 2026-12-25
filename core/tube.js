@@ -7,7 +7,7 @@ const rot = ([x, y]) => [-y, x];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
 const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
 const mul = (a, k) => [a[0] * k, a[1] * k];
-const len = (a) => Math.hypot(a[0], a[1]);
+const len = (a) => Math.sqrt(a[0] * a[0] + a[1] * a[1]);
 const unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l]; };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
 const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
@@ -37,8 +37,13 @@ export function removeLoops(pl, win = 40) {
     const u = cross(sub(c, a), r) / den;
     return t > 1e-9 && t < 1 - 1e-9 && u > 1e-9 && u < 1 - 1e-9 ? add(a, mul(r, t)) : null;
   };
+  // To biter kan bare krysse når de ligger nærmere hverandre enn den lengste biten er lang
+  let reach = 0;
+  for (let i = 0; i + 1 < pl.length; i++) reach = Math.max(reach, len(sub(pl[i + 1], pl[i])));
+  reach = reach * 2 + 1e-9;
   for (let i = 0; i + 1 < out.length; i++) {
     for (let j = Math.min(out.length - 2, i + win); j >= i + 2; j--) {
+      if (Math.abs(out[i].q[0] - out[j].q[0]) > reach || Math.abs(out[i].q[1] - out[j].q[1]) > reach) continue;
       const x = segX(out[i].q, out[i + 1].q, out[j].q, out[j + 1].q);
       if (x) {
         out.splice(i + 1, j - i, { q: x, i: out[i + 1].i });
@@ -106,8 +111,8 @@ export function roundKinks(ring, d, minDeg = 30) {
   return out;
 }
 
-/** Antall steder der to streker krysser hverandre (skal være 0 i en riktig tegnet knute). */
-export function countCrossings(pls, { ends = false } = {}) {
+/** Antall steder der to streker krysser hverandre (skal være 0 i en riktig tegnet knute). `at` får punktene. */
+export function countCrossings(pls, { ends = false, at = null } = {}) {
   const segs = [];
   // Endestykkene hoppes over (med mindre ends er satt): der møter under-båndet over-båndets kant
   const e0 = ends ? 0 : 1, e1 = ends ? 1 : 2;
@@ -135,7 +140,7 @@ export function countCrossings(pls, { ends = false } = {}) {
         const t = cross(ca, q) / den, u = cross(ca, r) / den;
         if (t > 1e-6 && t < 1 - 1e-6 && u > 1e-6 && u < 1 - 1e-6) {
           const key = Math.min(l[i], l[j]) * 1e7 + Math.max(l[i], l[j]);
-          if (!done.has(key)) { done.add(key); n++; }
+          if (!done.has(key)) { done.add(key); n++; if (at) at.push(add(A[0], mul(r, t))); }
         }
       }
   return n;
