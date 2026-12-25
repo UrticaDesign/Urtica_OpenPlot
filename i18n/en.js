@@ -4549,5 +4549,19 @@ export const EN = [
 "Got it",
 "Don’t show again",
 "Why does the PDF open in a new tab in Firefox?",
-"Firefox saves the PDF in Downloads and also opens it in a new tab. That is Firefox’s own default for PDF, and a web page cannot turn it off. The file is saved either way. If you want PDFs to be saved only: Settings › General › Applications › PDF › “Save File”. SVG, PNG and the other formats download directly."
+"Firefox saves the PDF in Downloads and also opens it in a new tab. That is Firefox’s own default for PDF, and a web page cannot turn it off. The file is saved either way. If you want PDFs to be saved only: Settings › General › Applications › PDF › “Save File”. SVG, PNG and the other formats download directly.",
+"Design name",
+"For example Bird in forest",
+"The name is used in all file names, with a version number (v#, v# …)",
+"Versions",
+"The versions are stored only in the browser on this device. The image is not stored in the version, so load it again if needed.",
+"If the field is empty, the algorithm name is used in the file name.",
+"Automatic versions are turned off under «File name».",
+"The next download will be v#.",
+"Unchanged since v#: new downloads get the same number.",
+"Restore",
+"v# has been restored. If it uses an image, load it again if the drawing looks wrong.",
+"Automatic versions (v#, v# …) when the design has a name",
+"The design name is typed in the field at the top of the panel. Each download of a changed design gets the next number, and the settings for each version can be restored.",
+"Same as v#: new downloads get the same number."
 ];

@@ -17,6 +17,7 @@ const escapeXml = (s) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
+import { designFileName, versionLabel } from './designVersions.js';
 import { plotOrder } from './plotExtras.js';
 export function polylineToPathData(pl, decimals = 3) {
   let d = `M${fmt(pl[0][0], decimals)} ${fmt(pl[0][1], decimals)}`;
@@ -177,11 +178,12 @@ export function slugify(t, max = 40) {
 }
 
 /**
- * Filnavn fra en mal. Felt: {algoritme} {id} {stil} {format} {retning} {seed} {dato} {tid} {lag} {navn}.
+ * Filnavn fra en mal. Felt: {algoritme} {id} {stil} {format} {retning} {seed} {dato} {tid} {lag} {navn}
+ * {tittel} {år} {penn} {papir} {designnavn} {versjon}.
  * Tomme felt fjernes sammen med skilletegnet foran.
  * Uten mal: {id}_{format}_{orientering}_seed{seed}[_ÅÅÅÅMMDD-TTMMSS] (gammelt format).
  */
-export function buildFilename({ generatorId, format, orientation, seed, ext = 'svg', date = null, template = null, names = null, style = '', layers = 0, setupName = '', title = '', pen = '', paperType = '' }) {
+export function buildFilename({ generatorId, format, orientation, seed, ext = 'svg', date = null, template = null, names = null, style = '', layers = 0, setupName = '', title = '', pen = '', paperType = '', designName = '', version = 0 }) {
   if (!template) {
     // Med dato får hver nedlasting et unikt navn (ÅÅÅÅMMDD-TTMMSS, lokal tid)
     const stamp = date ? `_${timestamp(date)}` : '';
@@ -206,7 +208,15 @@ export function buildFilename({ generatorId, format, orientation, seed, ext = 's
     år: String(d.getFullYear()),
     penn: slugify(pen, 20),
     papir: slugify(paperType, 20),
+    designnavn: designFileName(designName),
+    versjon: versionLabel(version),
   };
+  // Designnavn (Urtica 25. des.): med standardmalen blir filnavnet bare «Navn_v01»; med andre maler
+  // står designnavnet i stedet for algoritmen, og versjonen kommer til slutt
+  if (fields.designnavn && template && !/\{designnavn\}/.test(template)) {
+    if (template === DEFAULT_FILENAME_TEMPLATE) template = '{designnavn}_{versjon}';
+    else template = `${template.replace(/\{algoritme\}/g, '{designnavn}')}${/\{versjon\}/.test(template) ? '' : '_{versjon}'}`;
+  }
   let name = String(template)
     .replace(/[\\/:*?"<>|\n\r\t]+/g, '_')
     // Felt som er tomme, tar med seg skilletegnet foran (f.eks. «_{stil}»)

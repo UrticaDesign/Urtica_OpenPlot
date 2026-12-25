@@ -4549,5 +4549,19 @@ export const DA = [
 "Forstået",
 "Vis ikke igen",
 "Hvorfor åbnes PDF’en i en ny fane i Firefox?",
-"Firefox gemmer PDF’en i Overførsler og åbner den desuden i en ny fane. Det er Firefox’ egen standard for PDF, og en hjemmeside kan ikke slå den fra. Filen er gemt under alle omstændigheder. Vil du have, at PDF’er kun gemmes: Indstillinger › Generelt › Programmer › PDF › «Gem fil». SVG, PNG og de andre formater hentes direkte."
+"Firefox gemmer PDF’en i Overførsler og åbner den desuden i en ny fane. Det er Firefox’ egen standard for PDF, og en hjemmeside kan ikke slå den fra. Filen er gemt under alle omstændigheder. Vil du have, at PDF’er kun gemmes: Indstillinger › Generelt › Programmer › PDF › «Gem fil». SVG, PNG og de andre formater hentes direkte.",
+"Designnavn",
+"For eksempel Fugl i skov",
+"Navnet bruges i alle filnavne, med versionsnummer (v#, v# …)",
+"Versioner",
+"Versionerne gemmes kun i browseren på denne enhed. Billedet gemmes ikke i versionen, så indlæs det igen om nødvendigt.",
+"Er feltet tomt, bruges navnet på algoritmen i filnavnet.",
+"Automatiske versioner er slået fra under «Filnavn».",
+"Næste download bliver v#.",
+"Uændret siden v#: nye downloads får samme nummer.",
+"Hent frem",
+"v# er hentet frem. Har den et billede, så indlæs det igen, hvis tegningen ser forkert ud.",
+"Automatiske versioner (v#, v# …) når designet har et navn",
+"Designnavnet skrives i feltet øverst i panelet. Hver download af et ændret design får næste nummer, og indstillingerne for hver version kan hentes frem igen.",
+"Samme som v#: nye downloads får samme nummer."
 ];

@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = '1e3bb037429d';
+const VERSION = '729d37a88020';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 const P5_URL = 'https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js';
@@ -21,6 +21,7 @@ const FILES = ["./",
   "core/customShape.js",
   "core/delaunay.js",
   "core/demTools.js",
+  "core/designVersions.js",
   "core/download.js",
   "core/edgeTrace.js",
   "core/elevation.js",

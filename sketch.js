@@ -27,6 +27,7 @@ import { imageColors } from './core/imageColors.js';
 import { PROFILE_KEYS, listProfiles, getProfile, saveProfile, deleteProfile, makeProfile, parseProfileText, analyzeDrawing, evaluateProfile } from './core/penProfile.js';
 import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
 import { compactPreset, expandPreset, encodeCode, decodeCode, chunkCode } from './core/shareCode.js';
+import { designHash, peekVersion, registerVersion, listVersions, removeVersion, listDesigns, versionLabel } from './core/designVersions.js';
 import qrcode from './vendor/qrcode.mjs';
 import { FEEDBACK_EMAIL, PUBLIC_URL } from './feedback.config.js';
 import { exportPDF, describeImage, dataUrlToBytes } from './core/pdfExporter.js';
@@ -1495,7 +1496,7 @@ function onGlobalChange(key, value) {
   if (/^fxCenter[XY]Pct$/.test(key)) showFocusCross({ key, type: 'range', min: 0 }, value, state.globals);
   favControls.get(key)?._set?.(value);
   if (key === 'fileNamePreset' && value !== 'custom' && FILENAME_PRESETS[value]) setGlobal('fileNameTemplate', FILENAME_PRESETS[value]);
-  if (key === 'fileNameTemplate' || key === 'fileNamePreset' || key === 'fileTitle') updateFilenamePreview();
+  if (key === 'fileNameTemplate' || key === 'fileNamePreset' || key === 'fileTitle' || key === 'designVersions') updateFilenamePreview();
   if (key === 'layerCount') refreshGenRelevance();
   if (/^fx[123]Type$/.test(key) || key === 'fillDensityVariation' || key === 'fillShow') updateImagePanelVisibility();
 
@@ -2155,8 +2156,11 @@ function autoSuggestForImage() {
 
 /** Navneforslag for nye oppsett (Urtica 25. des.): «<Algoritme> N», første ledige nummer. Kan overskrives. */
 function suggestPresetName() {
-  const base = tr(currentGenerator().meta.name);
+  const design = String(state.globals.designName || '').trim();
   const taken = new Set(listPresets().map((p) => (typeof p === 'string' ? p : p.name)));
+  // Designnavnet foreslås først (Urtica 25. des.)
+  if (design && !taken.has(design)) return design;
+  const base = design || tr(currentGenerator().meta.name);
   let n = 1;
   while (taken.has(`${base} ${n}`)) n++;
   return `${base} ${n}`;
@@ -3970,7 +3974,106 @@ function filenameFields() {
   };
 }
 
-function filename(ext) {
+// ---------------------------------------------------------------- designnavn og versjoner
+const designNameNow = () => String(state.globals.designName || '').trim();
+const versionsOn = () => state.globals.designVersions !== false;
+/** Bildet som tegningen bygger på (navn, størrelse, viskelær og pensel), så et nytt bilde gir ny versjon. */
+function designImageId() {
+  const entries = state.stack.length > 1 ? state.stack.filter((e) => e.enabled !== false) : [{ generatorId: state.generatorId }];
+  if (!currentImage || !entries.some((e) => getGenerator(e.generatorId).meta.usesImage)) return '';
+  return `${currentImage.name}:${currentImage.width}x${currentImage.height}:${eraser.version}:${tone.version}`;
+}
+const currentDesignHash = () => designHash(currentPreset(), designImageId());
+/** Versjonsnummeret til filnavnet. peek = bare se (forhåndsvisningen), ellers lagres en ny versjon når designet er endret. */
+function designVersion(peek) {
+  const name = designNameNow();
+  if (!name || !versionsOn()) return 0;
+  const hash = currentDesignHash();
+  const next = peekVersion(name, hash);
+  if (peek || !next.isNew) return next.v;
+  const v = registerVersion(name, hash, { setup: compactPreset(currentPreset(), genDefaults, defaultGlobals()), thumb: thumbnailDataUrl(72) });
+  queueMicrotask(updateDesignVersionInfo);
+  return v;
+}
+
+function updateDesignVersionInfo() {
+  const info = document.getElementById('design-version');
+  const box = document.getElementById('design-versions');
+  if (!info) return;
+  const name = designNameNow();
+  if (!name) {
+    info.textContent = tr('Står feltet tomt, brukes navnet på algoritmen i filnavnet.');
+  } else if (!versionsOn()) {
+    info.textContent = tr('Automatiske versjoner er slått av under «Filnavn».');
+  } else {
+    const p = peekVersion(name, currentDesignHash());
+    info.textContent = p.isNew ? tr(`Neste nedlasting blir ${versionLabel(p.v)}.`) : tr(`Samme som ${versionLabel(p.v)}: nye nedlastinger får samme nummer.`);
+  }
+  renderVersionList();
+  const list = document.getElementById('design-names');
+  if (list) list.replaceChildren(...listDesigns().map((d) => Object.assign(document.createElement('option'), { value: d.name })));
+  if (box) box.hidden = !name || !listVersions(name).length;
+}
+
+function renderVersionList() {
+  const ul = document.getElementById('design-version-list');
+  if (!ul) return;
+  const name = designNameNow();
+  const versions = name ? listVersions(name).slice().reverse() : [];
+  ul.replaceChildren(
+    ...versions.map((x) => {
+      const li = document.createElement('li');
+      if (x.thumb) {
+        const img = document.createElement('img');
+        img.src = x.thumb;
+        img.alt = '';
+        li.append(img);
+      }
+      const label = document.createElement('span');
+      label.className = 'no-i18n';
+      const d = new Date(x.created);
+      label.textContent = `${versionLabel(x.v)} · ${d.toLocaleDateString(getLang())} ${d.toLocaleTimeString(getLang(), { hour: '2-digit', minute: '2-digit' })}`;
+      const load = document.createElement('button');
+      load.type = 'button';
+      load.className = 'link';
+      load.textContent = tr('Hent fram');
+      load.addEventListener('click', () => {
+        recordNow();
+        applyPreset(expandPreset(x.setup, genDefaults, defaultGlobals()), { keepSeed: false, keepName: true });
+        const st = document.getElementById('design-status');
+        if (st) st.textContent = tr(`${versionLabel(x.v)} er hentet fram. Har den et bilde, last det inn på nytt om tegningen ser feil ut.`);
+      });
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'link';
+      del.textContent = tr('Slett');
+      del.addEventListener('click', () => {
+        removeVersion(name, x.v);
+        updateDesignVersionInfo();
+      });
+      li.append(label, load, del);
+      return li;
+    })
+  );
+}
+
+function bindDesignName() {
+  const input = document.getElementById('design-name');
+  if (!input) return;
+  input.value = state.globals.designName || '';
+  input.addEventListener('input', () => {
+    state.globals.designName = input.value;
+    updateFilenamePreview();
+    refreshPresetNameSuggestion();
+    saveState();
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) input.blur();
+  });
+  updateDesignVersionInfo();
+}
+
+function filename(ext, { peek = false } = {}) {
   return buildFilename({
     generatorId: state.generatorId,
     format: state.globals.paperFormat,
@@ -3981,6 +4084,8 @@ function filename(ext) {
     // Ferdige maler leses alltid fra listen, så eldre lagrede maler (med stående/liggende) ikke henger igjen
     template: (state.globals.fileNamePreset !== 'custom' && FILENAME_PRESETS[state.globals.fileNamePreset]) || state.globals.fileNameTemplate || DEFAULT_FILENAME_TEMPLATE,
     ...filenameFields(),
+    designName: designNameNow(),
+    version: designVersion(peek),
   });
 }
 
@@ -3993,8 +4098,9 @@ function updateFilenamePreview() {
   label.textContent = 'Eksempel';
   const name = document.createElement('code');
   name.className = 'no-i18n';
-  name.textContent = filename('svg');
+  name.textContent = filename('svg', { peek: true });
   el.replaceChildren(label, ': ', name);
+  updateDesignVersionInfo();
 }
 
 // Samlet nedlasting: mens «collector» er en liste, samles filene der i stedet for å lastes ned én og én
@@ -5376,14 +5482,15 @@ function bindHistoryControls() {
   });
 }
 
-function applyPreset(preset) {
+function applyPreset(preset, opts = {}) {
   const gen = getGenerator(preset.generatorId);
   if (gen.meta.id !== preset.generatorId) {
     presetStatus(`Ukjent generator: ${preset.generatorId}`);
     return;
   }
-  const keepSeed = document.getElementById('preset-keep-seed').checked;
+  const keepSeed = opts.keepSeed ?? document.getElementById('preset-keep-seed').checked;
   const seed = state.globals.seed;
+  const designName = state.globals.designName;
   state.generatorId = gen.meta.id;
   state.paramsByGenerator[gen.meta.id] = { ...defaultParams(gen), ...preset.params };
   state.globals = { ...state.globals, ...(preset.globals || {}) };
@@ -5399,6 +5506,10 @@ function applyPreset(preset) {
     state.activeLayer = 0;
   }
   if (keepSeed || !preset.globals?.seed) state.globals.seed = seed;
+  // Designnavnet følger det du arbeider med, ikke oppsettet som hentes
+  if (opts.keepName || !preset.globals?.designName) state.globals.designName = designName;
+  const dn = document.getElementById('design-name');
+  if (dn) dn.value = state.globals.designName || '';
   // Oppdater hele panelet
   document.getElementById('generator-select').value = state.generatorId;
   document.getElementById('seed-input').value = state.globals.seed;
@@ -7012,6 +7123,7 @@ function init() {
   bindGuide();
   bindUpdateCheck();
   bindFirefoxPdfNote();
+  bindDesignName();
   bindPanelResizer();
   if (typeof window.p5 === 'function') p5inst = createSketch(document.getElementById('canvas-holder'));
   recompute();

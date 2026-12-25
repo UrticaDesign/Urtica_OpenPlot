@@ -85,6 +85,17 @@
         </div>
         <p id="generator-desc" class="muted gen-desc"></p>
         <p id="generator-credits" class="muted gen-credits"></p>
+        <div class="design-name-box" id="design-name-box">
+          <label class="design-name-label" for="design-name">Designnavn</label>
+          <input id="design-name" type="text" maxlength="60" list="design-names" placeholder="For eksempel Fugl i skog" autocomplete="off" title="Navnet brukes i alle filnavn, med versjonsnummer (v01, v02 …)" />
+          <datalist id="design-names"></datalist>
+          <p id="design-version" class="muted design-version"></p>
+          <details class="sub" id="design-versions" hidden><summary>Versjoner</summary>
+            <ul id="design-version-list" class="version-list"></ul>
+            <p id="design-status" class="muted status"></p>
+            <p class="muted">Versjonene lagres bare i nettleseren på denne enheten. Bildet lagres ikke i versjonen, så last det inn på nytt om nødvendig.</p>
+          </details>
+        </div>
         <label class="field checkbox keep-switch" title="Når du bytter algoritme, legges den nye oppå som et eget lag i stedet for å erstatte den du har">
           <input id="keep-on-switch" type="checkbox" />
           <span>Behold forrige algoritme som lag når du bytter</span>

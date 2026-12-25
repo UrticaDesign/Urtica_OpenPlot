@@ -377,6 +377,7 @@ export const GLOBAL_SECTIONS = [
 GLOBAL_SECTIONS.push({
   title: 'Filnavn',
   params: [
+    { key: 'designVersions', label: 'Automatiske versjoner (v01, v02 …) når designet har navn', type: 'checkbox', default: true, previewOnly: true, help: 'Designnavnet skrives i feltet øverst i panelet. Hver nedlasting av et endret design får neste nummer, og innstillingene for hver versjon kan hentes fram igjen.' },
     { key: 'fileNamePreset', label: 'Mal', type: 'select', options: [...Object.keys(FILENAME_PRESETS), 'custom'], labels: FILENAME_PRESET_LABELS, default: 'standard', previewOnly: true },
     { key: 'fileTitle', label: 'Tittel på verket (brukes i {tittel})', type: 'text', singleLine: true, default: '', previewOnly: true, showIf: (g) => g.fileNamePreset === 'exhibition' || /\{tittel\}/.test(g.fileNameTemplate || '') },
     { key: 'fileNameTemplate', label: 'Egen mal for filnavn', type: 'text', singleLine: true, default: DEFAULT_FILENAME_TEMPLATE, previewOnly: true, showIf: { fileNamePreset: 'custom' } },

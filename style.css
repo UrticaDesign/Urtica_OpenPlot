@@ -901,3 +901,12 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .made-by .app-version { display: block; font-size: 11px; margin-top: 2px; }
 /* Installer-knappen: fremgangsmåten for nettleseren som brukes nå */
 .install-here { border-left: 3px solid var(--accent, #e8792b); padding: 4px 8px; background: var(--overlay, rgba(0,0,0,.04)); border-radius: 4px; }
+/* Designnavn og versjoner øverst i panelet */
+.design-name-box { margin: 6px 0 8px; }
+.design-name-box input { width: 100%; box-sizing: border-box; }
+.design-version { margin: 3px 0 0; font-size: 12px; }
+.version-list { list-style: none; padding: 0; margin: 4px 0; max-height: 260px; overflow: auto; }
+.version-list li { display: flex; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--track, #ddd); font-size: 12px; }
+.version-list img { width: 36px; height: 36px; object-fit: contain; background: #fff; border: 1px solid var(--track, #ddd); border-radius: 3px; }
+.version-list span { flex: 1; }
+.design-name-label { display: block; font-weight: 600; margin-bottom: 3px; }

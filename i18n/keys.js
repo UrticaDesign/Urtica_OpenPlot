@@ -4550,5 +4550,19 @@ export const KEYS = [
 "Skjønner",
 "Ikke vis igjen",
 "Hvorfor åpnes PDF-en i en ny fane i Firefox?",
-"Firefox lagrer PDF-en i Nedlastinger og åpner den i tillegg i en ny fane. Det er Firefox sin egen standard for PDF, og en nettside kan ikke slå den av. Filen er lagret uansett. Vil du at PDF-er bare skal lagres: Innstillinger › Generelt › Programmer › PDF › «Lagre fil». SVG, PNG og de andre formatene lastes ned direkte."
+"Firefox lagrer PDF-en i Nedlastinger og åpner den i tillegg i en ny fane. Det er Firefox sin egen standard for PDF, og en nettside kan ikke slå den av. Filen er lagret uansett. Vil du at PDF-er bare skal lagres: Innstillinger › Generelt › Programmer › PDF › «Lagre fil». SVG, PNG og de andre formatene lastes ned direkte.",
+"Designnavn",
+"For eksempel Fugl i skog",
+"Navnet brukes i alle filnavn, med versjonsnummer (v#, v# …)",
+"Versjoner",
+"Versjonene lagres bare i nettleseren på denne enheten. Bildet lagres ikke i versjonen, så last det inn på nytt om nødvendig.",
+"Står feltet tomt, brukes navnet på algoritmen i filnavnet.",
+"Automatiske versjoner er slått av under «Filnavn».",
+"Neste nedlasting blir v#.",
+"Uendret siden v#: nye nedlastinger får samme nummer.",
+"Hent fram",
+"v# er hentet fram. Har den et bilde, last det inn på nytt om tegningen ser feil ut.",
+"Automatiske versjoner (v#, v# …) når designet har navn",
+"Designnavnet skrives i feltet øverst i panelet. Hver nedlasting av et endret design får neste nummer, og innstillingene for hver versjon kan hentes fram igjen.",
+"Samme som v#: nye nedlastinger får samme nummer."
 ];
