@@ -116,6 +116,24 @@ Hvert lag får sit eget lagnummer i filen og kan plottes med sin egen pen. Når 
 | Enkelt motiv med mørke omrids | [[gen:stringArt]], [[gen:greedyLines]] | Mange små detaljer |
 | Ikon eller lille motiv med få toner | [[gen:crossStitch]] | Detaljerige fotos |
 
+### Farvelæg et foto i flere lag {#fargelag}
+
+Et foto kan blive en præcis stregtegning med løse farver under, ét lag pr. farve.
+
+1. Vælg [[gen:preciseLines]], og indlæs billedet.
+2. Vælg [[Antall fargelag]], og tryk på [[Bygg bildet i lag]]. De lag, du havde i forvejen, erstattes. [[↶ Angre]] henter dem tilbage.
+3. Tryk på et lag på listen for at ændre dets indstillinger. Farvefeltet ved siden af navnet skifter lagets farve, og ↺ henter farven fra billedet tilbage.
+4. Brug ▲ og ▼ til at ændre rækkefølgen. Laget nederst på listen tegnes sidst og ligger øverst på papiret.
+
+| Du vil have | Ændr dette |
+|---|---|
+| Flere eller færre detaljer i stregen | [[Hvor mange detaljer]] og [[Fineste detalj (grov ← → fin; mm)]] |
+| Løsere eller strammere farve | [[Hvor løst det fargelegges (presist ← → løst)]] |
+| Tættere farve | [[Avstand mellom strøkene (mm)]] |
+| Farve, der ligger lidt ved siden af stregen | [[Forskyv fargen sidelengs (mm)]] |
+
+Et skarpt foto med ensartet baggrund giver det bedste resultat. Plot lyse farver først og stregen til sidst.
+
 ### Gør billedet klar {#bildeklar}
 
 Åbn [[Bildejustering (beskjæring, bakgrunn, tone …)]] under billedet.

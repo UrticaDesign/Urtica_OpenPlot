@@ -175,8 +175,11 @@ main > h2:first-child { break-before: page; }
 h3 { font-size: 12.5pt; margin: 7mm 0 2mm; break-after: avoid; }
 h2 .no, h3 .no { color: #b85510; margin-right: 1.5mm; }
 p { margin: 0 0 3mm; orphans: 3; widows: 3; }
-/* Tysk tekst er lengre: litt tettere, så kapitlene ikke får en nesten tom side til slutt */
-:lang(de) main { font-size: 96%; line-height: 1.46; }
+/* Tysk og engelsk: litt tettere, så kapitlene ikke får en nesten tom side til slutt */
+:lang(de) main { font-size: 95%; line-height: 1.44; }
+:lang(de) h3 { margin-top: 5mm; }
+:lang(de) td { padding-block: 1.3mm; }
+:lang(en) main { font-size: 97%; line-height: 1.46; }
 ul, ol { margin: 0 0 3.5mm; padding-left: 6mm; }
 li { margin-bottom: 1.2mm; }
 .cover { min-height: 215mm; }
@@ -202,6 +205,7 @@ thead { display: table-header-group; }
 .thumb { width: 21mm; height: 27mm; object-fit: contain; vertical-align: middle; margin-right: 3mm; border: 1px solid #d9dce1; background: #fff; }
 .thumb.none { display: inline-flex; align-items: center; text-align: center; font-size: 7pt; color: #666; padding: 1mm; }
 #datakilder ~ ul { font-size: 8.8pt; line-height: 1.42; }
+:lang(de) #datakilder ~ ul { font-size: 8.6pt; line-height: 1.4; }
 .tip { background: #e9f5ec; border-left: 3px solid #2e9d58; padding: 2.4mm 3.5mm; margin: 3mm 0 5mm; break-inside: avoid; }
 .shot.sim { width: 112mm; }
 .shot.overview { width: 150mm; }
