@@ -116,6 +116,24 @@ Jede Ebene bekommt in der Datei eine eigene Ebenennummer und kann mit einem eige
 | Einfaches Motiv mit dunklen Umrissen | [[gen:stringArt]], [[gen:greedyLines]] | Viele kleine Details |
 | Symbol oder kleines Motiv mit wenigen Tönen | [[gen:crossStitch]] | Detailreiche Fotos |
 
+### Ein Foto in mehreren Ebenen ausmalen {#fargelag}
+
+Aus einem Foto kann eine präzise Strichzeichnung mit lockeren Farben darunter werden, eine Ebene pro Farbe.
+
+1. Wähle [[gen:preciseLines]] und lade das Bild.
+2. Wähle [[Antall fargelag]] und drücke [[Bygg bildet i lag]]. Die bisherigen Ebenen werden ersetzt. [[↶ Angre]] holt sie zurück.
+3. Klicke auf eine Ebene in der Liste, um ihre Einstellungen zu ändern. Das Farbfeld neben dem Namen ändert die Farbe der Ebene, und ↺ holt die Farbe aus dem Bild zurück.
+4. Mit ▲ und ▼ änderst du die Reihenfolge. Die unterste Ebene in der Liste wird zuletzt gezeichnet und liegt auf dem Papier oben.
+
+| Du möchtest | Ändere das |
+|---|---|
+| Mehr oder weniger Details im Strich | [[Hvor mange detaljer]] und [[Fineste detalj (grov ← → fin; mm)]] |
+| Lockerere oder strengere Farbe | [[Hvor løst det fargelegges (presist ← → løst)]] |
+| Dichtere Farbe | [[Avstand mellom strøkene (mm)]] |
+| Farbe, die leicht neben dem Strich liegt | [[Forskyv fargen sidelengs (mm)]] |
+
+Ein scharfes Foto mit gleichmäßigem Hintergrund ergibt das beste Resultat. Plotte helle Farben zuerst und den Strich zuletzt.
+
 ### Das Bild vorbereiten {#bildeklar}
 
 Öffne [[Bildejustering (beskjæring, bakgrunn, tone …)]] unter dem Bild.

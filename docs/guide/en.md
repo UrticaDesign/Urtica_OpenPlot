@@ -116,6 +116,24 @@ Each layer gets its own layer number in the file and can be plotted with its own
 | Simple subject with dark outlines | [[gen:stringArt]], [[gen:greedyLines]] | Many small details |
 | Icon or small subject with few tones | [[gen:crossStitch]] | Highly detailed photos |
 
+### Colour a photo in several layers {#fargelag}
+
+A photo can become a precise line drawing with loose colours underneath, one layer per colour.
+
+1. Choose [[gen:preciseLines]] and load the image.
+2. Choose [[Antall fargelag]] and press [[Bygg bildet i lag]]. The layers you already had are replaced. [[↶ Angre]] brings them back.
+3. Click a layer in the list to change its settings. The colour box next to the name changes the colour of the layer, and ↺ brings back the colour from the image.
+4. Use ▲ and ▼ to change the order. The layer at the bottom of the list is drawn last and lies on top on the paper.
+
+| You want | Change this |
+|---|---|
+| More or less detail in the line | [[Hvor mange detaljer]] and [[Fineste detalj (grov ← → fin; mm)]] |
+| Looser or tighter colour | [[Hvor løst det fargelegges (presist ← → løst)]] |
+| Denser colour | [[Avstand mellom strøkene (mm)]] |
+| Colour that sits slightly beside the line | [[Forskyv fargen sidelengs (mm)]] |
+
+A sharp photo with an even background gives the best result. Plot light colours first and the line last.
+
 ### Prepare the image {#bildeklar}
 
 Open [[Bildejustering (beskjæring, bakgrunn, tone …)]] below the image.

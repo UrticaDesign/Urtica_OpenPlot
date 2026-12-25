@@ -48,7 +48,7 @@ export function deletePreset(name) {
 export function makePreset({ generatorId, params, globals, stack = null }) {
   const out = { app: 'penplotter-generator', version: PRESET_VERSION, generatorId, params: { ...params }, globals: { ...globals } };
   // Lagstabel (flere generatorer oppå hverandre) tas med når den har mer enn ett lag
-  if (stack && stack.length > 1) out.stack = stack.map((e) => ({ generatorId: e.generatorId, params: { ...e.params }, enabled: e.enabled !== false, shapeArea: e.shapeArea }));
+  if (stack && stack.length > 1) out.stack = stack.map((e) => ({ generatorId: e.generatorId, params: { ...e.params }, enabled: e.enabled !== false, shapeArea: e.shapeArea, color: e.color }));
   return out;
 }
 

@@ -95,6 +95,11 @@ function composite(s, l) {
     const items = s.slice(0, s.length - dot.length).split(', ');
     if (items.every((x) => m.has(x.replace(NUM, '#')))) out = items.map((x) => t(x, l)).join(', ') + dot;
   }
+  if (out == null && s.includes(' – ')) {
+    // Lagnavn fra lagstabelen: «Foto til skisse – Kontur»
+    const parts = s.split(' – ');
+    if (parts.every((x) => m.has(x.replace(NUM, '#')))) out = parts.map((x) => t(x, l)).join(' – ');
+  }
   if (compositeCache.size > 3000) compositeCache.clear();
   compositeCache.set(id, out);
   return out;
