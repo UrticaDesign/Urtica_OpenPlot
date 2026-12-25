@@ -24,5 +24,7 @@ test('manifestet har navn, start og ikoner i 192 og 512 px', () => {
 test('alle filene i sw.js finnes', () => {
   const s = fs.readFileSync('sw.js', 'utf8');
   const files = JSON.parse(s.match(/const FILES = (\[[\s\S]*?\]);/)[1]);
-  for (const f of files) if (f !== './') assert.ok(fs.existsSync(f), f);
+  const guides = JSON.parse(s.match(/const GUIDES = (\[[\s\S]*?\]);/)[1]);
+  assert.ok(guides.length >= 3);
+  for (const f of [...files, ...guides]) if (f !== './') assert.ok(fs.existsSync(f), f);
 });

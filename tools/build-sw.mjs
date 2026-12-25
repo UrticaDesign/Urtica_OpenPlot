@@ -4,12 +4,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { GUIDES } from './build-guide.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const P5_URL = 'https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js';
 const include = ['index.html', 'style.css', 'sketch.js', 'feedback.config.js', 'manifest.webmanifest', 'LICENSE'];
 const dirs = ['core', 'generators', 'i18n', 'vendor', 'assets/icon'];
-const extra = ['assets/urtica-design-logo.png', 'assets/demo-ammonite.jpg', 'assets/guide/veiledning-nb.pdf', 'assets/guide/vejledning-da.pdf', 'assets/guide/guide-en.pdf'];
+const extra = ['assets/urtica-design-logo.png', 'assets/demo-ammonite.jpg'];
+// Veiledningen har sitt eget lager: PDF-ene er store og hentes bare på nytt når de er endret
+const guides = Object.values(GUIDES).map((g) => `assets/guide/${g.file}`).filter((f) => fs.existsSync(path.join(root, f)));
+const guideHash = crypto.createHash('sha256');
+for (const f of guides) guideHash.update(f).update(fs.readFileSync(path.join(root, f)));
 const files = [...include];
 const walk = (d) => {
   for (const name of fs.readdirSync(path.join(root, d)).sort()) {
@@ -21,10 +26,12 @@ const walk = (d) => {
 };
 for (const d of dirs) walk(d);
 for (const f of extra) if (fs.existsSync(path.join(root, f))) files.push(f);
+const guideVersion = guideHash.digest('hex').slice(0, 12);
 // core/version.js og version.json lages her og holdes utenfor hashen (de inneholder den)
 const VERSION_JS = 'core/version.js';
 const hash = crypto.createHash('sha256');
 for (const f of files) if (f !== VERSION_JS) hash.update(f).update(fs.readFileSync(path.join(root, f)));
+hash.update(guideVersion);
 const version = hash.digest('hex').slice(0, 12);
 // Datoen for utgaven beholdes så lenge innholdet er det samme, ellers settes den til nå
 let built = new Date().toISOString().slice(0, 16) + 'Z';
@@ -48,6 +55,9 @@ const sw = `// Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 const VERSION = '${version}';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
+// Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
+const GUIDE = 'urtica-openplot-guide-${guideVersion}';
+const GUIDES = ${JSON.stringify(guides, null, 0).replace(/","/g, '",\n  "')};
 const P5_URL = '${P5_URL}';
 const FILES = ${JSON.stringify(['./', ...files], null, 0).replace(/","/g, '",\n  "')};
 
@@ -70,6 +80,19 @@ self.addEventListener('install', (e) => {
       } catch {
         /* p5 lagres neste gang appen er på nett */
       }
+      // Mangler en PDF, installeres appen likevel. Den hentes da fra nettet når den trengs
+      const g = await caches.open(GUIDE);
+      await Promise.all(
+        GUIDES.map(async (f) => {
+          try {
+            if (await g.match(f)) return;
+            const res = await fetch(new Request(f + '?v=${guideVersion}', { cache: 'reload' }));
+            if (res.ok) await g.put(f, res);
+          } catch {
+            /* hentes neste gang */
+          }
+        })
+      );
       await self.skipWaiting();
     })()
   );
@@ -78,7 +101,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     (async () => {
-      for (const k of await caches.keys()) if (k.startsWith('urtica-openplot-') && k !== CACHE && k !== RUNTIME) await caches.delete(k);
+      for (const k of await caches.keys()) if (k.startsWith('urtica-openplot-') && k !== CACHE && k !== RUNTIME && k !== GUIDE) await caches.delete(k);
       await self.clients.claim();
     })()
   );
@@ -100,12 +123,12 @@ self.addEventListener('fetch', (e) => {
     (async () => {
       // Programfilene fra denne utgavens lager først, så eventuelle data hentet underveis
       const opts = { ignoreSearch: same && (req.mode === 'navigate' || url.searchParams.has('v')) };
-      const hit = (await (await caches.open(CACHE)).match(req, opts)) || (await (await caches.open(RUNTIME)).match(req));
+      const hit = (await (await caches.open(CACHE)).match(req, opts)) || (await (await caches.open(GUIDE)).match(req)) || (await (await caches.open(RUNTIME)).match(req));
       if (hit) return hit;
       try {
         const res = await fetch(req);
         // Kartdata og andre filer som hentes ved bruk, lagres også, så de virker uten nett neste gang
-        if (res.ok && same) (await caches.open(RUNTIME)).put(req, res.clone());
+        if (res.ok && same) (await caches.open(url.pathname.includes('/assets/guide/') ? GUIDE : RUNTIME)).put(req, res.clone());
         return res;
       } catch (err) {
         if (req.mode === 'navigate') return (await caches.match('./')) || Response.error();
@@ -129,4 +152,4 @@ if (process.argv.includes('--check')) {
 fs.writeFileSync(path.join(root, 'sw.js'), sw);
 fs.writeFileSync(path.join(root, VERSION_JS), versionJs);
 fs.writeFileSync(path.join(root, 'version.json'), versionJson);
-console.log(`sw.js: ${files.length + 1} filer, versjon ${version}`);
+console.log(`sw.js: ${files.length + 1} filer og ${guides.length} veiledninger, versjon ${version}`);
