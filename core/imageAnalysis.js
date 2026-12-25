@@ -280,6 +280,14 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
       notes.push(`${p.pointCount} punkter ut fra arkstørrelse og hvor mørkt bildet er.`);
       break;
     }
+    case 'shortStrokes': {
+      const cov = clamp(st.inkCoverage ?? ink, 0.03, 0.9);
+      p.strokeCount = Math.round(clamp(area * cov * 0.35, 1500, 30000) / 100) * 100;
+      p.toneCurve = round(st.highKey ? 1 : st.lowKey ? 1.7 : 1.3, 0.05);
+      p.direction = st.edgeDensity > 0.05 ? 'contour' : 'cross';
+      notes.push(`${p.strokeCount} streker ut fra arkstørrelse og hvor mørkt bildet er.`);
+      break;
+    }
     case 'imageFlow':
       p.direction = st.edgeDensity > 0.05 ? 'contour' : 'gradient';
       p.minSpacingMm = round(clamp(short / 260, 0.5, 1.2), 0.05);
@@ -349,6 +357,7 @@ export const IMAGE_NEEDS = {
   photoSketch: 'Beste bilde: tydelige kanter og rolig bakgrunn. Uskarpe foto gir rotete streker.',
   centerline: 'Beste bilde: strektegning, gravyr eller håndskrift med mørke linjer på lys bakgrunn.',
   vectorize: 'Beste bilde: tydelige flater og kanter, få farger. Logoer, silhuetter og illustrasjoner.',
+  shortStrokes: 'Beste bilde: tydelig lys og skygge. Konturfølgende retning passer portretter og dyr; kryss passer flater.',
   stippling: 'Beste bilde: tydelig lys og skygge og ren hvit bakgrunn. Grå, strukturert bakgrunn gir prikker overalt (bruk rens av løse prikker).',
   tspArt: 'Beste bilde: sterk kontrast og ren bakgrunn. Motivet bør fylle bildet.',
   halftone: 'Beste bilde: myke overganger med både mørke og lyse partier. Bleke bilder: hev svartpunktet i tonekurven.',

@@ -501,11 +501,17 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
   let base = 0;
   const multi = entries.length > 1;
   entries.forEach((entry, k) => {
+    // Mindre design regnes ut på nytt i det mindre området (Urtica 25. des.), så strekene får
+    // samme tetthet i mm i stedet for å krympe sammen. Større design skaleres som før.
+    const ep = entry.params || {};
+    const scaleK = (ep.designScalePct ?? 100) / 100;
+    const recompute = scaleK < 0.999 && ep.designRecompute !== false;
+    const eb = recompute ? designBounds(boundsMm, ep) : boundsMm;
     const raw = entry.generator.generate({
       widthMm: paper.widthMm,
       heightMm: paper.heightMm,
       margins: paper.margins,
-      boundsMm,
+      boundsMm: eb,
       params: { ...entry.params, layerCount },
       rng: k === 0 ? rng : createRng(hashSeed(seed, 1000 + k)),
       noise,
@@ -519,7 +525,9 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       shapeWall: entry.shapeArea && entry.shapeArea !== 'global' ? null : entry.generator.meta.shapeAware ? shapeOutline : shapeWall,
     });
     let maxIdx = -1;
-    const turned = placeDesign(rotateDesign(raw || [], boundsMm, entry.params.designRotateDeg, entry.params.designRotateFit !== false), boundsMm, entry.params);
+    const turned = recompute
+      ? clipLayers(rotateDesign(raw || [], eb, ep.designRotateDeg, ep.designRotateFit !== false), boundsMm)
+      : placeDesign(rotateDesign(raw || [], boundsMm, entry.params.designRotateDeg, entry.params.designRotateFit !== false), boundsMm, entry.params);
     for (const layer of turned) {
       // Vanligvis høyst 6 lag per algoritme; maling kan ha flere (én farge per lag)
       const local = Math.max(0, Math.min((entry.generator.meta.maxLayers ?? 6) - 1, layer.layerIndex | 0));
@@ -572,6 +580,14 @@ export function rotateDesign(layers, b, deg, fit = true) {
   const k = Math.min(1, mx > 0 ? limX / mx : 1, my > 0 ? limY / my : 1);
   if (k >= 0.9999) return out;
   return out.map((l) => ({ ...l, polylines: l.polylines.map((pl) => pl.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k])) }));
+}
+
+/** Området et mindre design tegnes i: samme midte og flytting som placeDesign. */
+export function designBounds(b, p = {}) {
+  const k = (p.designScalePct ?? 100) / 100;
+  const dx = ((p.designOffsetXPct ?? 0) / 100) * b.w, dy = ((p.designOffsetYPct ?? 0) / 100) * b.h;
+  const w = b.w * k, h = b.h * k;
+  return { x: b.x + (b.w - w) / 2 + dx, y: b.y + (b.h - h) / 2 + dy, w, h };
 }
 
 /** Skalerer og flytter ett design (ett lag i lagstabelen) i tegneområdet, og klipper mot margen. */

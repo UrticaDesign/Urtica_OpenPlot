@@ -20,13 +20,13 @@ export const meta = {
     { key: 'whiteThreshold', label: 'Ingen punkter der mørkhet er under', type: 'range', min: 0, max: 0.5, step: 0.005, default: 0.04 },
     ...TONE_PARAMS,
     { type: 'heading', label: 'Punktene' },
-    { key: 'dotStyle', label: 'Punktform', type: 'select', options: ['circle', 'spiral', 'loop', 'point', 'tick', 'cross'], labels: { circle: 'Liten sirkel', spiral: 'Liten spiral (fyller som en prikk, fin med blyant)', loop: 'Dobbel sirkel (tettere prikk)', point: 'Bare et trykk (pennen ned og opp)', tick: 'Kort strek', cross: 'Kryss' }, default: 'circle' },
+    { key: 'dotStyle', label: 'Punktform', type: 'select', options: ['circle', 'spiral', 'spiralCircle', 'loop', 'point', 'tick', 'cross', 'star', 'flower', 'square', 'triangle', 'zigzag'], labels: { circle: 'Liten sirkel', spiral: 'Liten spiral (fyller som en prikk, fin med blyant)', spiralCircle: 'Spiral med sirkel rundt, i ett strøk', loop: 'Dobbel sirkel (tettere prikk)', point: 'Bare et trykk (pennen ned og opp)', tick: 'Kort strek', cross: 'Kryss', star: 'Stjerne (ett strøk)', flower: 'Blomst med fem blader (ett strøk)', square: 'Lite kvadrat', triangle: 'Liten trekant', zigzag: 'Sikksakk som fyller prikken' }, default: 'circle' },
     { key: 'dotSizeMinMm', label: 'Minste punkt (mm)', type: 'range', min: 0, max: 2, step: 0.05, default: 0.15 },
     { key: 'dotSizeMaxMm', label: 'Største punkt (mm)', type: 'range', min: 0, max: 4, step: 0.05, default: 0.5 },
-    { key: 'spiralTurns', label: 'Spiral: antall runder', type: 'range', min: 1, max: 6, step: 0.5, default: 2.5, showIf: { dotStyle: 'spiral' } },
-    { key: 'spiralHolePct', label: 'Spiral: åpning i midten (%)', type: 'range', min: 0, max: 80, step: 1, default: 0, showIf: { dotStyle: 'spiral' } },
-    { key: 'tickAngleDeg', label: 'Strekvinkel (°)', type: 'range', min: 0, max: 180, step: 1, default: 45, showIf: { dotStyle: ['tick', 'cross'] } },
-    { key: 'angleJitterDeg', label: 'Vinkelvariasjon (°)', type: 'range', min: 0, max: 90, step: 1, default: 20, showIf: { dotStyle: ['tick', 'cross'] } },
+    { key: 'spiralTurns', label: 'Spiral: antall runder', type: 'range', min: 1, max: 6, step: 0.5, default: 2.5, showIf: { dotStyle: ['spiral', 'spiralCircle'] } },
+    { key: 'spiralHolePct', label: 'Spiral: åpning i midten (%)', type: 'range', min: 0, max: 80, step: 1, default: 0, showIf: { dotStyle: ['spiral', 'spiralCircle'] } },
+    { key: 'tickAngleDeg', label: 'Strekvinkel (°)', type: 'range', min: 0, max: 180, step: 1, default: 45, showIf: { dotStyle: ['tick', 'cross', 'star', 'square', 'triangle', 'zigzag'] } },
+    { key: 'angleJitterDeg', label: 'Vinkelvariasjon (°)', type: 'range', min: 0, max: 90, step: 1, default: 20, showIf: { dotStyle: ['tick', 'cross', 'star', 'flower', 'square', 'triangle', 'zigzag'] } },
     { type: 'heading', label: 'Rens bakgrunnen' },
     { key: 'cleanBackground', label: 'Fjern løse prikker i lyse områder (støv, urenheter)', type: 'checkbox', default: true },
     { key: 'cleanLightness', label: 'Fjern prikker der omgivelsen er lysere enn (mørkhet under)', type: 'range', min: 0, max: 0.4, step: 0.005, default: 0.08, showIf: { cleanBackground: true } },
@@ -94,6 +94,61 @@ function dotShape(style, x, y, r, angle, turns = 2.5, hole = 0) {
       const a = angle + t * turns * Math.PI * 2;
       const rt = rr * (hole + (1 - hole) * t);
       pts.push([x + rt * Math.cos(a), y + rt * Math.sin(a)]);
+    }
+    return [pts];
+  }
+  if (style === 'spiralCircle') {
+    // Spiral innenfra og ut, som fortsetter i en hel sirkel ytterst: én strek uten løft (Urtica 25. des.)
+    const rr = Math.max(r, 0.15);
+    const n = Math.max(12, Math.ceil(turns * 14));
+    const pts = [];
+    let a = angle;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      a = angle + t * turns * Math.PI * 2;
+      const rt = rr * (hole + (1 - hole) * t);
+      pts.push([x + rt * Math.cos(a), y + rt * Math.sin(a)]);
+    }
+    const m = Math.max(12, Math.ceil(rr * 30));
+    for (let i = 1; i <= m; i++) {
+      const b2 = a + (i / m) * Math.PI * 2;
+      pts.push([x + rr * Math.cos(b2), y + rr * Math.sin(b2)]);
+    }
+    return [pts];
+  }
+  if (style === 'star' || style === 'square' || style === 'triangle') {
+    const rr = Math.max(r, 0.1);
+    const k = style === 'star' ? 5 : style === 'square' ? 4 : 3;
+    const step = style === 'star' ? 2 : 1; // stjerne: hvert andre hjørne (pentagram i ett strøk)
+    const pts = [];
+    for (let i = 0; i <= k; i++) {
+      const a = angle - Math.PI / 2 + (i * step * 2 * Math.PI) / k;
+      pts.push([x + rr * Math.cos(a), y + rr * Math.sin(a)]);
+    }
+    return [pts];
+  }
+  if (style === 'flower') {
+    // Rose-kurve r = cos(5θ): fem blader i ett strøk
+    const rr = Math.max(r, 0.12);
+    const n = Math.max(40, Math.ceil(rr * 80));
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = (i / n) * Math.PI;
+      const q = rr * Math.cos(5 * t);
+      pts.push([x + q * Math.cos(t + angle), y + q * Math.sin(t + angle)]);
+    }
+    return [pts];
+  }
+  if (style === 'zigzag') {
+    // Sikksakk innenfor sirkelen: fyller prikken med én strek
+    const rr = Math.max(r, 0.1);
+    const rows = Math.max(2, Math.round(rr / 0.12));
+    const c = Math.cos(angle), sn = Math.sin(angle);
+    const pts = [];
+    for (let i = 0; i <= rows; i++) {
+      const v = -rr + (2 * rr * i) / rows;
+      const u = Math.sqrt(Math.max(0, rr * rr - v * v)) * (i % 2 ? 1 : -1);
+      pts.push([x + u * c - v * sn, y + u * sn + v * c]);
     }
     return [pts];
   }

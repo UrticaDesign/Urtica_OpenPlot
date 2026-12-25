@@ -34,6 +34,7 @@ import * as concentricRings from './concentricRings.js';
 import * as rhythm from './rhythm.js';
 import * as halftone from './halftone.js';
 import * as stippling from './stippling.js';
+import * as shortStrokes from './shortStrokes.js';
 import * as tspArt from './tspArt.js';
 import * as imageFlow from './imageFlow.js';
 import * as stringArt from './stringArt.js';
@@ -100,7 +101,7 @@ import * as tessellation from './tessellation.js';
 import * as celticKnot from './celticKnot.js';
 import * as textFrame from './textFrame.js';
 import * as morseCode from './morseCode.js';
-export const GENERATORS = [mathCurves, joyPlot, flowField, schotter, noiseTopo, moire, spirograph, lissajous, truchet, tenPrint, voronoi, mondrian, spaceFilling, circlePacking, differentialGrowth, spaceColonization, lSystem, reactionDiffusion, wireframe3d, meshModel, isometric, attractors, chladni, fieldLines, opArt, tessellation, celticKnot, textFrame, morseCode, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, crossHatching, flowHatching, greedyLines, scribbleSketch, imageTopography, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, mapFromImage, worldMap, orienteeringMap, seaChart, reliefMap, riverMap, circleMap, starMap, audioWave, penTest, jigsaw, calendar, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum, landscape, fantasyMap, skyline, metroMap, cityMap, brushStrokes, enso, watercolorWash, brushDabs, paintFromImage, paintByNumber, modularCircle, fractals, torusKnot, maze, cellularAutomaton, crossStitch, substrate, physarum, dla, phyllotaxis, boids, sandLines, rhythm, vectorImport];
+export const GENERATORS = [mathCurves, joyPlot, flowField, schotter, noiseTopo, moire, spirograph, lissajous, truchet, tenPrint, voronoi, mondrian, spaceFilling, circlePacking, differentialGrowth, spaceColonization, lSystem, reactionDiffusion, wireframe3d, meshModel, isometric, attractors, chladni, fieldLines, opArt, tessellation, celticKnot, textFrame, morseCode, photoSketch, vectorize, centerline, squiggleCam, spiralPortrait, concentricRings, halftone, stippling, tspArt, imageFlow, stringArt, lowPoly, crossHatching, flowHatching, greedyLines, scribbleSketch, imageTopography, topoContours, terrainJoy, coastline, streetMap, figureGround, gpxTrack, mapFromImage, worldMap, orienteeringMap, seaChart, reliefMap, riverMap, circleMap, starMap, audioWave, penTest, jigsaw, calendar, harmonograph, pintograph, cycloidMachine, epicycles, guilloche, chaosPendulum, landscape, fantasyMap, skyline, metroMap, cityMap, brushStrokes, enso, watercolorWash, brushDabs, paintFromImage, paintByNumber, modularCircle, fractals, torusKnot, maze, cellularAutomaton, crossStitch, substrate, physarum, dla, phyllotaxis, boids, sandLines, rhythm, vectorImport, shortStrokes];
 for (const g of GENERATORS) widen(g.meta.params, WIDER_RANGES[g.meta.id]);
 // Presise visningsnavn fra katalogen
 for (const g of GENERATORS) if (NAMES[g.meta.id]) g.meta.name = NAMES[g.meta.id];
@@ -110,6 +111,7 @@ export const PLACEMENT_PARAMS = [
   { key: 'designRotateDeg', label: 'Roter designet (°)', type: 'range', min: -180, max: 180, step: 1, default: 0, noRandom: true, help: 'Roterer hele designet rundt midten av tegneområdet. Formen og arket står stille.' },
   { key: 'designRotateFit', label: 'Krymp så alt får plass', type: 'checkbox', default: true, noRandom: true, showIf: (p) => Math.abs(p.designRotateDeg || 0) > 0.01, help: 'Av: hjørnene som havner utenfor margen, klippes bort.' },
   { key: 'designScalePct', label: 'Størrelse (%)', type: 'range', min: 10, max: 300, step: 1, default: 100, noRandom: true, advanced: true, help: 'Gjør designet mindre eller større rundt midten. Det som havner utenfor margen, klippes bort. Nyttig når flere lag i lagstabelen skal plasseres hver for seg.' },
+  { key: 'designRecompute', label: 'Mindre design regnes ut på nytt (samme strektetthet)', type: 'checkbox', default: true, noRandom: true, advanced: true, showIf: (p) => (p.designScalePct ?? 100) < 100, help: 'På: algoritmen tegner på nytt i det mindre området, så avstanden mellom strekene er den samme. Av: hele designet krympes, så strekene kommer tettere.' },
   { key: 'designOffsetXPct', label: 'Flytt sidelengs (% av bredden)', type: 'range', min: -100, max: 100, step: 1, default: 0, noRandom: true, advanced: true },
   { key: 'designOffsetYPct', label: 'Flytt opp/ned (% av høyden)', type: 'range', min: -100, max: 100, step: 1, default: 0, noRandom: true, advanced: true },
 ];

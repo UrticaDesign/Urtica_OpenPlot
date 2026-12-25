@@ -38,7 +38,8 @@ import { applyEraseMarks } from './core/lineEraser.js';
 import { computeStats } from './core/optimizer.js';
 import { THEMES, themeVars, themeColors } from './core/themes.js';
 import { harmonize, isHeavyValue } from './core/harmony.js';
-import { GROUPS, DESCRIPTIONS, groupOf } from './generators/catalog.js';
+import { GROUPS, THEMES as ALGO_THEMES, DESCRIPTIONS, groupOf } from './generators/catalog.js';
+import { ABOUT_DOT_ART, PREPARE_IMAGE, DOT_ART_IDS } from './generators/about.js';
 import { edgeAt as celticEdgeAt } from './generators/celticKnot.js';
 import { saveLastImage, loadLastImage, clearLastImage } from './core/imageStore.js';
 import { ALGO_CREDITS, ENGINE_CREDITS, DATA_CREDITS, DESIGN_CREDITS, creditsFor } from './generators/credits.js';
@@ -1628,6 +1629,9 @@ function buildSuggestRow(gen) {
     need.textContent = IMAGE_NEEDS[gen.meta.id];
     wrap.append(need);
   }
+  // Fagtekster: om prikkekunst og om å forberede bildet (lukket til man åpner dem)
+  if (DOT_ART_IDS.includes(gen.meta.id)) wrap.append(aboutBox(ABOUT_DOT_ART));
+  if (gen.meta.usesImage) wrap.append(aboutBox(PREPARE_IMAGE));
   if (suggestion && suggestion.generatorId === gen.meta.id) {
     const note = document.createElement('p');
     note.className = 'muted suggest-note';
@@ -1775,6 +1779,33 @@ function buildDiceRow() {
   reset.title = hasMine ? 'Tilbake til mitt standardoppsett for denne algoritmen' : reset.title;
   row.append(dice, reset, forget, mine, note);
   return row;
+}
+
+/** Sammenleggbar fagtekst med lenker til kildene. */
+function aboutBox({ title, items }) {
+  const d = document.createElement('details');
+  d.className = 'about-box';
+  const sm = document.createElement('summary');
+  sm.textContent = title;
+  d.append(sm);
+  const ul = document.createElement('ul');
+  for (const [text, link] of items) {
+    const li = document.createElement('li');
+    const span = document.createElement('span');
+    span.textContent = text;
+    li.append(span);
+    if (link) {
+      const a = document.createElement('a');
+      a.href = link[1];
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = link[0];
+      li.append(' ', a);
+    }
+    ul.append(li);
+  }
+  d.append(ul);
+  return d;
 }
 
 function buildGeneratorPanel() {
@@ -1978,9 +2009,12 @@ function fillGeneratorOptions(filter = '') {
   const byGroup = new Map(GROUPS.map(([name]) => [name, []]));
   const order = new Map(GROUPS.flatMap(([, ids]) => ids).map((id, i) => [id, i]));
   const gens = [...GENERATORS].sort((a, b) => (order.get(a.meta.id) ?? 999) - (order.get(b.meta.id) ?? 999));
+  const themeGroups = genTheme ? new Set(ALGO_THEMES.find(([t]) => t === genTheme)?.[1] || []) : null;
   let shown = 0;
   for (const g of gens) {
     const group = groupOf(g.meta);
+    // Tema (nivå 1): bare gruppene i valgt tema, men den valgte algoritmen står alltid i listen
+    if (themeGroups && !themeGroups.has(group) && g.meta.id !== state.generatorId) continue;
     const hay = fold(`${g.meta.name} ${DESCRIPTIONS[g.meta.id] || ''} ${group} ${g.meta.id}`);
     const match = !q || q.split(/\s+/).every((w) => hay.includes(w));
     if (!match && g.meta.id !== state.generatorId) continue;
@@ -2169,6 +2203,27 @@ function bindTooltipToggle() {
   if (!on) applyTooltips(false);
 }
 
+/** Tema-knappene over algoritmelisten (nivå 1). Tomt = alle temaer. */
+let genTheme = '';
+function buildThemeChips() {
+  const box = document.getElementById('algo-themes');
+  if (!box) return;
+  box.innerHTML = '';
+  for (const [name] of [['', []], ...ALGO_THEMES]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'theme-chip';
+    b.textContent = name || 'Alle';
+    b.setAttribute('aria-pressed', String(genTheme === name));
+    b.addEventListener('click', () => {
+      genTheme = name;
+      for (const c of box.children) c.setAttribute('aria-pressed', String(c === b));
+      fillGeneratorOptions(document.getElementById('generator-search').value);
+    });
+    box.append(b);
+  }
+}
+
 const GEN_FAV_KEY = 'penplotter-generator:fav-generators:v1';
 function readGenFavs() {
   try {
@@ -2190,6 +2245,7 @@ function paintGenFav() {
 
 function buildGeneratorSelect() {
   const sel = document.getElementById('generator-select');
+  buildThemeChips();
   fillGeneratorOptions();
   document.getElementById('btn-gen-fav')?.addEventListener('click', () => {
     const list = readGenFavs();

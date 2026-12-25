@@ -828,3 +828,19 @@ details.faq p { margin: 0 0 8px 14px; }
 .export-menu kbd { font: 11px ui-monospace, Menlo, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
 .export-menu-note { font-size: 11px; margin: 4px 8px 2px; white-space: normal; }
 .marks-off-row { margin: 2px 0 10px; }
+
+/* Tema-knapper over algoritmelisten (nivå 1), blå som overskriftene */
+.algo-themes { display: flex; flex-wrap: wrap; gap: 4px; }
+.theme-chip {
+  font-size: 12px; padding: 3px 9px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--head-blue) 45%, var(--line));
+  background: var(--panel); color: var(--text);
+}
+.theme-chip[aria-pressed='true'] { background: var(--head-blue); color: #fff; border-color: var(--head-blue); }
+:root[data-scheme='dark'] .theme-chip[aria-pressed='true'] { color: #0d1726; }
+
+/* Fagtekster under bildealgoritmene (om prikkekunst, forbered bildet) */
+.about-box { margin: 6px 0; font-size: 12.5px; border-left: 3px solid var(--head-blue); padding: 2px 0 2px 8px; }
+.about-box summary { cursor: pointer; font-weight: 600; color: var(--text); }
+.about-box ul { margin: 4px 0 2px; padding-left: 16px; }
+.about-box li { margin: 3px 0; line-height: 1.4; }

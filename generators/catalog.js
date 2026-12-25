@@ -13,14 +13,23 @@ export const GROUPS = [
   ['Fysikk og dynamiske systemer', ['attractors', 'chladni', 'fieldLines', 'boids']],
   ['3D-former', ['wireframe3d', 'meshModel', 'isometric']],
   ['Bilde: konturer og skisse', ['photoSketch', 'centerline', 'vectorize', 'scribbleSketch', 'greedyLines', 'imageTopography']],
-  ['Bilde: skravering', ['crossHatching', 'flowHatching', 'imageFlow', 'lowPoly']],
-  ['Bilde: rastrering og punkter', ['halftone', 'stippling', 'crossStitch']],
+  ['Bilde: skravering og korte streker', ['crossHatching', 'flowHatching', 'shortStrokes', 'imageFlow', 'lowPoly']],
+  ['Bilde: prikkekunst og raster', ['stippling', 'halftone', 'crossStitch']],
   ['Bilde: én sammenhengende linje', ['tspArt', 'spiralPortrait', 'squiggleCam', 'concentricRings', 'stringArt']],
   ['Kart og himmel (ekte data)', ['topoContours', 'terrainJoy', 'coastline', 'streetMap', 'figureGround', 'gpxTrack', 'mapFromImage', 'worldMap', 'orienteeringMap', 'seaChart', 'reliefMap', 'riverMap', 'circleMap', 'starMap']],
   ['Fiktive verdener', ['landscape', 'fantasyMap', 'skyline', 'metroMap', 'cityMap']],
   ['Pensel og maling', ['brushStrokes', 'enso', 'watercolorWash', 'brushDabs', 'paintFromImage', 'paintByNumber']],
   ['Tekst, lyd og verktøy', ['textFrame', 'calendar', 'jigsaw', 'morseCode', 'audioWave', 'penTest']],
   ['Eksperimentelt: andre makerspace-maskiner', ['vectorImport']],
+];
+
+/** Temaer (nivå 1) over gruppene (nivå 2), for knappene over algoritmelisten (Urtica 25. des.). */
+export const THEMES = [
+  ['Mønstre', ['Matematiske kurver', 'Tegnemaskiner og pendler', 'Geometriske mønstre og fliser', 'Optiske effekter']],
+  ['Natur og flyt', ['Støy, flyt og rygglinjer', 'Vekst og naturprosesser', 'Fysikk og dynamiske systemer', '3D-former']],
+  ['Bilde', ['Bilde: konturer og skisse', 'Bilde: skravering og korte streker', 'Bilde: prikkekunst og raster', 'Bilde: én sammenhengende linje']],
+  ['Kart', ['Kart og himmel (ekte data)', 'Fiktive verdener']],
+  ['Maling, tekst og verktøy', ['Pensel og maling', 'Tekst, lyd og verktøy', 'Eksperimentelt: andre makerspace-maskiner']],
 ];
 
 /** Presise visningsnavn (overstyrer meta.name, så navnene er like i liste, filnavn og veiledning). */
@@ -82,6 +91,7 @@ export const NAMES = {
   lowPoly: 'Trekantmosaikk (lavpoly)',
   halftone: 'Vektorrastrering (halvtone)',
   stippling: 'Punktering (stippling)',
+  shortStrokes: 'Korte overlappende streker',
   crossStitch: 'Korssting (broderi)',
   tspArt: 'Én sammenhengende linje (TSP-kunst)',
   spiralPortrait: 'Spiralportrett',
@@ -124,6 +134,7 @@ export const DESCRIPTIONS = {
   imageTopography: 'Bildet som høydekart med koter for hvert tonenivå.',
   halftone: 'Rutenett av symboler som blir større der bildet er mørkt.',
   stippling: 'Tusenvis av punkter, tettest der bildet er mørkt.',
+  shortStrokes: 'Mange korte streker oppå hverandre, tettest og lengst der bildet er mørkt, som en blyantskisse.',
   squiggleCam: 'Bølgelinjer som svinger mer i mørke partier.',
   spiralPortrait: 'Én spiral som bølger eller blir tykkere i mørke partier.',
   concentricRings: 'Ringer rundt et senter, bølgete eller brutte etter tonen.',

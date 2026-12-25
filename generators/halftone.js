@@ -23,10 +23,10 @@ export const meta = {
     { key: 'cellSizeMm', label: 'Cellestørrelse (mm)', type: 'range', min: 0.8, max: 20, step: 0.1, default: 3.5 },
     { key: 'gridType', label: 'Rutenett', type: 'select', options: ['square', 'hex', 'line-raster'], labels: { square: 'Kvadratisk', hex: 'Heksagonalt', 'line-raster': 'Linjeraster (tykke/tynne linjer)' }, default: 'hex' },
     { key: 'gridAngleDeg', label: 'Rutenettets vinkel (°)', type: 'range', min: 0, max: 90, step: 1, default: 15 },
-    { key: 'shape', label: 'Symbol', type: 'select', options: ['concentric-circles', 'spiral', 'diamond', 'square', 'parallel-bars'], labels: { 'concentric-circles': 'Konsentriske sirkler', spiral: 'Spiral', diamond: 'Rombe', square: 'Kvadrat', 'parallel-bars': 'Parallelle streker' }, default: 'concentric-circles', showIf: { gridType: '!line-raster' } },
+    { key: 'shape', label: 'Symbol', type: 'select', options: ['concentric-circles', 'spiral', 'spiral-circle', 'diamond', 'square', 'parallel-bars'], labels: { 'concentric-circles': 'Konsentriske sirkler', spiral: 'Spiral', 'spiral-circle': 'Spiral med sirkel rundt, i ett strøk', diamond: 'Rombe', square: 'Kvadrat', 'parallel-bars': 'Parallelle streker' }, default: 'concentric-circles', showIf: { gridType: '!line-raster' } },
     { key: 'minSizeRatio', label: 'Minste størrelse (andel av cellen)', type: 'range', min: 0, max: 0.5, step: 0.01, default: 0.04 },
     { key: 'maxSizeRatio', label: 'Største størrelse (andel av cellen)', type: 'range', min: 0.3, max: 1.5, step: 0.01, default: 0.95 },
-    { key: 'ringSpacingMm', label: 'Linjeavstand inne i symbolet (mm)', type: 'range', min: 0.15, max: 2, step: 0.05, default: 0.4, showIf: (p) => p.gridType === 'line-raster' || ['concentric-circles', 'spiral'].includes(p.shape) },
+    { key: 'ringSpacingMm', label: 'Linjeavstand inne i symbolet (mm)', type: 'range', min: 0.15, max: 2, step: 0.05, default: 0.4, showIf: (p) => p.gridType === 'line-raster' || ['concentric-circles', 'spiral', 'spiral-circle'].includes(p.shape) },
     { key: 'toneCurve', label: 'Midttoner (lysere ← → mørkere)', reverse: true, type: 'range', min: 0.1, max: 5, step: 0.01, default: 1 },
     { key: 'whiteThreshold', label: 'Hopp over lyse celler (mørkhet under)', type: 'range', min: 0, max: 0.5, step: 0.005, default: 0.04 },
     { key: 'staggerRows', label: 'Forskyv annenhver rad (kvadratisk)', type: 'checkbox', default: false, showIf: { gridType: 'square' } },
@@ -57,7 +57,7 @@ function symbol(shape, cx, cy, r, spacing, angle) {
   if (shape === 'concentric-circles') {
     for (let rr = r; rr > spacing * 0.3; rr -= spacing) out.push(circle(cx, cy, rr));
     if (!out.length) out.push(circle(cx, cy, Math.max(r, 0.05)));
-  } else if (shape === 'spiral') {
+  } else if (shape === 'spiral' || shape === 'spiral-circle') {
     const pts = [];
     const turns = Math.max(1, r / spacing);
     const n = Math.ceil(turns * 24);
@@ -65,6 +65,11 @@ function symbol(shape, cx, cy, r, spacing, angle) {
       const t = i / n;
       const a = t * turns * Math.PI * 2;
       pts.push([cx + r * t * Math.cos(a), cy + r * t * Math.sin(a)]);
+    }
+    // Spiral som fortsetter i en hel sirkel ytterst: én strek uten løft
+    if (shape === 'spiral-circle') {
+      const a0 = turns * Math.PI * 2;
+      for (let i = 1; i <= 32; i++) pts.push([cx + r * Math.cos(a0 + (i / 32) * Math.PI * 2), cy + r * Math.sin(a0 + (i / 32) * Math.PI * 2)]);
     }
     out.push(pts);
   } else if (shape === 'diamond' || shape === 'square') {
