@@ -38,7 +38,7 @@ import { exportPDF, describeImage, dataUrlToBytes } from './core/pdfExporter.js'
 import { PlotWorkerClient } from './core/workerClient.js';
 import { motifCrop, paletteOfImage } from './core/imagePalette.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
-import { loadImageFile, loadImageUrl, loadDemoImage } from './core/imageLoader.js';
+import { loadImageFile, loadImageUrl, loadImageBlob, imageToPngBlob, loadDemoImage } from './core/imageLoader.js';
 import { refreshRelevance, isRelevant } from './core/relevance.js';
 import { getUiLevel, setUiLevel, isAdvanced, advancedKeys } from './core/uiLevel.js';
 import { applyEraseMarks } from './core/lineEraser.js';
@@ -570,7 +570,7 @@ function applyAutoOrientation() {
   if (state.globals.orientation !== want) setGlobal('orientation', want);
 }
 
-function setImage(img) {
+function setImage(img, orient = true) {
   currentImage = img;
   suggestion = null;
   imageCanvas = document.createElement('canvas');
@@ -580,7 +580,7 @@ function setImage(img) {
   resetEraser();
   resetTone();
   if (state.autoCrop) cropToMotif(); // beskjæringen fra forrige bilde gjelder ikke det nye
-  applyAutoOrientation();
+  if (orient) applyAutoOrientation();
   const thumb = document.getElementById('image-thumb');
   thumb.src = img.thumbnail;
   document.getElementById('image-name').textContent =
@@ -589,6 +589,9 @@ function setImage(img) {
 
 /** Sist brukte bilde huskes (også etter omlasting); ellers brukes demobildet. */
 let ensuringImage = null;
+// Når bildet hentes fram igjen (omlasting, lenke eller oppsett), beholdes arkretningen som er lagret. Den følger bare
+// bildet når brukeren selv har byttet til en bildealgoritme.
+let orientOnEnsure = false;
 function ensureImage() {
   if (currentImage) return Promise.resolve();
   if (!ensuringImage) {
@@ -596,21 +599,28 @@ function ensureImage() {
       let img = null;
       try {
         const saved = (await loadLastImage()) || JSON.parse(localStorage.getItem(LAST_IMAGE_KEY) || 'null');
-        if (saved?.dataUrl) img = await loadImageUrl(saved.dataUrl, saved.name || 'bilde');
+        const name = saved?.name || 'bilde';
+        if (saved?.png) img = await loadImageBlob(new Blob([saved.png], { type: 'image/png' }), name).catch(() => null);
+        if (!img && saved?.dataUrl) img = await loadImageUrl(saved.dataUrl, name);
       } catch {
         img = null;
       }
-      if (!currentImage) setImage(img || (await loadDemoImage()));
+      if (!currentImage) setImage(img || (await loadDemoImage()), orientOnEnsure);
+      orientOnEnsure = false;
       ensuringImage = null;
     })();
   }
   return ensuringImage;
 }
 
-function rememberImage(img) {
+async function rememberImage(img) {
   const entry = { name: img.name, dataUrl: img.thumbnail };
+  // Tapsfri kopi av pikslene, så tegningen blir helt lik etter omlasting (JPEG-kopien alene ga små avvik)
+  // Lagres som bytes, ikke Blob: WebKit (Safari) nekter å lagre Blob i privat vindu
+  const png = await imageToPngBlob(img).then((b) => b && b.arrayBuffer()).catch(() => null);
+  if (currentImage !== img) return; // byttet eller glemt i mellomtiden
   // IndexedDB rommer store bilder; localStorage er reserve (og fjernes når IndexedDB virker, så plassen frigjøres)
-  saveLastImage(entry).then((ok) => {
+  (png ? saveLastImage({ ...entry, png }).then((ok) => ok || saveLastImage(entry)) : saveLastImage(entry)).then((ok) => {
     try {
       if (ok) localStorage.removeItem(LAST_IMAGE_KEY);
       else localStorage.setItem(LAST_IMAGE_KEY, JSON.stringify(entry));
@@ -2353,6 +2363,7 @@ function fillGeneratorOptions(filter = '') {
 
 function switchGenerator(newId) {
   if (newId === state.generatorId) return;
+  if (!currentImage) orientOnEnsure = true;
   if (state.keepOnSwitch) {
     // Behold det forrige som lag: den nye algoritmen legges oppå i stabelen
     syncActiveLayer();
@@ -5507,7 +5518,10 @@ const genDefaults = (id) => defaultParams(getGenerator(id));
 
 /** Innstillingskoden for det som vises nå (bare det som er endret fra standard). */
 async function currentCode() {
-  return encodeCode(compactPreset(currentPreset(), genDefaults, defaultGlobals()));
+  const preset = currentPreset();
+  // Hvor langt avspillingen er kommet, hører ikke til designet (og ga ny QR-kode for hvert steg)
+  preset.globals = { ...preset.globals, playbackProgress: defaultGlobals().playbackProgress };
+  return encodeCode(compactPreset(preset, genDefaults, defaultGlobals()));
 }
 
 /** Lenke som åpner generatoren med de samme innstillingene. */

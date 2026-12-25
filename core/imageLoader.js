@@ -46,13 +46,26 @@ export async function loadImageFile(file, maxSide = MAX_SIDE) {
 export async function loadImageUrl(url, name, maxSide = MAX_SIDE) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Kunne ikke hente ${name}`);
-  const blob = await res.blob();
+  return loadImageBlob(await res.blob(), name, maxSide);
+}
+
+/** Leser et bilde fra en Blob. */
+export async function loadImageBlob(blob, name, maxSide = MAX_SIDE) {
   const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
   try {
     return drawToPixels(bitmap, bitmap.width, bitmap.height, name, maxSide);
   } finally {
     bitmap.close?.();
   }
+}
+
+/** Pikslene som PNG (tapsfritt), til å huske bildet mellom besøk. */
+export function imageToPngBlob(img) {
+  const canvas = document.createElement('canvas');
+  canvas.width = img.width;
+  canvas.height = img.height;
+  canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
 /** Demobildet: ammonitt-gravyren i assets/. Faller tilbake til et tegnet bilde uten nett. */
