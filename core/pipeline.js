@@ -14,7 +14,8 @@ import { buildSignature } from './signature.js';
 import { distributeLayers } from './layerDistribution.js';
 import { shapeRings, shapeOutline, clipToShape, shapeTester, wallJoin } from './shapes.js';
 import { applyStrokeEffects } from './strokeEffects.js';
-import { applyGlobalFill } from './globalFill.js';
+import { applyGlobalFill, fillActive } from './globalFill.js';
+import { isKnotSource } from './knotFill.js';
 import { applySymmetry } from './symmetry.js';
 import { applyLayerSpeeds, addPenTestStrokes, resumeFrom, markWetness, addDryTime } from './plotExtras.js';
 import { exhibitBounds, exhibitPanels, applyPanels } from './exhibit.js';
@@ -142,6 +143,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
       inputs,
       mapCtx,
       progress: (f) => report((c + f) / runs),
+      fillGuides: fillActive(globals) && isKnotSource(globals.fillSource),
       shapeWall: shapeWallFor(globals, drawBounds, runSeed),
       shapeOutline: entries.some((e) => e.generator.meta.shapeAware) ? shapeWallFor(globals, drawBounds, runSeed, true) : null,
     });
@@ -505,11 +507,12 @@ function needsImage(e) {
 }
 
 /** Kjører alle generatorene i stabelen i ett tegneområde og slår sammen lagene. */
-function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress, shapeWall = null, shapeOutline = null, uiLang = 'nb' }) {
+function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress, shapeWall = null, shapeOutline = null, uiLang = 'nb', fillGuides = false }) {
   const rng = createRng(seed);
   const noise = createNoise(hashSeed(seed, 99));
   const byIndex = new Map();
   let base = 0;
+  const guides = [];
   const multi = entries.length > 1;
   entries.forEach((entry, k) => {
     // Mindre design regnes ut på nytt i det mindre området (Urtica 25. des.), så strekene får
@@ -534,6 +537,7 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       vectorData: entry.generator.meta.usesVector ? inputs.vectorData ?? null : null,
       fontData: entry.generator.meta.usesFont ? inputs.fontData ?? null : null,
       uiLang,
+      fillGuides,
       // Lag med egen formregel (lagstabelen) får ikke veggen
       shapeWall: entry.shapeArea && entry.shapeArea !== 'global' ? null : entry.generator.meta.shapeAware ? shapeOutline : shapeWall,
     });
@@ -542,6 +546,11 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       ? clipLayers(rotateDesign(raw || [], eb, ep.designRotateDeg, ep.designRotateFit !== false), boundsMm)
       : placeDesign(rotateDesign(raw || [], boundsMm, entry.params.designRotateDeg, entry.params.designRotateFit !== false), boundsMm, entry.params);
     for (const layer of turned) {
+      // Hjelpelinjer til fyllet i knuter: følger med gjennom plassering og symmetri, men er ikke et lag i tegningen
+      if (layer.guide) {
+        guides.push({ ...layer, group: k, fillGapMm: (layer.fillGapMm || 0) * (recompute ? 1 : Math.max(1, scaleK)) });
+        continue;
+      }
       // Vanligvis høyst 6 lag per algoritme; maling kan ha flere (én farge per lag)
       const local = Math.max(0, Math.min((entry.generator.meta.maxLayers ?? 6) - 1, layer.layerIndex | 0));
       maxIdx = Math.max(maxIdx, local);
@@ -572,7 +581,7 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
     }
     base += Math.max(1, maxIdx + 1);
   });
-  return [...byIndex.values()].sort((a, b) => a.layerIndex - b.layerIndex);
+  return [...byIndex.values()].sort((a, b) => a.layerIndex - b.layerIndex).concat(guides);
 }
 
 function countPoints(layers) {

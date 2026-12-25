@@ -374,6 +374,8 @@ Up to three disturbances can be combined. They can be limited to part of the she
 
 The fill gets its own layer. If it is slow, increase [[Minste form som fylles (mm²)]].
 
+In [[gen:celticKnot]] you can choose [[Inni båndet]], [[Rommene mellom båndene]] or both. The most important options are also in the panel for the knot. It is the same fill in both places, so a change in one shows in the other.
+
 > The distance between the fill lines should not be smaller than the width of the pen. Otherwise the paper can become wet and worn.
 
 ## Frame, marks, signature and copies {#ramme}

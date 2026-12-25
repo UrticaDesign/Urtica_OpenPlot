@@ -374,6 +374,8 @@ Bis zu drei Störungen lassen sich kombinieren. Sie können auf einen Teil des B
 
 Die Füllung bekommt eine eigene Ebene. Geht es langsam, erhöhe [[Minste form som fylles (mm²)]].
 
+Bei [[gen:celticKnot]] kannst du [[Inni båndet]], [[Rommene mellom båndene]] oder beides wählen. Die wichtigsten Optionen stehen auch im Panel des Knotens. Es ist an beiden Stellen dieselbe Füllung, eine Änderung an einer Stelle erscheint also auch an der anderen.
+
 > Der Abstand zwischen den Füllstrichen sollte nicht kleiner sein als die Breite des Stifts. Sonst kann das Papier nass und abgenutzt werden.
 
 ## Rahmen, Marken, Signatur und Kopien {#ramme}

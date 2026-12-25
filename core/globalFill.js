@@ -7,8 +7,9 @@ import { createRng, hashSeed } from './prng.js';
 import { createNoise } from './noise.js';
 import { shapeRings } from './shapes.js';
 import { joinPolylines } from './optimizer.js';
-import { fillRings } from './fillEngine.js';
+import { fillRings, insideRings, ringsBounds } from './fillEngine.js';
 import { isolines } from './marchingSquares.js';
+import { isKnotSource } from './knotFill.js';
 
 const LINE_PATTERNS = ['parallel', 'cross', 'wavy', 'zigzag'];
 
@@ -117,13 +118,18 @@ export function fillOptions(g, extra = {}) {
   };
 }
 
-export function applyGlobalFill(layers, g, b, seed = 1, colors = [], sampler = null) {
+export function applyGlobalFill(input, g, b, seed = 1, colors = [], sampler = null) {
+  // Hjelpelinjene fra keltiske knuter brukes bare her og blir aldri med i tegningen
+  const guides = input.filter((l) => l.guide);
+  const layers = guides.length ? input.filter((l) => !l.guide) : input;
   if (!fillActive(g)) return layers;
   const rng = createRng(hashSeed(seed, 8811));
   const noise = createNoise(hashSeed(seed, 8812));
   const source = g.fillSource || 'closed';
-  const only = g.fillLayers && g.fillLayers !== 'all' ? Number(g.fillLayers) - 1 : null;
+  const only = g.fillLayers && g.fillLayers !== 'all' && !isKnotSource(source) ? Number(g.fillLayers) - 1 : null;
   const fills = [];
+  const holeFills = []; // rommene mellom båndene, når båndet og rommene får hvert sitt lag
+  const split = source === 'bandholes' && g.fillLayer === 'own';
   // Hvilke områder som fylles
   const regions = []; // { rings, area, cx, cy }
   if (source === 'area') regions.push({ rings: [[[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h], [b.x, b.y]]], area: b.w * b.h, cx: b.x + b.w / 2, cy: b.y + b.h / 2 });
@@ -131,6 +137,8 @@ export function applyGlobalFill(layers, g, b, seed = 1, colors = [], sampler = n
     const rings = g.shapeType && g.shapeType !== 'none' ? shapeRings(g, b, seed, 0) : null;
     if (rings) regions.push({ rings, area: b.w * b.h, cx: b.x + b.w / 2, cy: b.y + b.h / 2 });
     else regions.push({ rings: [[[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h], [b.x, b.y]]], area: b.w * b.h, cx: b.x + b.w / 2, cy: b.y + b.h / 2 });
+  } else if (isKnotSource(source)) {
+    append(regions, knotRegions(guides, source, b, g));
   } else if (source === 'faces') {
     append(regions, faceRegions(layers, only, b, g));
   } else {
@@ -188,7 +196,7 @@ export function applyGlobalFill(layers, g, b, seed = 1, colors = [], sampler = n
       ? imageToneFill(r.rings, fillOptions(g, { angleDeg: angle }), sampler, steps, strength, rng, noise)
       : fillRings(r.rings, fillOptions(g, { density, angleDeg: angle }), rng, noise);
     budget -= lines.length;
-    append(fills, lines);
+    append(split && r.kind === 'holes' ? holeFills : fills, lines);
   });
   const show = g.fillShow;
   let out = layers;
@@ -196,15 +204,51 @@ export function applyGlobalFill(layers, g, b, seed = 1, colors = [], sampler = n
     // Bare fyll: designet fjernes (på lagene som fylles)
     out = layers.map((l) => (only === null || l.layerIndex === only ? { ...l, polylines: [] } : l));
   }
-  if (!fills.length) return out;
+  if (!fills.length && !holeFills.length) return out;
   if (g.fillLayer === 'own') {
-    const idx = Math.min(11, out.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
-    return [...out, { layerIndex: idx, name: 'Fyll', color: colors[idx % colors.length] || '#111111', polylines: fills }];
+    const res = [...out];
+    const add = (name, polylines) => {
+      if (!polylines.length) return;
+      const idx = Math.min(11, res.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
+      const same = res.findIndex((l) => l.layerIndex === idx);
+      if (same >= 0) res[same] = { ...res[same], polylines: [...res[same].polylines, ...polylines] };
+      else res.push({ layerIndex: idx, name, color: colors[idx % colors.length] || '#111111', polylines });
+    };
+    add(source === 'band' || split ? 'Fyll i båndet' : source === 'holes' ? 'Fyll mellom båndene' : 'Fyll', fills);
+    add('Fyll mellom båndene', holeFills);
+    return res;
   }
   const target = only ?? 0;
   const has = out.some((l) => l.layerIndex === target);
   if (!has) return [...out, { layerIndex: target, name: 'Fyll', color: colors[target % colors.length] || '#111111', polylines: fills }];
   return out.map((l) => (l.layerIndex === target ? { ...l, polylines: [...l.polylines, ...fills] } : l));
+}
+
+/**
+ * Rommene i keltiske knuter, funnet fra kantlinjene til båndene. Et rom som har midtlinjen til et bånd
+ * inni seg, er en del av båndet. Resten er rommene mellom båndene.
+ */
+function knotRegions(guides, source, b, g) {
+  const out = [];
+  const spacing = Math.max(0.2, g.fillSpacingMm ?? 0.8);
+  for (const group of new Set(guides.map((l) => l.group))) {
+    const edges = guides.filter((l) => l.group === group && l.guide === 'edges');
+    const mid = guides.filter((l) => l.group === group && l.guide === 'mid').flatMap((l) => l.polylines.flat());
+    const rooms = faceRegions(edges, null, b, {
+      fillFaceResolutionMm: Math.max(0.15, Math.min(0.35, spacing / 2)),
+      fillMinAreaMm2: Math.max(0.5, spacing * spacing),
+      fillBackground: false,
+    });
+    for (const r of rooms) {
+      const q = ringsBounds(r.rings);
+      const inBand = mid.some(([x, y]) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h && insideRings(r.rings, x, y));
+      const kind = inBand ? 'band' : 'holes';
+      // Rommet rundt hele knuten (som når ut til kanten av tegneområdet) er ikke et rom mellom båndene
+      if (kind === 'holes' && r.touches) continue;
+      if (source === 'bandholes' || source === kind) out.push({ ...r, kind });
+    }
+  }
+  return out;
 }
 
 /**
