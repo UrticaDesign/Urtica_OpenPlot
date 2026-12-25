@@ -4616,5 +4616,18 @@ export const DA = [
 "Fjern tråden; klatten bliver et eget lag i samme farve",
 "Nulstil",
 "Tilbage til den tråd, programmet foreslog",
-"Fjern alle egne ændringer af trådene"
+"Fjern alle egne ændringer af trådene",
+"Vælg farve",
+"Farvecirkel: kulør hele vejen rundt, mætning ind mod midten",
+"Tilbage til den farve, du havde",
+"Farvekode (hex)",
+"Seneste farver",
+"Færdig",
+"Egen farve",
+"Kopiér farve",
+"Indsæt farve",
+"Kopiér en farve først",
+"Kopieret",
+"Hele designet i én farve",
+"Vælg én farve til alle lag"
 ];
