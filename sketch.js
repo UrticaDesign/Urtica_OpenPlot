@@ -36,6 +36,7 @@ import qrcode from './vendor/qrcode.mjs';
 import { FEEDBACK_EMAIL, PUBLIC_URL } from './feedback.config.js';
 import { exportPDF, describeImage, dataUrlToBytes } from './core/pdfExporter.js';
 import { PlotWorkerClient } from './core/workerClient.js';
+import { motifCrop, paletteOfImage } from './core/imagePalette.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
 import { loadImageFile, loadImageUrl, loadDemoImage } from './core/imageLoader.js';
 import { refreshRelevance, isRelevant } from './core/relevance.js';
@@ -110,6 +111,7 @@ function loadState() {
       base.locks = saved.locks || {};
       base.userSet = saved.userSet || {};
       base.keepOnSwitch = !!saved.keepOnSwitch;
+      base.autoCrop = saved.autoCrop;
       if (Array.isArray(saved.stack) && saved.stack.length) {
         base.stack = saved.stack.filter((e) => getGenerator(e.generatorId).meta.id === e.generatorId);
         base.activeLayer = Math.min(base.stack.length - 1, Math.max(0, saved.activeLayer | 0));
@@ -252,7 +254,9 @@ function renderStack() {
     });
     const name = document.createElement('span');
     name.className = 'stack-name';
-    name.textContent = `${i + 1}. ${getGenerator(i === state.activeLayer ? state.generatorId : e.generatorId).meta.name}`;
+    const gen = getGenerator(i === state.activeLayer ? state.generatorId : e.generatorId);
+    const colorNo = gen.meta.id === 'colorLayer' ? (i === state.activeLayer ? currentParams() : e.params).colorIndex : null;
+    name.textContent = `${i + 1}. ${colorNo ? tr(`Farge ${colorNo}`) + ' · ' : ''}${tr(gen.meta.name)}`;
     const mk = (txt, title, fn, disabled = false) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -309,6 +313,7 @@ function renderStack() {
     }
     li.append(
       on,
+      stackColorInput(e),
       name,
       ...(area ? [area] : []),
       mk('▲', 'Flytt opp (plottes tidligere)', () => move(-1), i === 0),
@@ -336,6 +341,111 @@ function renderStack() {
     });
     list.append(li);
   });
+  paintStackColors();
+}
+
+/** Lagene i resultatet som kommer fra ett lag i lagstabelen. */
+function resultLayersOf(entry, res = result) {
+  const k = enabledStack().indexOf(entry);
+  return k < 0 ? [] : (res?.layers || []).filter((l) => l.stackIndex === k);
+}
+
+// Sist viste farge per lag, så fargeruten er riktig også når laget er skjult
+const stackColorSeen = new WeakMap();
+
+/** Fargeruten i lagstabelen: fargen følger laget når det flyttes, og ↺ henter tilbake fargen fra algoritmen. */
+function stackColorInput(entry) {
+  const box = document.createElement('span');
+  box.className = 'stack-color';
+  const pick = document.createElement('input');
+  pick.type = 'color';
+  pick.title = 'Fargen på laget';
+  pick.setAttribute('aria-label', 'Fargen på laget');
+  pick.addEventListener('input', () => {
+    entry.color = pick.value;
+    // Fargen skal gjelde også om pennen er gitt en egen farge før
+    const pc = penColors().slice();
+    for (const l of resultLayersOf(entry)) if (pc[l.layerIndex]) pc[l.layerIndex] = '';
+    state.globals.penColors = pc;
+    for (const res of new Set([rawResult, result])) for (const l of resultLayersOf(entry, res)) l.color = l.autoColor = pick.value;
+    applyPenColors();
+    saveState();
+    updateLegend();
+    paintStackColors();
+    p5inst?.redraw();
+  });
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.textContent = '↺';
+  reset.title = 'Tilbake til fargen fra algoritmen eller bildet';
+  reset.addEventListener('click', () => {
+    delete entry.color;
+    renderStack();
+    scheduleRecompute();
+  });
+  box.addEventListener('click', (ev) => ev.stopPropagation());
+  box.append(pick, reset);
+  return box;
+}
+
+function paintStackColors() {
+  document.querySelectorAll('#stack-list .stack-color').forEach((box, i) => {
+    const e = state.stack[i];
+    if (!e) return;
+    const layers = resultLayersOf(e);
+    const color = (layers.find((l) => l.polylines.length) || layers[0])?.color || e.color || stackColorSeen.get(e);
+    if (color) stackColorSeen.set(e, color);
+    box.firstChild.disabled = !color;
+    if (/^#[0-9a-f]{6}$/i.test(color || '')) box.firstChild.value = color;
+    box.lastChild.hidden = !e.color;
+  });
+}
+
+// ---------------------------------------------------------------- bilde i flere lag
+/**
+ * Bygger bildet som en lagstabel: løse fargelag, lysest først, og en presis strektegning øverst.
+ * Mørke lag får litt større avstand, så streken over fortsatt er lett å lese.
+ */
+async function buildImageLayers() {
+  if (!currentImage) await ensureImage();
+  if (!currentImage) return;
+  if (document.getElementById('recipe-crop').checked) cropToMotif(true);
+  const colors = paletteOfImage(effectiveImage(), Number(document.getElementById('recipe-colors').value));
+  const colorGen = getGenerator('colorLayer');
+  const lines = getGenerator('preciseLines');
+  const angles = [-52, -40, -60, -46];
+  state.stack = colors.map((c, i) => ({
+    generatorId: 'colorLayer',
+    params: { ...defaultParams(colorGen), colorCount: colors.length, colorIndex: i + 1, angleDeg: angles[i % angles.length], ...(c.lab[0] < 25 ? { spacingMm: 1.6, shade: 0.2 } : {}) },
+    enabled: true,
+  }));
+  state.stack.push({ generatorId: 'preciseLines', params: defaultParams(lines), enabled: true });
+  state.activeLayer = state.stack.length - 1;
+  state.generatorId = 'preciseLines';
+  state.paramsByGenerator.preciseLines = defaultParams(lines);
+  // Fargene og lagene skal være de som bygges her
+  state.globals.penColors = [];
+  state.globals.eraseMarks = [];
+  lineEraseHistory.length = 0;
+  setGlobal('layerDistribution', 'generator');
+  document.getElementById('generator-select').value = state.generatorId;
+  buildGeneratorPanel();
+  updateImagePanelVisibility();
+  renderStack();
+  applyAutoOrientation();
+  scheduleRecompute();
+  document.getElementById('stack').scrollIntoView({ block: 'nearest' });
+}
+
+/** Beskjærer til motivet. Beskjæring brukeren har valgt selv, røres ikke. */
+function cropToMotif(force = false) {
+  const now = CROP_KEYS.map((k) => state.globals[k] || 0).join();
+  const own = now !== '0,0,0,0' && now !== state.autoCrop;
+  if (own || (!force && now !== state.autoCrop)) return;
+  const crop = motifCrop(effectiveImage()) || {};
+  setGlobal('linkCrop', false);
+  for (const k of CROP_KEYS) setGlobal(k, crop[k] || 0);
+  state.autoCrop = CROP_KEYS.map((k) => state.globals[k]).join();
 }
 
 function bindStackControls() {
@@ -348,6 +458,7 @@ function bindStackControls() {
     document.getElementById('gen-section').open = true;
     scheduleRecompute();
   });
+  document.getElementById('btn-image-layers').addEventListener('click', () => buildImageLayers());
   renderStack();
 }
 
@@ -377,7 +488,7 @@ async function recompute() {
     stack: multi
       ? enabledStack().map((e) => {
           const g = getGenerator(e.generatorId);
-          return { generatorId: g.meta.id, params: { ...defaultParams(g), ...e.params }, label: g.meta.name, shapeArea: e.shapeArea || 'global' };
+          return { generatorId: g.meta.id, params: { ...defaultParams(g), ...e.params }, label: g.meta.name, shapeArea: e.shapeArea || 'global', color: e.color };
         })
       : null,
     globals: { ...state.globals, uiLang: getLang() },
@@ -403,6 +514,7 @@ async function recompute() {
   clearTimeout(busyTimer);
   setBusy(false);
   applyPenColors();
+  paintStackColors();
   updateStats();
   scheduleProfileCheck();
   updateLegend();
@@ -467,6 +579,7 @@ function setImage(img) {
   imageCanvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
   resetEraser();
   resetTone();
+  if (state.autoCrop) cropToMotif(); // beskjæringen fra forrige bilde gjelder ikke det nye
   applyAutoOrientation();
   const thumb = document.getElementById('image-thumb');
   thumb.src = img.thumbnail;
@@ -1930,6 +2043,9 @@ function buildGeneratorPanel() {
     if (def.hidden) continue;
     const ctrl = buildControl(def, () => params[def.key], (v) => {
       params[def.key] = v;
+      // Innstillinger som må være like i alle lag av samme slag (fargelagene deler bildet mellom seg)
+      if (def.stackShared) for (const e of state.stack) if (e.generatorId === id) e.params[def.key] = v;
+      if (def.key === 'colorIndex') renderStack();
       setKey(state.userSet, id, def.key, true);
       ctrl.classList.add('user-set');
       if (def.type === 'range') heavyNote(ctrl, def, v);
@@ -2979,6 +3095,7 @@ function setPenColor(idx, color) {
   applyPenColors();
   saveState();
   updateLegend();
+  paintStackColors();
   p5inst?.redraw();
 }
 
@@ -2991,6 +3108,7 @@ function penRowN() {
 function setOnePenColor(color) {
   state.globals.penColors = Array.from({ length: penRowN() }, () => color);
   applyPenColors();
+  paintStackColors();
   saveState();
   updateLegend();
   p5inst?.redraw();
@@ -4065,7 +4183,7 @@ function exportMeta() {
     generator: state.generatorId,
     seed: g.seed,
     params: currentParams(),
-    stack: state.stack.length > 1 ? state.stack.map((e) => ({ generatorId: e.generatorId, params: e.params, enabled: e.enabled !== false, shapeArea: e.shapeArea })) : undefined,
+    stack: state.stack.length > 1 ? state.stack.map((e) => ({ generatorId: e.generatorId, params: e.params, enabled: e.enabled !== false, shapeArea: e.shapeArea, color: e.color })) : undefined,
     globals: g,
     created: new Date().toISOString(),
     app: 'penplotter-generator',
@@ -5624,7 +5742,7 @@ function applyPreset(preset, opts = {}) {
   state.globals = { ...state.globals, ...(preset.globals || {}) };
   const stack = (preset.stack || []).filter((e) => getGenerator(e.generatorId).meta.id === e.generatorId);
   if (stack.length > 1) {
-    state.stack = stack.map((e) => ({ generatorId: e.generatorId, params: { ...upgradeParams(getGenerator(e.generatorId), e.params) }, enabled: e.enabled !== false, shapeArea: e.shapeArea }));
+    state.stack = stack.map((e) => ({ generatorId: e.generatorId, params: { ...upgradeParams(getGenerator(e.generatorId), e.params) }, enabled: e.enabled !== false, shapeArea: e.shapeArea, color: e.color }));
     state.activeLayer = 0;
     const g0 = getGenerator(state.stack[0].generatorId);
     state.generatorId = g0.meta.id;

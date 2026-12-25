@@ -561,8 +561,10 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
           layerIndex: idx,
           name: multi && entry.label ? `${entry.label}${layer.name ? ' – ' + layer.name : ''}` : name,
           // Generatorer kan gi egne farger (f.eks. fargeseparasjon); svart betyr «bruk standard»
-          color: layer.color && layer.color.toLowerCase() !== '#000000' ? layer.color : colors[idx % colors.length],
+          // En farge brukeren har valgt for laget i lagstabelen, går foran
+          color: entry.color || (layer.color && layer.color.toLowerCase() !== '#000000' ? layer.color : colors[idx % colors.length]),
           shapeArea: entry.shapeArea,
+          stackIndex: k, // hvilket lag i lagstabelen linjene kommer fra
           polylines: [],
         });
       }

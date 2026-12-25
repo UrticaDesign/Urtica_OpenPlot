@@ -90,6 +90,8 @@ export const ALGO_CREDITS = {
   halftone: [['Halvtone: William Fox Talbot (1852) og trykketeknikken', W('Halftone')]],
   stippling: [['Adrian Secord: «Weighted Voronoi Stippling» (2002)', 'https://www.cs.ubc.ca/labs/imager/tr/2002/secord2002b/'], ['Stuart Lloyd: Lloyd-relaksering', W('Lloyd%27s_algorithm')]],
   shortStrokes: [['Skravering og «hatching» i tegning og grafikk', W('Hatching')], ['Kontur- og gradientretning: Sobel-operatoren', W('Sobel_operator')]],
+  preciseLines: [SOBEL, ['Silvano Di Zenzo: «A note on the gradient of a multi-image» (1986), kanter fra alle fargekanalene samlet', 'https://doi.org/10.1016/0734-189X(86)90223-9'], ['Gabriel Taubin: glatting uten krymping (1995)', 'https://doi.org/10.1145/218380.218473']],
+  colorLayer: [['Stuart Lloyd: k-means-klynging av farger (1957)', W('K-means_clustering')], ['CIE L*a*b*-fargerom (1976)', W('CIELAB_color_space')], ['Gunilla Borgefors: avstandskart med chamfer-metoden (1986), strøk som følger formen', W('Distance_transform')], HATCH],
   connectedSketch: [['Redwork-broderi (linjen går tilbake over strek som finnes)', W('Redwork')], ['Konturlinjer fra avstandskart (marching squares)', W('Marching_squares')], ['Minste utspente tre (Kruskal) for trådene', W('Kruskal%27s_algorithm')], ['Korteste vei (Dijkstra)', W('Dijkstra%27s_algorithm')], ['Farger fra bildet med k-means', W('K-means_clustering')]],
   tspArt: [['Robert Bosch og Craig S. Kaplan: TSP-kunst (2005)', 'https://archive.bridgesmathart.org/2005/bridges2005-301.html'], ['Handelsreisendes problem', W('Travelling_salesman_problem')]],
   imageFlow: [['Jobard og Lefer: jevnt fordelte strømlinjer (1997)', W('Streamlines,_streaklines,_and_pathlines')], PERLIN],

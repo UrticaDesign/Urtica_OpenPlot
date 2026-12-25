@@ -1,11 +1,11 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = '01a53295bf1c';
+const VERSION = '2b2ccf7da1b6';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
-const GUIDE = 'urtica-openplot-guide-75435f74e4df';
+const GUIDE = 'urtica-openplot-guide-6e38cbec6b29';
 const GUIDES = ["assets/guide/veiledning-nb.pdf",
   "assets/guide/vejledning-da.pdf",
   "assets/guide/guide-en.pdf",
@@ -50,6 +50,7 @@ const FILES = ["./",
   "core/imageEraser.js",
   "core/imageFilters.js",
   "core/imageLoader.js",
+  "core/imagePalette.js",
   "core/imageSampler.js",
   "core/imageShading.js",
   "core/imageStore.js",
@@ -82,6 +83,7 @@ const FILES = ["./",
   "core/plotSim.js",
   "core/pngDpi.js",
   "core/polyline.js",
+  "core/preciseLines.js",
   "core/presetManager.js",
   "core/prng.js",
   "core/proportions.js",
@@ -132,6 +134,7 @@ const FILES = ["./",
   "generators/circlePacking.js",
   "generators/cityMap.js",
   "generators/coastline.js",
+  "generators/colorLayer.js",
   "generators/concentricRings.js",
   "generators/connectedSketch.js",
   "generators/credits.js",
@@ -182,6 +185,7 @@ const FILES = ["./",
   "generators/phyllotaxis.js",
   "generators/physarum.js",
   "generators/pintograph.js",
+  "generators/preciseLines.js",
   "generators/reactionDiffusion.js",
   "generators/reliefMap.js",
   "generators/rhythm.js",
@@ -258,7 +262,7 @@ self.addEventListener('install', (e) => {
         GUIDES.map(async (f) => {
           try {
             if (await g.match(f)) return;
-            const res = await fetch(new Request(f + '?v=75435f74e4df', { cache: 'reload' }));
+            const res = await fetch(new Request(f + '?v=6e38cbec6b29', { cache: 'reload' }));
             if (res.ok) await g.put(f, res);
           } catch {
             /* hentes neste gang */

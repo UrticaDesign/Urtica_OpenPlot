@@ -434,6 +434,8 @@ export function rankAlgorithms(st) {
 
 /** Hva slags bilde hver bildealgoritme liker best (vises i panelet og i veiledningen). */
 export const IMAGE_NEEDS = {
+  preciseLines: 'Beste bilde: skarpt foto med tydelige detaljer og rolig bakgrunn.',
+  colorLayer: 'Beste bilde: tydelige farger og jevn bakgrunn.',
   photoSketch: 'Beste bilde: tydelige kanter og rolig bakgrunn. Uskarpe foto gir rotete streker.',
   centerline: 'Beste bilde: strektegning, gravyr eller håndskrift med mørke linjer på lys bakgrunn.',
   vectorize: 'Beste bilde: tydelige flater og kanter, få farger. Logoer, silhuetter og illustrasjoner.',
