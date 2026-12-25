@@ -4829,5 +4829,16 @@ export const DE = [
 "Kopiere zuerst eine Farbe",
 "Kopiert",
 "Ganzes Design in einer Farbe",
-"Eine Farbe für alle Ebenen wählen"
+"Eine Farbe für alle Ebenen wählen",
+"Dichte steuern über",
+"Abstand zwischen den Linien",
+"Mit Abstand erhält jeder Bereich so viele Punkte, wie sein Ton braucht, und «Verstärken» und «Dämpfen» im Zeichenfenster wirken nur dort, wo du malst. Mit der Anzahl der Punkte wird eine feste Anzahl über das ganze Bild verteilt.",
+"Feinheit (grob ← → fein; mm zwischen den Linien im Dunkelsten)",
+"Etwa die #-fache Stiftbreite ergibt dunkle Flächen, ohne dass sie zulaufen. Bei mehr als # # Punkten wird der Abstand von selbst etwas größer.",
+"Deutliche Kanten und Details",
+"Mehr Punkte entlang der Kanten im Bild, damit Augen, Konturen und kleine Details deutlicher hervortreten.",
+"Ruhige Linie (mehr = weniger Schnörkel, etwas langsamer)",
+"# mm zwischen den Linien, wo das Bild am dunkelsten ist.",
+"Teile der Zeichnung verstärken oder dämpfen",
+"Wähle ein Werkzeug und male direkt auf die Zeichnung. Nur der bemalte Bereich ändert sich. Größe, Stärke und weiche Kante stellst du unter der Zeichnung ein."
 ];

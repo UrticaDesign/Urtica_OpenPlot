@@ -161,6 +161,8 @@ The algorithm draws the area again in the same style as the rest. Set [[Størrel
 
 The panel shows whether each layer is one connected line. The result is downloaded as SVG. If you want the whole image as one line with no crossings, use [[gen:tspArt]].
 
+In [[gen:tspArt]], [[Finhet (grov ← → fin; mm mellom linjene i det mørkeste)|short]] sets how close together the line runs. About 1.5 times the width of your pen often works well. [[Tydelige kanter og detaljer]] brings out eyes and outlines. With [[✚ Forsterk]] and [[− Demp]] at the top of the settings you paint parts of the drawing stronger or lighter. The rest keeps its density.
+
 ## Maps and trips {#kart}
 
 ### Make a map {#kartlag}

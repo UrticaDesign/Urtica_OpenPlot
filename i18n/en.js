@@ -4829,5 +4829,16 @@ export const EN = [
 "Copy a colour first",
 "Copied",
 "Whole design in one colour",
-"Choose one colour for all layers"
+"Choose one colour for all layers",
+"Control the density by",
+"Distance between the lines",
+"With distance, each area gets as many points as its tone needs, and «Strengthen» and «Soften» in the drawing window only affect where you paint. With number of points, a fixed number is spread over the whole image.",
+"Fineness (coarse ← → fine; mm between the lines in the darkest parts)",
+"About # times the width of the pen gives dark areas that do not clog up. If there are more than # # points, the distance increases slightly by itself.",
+"Clear edges and details",
+"More points along the edges in the image, so eyes, outlines and small details stand out more clearly.",
+"Calm line (more = fewer kinks, a little slower)",
+"# mm between the lines where the image is darkest.",
+"Strengthen or soften parts of the drawing",
+"Choose a tool and paint directly on the drawing. Only the area you paint on changes. Size, strength and soft edge are set below the drawing."
 ];

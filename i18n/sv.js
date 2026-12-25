@@ -4829,5 +4829,16 @@ export const SV = [
 "Kopiera en färg först",
 "Kopierat",
 "Hela designen i en färg",
-"Välj en färg för alla lager"
+"Välj en färg för alla lager",
+"Styr tätheten med",
+"Avstånd mellan linjerna",
+"Med avstånd får varje område så många punkter som tonen behöver, och «Förstärk» och «Dämpa» i ritfönstret verkar bara där du målar. Med antal punkter fördelas ett fast antal över hela bilden.",
+"Finhet (grov ← → fin; mm mellan linjerna i det mörkaste)",
+"Omkring # gånger pennans bredd ger mörka ytor utan att de växer igen. Blir det fler än # # punkter ökar avståndet lite av sig självt.",
+"Tydliga kanter och detaljer",
+"Fler punkter längs kanterna i bilden, så att ögon, konturer och små detaljer framträder tydligare.",
+"Lugn linje (mer = färre krökar, lite långsammare)",
+"# mm mellan linjerna där bilden är mörkast.",
+"Förstärk eller dämpa delar av teckningen",
+"Välj ett verktyg och måla direkt på teckningen. Bara området du målar på ändras. Storlek, styrka och mjuk kant ställs in under teckningen."
 ];

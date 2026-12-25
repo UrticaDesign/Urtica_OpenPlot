@@ -115,7 +115,8 @@ export function computePlacement(imgW, imgH, boundsMm, s = {}) {
 }
 
 /**
- * @param {{data:Uint8ClampedArray,width:number,height:number}} image
+ * @param {{data:Uint8ClampedArray,width:number,height:number,brush?:{w:number,h:number,data:Float32Array}}} image
+ *   brush: penselen i designvinduet (core/toneBrush.js); pikslene er alt gjort mørkere eller lysere
  * @param {{x:number,y:number,w:number,h:number}} boundsMm
  * @param {object} settings  se IMAGE_SECTION
  */
@@ -123,6 +124,7 @@ export function createImageSampler(sourceImage, boundsMm, settings = {}) {
   let image = sourceImage;
   const s = { ...defaultImageSettings(), ...settings };
   image = cropImage(image, s);
+  const crop = cropRect(sourceImage.width, sourceImage.height, s);
   const W = image.width;
   const H = image.height;
   const place = computePlacement(W, H, boundsMm, s);
@@ -234,6 +236,17 @@ export function createImageSampler(sourceImage, boundsMm, settings = {}) {
     /** Mørkhet i [0, 1], 1 = sort. */
     sampleDarkness(xMm, yMm) {
       return 1 - bilinear(brightness, xMm, yMm, 1);
+    },
+
+    /** Penselen i designvinduet: −1 (dempet) til 1 (forsterket), 0 der det ikke er malt. */
+    sampleBrush(xMm, yMm) {
+      const m = sourceImage.brush;
+      if (!m) return 0;
+      const [px, py] = mmToPx(xMm, yMm);
+      if (!inside(px, py)) return 0;
+      const i = Math.min(m.w - 1, Math.floor(((px + crop.x) / sourceImage.width) * m.w));
+      const j = Math.min(m.h - 1, Math.floor(((py + crop.y) / sourceImage.height) * m.h));
+      return m.data[j * m.w + i];
     },
 
     /**

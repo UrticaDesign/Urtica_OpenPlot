@@ -4830,5 +4830,16 @@ export const KEYS = [
 "Kopier en farge først",
 "Kopiert",
 "Hele designet i én farge",
-"Velg én farge for alle lag"
+"Velg én farge for alle lag",
+"Styr tettheten med",
+"Avstand mellom linjene",
+"Med avstand får hvert område så mange punkter som tonen trenger, og «Forsterk» og «Demp» i tegnevinduet virker bare der du maler. Med antall punkter fordeles et fast antall over hele bildet.",
+"Finhet (grov ← → fin; mm mellom linjene i det mørkeste)",
+"Omtrent # ganger bredden på pennen gir mørke flater uten at de gror igjen. Blir det flere enn # # punkter, økes avstanden litt av seg selv.",
+"Tydelige kanter og detaljer",
+"Flere punkter langs kantene i bildet, så øyne, konturer og små detaljer kommer tydeligere fram.",
+"Rolig linje (mer = færre krøller, litt tregere)",
+"# mm mellom linjene der bildet er mørkest.",
+"Forsterk eller demp deler av tegningen",
+"Velg et verktøy og mal rett på tegningen. Bare området du maler på, endres. Størrelse, styrke og myk kant stilles under tegningen."
 ];
