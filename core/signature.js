@@ -10,7 +10,7 @@ export function signatureString(globals, seed, date = new Date()) {
   // Datoen skrives slik det er vanlig på språket som er valgt, eller i et fast format
   const d = formatDate(date, globals.signatureDateFormat || 'auto', globals.uiLang || 'nb');
   let s = String(globals.signatureText ?? '').replace(/\s+/g, ' ').trim();
-  s = s.replace(/\{seed\}/gi, String(seed)).replace(/\{dato\}|\{date\}/gi, d).replace(/\{år\}|\{year\}/gi, String(date.getFullYear()));
+  s = s.replace(/\{seed\}/gi, String(seed)).replace(/\{dato\}|\{date\}|\{datum\}/gi, d).replace(/\{år\}|\{year\}|\{jahr\}/gi, String(date.getFullYear()));
   if (globals.includeSeedInSignature) s = s ? `${s} · ${seed}` : `Seed ${seed}`;
   return s;
 }

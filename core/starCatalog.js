@@ -2,6 +2,7 @@
 // Stjernehimmelen over et sted: innebygd katalog (core/starData.js), presesjon fra J2000 til
 // valgt dato, lokal siderisk tid og omregning til horisontkoordinater. DOM-fri, ingen API.
 
+import { longDate } from './i18n.js';
 import { STARS, RA_OFFSET, CONSTELLATION_LINES, CONSTELLATION_NAMES, MILKY_WAY } from './starData.js';
 
 const D = Math.PI / 180;
@@ -94,5 +95,8 @@ export function localToUtc(year, month, day, hour, minute, tz = 'cet-auto') {
   return cet >= start && cet < end ? naive - 2 * 3600e3 : cet;
 }
 
-const MONTHS = ['JANUAR', 'FEBRUAR', 'MARS', 'APRIL', 'MAI', 'JUNI', 'JULI', 'AUGUST', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'];
-export const formatDateNo = (y, m, d) => `${d}. ${MONTHS[m - 1]} ${y}`;
+/** Dato og klokkeslett under stjernekartet, med store bokstaver på valgt språk. */
+export function formatSkyDate(y, m, d, hhmm, lang = 'nb') {
+  const clock = { en: hhmm, de: `${hhmm} UHR` }[lang] || `KL. ${hhmm}`;
+  return `${longDate(y, m, d, lang).toUpperCase()} · ${clock}`;
+}

@@ -1,6 +1,6 @@
 // generators/calendar.js
 // Kalender i énstreks-skrift: ett helt år (12 små måneder) eller én måned stor, med ukenummer
-// (ISO 8601, mandag først) og valgfrie ruter. Månedsnavn på norsk, dansk eller engelsk.
+// (ISO 8601, mandag først) og valgfrie ruter. Månedsnavn på norsk, dansk, engelsk, svensk eller tysk.
 
 import { textPolylines, textWidth, FONT_STYLES, FONT_STYLE_LABELS } from '../core/strokeFont.js';
 
@@ -8,9 +8,11 @@ const MONTHS = {
   nb: ['Januar', 'Februar', 'Mars', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Desember'],
   da: ['Januar', 'Februar', 'Marts', 'April', 'Maj', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'December'],
   en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  sv: ['Januari', 'Februari', 'Mars', 'April', 'Maj', 'Juni', 'Juli', 'Augusti', 'September', 'Oktober', 'November', 'December'],
+  de: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
 };
-const DAYS = { nb: ['Ma', 'Ti', 'On', 'To', 'Fr', 'Lø', 'Sø'], da: ['Ma', 'Ti', 'On', 'To', 'Fr', 'Lø', 'Sø'], en: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] };
-const WEEK = { nb: 'Uke', da: 'Uge', en: 'Wk' };
+const DAYS = { nb: ['Ma', 'Ti', 'On', 'To', 'Fr', 'Lø', 'Sø'], da: ['Ma', 'Ti', 'On', 'To', 'Fr', 'Lø', 'Sø'], en: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'], sv: ['Må', 'Ti', 'On', 'To', 'Fr', 'Lö', 'Sö'], de: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] };
+const WEEK = { nb: 'Uke', da: 'Uge', en: 'Wk', sv: 'V', de: 'KW' };
 
 const thisYear = new Date().getFullYear();
 
@@ -23,7 +25,7 @@ export const meta = {
     { key: 'layout', label: 'Oppsett', type: 'select', options: ['year', 'month'], labels: { year: 'Hele året (12 måneder)', month: 'Én måned stor' }, default: 'year' },
     { key: 'year', label: 'År', type: 'range', min: 1900, max: 2200, step: 1, default: thisYear + (new Date().getMonth() >= 9 ? 1 : 0), noRandom: true },
     { key: 'month', label: 'Måned', type: 'select', options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], labels: Object.fromEntries(MONTHS.nb.map((m, i) => [i + 1, m])), default: 1, showIf: { layout: 'month' }, noRandom: true },
-    { key: 'lang', label: 'Språk i kalenderen', type: 'select', options: ['nb', 'da', 'en'], labels: { nb: 'Norsk', da: 'Dansk', en: 'Engelsk' }, default: 'nb', noRandom: true },
+    { key: 'lang', label: 'Språk i kalenderen', type: 'select', options: ['nb', 'da', 'en', 'sv', 'de'], labels: { nb: 'Norsk', da: 'Dansk', en: 'Engelsk', sv: 'Svensk', de: 'Tysk' }, default: 'nb', noRandom: true },
     { key: 'yearCols', label: 'Måneder bortover', type: 'select', options: ['auto', 2, 3, 4, 6], labels: { auto: 'Automatisk' }, default: 'auto', showIf: { layout: 'year' } },
     { key: 'showTitle', label: 'Tittel (år eller måned)', type: 'checkbox', default: true },
     { key: 'weekNumbers', label: 'Ukenummer', type: 'checkbox', default: true },

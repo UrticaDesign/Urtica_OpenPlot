@@ -4,7 +4,7 @@
 
 Et program i nettleseren som lager plotteklare SVG-filer for penplottere, i ekte millimeter
 (1 SVG-enhet = 1 mm). Det er laget for iDraw med Inkscape, men filene passer for de fleste plottere
-som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dansk og engelsk.
+som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dansk, engelsk, svensk og tysk.
 
 *Laget av Urtica design.*
 
@@ -163,7 +163,8 @@ index.html, style.css, sketch.js   Brukergrensesnitt og p5.js-forhåndsvisning
 core/          Motoren, uten DOM: pipeline, optimalisering, SVG/PDF-eksport, bilde, kart, fyll, former,
                effekter, språk (i18n), Web Worker og mer
 generators/    Én fil per algoritme + index.js (register), catalog.js (grupper, navn) og credits.js
-i18n/          Oversettelser: keys.js (norsk), da.js og en.js i samme rekkefølge
+i18n/          Oversettelser: keys.js (norsk), da.js, en.js, sv.js og de.js i samme rekkefølge, og nb.js
+               (norske navn på korte valgkoder)
 assets/        Logo, demobilde og kartdata
 vendor/        Små tredjepartsfiler (QR-kode, MIT)
 offline/       Den ferdige offline-filen
@@ -181,8 +182,10 @@ p5.js eller DOM, og bruke `ctx.rng` og `ctx.noise` (aldri `Math.random()`), så 
 [{ layerIndex: 0, color: '#000', name: 'Kontur', polylines: [[[x, y], [x, y], ...], ...] }]
 ```
 
-Panelet bygges automatisk fra `meta.params`. Ny tekst i grensesnittet må få oversettelse på samme plass i
-`i18n/keys.js`, `i18n/da.js` og `i18n/en.js`. Legg kilden til i `generators/credits.js`.
+Panelet bygges automatisk fra `meta.params`. Ny tekst i grensesnittet må få oversettelse på alle fem
+språk: legg den norske teksten sist i `i18n/keys.js`, og oversettelsene sist i `i18n/da.js`, `i18n/en.js`,
+`i18n/sv.js` og `i18n/de.js`. Tall og navn som skifter, skrives som `#`. `npm test` stopper hvis en tekst
+mangler på ett av språkene. Legg kilden til i `generators/credits.js`.
 
 ### Tester
 

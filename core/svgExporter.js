@@ -169,7 +169,7 @@ export const FILENAME_PRESET_LABELS = {
 export function slugify(t, max = 40) {
   const s = String(t ?? '')
     .toLowerCase()
-    .replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a')
+    .replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a').replace(/ß/g, 'ss')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/\(.*?\)/g, ' ')
     .replace(/[^a-z0-9]+/g, '-')

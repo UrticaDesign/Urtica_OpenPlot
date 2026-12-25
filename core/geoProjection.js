@@ -67,7 +67,11 @@ export function haversineM(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-/** «58.9700° N, 5.7331° Ø» */
-export function formatLatLon(lat, lon, decimals = 4) {
-  return `${Math.abs(lat).toFixed(decimals)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(decimals)}° ${lon >= 0 ? 'Ø' : 'V'}`;
+/** Himmelretninger (nord, øst, sør, vest) slik de forkortes på hvert språk. */
+export const COMPASS = { nb: ['N', 'Ø', 'S', 'V'], da: ['N', 'Ø', 'S', 'V'], en: ['N', 'E', 'S', 'W'], sv: ['N', 'Ö', 'S', 'V'], de: ['N', 'O', 'S', 'W'] };
+
+/** «58.9700° N, 5.7331° Ø», med himmelretningene på valgt språk */
+export function formatLatLon(lat, lon, decimals = 4, lang = 'nb') {
+  const c = COMPASS[lang] || COMPASS.nb;
+  return `${Math.abs(lat).toFixed(decimals)}° ${lat >= 0 ? c[0] : c[2]}, ${Math.abs(lon).toFixed(decimals)}° ${lon >= 0 ? c[1] : c[3]}`;
 }
