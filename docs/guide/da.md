@@ -161,6 +161,8 @@ Algoritmen tegner området på ny i samme stil som resten. Indstil [[Størrelse]
 
 Panelet viser, om hvert lag er én sammenhængende linje. Resultatet downloades som SVG. Vil du have hele billedet som én linje uden krydsninger, så brug [[gen:tspArt]].
 
+I [[gen:tspArt]] bestemmer [[Finhet (grov ← → fin; mm mellom linjene i det mørkeste)|short]], hvor tæt linjen ligger. Omkring 1,5 gange pennens bredde passer ofte. [[Tydelige kanter og detaljer]] får øjne og konturer frem. Med [[✚ Forsterk]] og [[− Demp]] øverst i indstillingerne maler du dele af tegningen stærkere eller svagere. Resten beholder sin tæthed.
+
 ## Kort og ture {#kart}
 
 ### Lav et kort {#kartlag}

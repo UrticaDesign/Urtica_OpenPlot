@@ -122,6 +122,11 @@ function loadState() {
     base.globals.invert = false;
     base.globals.paperBeforeInvert = undefined;
   }
+  // TSP-kunst styres nå av linjeavstanden (Urtica 25. des.: «for groft»). Det gamle antallet punkter
+  // brukes bare når et lagret oppsett eller en delt lenke hentes fram igjen.
+  for (const p of [base.paramsByGenerator.tspArt, ...(base.stack || []).filter((e) => e.generatorId === 'tspArt').map((e) => e.params)]) {
+    if (p) delete p.pointCount;
+  }
   for (const g of GENERATORS) {
     base.paramsByGenerator[g.meta.id] = { ...defaultParams(g), ...(base.paramsByGenerator[g.meta.id] || {}) };
   }
@@ -3914,6 +3919,7 @@ function updateLegend() {
   updateColorAdvice();
   updatePaintKey();
   updateThreadBox();
+  updateBrushBox();
   const el = document.getElementById('layer-legend');
   el.innerHTML = '';
   if (!result || result.layers.length < 2) return;
@@ -5510,6 +5516,9 @@ function bindHistoryControls() {
   });
 }
 
+/** Oppsett laget før en algoritme fikk nye innstillinger, tolkes slik de var. */
+const upgradeParams = (gen, params) => (gen.upgradeParams && params ? gen.upgradeParams(params) : params);
+
 function applyPreset(preset, opts = {}) {
   const gen = getGenerator(preset.generatorId);
   if (gen.meta.id !== preset.generatorId) {
@@ -5520,11 +5529,11 @@ function applyPreset(preset, opts = {}) {
   const seed = state.globals.seed;
   const designName = state.globals.designName;
   state.generatorId = gen.meta.id;
-  state.paramsByGenerator[gen.meta.id] = { ...defaultParams(gen), ...preset.params };
+  state.paramsByGenerator[gen.meta.id] = { ...defaultParams(gen), ...upgradeParams(gen, preset.params) };
   state.globals = { ...state.globals, ...(preset.globals || {}) };
   const stack = (preset.stack || []).filter((e) => getGenerator(e.generatorId).meta.id === e.generatorId);
   if (stack.length > 1) {
-    state.stack = stack.map((e) => ({ generatorId: e.generatorId, params: { ...e.params }, enabled: e.enabled !== false, shapeArea: e.shapeArea }));
+    state.stack = stack.map((e) => ({ generatorId: e.generatorId, params: { ...upgradeParams(getGenerator(e.generatorId), e.params) }, enabled: e.enabled !== false, shapeArea: e.shapeArea }));
     state.activeLayer = 0;
     const g0 = getGenerator(state.stack[0].generatorId);
     state.generatorId = g0.meta.id;
@@ -6553,7 +6562,7 @@ function effectiveImage() {
     tone.cache = {
       version: tone.version,
       baseId: base.id,
-      image: { id: `${base.id}:pensel${tone.version}`, data: applyTone(base.data, img.width, img.height, tone.mask), width: img.width, height: img.height },
+      image: { id: `${base.id}:pensel${tone.version}`, data: applyTone(base.data, img.width, img.height, tone.mask), width: img.width, height: img.height, brush: { w: tone.mask.w, h: tone.mask.h, data: tone.mask.data.slice() } },
     };
   }
   return tone.cache.image;
@@ -6819,7 +6828,7 @@ function bindToneControls() {
 
 function setTool(t) {
   tool = t;
-  for (const b of document.querySelectorAll('#stage-tools [data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
+  for (const b of document.querySelectorAll('#stage-tools [data-tool], #brush-box [data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
   document.getElementById('stage-tools').dataset.tool = t;
   document.getElementById('canvas-holder')?.classList.toggle('knot-cursor', t === 'knot');
   brushCursor = null;
@@ -6975,6 +6984,39 @@ function updateThreadBox() {
   note.className = 'hint';
   note.textContent = tr('Trykk «🧵 Tråder» på tegningen for å se trådene stiplet. Velg en tråd for å beholde, flytte, koble om eller fjerne den.');
   box.append(ul, note);
+}
+
+/** Forsterk og Demp øverst i panelet for algoritmer som har meta.brushInPanel, så de er lette å finne. */
+function updateBrushBox() {
+  const old = document.getElementById('brush-box');
+  if (!currentGenerator().meta.brushInPanel || !currentImage) {
+    old?.remove();
+    return;
+  }
+  if (old) return;
+  // Norsk tekst her; core/i18nDom.js oversetter den og bytter når språket byttes
+  const box = document.createElement('div');
+  box.id = 'brush-box';
+  box.className = 'brush-box';
+  const h = document.createElement('div');
+  h.className = 'param-heading';
+  h.textContent = 'Forsterk eller demp deler av tegningen';
+  const row = document.createElement('div');
+  row.className = 'brush-row';
+  for (const [t, label] of [['tone-up', '✚ Forsterk'], ['tone-down', '− Demp'], ['tone-erase', '○ Fjern maling']]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.tool = t;
+    b.textContent = label;
+    b.classList.toggle('on', tool === t);
+    b.addEventListener('click', () => setTool(tool === t ? 'view' : t));
+    row.append(b);
+  }
+  const note = document.createElement('p');
+  note.className = 'hint';
+  note.textContent = 'Velg et verktøy og mal rett på tegningen. Bare området du maler på, endres. Størrelse, styrke og myk kant stilles under tegningen.';
+  box.append(h, row, note);
+  document.getElementById('gen-params')?.before(box);
 }
 
 function knotEditable() {

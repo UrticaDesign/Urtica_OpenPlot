@@ -161,6 +161,8 @@ Algoritmen ritar området på nytt i samma stil som resten. Ställ in [[Størrel
 
 Panelen visar om varje lager är en sammanhängande linje. Resultatet laddas ner som SVG. Vill du ha hela bilden som en linje utan korsningar, använd [[gen:tspArt]].
 
+I [[gen:tspArt]] bestämmer [[Finhet (grov ← → fin; mm mellom linjene i det mørkeste)|short]] hur tätt linjen ligger. Omkring 1,5 gånger pennans bredd passar ofta. [[Tydelige kanter og detaljer]] lyfter fram ögon och konturer. Med [[✚ Forsterk]] och [[− Demp]] överst i inställningarna målar du delar av teckningen starkare eller svagare. Resten behåller sin täthet.
+
 ## Kartor och turer {#kart}
 
 ### Gör en karta {#kartlag}

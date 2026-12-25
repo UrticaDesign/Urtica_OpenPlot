@@ -161,6 +161,8 @@ Der Algorithmus zeichnet den Bereich im gleichen Stil wie den Rest neu. Stelle u
 
 Das Panel zeigt, ob jede Ebene eine zusammenhängende Linie ist. Das Ergebnis wird als SVG heruntergeladen. Möchtest du das ganze Bild als eine Linie ohne Kreuzungen, nimm [[gen:tspArt]].
 
+In [[gen:tspArt]] bestimmt [[Finhet (grov ← → fin; mm mellom linjene i det mørkeste)|short]], wie dicht die Linie liegt. Etwa die 1,5-fache Stiftbreite passt oft gut. [[Tydelige kanter og detaljer]] hebt Augen und Konturen hervor. Mit [[✚ Forsterk]] und [[− Demp]] oben in den Einstellungen malst du Teile der Zeichnung kräftiger oder schwächer. Der Rest behält seine Dichte.
+
 ## Karten und Touren {#kart}
 
 ### Eine Karte machen {#kartlag}

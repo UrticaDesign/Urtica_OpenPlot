@@ -289,10 +289,19 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
       break;
     case 'stippling':
     case 'tspArt': {
-      // Omtrent 1 punkt per mm² helt sort flate (stipling), litt færre for TSP så linja ikke blir en klatt
+      // Omtrent 1 punkt per mm² helt sort flate
       const cov = clamp(st.inkCoverage ?? ink, 0.03, 0.9);
       const n = area * cov * (st.lineArt ? 0.55 : 0.9);
-      p.pointCount = Math.round(clamp(id === 'tspArt' ? n * 0.6 : n, 1500, id === 'tspArt' ? 12000 : 20000) / 100) * 100;
+      if (id === 'tspArt') {
+        // Linjeavstanden bestemmer antallet punkter; små ark trenger tettere linjer for å vise detaljene
+        p.densityMode = 'spacing';
+        p.lineSpacingMm = round(clamp(short / 300, 0.45, 0.8), 0.05);
+        p.toneCurve = round(st.highKey ? 1.3 : st.lowKey ? 2.1 : st.flat ? 2 : 1.8, 0.05);
+        p.whiteThreshold = Math.max(paperDark, st.highKey ? 0.02 : 0.04);
+        notes.push(`${num(p.lineSpacingMm)} mm mellom linjene der bildet er mørkest.`);
+        break;
+      }
+      p.pointCount = Math.round(clamp(n, 1500, 20000) / 100) * 100;
       p.toneCurve = round(st.highKey ? 1 : st.lowKey ? 1.9 : st.flat ? 1.8 : 1.4, 0.05);
       p.whiteThreshold = Math.max(paperDark, st.highKey ? 0.02 : 0.04);
       notes.push(`${p.pointCount} punkter ut fra arkstørrelse og hvor mørkt bildet er.`);

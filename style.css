@@ -921,6 +921,10 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 #stage-tools .thread-tools #thread-info { display: none; }
 #stage-tools[data-tool="threads"] .thread-tools #thread-info { display: inline; }
 .thread-box ul li { display: block; }
+.brush-box .brush-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.brush-box button[data-tool='tone-up'].on { background: #1c6ed6; color: #fff; }
+.brush-box button[data-tool='tone-down'].on { background: #e08a00; color: #fff; }
+.brush-box button[data-tool='tone-erase'].on { background: var(--accent); color: var(--on-accent); }
 .thread-box ul li > i.swatch { vertical-align: middle; }
 /* Fargesirkelen (alle fargevalg) */
 .color-wheel { position: fixed; z-index: 1000; background: var(--panel, #fff); color: var(--text, #222); border: 1px solid var(--track, #ccc); border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.25); padding: 10px; width: 250px; box-sizing: border-box; }
