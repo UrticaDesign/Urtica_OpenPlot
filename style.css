@@ -32,7 +32,7 @@ html, body {
 
 body {
   display: grid;
-  grid-template-columns: var(--panel-w) 1fr;
+  grid-template-columns: var(--panel-user, var(--panel-w)) minmax(0, 1fr);
   grid-template-rows: var(--top-h) 1fr;
   grid-template-areas: 'top top' 'panel stage';
 }
@@ -548,7 +548,7 @@ body.ui-beginner .beginner-only { display: block; }
 @media (orientation: landscape) and (max-height: 500px) {
   html, body { height: 100%; overflow: hidden; }
   body {
-    grid-template-columns: minmax(240px, 42%) minmax(0, 1fr);
+    grid-template-columns: var(--panel-user, minmax(240px, 42%)) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas: 'top top' 'panel stage';
   }
@@ -883,3 +883,18 @@ textarea.param-text.big { min-height: 18em; }
 .actions kbd.key-num { font: 600 11px ui-monospace, Menlo, monospace; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; margin-left: 4px; opacity: .75; }
 .guide-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .guide-links button[aria-current='true'] { border-color: var(--accent); font-weight: 600; }
+
+/* Skillelinjen mellom panelet og tegningen kan dras (Urtica 25. des.). Bred nok for en finger på iPad. */
+.panel-resizer {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 16px; z-index: 30;
+  cursor: col-resize; touch-action: none; display: flex; align-items: center; justify-content: flex-start;
+}
+.panel-resizer span {
+  display: block; width: 5px; height: 56px; margin-left: 2px; border-radius: 3px;
+  background: var(--line); box-shadow: 0 0 0 1px var(--panel);
+}
+.panel-resizer:hover span, .panel-resizer.dragging span { background: var(--accent); height: 96px; }
+body.resizing, body.resizing * { cursor: col-resize !important; user-select: none !important; }
+@media (max-width: 760px) and (orientation: portrait) { .panel-resizer { display: none; } }
+/* Bildet øverst i panelet når en bildealgoritme er valgt */
+#image-section.image-first { margin-top: 2px; }

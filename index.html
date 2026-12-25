@@ -96,6 +96,22 @@
       </section>
 
 
+      <section class="group image-first" id="image-section" hidden>
+        <h2>Bilde</h2>
+        <label id="image-drop" class="drop">
+          <img id="image-thumb" alt="" />
+          <span id="image-name">Ingen bilde</span>
+          <span class="muted">Trykk for å velge bilde, eller dra det hit</span>
+          <input id="image-input" type="file" accept="image/*" />
+        </label>
+        <button id="btn-demo-image" type="button" class="link">Bruk demobilde (ammonitt)</button>
+        <p class="muted privacy-note">🔒 Bildet blir i nettleseren og sendes ikke noe sted. Siste bilde huskes på denne enheten (i nettleserens lager), til du laster opp et nytt eller trykker «Glem alt som er lagret på denne enheten» under «Personvern og nettvett». Tenk over hvem som er på bildet før du deler tegningen.</p>
+        <details class="sub">
+          <summary>Bildejustering (beskjæring, bakgrunn, tone …)</summary>
+          <div id="image-params"></div>
+        </details>
+      </section>
+
       <section class="theme" id="theme-algo">
         <h2 class="theme-head">Innstillinger for algoritmen</h2>
       <div class="settings-search">
@@ -118,21 +134,6 @@
         <button id="btn-reset-params" type="button" class="link">↺ Nullstill algoritmen (også låser og egne endringer)</button>
       </details>
 
-      <section class="group" id="image-section" hidden>
-        <h2>Bilde</h2>
-        <label id="image-drop" class="drop">
-          <img id="image-thumb" alt="" />
-          <span id="image-name">Ingen bilde</span>
-          <span class="muted">Trykk for å velge bilde, eller dra det hit</span>
-          <input id="image-input" type="file" accept="image/*" />
-        </label>
-        <button id="btn-demo-image" type="button" class="link">Bruk demobilde (ammonitt)</button>
-        <p class="muted privacy-note">🔒 Bildet blir i nettleseren og sendes ikke noe sted. Siste bilde huskes på denne enheten (i nettleserens lager), til du laster opp et nytt eller trykker «Glem alt som er lagret på denne enheten» under «Personvern og nettvett». Tenk over hvem som er på bildet før du deler tegningen.</p>
-        <details class="sub">
-          <summary>Bildejustering (beskjæring, bakgrunn, tone …)</summary>
-          <div id="image-params"></div>
-        </details>
-      </section>
 
       <section class="group" id="model-section" hidden>
         <h2>3D-modell</h2>
@@ -350,6 +351,7 @@
     </aside>
 
     <main id="stage">
+      <div id="panel-resizer" class="panel-resizer" role="separator" aria-orientation="vertical" aria-label="Dra for å endre bredden på panelet" title="Dra for å endre bredden på panelet. Dobbeltklikk for vanlig bredde."><span></span></div>
       <div id="stage-title" class="stage-title" aria-live="polite"></div>
       <div id="stage-notice" class="stage-notice" role="status" hidden><span></span></div>
       <div id="busy" class="busy" hidden>

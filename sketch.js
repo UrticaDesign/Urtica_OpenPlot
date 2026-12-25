@@ -3005,6 +3005,78 @@ const GUIDE_FILES = { nb: 'veiledning-nb.pdf', da: 'vejledning-da.pdf', en: 'gui
 function markGuideLang() {
   for (const b of document.querySelectorAll('[data-guide]')) b.setAttribute('aria-current', String(b.dataset.guide === getLang()));
 }
+// Skillelinjen mellom panelet og tegningen kan dras med mus, finger eller penn (Urtica 25. des.).
+// Bredden huskes på denne enheten. Dobbeltklikk (eller dobbelttrykk) gir vanlig bredde igjen.
+const PANEL_W_KEY = 'urtica-openplot:panel-w';
+function panelWidthLimits() {
+  return [220, Math.max(260, Math.round(window.innerWidth * 0.65))];
+}
+function setPanelWidth(px, save = false) {
+  const root = document.documentElement;
+  if (px == null) {
+    root.style.removeProperty('--panel-user');
+    try { localStorage.removeItem(PANEL_W_KEY); } catch {}
+  } else {
+    const [lo, hi] = panelWidthLimits();
+    const w = Math.round(Math.max(lo, Math.min(hi, px)));
+    root.style.setProperty('--panel-user', `${w}px`);
+    if (save) try { localStorage.setItem(PANEL_W_KEY, String(w)); } catch {}
+  }
+  // Tegneflaten følger med (p5 lytter på resize)
+  window.dispatchEvent(new Event('resize'));
+}
+function bindPanelResizer() {
+  const handle = document.getElementById('panel-resizer');
+  const panel = document.getElementById('panel');
+  if (!handle || !panel) return;
+  try {
+    const saved = parseFloat(localStorage.getItem(PANEL_W_KEY));
+    if (saved > 0) setPanelWidth(saved);
+  } catch {}
+  let drag = null;
+  let raf = 0;
+  let lastTap = 0;
+  handle.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const now = performance.now();
+    if (now - lastTap < 350) {
+      lastTap = 0;
+      setPanelWidth(null);
+      return;
+    }
+    lastTap = now;
+    try { handle.setPointerCapture(e.pointerId); } catch {}
+    drag = { id: e.pointerId, x0: e.clientX, w0: panel.getBoundingClientRect().width, w: null };
+    handle.classList.add('dragging');
+    document.body.classList.add('resizing');
+  });
+  handle.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    e.preventDefault();
+    drag.w = drag.w0 + (e.clientX - drag.x0);
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (drag?.w != null) setPanelWidth(drag.w); });
+  });
+  const end = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (drag.w != null && Math.abs(drag.w - drag.w0) > 2) {
+      setPanelWidth(drag.w, true);
+      lastTap = 0;
+    }
+    drag = null;
+    handle.classList.remove('dragging');
+    document.body.classList.remove('resizing');
+  };
+  handle.addEventListener('pointerup', end);
+  handle.addEventListener('pointercancel', end);
+  handle.addEventListener('dblclick', () => setPanelWidth(null));
+  // Hold bredden innenfor skjermen når vinduet endres eller iPad-en snus
+  window.addEventListener('orientationchange', () => setTimeout(() => {
+    const cur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--panel-user'));
+    if (cur > 0) setPanelWidth(cur);
+  }, 300));
+}
+
 function bindGuide() {
   const status = document.getElementById('guide-status');
   for (const b of document.querySelectorAll('[data-guide]')) {
@@ -6756,6 +6828,7 @@ function init() {
   bindTooltipToggle();
   bindInstall();
   bindGuide();
+  bindPanelResizer();
   if (typeof window.p5 === 'function') p5inst = createSketch(document.getElementById('canvas-holder'));
   recompute();
 }

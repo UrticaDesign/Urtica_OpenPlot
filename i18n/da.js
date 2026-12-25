@@ -4499,5 +4499,8 @@ export const DA = [
 "Blød kant",
 "Fortryd sidste penselstrøg",
 "Fjern al forstærkning og dæmpning",
-"Fjern alt"
+"Fjern alt",
+"Træk for at ændre bredden på panelet",
+"Træk for at ændre bredden på panelet. Dobbeltklik for normal bredde.",
+"Kunne ikke hente p#.js fra CDN. Tjek netforbindelsen."
 ];

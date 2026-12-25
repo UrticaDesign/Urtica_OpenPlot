@@ -4499,5 +4499,8 @@ export const EN = [
 "Soft edge",
 "Undo the last brush stroke",
 "Remove all strengthening and softening",
-"Remove all"
+"Remove all",
+"Drag to change the width of the panel",
+"Drag to change the width of the panel. Double-click for the normal width.",
+"Could not load p#.js from the CDN. Check the internet connection."
 ];

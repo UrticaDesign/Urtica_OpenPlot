@@ -4500,5 +4500,8 @@ export const KEYS = [
 "Myk kant",
 "Angre siste penselstrøk",
 "Fjern all forsterking og demping",
-"Fjern alt"
+"Fjern alt",
+"Dra for å endre bredden på panelet",
+"Dra for å endre bredden på panelet. Dobbeltklikk for vanlig bredde.",
+"Klarte ikke å laste p#.js fra CDN. Sjekk nettforbindelsen."
 ];
