@@ -4183,7 +4183,7 @@ export const SV = [
 "Vad är seed och tärningen?",
 "Seed är startnumret för slumpen: samma seed och samma inställningar ger alltid samma teckning. 🎲 vid seed ger en ny variant av samma teckning. Tärningen överst i algoritmen ställer inställningarna slumpmässigt; inställningar med 🔒 ändras inte.",
 "Vad är skillnaden mellan Enkel och Alla inställningar?",
-"Enkel visar de viktigaste inställningarna och döljer tekniska fält. Alla inställningar visar allt. Valet ändrar bara vad som visas; teckningen blir densamma.",
+"Enkel visar de viktigaste inställningarna för varje algoritm och var på arket designen står. Längst ner i varje sektion står det hur många som är dolda, och ett tryck där visar dem. Sökningen hittar även dolda inställningar. Tärningen ändrar inte inställningar som är dolda, men en ny stil kan ha egna värden för dem. Alla inställningar visar allt. Teckningen ändras inte när du byter visning.",
 "Varför är arket tomt?",
 "Vissa algoritmer behöver en bild, kartdata, en ljudfil eller en vektorfil. Då står det ett meddelande på arket om vad som saknas. Kontrollera också att inte alla lager är dolda i lageröversikten uppe till höger.",
 "Hur får jag fler färger?",
@@ -4894,5 +4894,11 @@ export const SV = [
 "Slå ihop dubbellinjer närmare än (mm)",
 "Bästa bild: skarpt foto med tydliga detaljer och lugn bakgrund.",
 "Bästa bild: tydliga färger och jämn bakgrund.",
-"Exakt streckteckning"
+"Exakt streckteckning",
+"# inställning är dold – visa den",
+"# inställningar är dolda – visa alla",
+"Visa färre inställningar",
+"# sektion är dold – visa den",
+"# sektioner är dolda – visa alla",
+"Visa färre sektioner"
 ];

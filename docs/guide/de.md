@@ -34,9 +34,11 @@ Zum Zoomen ziehst du zwei Finger auseinander oder zusammen, oder du benutzt das 
 
 ### Einfach oder alle Einstellungen {#niva}
 
-Oben im Panel wählst du [[🌱 Enkel]] oder [[🛠 Alle innstillinger]]. Die einfache Ansicht zeigt das Wichtigste. Die Zeichnung bleibt gleich, und beim Wechseln geht nichts verloren. Siehst du eine Einstellung aus dieser Anleitung nicht, wechsle zu [[🛠 Alle innstillinger]].
+Oben im Panel wählst du [[🌱 Enkel]] oder [[🛠 Alle innstillinger]]. Die einfache Ansicht zeigt die wichtigsten Einstellungen für jeden Algorithmus und [[Plassering på arket]] mit Drehung, Größe und Position. Die Zeichnung bleibt gleich, und beim Wechseln geht nichts verloren.
 
-Der Knopf ❔ blendet die Erklärungen unter den Einstellungen aus oder ein. Suchst du etwas Bestimmtes, schreib es in das Feld [[Søk i innstillingene]].
+Unten in jedem Abschnitt steht, wie viele Einstellungen ausgeblendet sind. Klick darauf, um sie zu zeigen, ohne die Ansicht zu wechseln. Findest du eine Einstellung aus dieser Anleitung nicht, klick dort, such danach oder wechsle zu [[🛠 Alle innstillinger]]. Der Würfel lässt ausgeblendete Einstellungen unverändert, aber ein neuer Stil kann eigene Werte für sie haben.
+
+Der Knopf ❔ blendet die Erklärungen unter den Einstellungen aus oder ein. Suchst du etwas Bestimmtes, schreib es in das Feld [[Søk i innstillingene]]. Die Suche findet auch ausgeblendete Einstellungen.
 
 ## Einen Algorithmus wählen und anpassen {#algoritme}
 

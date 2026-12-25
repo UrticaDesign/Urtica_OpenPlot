@@ -4183,7 +4183,7 @@ export const DE = [
 "Was sind Seed und Würfel?",
 "Der Seed ist die Startnummer für den Zufall: Gleicher Seed und gleiche Einstellungen ergeben immer dieselbe Zeichnung. 🎲 neben dem Seed ergibt eine neue Variante derselben Zeichnung. Der Würfel oben beim Algorithmus stellt die Einstellungen zufällig ein; Einstellungen mit 🔒 ändern sich nicht.",
 "Was ist der Unterschied zwischen Einfach und Alle Einstellungen?",
-"Einfach zeigt die wichtigsten Einstellungen und blendet technische Felder aus. Alle Einstellungen zeigt alles. Die Wahl ändert nur, was angezeigt wird; die Zeichnung bleibt dieselbe.",
+"Einfach zeigt die wichtigsten Einstellungen für jeden Algorithmus und wo das Design auf dem Blatt steht. Unten in jedem Abschnitt steht, wie viele ausgeblendet sind, und ein Klick darauf zeigt sie. Die Suche findet auch ausgeblendete Einstellungen. Der Würfel ändert ausgeblendete Einstellungen nicht, aber ein neuer Stil kann eigene Werte für sie haben. Alle Einstellungen zeigt alles. Beim Wechseln der Ansicht ändert sich die Zeichnung nicht.",
 "Warum ist das Blatt leer?",
 "Manche Algorithmen brauchen ein Bild, Kartendaten, eine Audiodatei oder eine Vektordatei. Dann steht auf dem Blatt eine Meldung, was fehlt. Prüfe auch, ob nicht alle Ebenen in der Ebenenübersicht oben rechts ausgeblendet sind.",
 "Wie bekomme ich mehr Farben?",
@@ -4894,5 +4894,11 @@ export const DE = [
 "Doppellinien zusammenfassen, näher als (mm)",
 "Bestes Bild: scharfes Foto mit deutlichen Details und ruhigem Hintergrund.",
 "Bestes Bild: deutliche Farben und gleichmäßiger Hintergrund.",
-"Präzise Strichzeichnung"
+"Präzise Strichzeichnung",
+"# Einstellung ist ausgeblendet – anzeigen",
+"# Einstellungen sind ausgeblendet – alle anzeigen",
+"Weniger Einstellungen anzeigen",
+"# Abschnitt ist ausgeblendet – anzeigen",
+"# Abschnitte sind ausgeblendet – alle anzeigen",
+"Weniger Abschnitte anzeigen"
 ];

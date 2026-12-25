@@ -4183,7 +4183,7 @@ export const DA = [
 "Hvad er seed og terningen?",
 "Seed er startnummeret for tilfældighederne: samme seed og samme indstillinger giver altid samme tegning. 🎲 ved seed giver en ny variant af den samme tegning. Terningen øverst i algoritmen stiller indstillingerne tilfældigt; indstillinger med 🔒 ændres ikke.",
 "Hvad er forskellen på Enkel og Alle indstillinger?",
-"Enkel viser de vigtigste indstillinger og skjuler tekniske felter. Alle indstillinger viser alt. Valget ændrer kun, hvad der vises; tegningen bliver den samme.",
+"Enkel viser de vigtigste indstillinger for hver algoritme, og hvor på arket designet står. Nederst i hver sektion står der, hvor mange der er skjult, og et tryk dér viser dem. Søgningen finder også skjulte indstillinger. Terningen ændrer ikke indstillinger, der er skjult, men en ny stil kan have egne værdier for dem. Alle indstillinger viser alt. Tegningen ændres ikke, når du skifter visning.",
 "Hvorfor er arket tomt?",
 "Nogle algoritmer kræver et billede, kortdata, en lydfil eller en vektorfil. Så står der en besked på arket om, hvad der mangler. Tjek også, at ikke alle lag er skjult i oversigten over lagene øverst til højre.",
 "Hvordan får jeg flere farver?",
@@ -4894,5 +4894,11 @@ export const DA = [
 "Slå dobbeltlinjer sammen, der er tættere end (mm)",
 "Bedste billede: skarpt foto med tydelige detaljer og rolig baggrund.",
 "Bedste billede: tydelige farver og ensartet baggrund.",
-"Præcis stregtegning"
+"Præcis stregtegning",
+"# indstilling er skjult – vis den",
+"# indstillinger er skjult – vis alle",
+"Vis færre indstillinger",
+"# sektion er skjult – vis den",
+"# sektioner er skjult – vis alle",
+"Vis færre sektioner"
 ];
