@@ -2993,10 +2993,49 @@ function setInstallStatus(text) {
   el.textContent = text;
   el.hidden = !text;
 }
+/** Hvilken nettleser og hvilket system siden kjører i, slik at Installer-knappen kan vise riktig fremgangsmåte. */
+function installPlatform() {
+  const ua = navigator.userAgent || '';
+  const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) return 'ios';
+  if (/Android/i.test(ua)) {
+    if (/Firefox\//.test(ua)) return 'firefox-android';
+    if (/SamsungBrowser/.test(ua)) return 'samsung';
+    if (/EdgA\//.test(ua)) return 'edge-android';
+    return 'chrome-android';
+  }
+  if (/Firefox\//.test(ua)) return /Windows/.test(ua) ? 'firefox-win' : 'firefox-other';
+  if (/Edg\//.test(ua)) return 'edge';
+  if (/OPR\//.test(ua)) return 'other';
+  if (/Chrome\/|Chromium\//.test(ua)) return 'chrome';
+  if (/Macintosh/.test(ua) && /Safari\//.test(ua)) return 'safari-mac';
+  return 'other';
+}
+const INSTALL_HOW = {
+  ios: 'Trykk Del-knappen (firkant med pil opp), velg «Legg til på Hjem-skjerm» og la «Åpne som nett-app» stå på hvis valget vises.',
+  'chrome-android': 'Trykk menyen ⋮ › «Legg til på startskjermen» › «Installer».',
+  'firefox-android': 'Trykk menyen ⋮ › «Installer».',
+  samsung: 'Trykk installasjonsikonet i adressefeltet, eller menyen ☰ › «Legg til side på» › «Startskjerm».',
+  'edge-android': 'Trykk menyen … › «Legg til på telefonen».',
+  chrome: 'Trykk installasjonsikonet til høyre i adressefeltet, eller menyen ⋮ › «Cast, lagre og del» › «Installer siden som app».',
+  edge: 'Trykk installasjonsikonet i adressefeltet, eller menyen … › «Apper» › «Installer dette nettstedet som en app».',
+  'safari-mac': 'Velg menyen Arkiv › «Legg til i Dock» (macOS 14 Sonoma og nyere).',
+  'firefox-win': 'Trykk knappen «Legg til fane på oppgavelinjen» til høyre i adressefeltet. Appen får Urtica OpenPlot-ikonet på oppgavelinjen og i Start-menyen. Vises ikke knappen, oppdater Firefox.',
+  'firefox-other': 'Firefox på Mac og Linux kan ikke installere nett-apper. Last ned zip-filen under, som gir eget ikon, eller bruk Chrome, Edge eller Safari.',
+  other: 'Se etter et installasjonsikon i adressefeltet eller i menyen. Finnes det ikke, last ned zip-filen under, som gir eget ikon.',
+};
+function showInstallHere() {
+  const el = document.getElementById('install-here');
+  if (!el) return;
+  const text = isStandalone() || globalThis.__PP_OFFLINE__ ? '' : INSTALL_HOW[installPlatform()];
+  el.textContent = text ? `${tr('I denne nettleseren:')} ${tr(text)}` : '';
+  el.hidden = !text;
+}
 function openInstallSection() {
   const sec = document.getElementById('offline-section');
   if (!sec) return;
   sec.open = true;
+  showInstallHere();
   const how = document.getElementById('install-how');
   if (how && !installPrompt) how.open = true;
   sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3102,6 +3141,29 @@ function bindGuide() {
     });
   }
   markGuideLang();
+  showInstallHere();
+  // Ikonfilene, til å gi en snarvei på skrivebordet Urtica OpenPlot-ikonet
+  const iconStatus = document.getElementById('icon-status');
+  for (const b of document.querySelectorAll('[data-iconfile]')) {
+    b.addEventListener('click', async () => {
+      const file = b.dataset.iconfile;
+      const rel = `assets/icon/${file}`;
+      try {
+        if (location.protocol === 'file:') throw new Error('file');
+        const res = await fetch(rel);
+        if (!res.ok) throw new Error(String(res.status));
+        await saveFile(file, await res.blob(), file.endsWith('.ico') ? 'image/x-icon' : 'image/png');
+        if (iconStatus) iconStatus.textContent = tr('Ikonfilen er lastet ned.');
+      } catch {
+        if (iconStatus) iconStatus.textContent = tr('Ikonfilene ligger også i offline-zip-filen.');
+        const a = document.createElement('a');
+        a.href = (PUBLIC_URL || '') + rel;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.click();
+      }
+    });
+  }
 }
 function bindInstall() {
   const top = document.getElementById('btn-install-top');
@@ -6957,6 +7019,7 @@ function applyLanguage(lang) {
   document.documentElement.lang = lang;
   translateDocument();
   markGuideLang();
+  showInstallHere();
 }
 
 init();

@@ -899,3 +899,5 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 /* Bildet øverst i panelet når en bildealgoritme er valgt */
 #image-section.image-first { margin-top: 2px; }
 .made-by .app-version { display: block; font-size: 11px; margin-top: 2px; }
+/* Installer-knappen: fremgangsmåten for nettleseren som brukes nå */
+.install-here { border-left: 3px solid var(--accent, #e8792b); padding: 4px 8px; background: var(--overlay, rgba(0,0,0,.04)); border-radius: 4px; }
