@@ -32,7 +32,9 @@ function drawToPixels(source, srcW, srcH, name, maxSide = MAX_SIDE) {
 export async function loadImageFile(file, maxSide = MAX_SIDE) {
   if (!file || !/^image\//.test(file.type)) throw new Error('Filen er ikke et bilde');
   // imageOrientation: 'from-image' respekterer EXIF-rotasjon fra mobilkamera
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => {
+    throw new Error('Nettleseren kan ikke åpne dette bildet. Lagre det som JPG eller PNG, og prøv igjen.');
+  });
   try {
     return drawToPixels(bitmap, bitmap.width, bitmap.height, file.name.replace(/\.[^.]+$/, ''), maxSide);
   } finally {

@@ -86,13 +86,18 @@ function offsetLine(pl, d) {
 
 export function generate({ boundsMm: b, params: p, rng, noise }) {
   const c = CURVES[p.curveType] || CURVES.hilbert;
-  const order = Math.max(1, Math.min(c.max, Math.round(p.order)));
+  let order = Math.max(1, Math.min(c.max, Math.round(p.order)));
   const r = ((p.rotationDeg + (c.rot0 || 0)) * Math.PI) / 180;
   const rot = (pl) => (r ? pl.map(([x, y]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)]) : pl);
   const pieces = []; // { pl, tile, step }
   if (p.fitMode === 'tile') {
     const cols = Math.max(1, Math.round(p.tilesAcross));
-    const gap = p.tileGapMm || 0;
+    // Luften kan ikke bli større enn flisene har plass til (ellers får de negativ bredde og uendelig mange rader)
+    const gap = Math.min(p.tileGapMm || 0, (0.8 * b.w) / cols);
+    // Dypeste orden som er mulig å tegne: for mange punkter på arket fyller minnet i nettleseren
+    const grow = 2 ** Math.round(p.cornerRounding || 0) * Math.max(1, Math.round(p.parallelLines || 1));
+    const tiles = cols * Math.max(1, Math.ceil((cols * b.h) / b.w));
+    while (order > 1 && rawCurve(p.curveType, order).length * tiles * grow > 2e6) order--;
     const base = rot(rawCurve(p.curveType, order));
     const bb = bbox(base);
     const cw = (b.w - gap * (cols - 1)) / cols;

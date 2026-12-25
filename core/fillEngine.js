@@ -3,6 +3,7 @@
 // Mønstrene lages over områdets ramme og klippes eksakt mot ringene.
 // Brukes av den globale «Fyll»-seksjonen og av algoritmer som skraverer.
 
+import { append } from './polyline.js';
 import { clipToShape } from './shapes.js';
 import { isolines } from './marchingSquares.js';
 
@@ -82,20 +83,20 @@ export function fillRings(rings, o = {}, rng = null, noise = null) {
     case 'zigzag': {
       const n = pattern === 'cross' ? Math.max(2, Math.min(4, Math.round(o.angleCount ?? 2))) : Math.max(1, Math.min(4, Math.round(o.angleCount ?? 1)));
       const step = (o.crossAngleDeg ?? 90) * DEG;
-      for (let k = 0; k < n; k++) lines.push(...lineField(b, angle + k * step, sp, o, pattern, rand));
+      for (let k = 0; k < n; k++) append(lines, lineField(b, angle + k * step, sp, o, pattern, rand));
       break;
     }
     case 'concentric':
       return concentric(region, b, sp, o);
     case 'herringbone':
-      lines.push(...herringbone(b, sp, o));
+      append(lines, herringbone(b, sp, o));
       break;
     case 'fishscale':
     case 'seigaiha':
-      lines.push(...scales(b, sp, o, pattern === 'seigaiha'));
+      append(lines, scales(b, sp, o, pattern === 'seigaiha'));
       break;
     case 'basketweave':
-      lines.push(...basketweave(b, sp, o));
+      append(lines, basketweave(b, sp, o));
       break;
     case 'spiral':
       lines.push(spiral(b, sp, o, rand));
@@ -105,13 +106,13 @@ export function fillRings(rings, o = {}, rng = null, noise = null) {
     case 'dots':
     case 'circles':
     case 'stipple':
-      lines.push(...dotField(b, sp, angle, o, pattern, rand));
+      append(lines, dotField(b, sp, angle, o, pattern, rand));
       break;
     case 'truchet':
-      lines.push(...truchetField(b, sp, rand));
+      append(lines, truchetField(b, sp, rand));
       break;
     default:
-      lines.push(...lineField(b, angle, sp, o, 'parallel', rand));
+      append(lines, lineField(b, angle, sp, o, 'parallel', rand));
   }
   return clipToShape(lines, region, 'inside');
 }
@@ -354,15 +355,21 @@ export function distanceGrid(region, b, cell) {
   if (cols * rows > 3e6) return null;
   const inside = new Uint8Array(cols * rows);
   // Skannlinjer: raskere enn punkt-i-polygon for hvert punkt
-  for (let j = 0; j < rows; j++) {
-    const y = y0 + (j + 0.5) * cell;
-    const xs = [];
-    for (const r of region)
-      for (let i = 0, k = r.length - 1; i < r.length; k = i++) {
-        const [xi, yi] = r[i];
-        const [xk, yk] = r[k];
-        if (yi > y !== yk > y) xs.push(((xk - xi) * (y - yi)) / (yk - yi) + xi);
+  const crossX = Array.from({ length: rows }, () => []);
+  for (const r of region)
+    for (let i = 0, k = r.length - 1; i < r.length; k = i++) {
+      const [xi, yi] = r[i];
+      const [xk, yk] = r[k];
+      if (yi === yk) continue;
+      const j0 = Math.max(0, Math.floor((Math.min(yi, yk) - y0) / cell - 0.5));
+      const j1 = Math.min(rows - 1, Math.ceil((Math.max(yi, yk) - y0) / cell - 0.5));
+      for (let j = j0; j <= j1; j++) {
+        const y = y0 + (j + 0.5) * cell;
+        if (yi > y !== yk > y) crossX[j].push(((xk - xi) * (y - yi)) / (yk - yi) + xi);
       }
+    }
+  for (let j = 0; j < rows; j++) {
+    const xs = crossX[j];
     xs.sort((p, q) => p - q);
     for (let m = 0; m + 1 < xs.length; m += 2) {
       const a = Math.max(0, Math.ceil((xs[m] - x0) / cell - 0.5));

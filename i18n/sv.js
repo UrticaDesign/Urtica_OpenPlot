@@ -4840,5 +4840,9 @@ export const SV = [
 "Lugn linje (mer = färre krökar, lite långsammare)",
 "# mm mellan linjerna där bilden är mörkast.",
 "Förstärk eller dämpa delar av teckningen",
-"Välj ett verktyg och måla direkt på teckningen. Bara området du målar på ändras. Storlek, styrka och mjuk kant ställs in under teckningen."
+"Välj ett verktyg och måla direkt på teckningen. Bara området du målar på ändras. Storlek, styrka och mjuk kant ställs in under teckningen.",
+"Inställningarna gav inga linjer. Bilden kan vara för ljus: prova en bild med mer kontrast, eller tryck på Ångra.",
+"Inställningarna gav inga linjer. Tryck på Ångra, eller återställ algoritmen.",
+"Webbläsaren kan inte öppna bilden. Spara den som JPG eller PNG och försök igen.",
+"Höjddata för området kunde inte hämtas. Kartan behöver internet första gången ett område används: anslut och välj algoritmen eller området igen."
 ];

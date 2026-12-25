@@ -4840,5 +4840,9 @@ export const EN = [
 "Calm line (more = fewer kinks, a little slower)",
 "# mm between the lines where the image is darkest.",
 "Strengthen or soften parts of the drawing",
-"Choose a tool and paint directly on the drawing. Only the area you paint on changes. Size, strength and soft edge are set below the drawing."
+"Choose a tool and paint directly on the drawing. Only the area you paint on changes. Size, strength and soft edge are set below the drawing.",
+"The settings gave no lines. The image may be too light: try an image with more contrast, or press Undo.",
+"The settings gave no lines. Press Undo, or reset the algorithm.",
+"The browser cannot open this image. Save it as JPG or PNG, and try again.",
+"Elevation data for the area could not be fetched. The map needs internet the first time an area is used: connect, and choose the algorithm or the area again."
 ];
