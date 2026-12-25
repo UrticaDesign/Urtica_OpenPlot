@@ -94,7 +94,7 @@ const rot = ([x, y]) => [-y, x];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
 const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
 const mul = (a, k) => [a[0] * k, a[1] * k];
-const len = (a) => Math.hypot(a[0], a[1]);
+const len = (a) => Math.sqrt(a[0] * a[0] + a[1] * a[1]);
 const unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l]; };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
 const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
@@ -102,7 +102,8 @@ const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
 // ---------------------------------------------------------------- grunnrutenett
 
 /** Lager grunngrafen: punkter, kanter { a, b, border, key, sym } i enhetskoordinater. */
-function buildBase(p, b, wall = null) {
+function buildBase(p, b, wall = null, minCols = 0) {
+  const wall0 = wall, b0 = b;
   const V = [];
   const E = [];
   const vid = new Map();
@@ -117,8 +118,10 @@ function buildBase(p, b, wall = null) {
 
   if (p.layout === 'ring') {
     const S = Math.max(4, Math.round(p.sectors));
-    const R = Math.max(1, Math.round(p.rings));
     const r0 = Math.max(0, Math.min(0.9, p.innerRatio));
+    // Få sektorer gir lange ruter: da er det ikke plass til mange ringer uten at båndene kolliderer
+    const room = r0 > 0.05 ? (Math.log(1 / r0) * S) / Math.PI : S / Math.PI;
+    const R = Math.max(1, Math.min(Math.round(p.rings), Math.round(room)));
     // Ringene ligger tettere innerst (geometrisk), så rutene blir omtrent like brede som høye
     const radius = (i) => (r0 > 0.05 ? r0 * Math.pow(1 / r0, i / R) : r0 + ((1 - r0) * i) / R);
     const inner0 = radius(0) < 1e-6; // ingen hull: alle eiker møtes i midten
@@ -146,7 +149,8 @@ function buildBase(p, b, wall = null) {
       const c = vert('c', 0, 0);
       for (let k = 0; k < n; k++) edge(c, outer[k], { border: false, kind: 'm', mk: `s${k}` });
     } else if (kind === 'star' || kind === 'double') {
-      const r2 = kind === 'star' ? 0.5 : 0.48;
+      // Med få løkker ligger midten av ytterkantene nær sentrum: den indre mangekanten må være mindre enn det
+      const r2 = Math.min(kind === 'star' ? 0.5 : 0.48, 0.62 * Math.cos(Math.PI / n));
       const off = kind === 'star' ? Math.PI / n : 0;
       const inner = [];
       for (let k = 0; k < n; k++) inner.push(vert(`i${k}`, ...at(r2, (k / n) * Math.PI * 2 + off)));
@@ -185,11 +189,15 @@ function buildBase(p, b, wall = null) {
   // Bøy rutenettet etter formen: hele rektangelet bygges og strekkes ut til formens kant etterpå
   // Jevne, fyldige former (sirkel, oval, mangekant): hele nettet bøyes. Former med spisser og
   // innhakk (hjerte, stjerne, egne former): vanlige ruter inni, og randpunktene legges på kanten.
-  const target = p.layout === 'panel' && p.shapeFit !== 'cells' ? warpTarget(p, b, wall) : null;
+  let target = p.layout === 'panel' && p.shapeFit !== 'cells' ? warpTarget(p, b, wall) : null;
+  // Former uten masse i midten (ring) kan ikke bøyes fra midten, men randpunktene kan legges på kanten
+  if (!target && wall && p.layout === 'panel' && p.shapeFit !== 'cells' && wall.mode !== 'outside' && wall.rings && wall.rings.length && wall.bbox && wall.bbox.w > 1 && wall.bbox.h > 1)
+    target = { inside: wall.inside, bbox: wall.bbox, rings: wall.rings, solidity: 0.5, roundness: 0 };
   // Runde former: hele nettet bøyes, med avskårne hjørner (se `cut` under) så ingen ruter klemmes.
-  // Frittstående knuter trenger hele ruter, så med mange ruter legges bare randpunktene på kanten.
   const round = target && target.solidity >= 0.97 && target.roundness >= 0.85 && target.starShaped;
-  const warp = round && (p.breaks !== 'islands' || Math.round(p.cols) < 10) ? target : null;
+  // Frittstående knuter bøyes ikke: bare knuter som får plass i formen, er med, og alle blir hele
+  const whole = !!target && p.breaks === 'islands' && !p.islandBorder;
+  const warp = round && !whole ? target : null;
   const snap = target && !warp ? target : null;
   if (snap) wall = { mode: 'inside', inside: snap.inside, bbox: snap.bbox, rings: snap.rings };
   if (warp) {
@@ -202,7 +210,7 @@ function buildBase(p, b, wall = null) {
   }
   let cols = Math.max(2, Math.round(p.cols));
   // Former med spisser og smale armer (stjerne) trenger flere ruter for at knuten skal nå ut i dem
-  if (snap) cols = Math.max(cols, snap.solidity < 0.75 ? 14 : snap.solidity < 0.9 ? 10 : 6);
+  if (snap) cols = Math.max(cols, minCols, snap.solidity < 0.75 ? 14 : snap.solidity < 0.9 ? 10 : 6);
   let rows = p.squareCells ? Math.max(2, Math.round((b.h / b.w) * cols)) : Math.max(2, Math.round(p.rows));
   if (p.breaks === 'islands' && p.layout === 'panel') {
     // Frittstående knuter: antall ruter må gå opp i hele knuter (m ruter + 1 rute mellomrom)
@@ -232,7 +240,13 @@ function buildBase(p, b, wall = null) {
     place = { sc, ox, oy };
     const keepIn = wall.mode !== 'outside';
     // Randpunktene flyttes ut til kanten etterpå, så en rute er med når midten (og litt rundt) er inne
-    if (snap) cellTest = (x, y) => [[0.5, 0.5], [0.2, 0.5], [0.8, 0.5], [0.5, 0.2], [0.5, 0.8]].every(([fx, fy]) => wall.inside(ox + gx(x + fx) * sc, oy + gx(y + fy) * sc));
+    // En rute som dekker spissen av et innhakk, er ikke med: da får innhakket sitt eget randpunkt
+    const notches = snap ? shapeCorners(wall.rings, wall.inside, sc).filter((k) => k.notch) : [];
+    const covers = (x, y) => notches.some(({ q }) => {
+      const u = (q[0] - ox) / sc, v = (q[1] - oy) / sc;
+      return u > gx(x) + 0.04 && u < gx(x) + 0.96 && v > gx(y) + 0.04 && v < gx(y) + 0.96;
+    });
+    if (snap) cellTest = (x, y) => !covers(x, y) && [[0.5, 0.5], [0.2, 0.5], [0.8, 0.5], [0.5, 0.2], [0.5, 0.8]].every(([fx, fy]) => wall.inside(ox + gx(x + fx) * sc, oy + gx(y + fy) * sc));
     else cellTest = (x, y) => {
       for (const fx of [-0.45, 0.5, 1.45])
         for (const fy of [-0.45, 0.5, 1.45]) {
@@ -245,9 +259,30 @@ function buildBase(p, b, wall = null) {
   function getMask() {
     if (!maskReady) {
       maskReady = true;
-      mask = p.layout === 'panel' && !warp ? shapeMask(snap ? 'custom' : p.panelShape, cols, rows, cellTest) : null;
+      mask = p.layout === 'panel' && !warp ? (whole ? wholeKnots() : shapeMask(snap ? 'custom' : p.panelShape, cols, rows, cellTest)) : null;
     }
     return mask;
+  }
+  // Frittstående knuter: hver knute (m × m ruter) er med bare når hele knuten ligger innenfor formen
+  function wholeKnots() {
+    const out = new Uint8Array(cols * rows);
+    const m = Math.max(1, Math.round(p.islandSize));
+    const pt = (x, y) => [place.ox + x * place.sc, place.oy + y * place.sc];
+    for (let y = 0; y + m <= rows; y += m + 1)
+      for (let x = 0; x + m <= cols; x += m + 1) {
+        const x0 = gx(x) - 0.3, y0 = gx(y) - 0.3, w = m + 0.6;
+        let ok = true;
+        for (let k = 0; k <= 4 && ok; k++)
+          for (const [fx, fy] of [[k / 4, 0], [k / 4, 1], [0, k / 4], [1, k / 4]]) if (!wall.inside(...pt(x0 + fx * w, y0 + fy * w))) { ok = false; break; }
+        if (ok) for (let v = 0; v < m; v++) for (let u = 0; u < m; u++) out[(y + v) * cols + x + u] = 1;
+      }
+    return out;
+  }
+  if (snap) {
+    // For smale former kan det hende at nesten ingen ruter får plass: prøv med mindre ruter
+    let on = 0;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (cellOn(x, y)) on++;
+    if (on < (whole ? Math.round(p.islandSize) ** 2 : 8) && cols < 48) return buildBase(p, b0, wall0, Math.ceil(cols * 1.35));
   }
   const vert0 = vert;
   // Runde former: et rektangel har fire hjørner som ville blitt klemt mot den runde kanten. Derfor tas
@@ -305,7 +340,12 @@ function buildBase(p, b, wall = null) {
       }
     }
   void inFrame;
-  return { V, E, aspect: cols / rows, place, warp, snap };
+  if (snap && !whole) {
+    snap.faces = [];
+    for (let y = 0; y < rows; y++)
+      for (let x = 0; x < cols; x++) if (cellOn(x, y)) snap.faces.push([[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].map(([u, v]) => vertR(`${u},${v}`, u, v)));
+  }
+  return { V, E, aspect: cols / rows, place, warp, snap: whole ? null : snap };
 }
 
 /**
@@ -420,106 +460,138 @@ function placeAll(V, E, b, place, warp, snap) {
   if (snap) snapGrid(V, E, snap);
 }
 
+const NOTCH_AIR = 0.6;
+
 /**
  * Legger randpunktene i et rutenett (punkter på kanter med rute bare på én side) inn til formens
- * kant, med plass til løkkene, fordeler dem jevnt langs kanten og glatter punktene innenfor.
+ * kant, med plass til løkkene. Trappetrinn langs en skrå eller rund kant kuttes til trekanter, så
+ * ingen rute klemmes flat, og formens egne hjørner får hvert sitt randpunkt.
  */
 function snapGrid(V, E, tg) {
   const lens = E.map((e) => len(sub(V[e.a], V[e.b]))).sort((m, n) => m - n);
   const cell = lens.length ? lens[Math.floor(lens.length / 2)] : 10;
   const pad = (tg.padF ?? 0.3) * cell;
   const segs = [];
-  for (const r of tg.rings) for (let i = 0; i < r.length; i++) segs.push([r[i], r[(i + 1) % r.length]]);
+  for (const r of tg.rings) for (let i = 0; i < r.length; i++) if (len(sub(r[i], r[(i + 1) % r.length])) > 1e-9) segs.push([r[i], r[(i + 1) % r.length]]);
   if (!segs.length) return;
-  const nearest = (q) => {
-    let best = null, bd = Infinity;
+  // Ved et spisst innhakk (som øverst i et hjerte) møtes løkkene fra begge sider: mer luft der
+  const deep = shapeCorners(tg.rings, tg.inside, cell).filter((k) => k.notch && k.c > -0.1);
+  const padAt = (q) => deep.reduce((m, k) => Math.max(m, pad * (1 + NOTCH_AIR * Math.max(0, 1 - len(sub(q, k.q)) / (2 * cell)))), pad);
+  const project = (q) => {
+    let hit = null, seg = null, bd = Infinity;
     for (const [a, c] of segs) {
       const ab = sub(c, a);
-      const t = Math.max(0, Math.min(1, dot(sub(q, a), ab) / (dot(ab, ab) || 1)));
+      const t = Math.max(0, Math.min(1, dot(sub(q, a), ab) / dot(ab, ab)));
       const pt = add(a, mul(ab, t));
       const d = len(sub(q, pt));
-      if (d < bd) { bd = d; best = { pt, n: unit(rot(ab)) }; }
+      if (d < bd) { bd = d; hit = pt; seg = ab; }
     }
-    return best;
+    // Innover: fra kanten mot punktet når det ligger inne, ellers langs kantens normal
+    let n = bd > pad * 0.2 ? mul(unit(sub(q, hit)), tg.inside(q[0], q[1]) ? 1 : -1) : unit(rot(seg));
+    if (!tg.inside(hit[0] + n[0] * cell * 0.05, hit[1] + n[1] * cell * 0.05)) n = mul(n, -1);
+    for (const k of [1, 0.6, 0.3]) {
+      const r = add(hit, mul(n, padAt(hit) * k));
+      if (tg.inside(r[0], r[1])) return r;
+    }
+    return q;
   };
-  const rimNb = V.map(() => []);
-  const nb = V.map(() => []);
-  for (const e of E) {
-    nb[e.a].push(e.b);
-    nb[e.b].push(e.a);
-    if (e.border) { rimNb[e.a].push(e.b); rimNb[e.b].push(e.a); }
+  const rim = new Array(V.length).fill(false);
+  for (const e of E) if (e.border) rim[e.a] = rim[e.b] = true;
+  const home = V.map((v) => v.slice());
+  for (let i = 0; i < V.length; i++) if (rim[i]) { const q = project(V[i]); V[i][0] = q[0]; V[i][1] = q[1]; }
+  const deg = new Array(V.length).fill(0);
+  for (const e of E) { deg[e.a]++; deg[e.b]++; }
+  const pinned = pinCorners(V, home, rim, deg, tg, cell, pad);
+
+  // Trappetrinn: et hjørnepunkt med bare to kanter, som ikke er et hjørne i formen, tas bort
+  const faces = tg.faces || [];
+  const at = V.map(() => []);
+  for (const e of E) { at[e.a].push(e); at[e.b].push(e); }
+  for (let i = 0; i < V.length; i++) {
+    if (!rim[i] || pinned.has(i) || at[i].length !== 2 || at[i].some((e) => e.broken)) continue;
+    const [e1, e2] = at[i];
+    const a = e1.a === i ? e1.b : e1.a, c = e2.a === i ? e2.b : e2.a;
+    if (at[a].length < 3 || at[c].length < 3) continue;
+    const f = faces.find((g) => g.length === 4 && g.includes(i));
+    if (!f || at[a].some((e) => e.a === c || e.b === c)) continue;
+    const u = unit(sub(V[a], V[i])), w = unit(sub(V[c], V[i]));
+    if (dot(u, w) > -0.35) continue; // et ekte hjørne (under omtrent 110 grader)
+    for (const e of [e1, e2]) E.splice(E.indexOf(e), 1);
+    const d = { ...e1, a, b: c, kind: 'd', border: true, broken: false, x: e1.x, y: e1.y };
+    E.push(d);
+    at[a] = at[a].filter((e) => e !== e1).concat(d);
+    at[c] = at[c].filter((e) => e !== e2).concat(d);
+    at[i] = [];
+    f.right = f[(f.indexOf(i) + 2) % 4]; // punktet midt imot får den rette vinkelen
+    f.splice(f.indexOf(i), 1);
   }
-  const rim = V.map((_, i) => rimNb[i].length > 0);
-  // Stjerneformede former (hjerte, stjerne): randpunktet går rett ut fra midten til kanten, så knuten
-  // når helt ut i spissene; ellers til nærmeste punkt på kanten
-  const radial = (q) => {
-    const dx = q[0] - tg.c[0], dy = q[1] - tg.c[1];
-    // Retningen i formens normerte rom (samme som tabellen T)
-    let a = Math.atan2(dy / tg.hh, dx / tg.hw);
-    if (a < 0) a += Math.PI * 2;
-    const f = (a / (Math.PI * 2)) * tg.K;
-    const k = Math.min(tg.K - 1, Math.floor(f));
-    const t = tg.T[k] + (tg.T[k + 1] - tg.T[k]) * (f - k);
-    const ex = Math.cos(a) * tg.hw * t, ey = Math.sin(a) * tg.hh * t;
-    const D = Math.hypot(ex, ey) || 1;
-    const hit = nearest([tg.c[0] + ex, tg.c[1] + ey]);
-    // Avstanden inn fra kanten måles langs kantens normal, ikke langs strålen
-    const cosT = hit ? Math.max(0.35, Math.abs(dot(hit.n, [ex / D, ey / D]))) : 1;
-    const r = Math.max(D * 0.25, D - pad / cosT);
-    return [tg.c[0] + (ex / D) * r, tg.c[1] + (ey / D) * r];
-  };
-  const project = (q) => {
-    const hit = nearest(q);
-    if (tg.starShaped && hit) {
-      // Bare når kanten i stråleretningen ikke ligger mye lenger unna enn nærmeste kant (ellers
-      // ville punkter ved et innhakk, som toppen av hjertet, blitt dratt på tvers av knuten)
-      const r = radial(q);
-      const dNear = Math.max(cell * 0.5, len(sub(q, hit.pt)));
-      const outward = len(sub(r, tg.c)) >= len(sub(q, tg.c)) - pad * 0.5;
-      if (outward && tg.inside(r[0], r[1]) && len(sub(q, r)) <= 1.6 * dNear + pad) return r;
+  // Punktene inni flyttes fritt, randpunktene glir langs kanten, og hjørnepunktene ligger fast
+  squareCellsUp(V, faces, (i, q) => {
+    if (pinned.has(i)) return null;
+    if (rim[i]) return project(q);
+    return tg.inside(q[0], q[1]) ? q : null;
+  }, 60);
+}
+
+/**
+ * Hjørnene i en form, målt over en halv rute til hver side: { q, inn, c, notch } der `inn` peker inn i
+ * formen, `c` er cosinus til hjørnevinkelen og `notch` er et innhakk. Spisseste først.
+ */
+function shapeCorners(rings, inside, cell) {
+  const out = [];
+  for (const ring of rings) {
+    const n = ring.length;
+    const s = [0];
+    for (let i = 0; i < n; i++) s.push(s[i] + len(sub(ring[(i + 1) % n], ring[i])));
+    const L = s[n];
+    if (!(L > 6 * cell)) continue;
+    const point = (d) => {
+      d = ((d % L) + L) % L;
+      let lo = 0, hi = n;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (s[m] <= d) lo = m; else hi = m; }
+      const f = (d - s[lo]) / (s[hi] - s[lo] || 1);
+      return add(ring[lo], mul(sub(ring[hi % n], ring[lo]), f));
+    };
+    const found = [];
+    for (let i = 0; i < n; i++) {
+      const q = ring[i];
+      const u = unit(sub(point(s[i] - cell * 0.5), q)), w = unit(sub(point(s[i] + cell * 0.5), q));
+      const c = dot(u, w);
+      if (c < -0.35) continue;
+      const m = unit(add(u, w));
+      const notch = !inside(q[0] + m[0] * cell * 0.1, q[1] + m[1] * cell * 0.1);
+      found.push({ q, inn: notch ? mul(m, -1) : m, c, d: s[i], notch });
     }
-    if (!hit) return q;
-    // Innover: normalen som peker inn i formen
-    let n = hit.n;
-    if (!tg.inside(hit.pt[0] + n[0] * cell * 0.05, hit.pt[1] + n[1] * cell * 0.05)) n = mul(n, -1);
-    let r = add(hit.pt, mul(n, pad));
-    if (!tg.inside(r[0], r[1])) r = add(hit.pt, mul(n, pad * 0.3));
-    return r;
-  };
-  for (let it = 0; it < 8; it++) {
-    const next = V.map((v, i) => {
-      if (!rim[i]) return v;
-      let q = v;
-      if (it > 0 && rimNb[i].length) {
-        // Jevn fordeling langs kanten: dra mot midtpunktet mellom randnaboene
-        let ax = 0, ay = 0;
-        for (const j of rimNb[i]) { ax += V[j][0]; ay += V[j][1]; }
-        q = [v[0] * 0.5 + (ax / rimNb[i].length) * 0.5, v[1] * 0.5 + (ay / rimNb[i].length) * 0.5];
-      }
-      return project(q);
-    });
+    found.sort((a, b) => b.c - a.c);
+    const used = [];
+    for (const k of found) if (!used.some((o) => { const g = Math.abs(o.d - k.d); return Math.min(g, L - g) < cell; })) used.push(k);
+    out.push(...used);
+  }
+  return out;
+}
+
+/** Gir hvert hjørne i formen (spisser og innhakk i hjerte, stjerne, kors) sitt nærmeste randpunkt. */
+function pinCorners(V, home, rim, deg, tg, cell, pad) {
+  const pinned = new Set();
+  for (const k of shapeCorners(tg.rings, tg.inside, cell)) {
+    const half = Math.sqrt(Math.max(0.02, (1 - k.c) / 2)); // sinus til halve hjørnevinkelen
+    const goal = add(k.q, mul(k.inn, k.notch ? pad * (k.c > -0.1 ? 1 + NOTCH_AIR : 1) : Math.min(pad / half, pad * 2.5)));
+    let best = -1, bd = 1.3 * cell;
     for (let i = 0; i < V.length; i++) {
-      if (!rim[i]) continue;
-      const q = next[i];
-      // Ikke flytt et punkt så en kant til det går ut av formen (f.eks. tvers over innhakket i et hjerte)
-      const ok = nb[i].every((j) => {
-        const o = V[j];
-        for (const f of [0.25, 0.5, 0.75]) if (!tg.inside(q[0] + (o[0] - q[0]) * f, q[1] + (o[1] - q[1]) * f)) return false;
-        return true;
-      });
-      const tooClose = () => { const h = nearest(V[i]); return h && len(sub(V[i], h.pt)) < pad * 0.6; };
-      if (ok || !tg.inside(V[i][0], V[i][1]) || tooClose()) { V[i][0] = q[0]; V[i][1] = q[1]; }
+      if (!rim[i] || pinned.has(i)) continue;
+      // Punktet som ligger rett inn fra hjørnet, passer bedre enn et som ligger til siden
+      const v = sub(home[i], goal);
+      const d = Math.abs(cross(v, k.inn)) + 0.5 * Math.abs(dot(v, k.inn)) - (k.notch && deg[i] >= 4 ? 0.3 * cell : 0);
+      if (d < bd) { bd = d; best = i; }
     }
+    if (best < 0) continue;
+    pinned.add(best);
+    // En lang, smal spiss (som i en dråpe): strekk ikke ruten mer enn at båndene fortsatt får plass
+    const v = sub(goal, home[best]);
+    const far = k.notch ? 1 : Math.min(1, (0.7 * cell) / (len(v) || 1));
+    V[best][0] = home[best][0] + v[0] * far; V[best][1] = home[best][1] + v[1] * far;
   }
-  for (let it = 0; it < 40; it++) {
-    for (let i = 0; i < V.length; i++) {
-      if (rim[i] || !nb[i].length) continue;
-      let ax = 0, ay = 0;
-      for (const j of nb[i]) { ax += V[j][0]; ay += V[j][1]; }
-      const x = ax / nb[i].length, y = ay / nb[i].length;
-      if (tg.inside(x, y)) { V[i][0] = x; V[i][1] = y; }
-    }
-  }
+  return pinned;
 }
 
 const WARP_SHAPES = new Set(['circle', 'oval', 'diamond', 'octagon', 'heart']);
@@ -738,34 +810,54 @@ function warpGrid(V, E, w) {
       if (w.inside(nx[i], ny[i])) { V[i][0] = nx[i]; V[i][1] = ny[i]; }
     }
   }
-  if (w.faces) squareCellsUp(V, w.faces, free, w.inside);
+  if (w.faces) squareCellsUp(V, w.faces, (i, q) => (free[i] && w.inside(q[0], q[1]) ? q : null));
 }
+
+const TRI_SCALE = 1.3;
 
 /**
  * Gjør rutene i et bøyd nett så like store og så kvadratiske som mulig: hver rute tilpasses det
- * nærmeste kvadratet med gjennomsnittlig størrelse, og hvert punkt flyttes til gjennomsnittet av
- * plassene rutene rundt ønsker. Punktene som ikke er `free` (randen), ligger fast.
+ * nærmeste kvadratet med gjennomsnittlig størrelse (avkuttede ruter: et halvt kvadrat), og hvert
+ * punkt flyttes til gjennomsnittet av plassene rutene rundt ønsker.
+ * `move(i, q)` gir plassen punkt i får når det ønsker seg til q, eller null når det skal stå.
  */
-function squareCellsUp(V, faces, free, inside, iters = 200) {
-  let total = 0;
-  for (const f of faces) total += Math.abs(cross(sub(V[f[2]], V[f[0]]), sub(V[f[3]], V[f[1]]))) / 2;
-  const half = Math.sqrt(total / faces.length / 2); // fra midten av kvadratet til hjørnet
+function squareCellsUp(V, faces, move, iters = 200) {
+  if (!faces.length) return;
+  let total = 0, count = 0;
+  for (const f of faces) {
+    let A = 0;
+    f.forEach((i, k) => { A += cross(V[i], V[f[(k + 1) % f.length]]); });
+    total += Math.abs(A) / 2;
+    count += f.length === 4 ? 1 : 0.5;
+  }
+  const h = Math.sqrt(total / count);
+  const square = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map((q) => mul(q, h));
+  const refs = faces.map((f) => {
+    if (f.length === 4) return square;
+    const k = f.indexOf(f.right);
+    const tri = [];
+    // Litt større enn et halvt kvadrat: tre bånd skal gjennom trekanten
+    const g = (h * TRI_SCALE) / 3;
+    tri[k] = [-g, -g]; tri[(k + 1) % 3] = [2 * g, -g]; tri[(k + 2) % 3] = [-g, 2 * g];
+    return tri;
+  });
   const sx = new Float64Array(V.length), sy = new Float64Array(V.length), n = new Uint8Array(V.length);
   for (let it = 0; it < iters; it++) {
     sx.fill(0); sy.fill(0); n.fill(0);
-    for (const f of faces) {
-      const [A, B, C, D] = f.map((i) => V[i]);
-      const cx = (A[0] + B[0] + C[0] + D[0]) / 4, cy = (A[1] + B[1] + C[1] + D[1]) / 4;
-      // Retningen til kvadratets første hjørne: hjørnene dreid tilbake 0, 90, 180 og 270 grader
-      const [ux, uy] = unit([A[0] - C[0] + B[1] - D[1], A[1] - C[1] - B[0] + D[0]]);
-      const px = ux * half, py = uy * half;
-      const want = [[cx + px, cy + py], [cx - py, cy + px], [cx - px, cy - py], [cx + py, cy - px]];
-      f.forEach((i, k) => { sx[i] += want[k][0]; sy[i] += want[k][1]; n[i]++; });
-    }
+    faces.forEach((f, fi) => {
+      const ref = refs[fi];
+      let cx = 0, cy = 0;
+      for (const i of f) { cx += V[i][0] / f.length; cy += V[i][1] / f.length; }
+      // Dreiningen som passer best (minste kvadraters metode)
+      let c = 0, s = 0;
+      f.forEach((i, k) => { const q = [V[i][0] - cx, V[i][1] - cy]; c += dot(ref[k], q); s += cross(ref[k], q); });
+      [c, s] = unit([c, s]);
+      f.forEach((i, k) => { const [x, y] = ref[k]; sx[i] += cx + x * c - y * s; sy[i] += cy + x * s + y * c; n[i]++; });
+    });
     for (let i = 0; i < V.length; i++) {
-      if (!free[i] || !n[i]) continue;
-      const x = sx[i] / n[i], y = sy[i] / n[i];
-      if (inside(x, y)) { V[i][0] = x; V[i][1] = y; }
+      if (!n[i]) continue;
+      const q = move(i, [sx[i] / n[i], sy[i] / n[i]]);
+      if (q) { V[i][0] = q[0]; V[i][1] = q[1]; }
     }
   }
 }
@@ -783,7 +875,7 @@ function convexHull(pts) {
  * Teller steder der to bånd ligger oppå hverandre uten å krysse (senterlinjene nærmere enn
  * båndbredden, langt fra alle kryss). Da er båndene for brede for knuten.
  */
-function bandOverlaps(paths) {
+function bandOverlaps(paths, at = null) {
   if (!paths || !paths.length) return 0;
   const cross = [];
   for (const P of paths) for (const i of P.crossAt) cross.push([P.pts[i][0], P.pts[i][1], P.wArr[i] || 0]);
@@ -842,7 +934,7 @@ function bandOverlaps(paths) {
           if (Math.hypot(b.x - a.x, b.y - a.y) < ((a.w + b.w) / 2) * 1.02) { hit = true; break; }
         }
       }
-    if (hit) n++;
+    if (hit) { n++; if (at) at.push([a.x, a.y]); }
   }
   // Noen få berøringer er tillatt (avrunding i tette vendinger)
   return n > 2 ? n : 0;
@@ -893,6 +985,7 @@ export function edgeAt(p, b, pt, wall = null) {
 // ---------------------------------------------------------------- brudd
 
 function isBreak(e, p, seed) {
+  if (e.kind === 'd') return false;
   // Randkantene beholdes: der vender båndene mykt mot nabokrysset
   if (e.border && !(p.breaks === 'islands' && !p.islandBorder && e.x !== undefined)) return false;
   const mode0 = p.breaks;
@@ -1106,6 +1199,78 @@ function traceStrands(V, E) {
   return strands;
 }
 
+/**
+ * Gjør båndene i et bøyd nett til jevne kurver. Hvert kryss flyttes mot midten av de fire nabokryssene
+ * langs de to båndene, og retningen følger linjen fra forrige til neste kryss, så båndene går rett
+ * fram i stedet for å slå krøller. Løkkene langs kanten får et fast toppunkt utenfor sitt randpunkt.
+ */
+function relaxStrands(V, E, strands, atVertex, onRim, cell, iters = 2) {
+  const pos = new Map();
+  const links = new Map();
+  for (const st of strands) for (const c of st) if (!pos.has(c.e)) { pos.set(c.e, c.p); links.set(c.e, []); }
+  for (const st of strands)
+    st.forEach((c, i) => {
+      const o = st[(i + 1) % st.length];
+      const e = E[c.e], g = E[o.e];
+      c.simple = false;
+      if (c.skip.length || c.e === o.e) return;
+      const d1 = sub(V[e.a === c.v ? e.b : e.a], V[c.v]), d2 = sub(V[g.a === c.v ? g.b : g.a], V[c.v]);
+      const sgn = c.ccw ? 1 : -1;
+      let t = Math.atan2(cross(d1, d2), dot(d1, d2)) * sgn;
+      if (t < 1e-9) t += Math.PI * 2;
+      const outer = onRim[c.v] && e.border && g.border;
+      // Når alt fordeles på nytt (mange runder), trengs ingen hjelpepunkter rundt de indre punktene
+      if (t < (Math.PI / 2) * 1.25 || (iters > 10 && !outer)) { c.simple = true; return; }
+      if (!outer) return;
+      // Løkke utenfor randen: toppunktet ligger rett ut fra randpunktet, midt i svingen
+      const a = Math.atan2(d1[1], d1[0]) + (t / 2) * sgn;
+      const u = [Math.cos(a), Math.sin(a)];
+      c.apex = { p: add(V[c.v], mul(u, APEX * cell)), t: mul(rot(u), sgn) };
+    });
+  // I et innhakk svinger båndet utenom randpunktet uten løkke. Der er det trangt, så kryssene ved
+  // punktet og ved randpunktene ved siden av blir stående
+  const still = new Set();
+  for (const st of strands)
+    st.forEach((c, i) => {
+      const e = E[c.e], g = E[st[(i + 1) % st.length].e];
+      if (iters > 10 || !c.simple || !e.border || !g.border || (e.a !== c.v && e.b !== c.v) || atVertex[c.v].length < 3) return;
+      for (const v of [c.v, e.a, e.b, g.a, g.b]) for (const k of atVertex[v]) still.add(k);
+    });
+  // Naboene til hvert kryss langs båndene; ved et brudd holdes krysset igjen der det er
+  for (const st of strands)
+    st.forEach((c, i) => {
+      const o = st[(i + 1) % st.length];
+      const home = [c.p, o.p];
+      links.get(c.e).push(() => (c.apex ? c.apex.p : c.simple ? pos.get(o.e) : home[0]));
+      links.get(o.e).push(() => (c.apex ? c.apex.p : c.simple ? pos.get(c.e) : home[1]));
+    });
+  for (let it = 0; it < iters; it++) {
+    const next = new Map();
+    for (const [k, ls] of links) {
+      if (still.has(k)) continue;
+      let x = 0, y = 0;
+      for (const f of ls) { const q = f(); x += q[0]; y += q[1]; }
+      const q = pos.get(k);
+      next.set(k, [q[0] * 0.5 + (x / ls.length) * 0.5, q[1] * 0.5 + (y / ls.length) * 0.5]);
+    }
+    for (const [k, q] of next) pos.set(k, q);
+  }
+  for (const st of strands) for (const c of st) c.p = pos.get(c.e);
+  for (const st of strands) {
+    const n = st.length;
+    const dir = st.map((c, i) => (c.simple ? unit(sub(st[(i + 1) % n].p, c.p)) : null));
+    st.forEach((c, i) => {
+      const b = st[(i - 1 + n) % n];
+      const from = dir[(i - 1 + n) % n] || (b.apex ? unit(sub(c.p, b.apex.p)) : c.t);
+      const to = dir[i] || (c.apex ? unit(sub(c.apex.p, c.p)) : c.t);
+      c.t2 = unit(add(from, to));
+    });
+    for (const c of st) c.t = c.t2;
+  }
+}
+
+const APEX = 0.25; // løkkenes toppunkt utenfor randpunktet, i ruter
+
 function bezier(p0, p1, p2, p3, n) {
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -1162,10 +1327,15 @@ function generateAny({ boundsMm: b, params: p, rng, shapeWall = null, fillGuides
   if (p.layout === 'key') return keyLayers(b, p);
   const seed = (rng.int(1, 2 ** 30) ^ 0x5bd1e995) >>> 0;
   // Når randen legges inn til en form: prøv med litt mer luft innenfor kanten hvis løkkene stikker ut
-  let res = null;
+  let res = null, faults = 0;
   for (const padF of [0.3, 0.4, 0.5]) {
     lastSnap = null;
-    res = generateKnot(b, p, shapeWall, seed, padF, fillGuides);
+    lastFaults = 0;
+    const next = generateKnot(b, p, shapeWall, seed, padF, fillGuides);
+    // Mer luft skal ikke gi flere kollisjoner enn forrige forsøk
+    if (res && lastFaults > faults) break;
+    res = next;
+    faults = lastFaults;
     if (!lastSnap) break;
     let n = 0, out = 0;
     for (const l of res) if (l.name !== 'Rutenett' && !l.guide) for (const pl of l.polylines) for (let i = 0; i < pl.length; i += 2) { n++; if (!lastSnap.inside(pl[i][0], pl[i][1])) out++; }
@@ -1175,6 +1345,7 @@ function generateAny({ boundsMm: b, params: p, rng, shapeWall = null, fillGuides
 }
 
 let lastSnap = null;
+let lastFaults = 0; // kollisjoner som er igjen i siste knute
 
 function generateKnot(b, p, shapeWall, seed, padF, fillGuides = false) {
   const { V, E, aspect, place, warp, snap } = buildBase(p, b, shapeWall);
@@ -1205,6 +1376,17 @@ function generateKnot(b, p, shapeWall, seed, padF, fillGuides = false) {
       c.over = (dot(diag, c.t) ** 2 > 0.5) !== !!p.flipWeave;
     }
 
+  // Hvor mye smalere båndet er i hvert kryss (1 = full bredde): bare der det er trangt
+  const slim = new Float64Array(E.length).fill(1);
+  // Hvor langt ut løkken rundt hvert punkt går (1 = vanlig): trekkes inn der den treffer en annen løkke
+  const tuck = new Float64Array(V.length).fill(1);
+  const atVertex = V.map(() => []);
+  E.forEach((e, k) => { if (!e.broken) { atVertex[e.a].push(k); atVertex[e.b].push(k); } });
+  const onRim = new Array(V.length).fill(false);
+  for (const e of E) if (e.border) onRim[e.a] = onRim[e.b] = true;
+  if (snap) relaxStrands(V, E, strands, atVertex, onRim, cell);
+  // Stjerneknuter med få løkker har så smale trekanter at kryssene må fordeles jevnt først
+  else if (p.layout === 'motif' && p.motifKind === 'star' && Math.round(p.motifN) <= 4) relaxStrands(V, E, strands, atVertex, onRim, cell, 12);
   const N = 24;
   const curv = p.curvature;
   // Tegner alle bånd med gitt båndbredde (mm). Kalles på nytt med smalere bånd hvis kantene ellers
@@ -1218,18 +1400,14 @@ function generateKnot(b, p, shapeWall, seed, padF, fillGuides = false) {
   // Båndbredde i hvert kryss: i en ring følger den rutestørrelsen (smalere innerst)
   const liveLen = new Map();
   E.forEach((e, k) => { if (!e.broken) liveLen.set(k, len(sub(V[e.a], V[e.b]))); });
-  const nearLens = (k) => {
-    const e = E[k], out = [];
-    E.forEach((f, j) => { if (j !== k && !f.broken && (f.a === e.a || f.b === e.a || f.a === e.b || f.b === e.b)) out.push(liveLen.get(j)); });
-    return out;
-  };
+  const nearLens = (k) => [...new Set([...atVertex[E[k].a], ...atVertex[E[k].b]])].filter((j) => j !== k).map((j) => liveLen.get(j));
   const wCache = new Map();
   const widthAt = (k) => {
-    if (p.layout !== 'ring' && !warp && !snap) return bandW;
+    if (p.layout !== 'ring' && !warp && !snap) return bandW * slim[k];
     if (!wCache.has(k)) {
       const ns = nearLens(k);
       const m = ns.length ? ns.reduce((a, b2) => a + b2, 0) / ns.length : liveLen.get(k);
-      wCache.set(k, (bandW / cell) * Math.min(liveLen.get(k), m));
+      wCache.set(k, (bandW / cell) * Math.min(liveLen.get(k), m) * slim[k]);
     }
     return wCache.get(k);
   };
@@ -1259,7 +1437,7 @@ function generateKnot(b, p, shapeWall, seed, padF, fillGuides = false) {
       return t;
     });
     const out = [];
-    const Lref = (seq[0].L + seq[seq.length - 1].L) / 2;
+    const Lref = Math.min((seq[0].L + seq[seq.length - 1].L) / 2, snap ? 1.1 * cell : Infinity);
     const wl = ((a.w || bandW) + (c.w || bandW)) / 2;
     const sweepR = Math.max(0.3, Math.min(0.5, wl / (2 * Lref) + 0.12));
     const radius = (Lb) => Math.max(0.06 * Lb, Math.min(0.42 * Lb, 0.5 * Lb - 0.5 * (wl + Math.max(0, p.gapMm)) - 0.04 * Lb));
@@ -1273,7 +1451,7 @@ function generateKnot(b, p, shapeWall, seed, padF, fillGuides = false) {
       const extra = Math.max(0, Math.ceil(gap / (Math.PI / 2) - 0.25) - 1);
       // Store sving uten brudd (randen, hjørnene, hullet i en ramme): ingen nabobånd på utsiden,
       // så buen kan gå rundt i omtrent samme avstand som kryssene ligger fra punktet
-      for (let k = 1; k <= extra; k++) addAt(angs[i] + (gap * k) / (extra + 1), sweepR * Lref);
+      for (let k = 1; k <= extra; k++) addAt(angs[i] + (gap * k) / (extra + 1), sweepR * Lref * tuck[a.v]);
       if (i + 1 < seq.length - 1) addAt(angs[i + 1], Math.min(radius(seq[i + 1].L), sweepR * Lref));
     }
     return out;
@@ -1287,7 +1465,7 @@ function generateKnot(b, p, shapeWall, seed, padF, fillGuides = false) {
     for (let i = 0; i < n; i++) {
       const a = st[i], c = st[(i + 1) % n];
       const d = len(sub(c.p, a.p));
-      let L = curv * Math.max(d * 0.55, cell * 0.42);
+      let L = Math.min(curv * Math.max(d * 0.55, cell * 0.42), 0.45 * d); // høyst halvveis, ellers slår båndet en krøll
       if (d < 1e-6) L = curv * cell * 0.95; // vending rundt et endepunkt
       if (p.cornerStyle === 'pointed' && d < 1e-6) {
         const tip = V[a.v];
@@ -1300,7 +1478,7 @@ function generateKnot(b, p, shapeWall, seed, padF, fillGuides = false) {
         continue;
       }
       crossAt.push(pts.length);
-      const way = turnWaypoints(a, c);
+      const way = a.apex ? [{ p: add(V[a.v], mul(sub(a.apex.p, V[a.v]), tuck[a.v])), t: a.apex.t }] : a.simple ? [] : turnWaypoints(a, c);
       if (way.length) {
         const chain = [{ p: a.p, t: a.t }, ...way, { p: c.p, t: c.t }];
         for (let q = 0; q + 1 < chain.length; q++) {
@@ -1486,16 +1664,42 @@ function generateKnot(b, p, shapeWall, seed, padF, fillGuides = false) {
 
   let bandW = p.bandWidth * cell;
   let best = null;
-  for (let attempt = 0; attempt < 12; attempt++) {
+  const mids = E.map((e) => mul(add(V[e.a], V[e.b]), 0.5));
+  for (const st of strands) for (const c of st) mids[c.e] = c.p;
+  const live = E.map((e, k) => k).filter((k) => !E[k].broken);
+  for (let attempt = 0; attempt < 24; attempt++) {
     const res = drawBands(bandW);
     // Kryssende streker, og bånd som ligger oppå hverandre utenfor kryssene (for brede bånd)
     // og mange punkter fjernet i trange svinger (kanten ville krysset seg selv: spisse, rotete ender)
     const tight = res.loopStats.removed > res.loopStats.total * 0.02 ? Math.ceil(res.loopStats.removed / 10) : 0;
-    const n = countCrossings(res.main.concat(res.inner), { ends: true }) + bandOverlaps(res.paths) + tight;
+    const spots = [];
+    const n = countCrossings(res.main.concat(res.inner), { ends: true, at: spots }) + bandOverlaps(res.paths, spots) + tight;
     if (!best || n < best.n) best = { ...res, n };
     if (n === 0) break;
-    bandW *= 0.88;
+    // Er det trangt bare noen få steder, blir båndet smalere akkurat der, og beholder bredden ellers
+    const hit = new Set();
+    for (const q of spots) {
+      const near = live.map((k) => [len(sub(mids[k], q)), k]).sort((m, o) => m[0] - o[0]);
+      for (const [d, k] of near.slice(0, 3)) if (d <= near[0][0] + 0.35 * cell) hit.add(k);
+    }
+    if (hit.size && (hit.size <= live.length * (snap ? 0.6 : 0.3) || attempt >= 6)) {
+      for (const k of hit) slim[k] = Math.max(0.15, slim[k] * 0.8);
+      // Hjelper ikke det, trekkes løkkene langs kanten inn der de treffer hverandre (som i et trangt innhakk)
+      if ((snap || warp) && attempt >= 5)
+        for (let v = 0; v < V.length; v++)
+          if (onRim[v] && spots.some((q) => len(sub(q, V[v])) < 0.75 * cell)) tuck[v] = Math.max(0.4, tuck[v] * 0.85);
+      // Jevn overgang: et kryss er høyst 1,35 ganger så bredt som nabokryssene langs båndet
+      for (let pass = 0; pass < 4; pass++)
+        for (const st of strands)
+          for (let i = 0; i < st.length; i++) {
+            const a = st[i].e, c = st[(i + 1) % st.length].e;
+            slim[a] = Math.min(slim[a], slim[c] * 1.35);
+            slim[c] = Math.min(slim[c], slim[a] * 1.35);
+          }
+    } else if (attempt < 12) bandW *= 0.88;
+    else break;
   }
+  lastFaults = best.n;
   const { main, inner, perStrand } = best;
   // Hjelpelinjer til fyllet («Fyll og skravering»): midtlinjene skiller rommene inni båndet fra rommene mellom båndene
   const centres = fillGuides ? best.paths.map((P) => P.pts.filter((_, i) => i % 3 === 0).map((q) => [q[0], q[1]])) : [];

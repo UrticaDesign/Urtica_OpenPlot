@@ -24,14 +24,14 @@ export const BASIC_FIELDS = {
   attractors: F('type steps trajectories yawDeg elevationDeg variation dotSizeMm'),
 
   // Mønstre
-  schotter: F('cols rows shapeType chaosFactor maxRotationDeg maxShiftMm concentricInners fillStyle fillSpacingMm'),
+  schotter: F('cols rows shapeType chaosFactor maxRotationDeg maxShiftMm concentricInners fillStyle fillSpacingMm fillAngleDeg'),
   moire: F('patternType spiralArms moireLayers lineSpacingMm offsetXMm offsetYMm angleOffsetDeg waveAmplitudeMm waveFreq radialSpokes separatePenLayers'),
-  truchet: F('tileSizeMm style concentricCount multiScaleLevels crossShare orientationBias noiseControlled fillMode fillPattern fillSpacingMm'),
+  truchet: F('tileSizeMm style concentricCount multiScaleLevels crossShare orientationBias noiseControlled fillMode fillPattern fillSpacingMm fillAngleDeg'),
   tenPrint: F('cellSizeMm patternSet probability noiseControlled doubleStroke rotationDeg borderFrame'),
-  voronoi: F('pointCount distribution mode insetMm nestedRings cornerRounding cellHatching cellFillPattern hatchSpacingMm'),
+  voronoi: F('pointCount distribution mode insetMm nestedRings cornerRounding cellHatching cellFillPattern hatchSpacingMm hatchAngleDeg'),
   mondrian: F('maxDepth splitProbability minSizeMm lineStyle waveAmpMm cornerRadiusMm fillMode emptyCellProbability hatchSpacingMinMm'),
   spaceFilling: F('curveType order fitMode tilesAcross scaleRatio cornerRounding parallelLines parallelGapPct splitIntoLayers'),
-  circlePacking: F('minRadiusMm maxRadiusMm paddingMm maxCircles sizeGradientMode innerStyle ringSpacingMm petalCount polygonSides'),
+  circlePacking: F('minRadiusMm maxRadiusMm paddingMm maxCircles sizeGradientMode innerStyle ringSpacingMm innerTurnDeg petalCount polygonSides'),
   opArt: F('style pattern lineSpacingMm cellSizeMm zigzagMm rays strength radius wavelengthMm amplitudeMm lobes waveAngleDeg points noiseScaleMm'),
   tessellation: F('type generations hatchSpacingMm tileSizeMm contactAngleDeg rotationDeg layerMode'),
   celticKnot: F('style layout panelShape motifN motifKind spiralArms spiralTurns keyDepth keyRows cols rows sectors rings bandWidth linesInBand knotFillArea fillPattern fillSpacingMm fillAngleDeg'),
@@ -47,7 +47,7 @@ export const BASIC_FIELDS = {
   flowField: F('fieldType particleCount stepLengthMm noiseScale turbulence angleQuantizeSteps minSpacingMm layerMode'),
   noiseTopo: F('levels noiseType noiseScale domainWarpStrengthMm islandMask smoothingPasses indexContourEvery'),
   differentialGrowth: F('startShape iterations maxNodes repulsionRadiusMm noiseInfluence scaleToFit recordHistoryEvery'),
-  spaceColonization: F('attractorCount attractorMask crownSizePct rootCount taperWithDoubleLines leafStyle leafSizeMm crownFill crownFillSpacingMm drawGround'),
+  spaceColonization: F('attractorCount attractorMask crownSizePct rootCount taperWithDoubleLines leafStyle leafSizeMm crownFill crownFillSpacingMm crownFillAngleDeg drawGround'),
   lSystem: F('preset iterations angleDeg randomAngleJitterDeg lengthJitterRatio leafStyle layerByDepth'),
   reactionDiffusion: F('preset gridWidth iterations seedPattern contourLevels smoothingPasses'),
   substrate: F('style maxCracks startCracks angleMode gridAngleDeg curvature shading shadeSpacingMm'),
@@ -117,7 +117,7 @@ export const BASIC_FIELDS = {
   cityMap: F('cityStyle roadDensity cityScale includeRiver includeCityWall parkCount fillBlocksWithBuildings hatchBuildings'),
 
   // Tekst, lyd og verktøy
-  textFrame: F('template text sender recipient signOff cardFold cardBackText fontStyle fontFill fontFillSpacingMm sizeMm align position border titleBlockText'),
+  textFrame: F('template text sender recipient signOff cardFold cardBackText fontStyle fontFill fontFillSpacingMm fontFillAngleDeg sizeMm align position border titleBlockText'),
   morseCode: F('text layout markStyle autoSize unitMm markHeight repeat showLetters'),
   audioWave: F('audioMode startTimeSec durationSec amplitudeMm waveformStyle mirrorWaveform rows barCount circularStyle turns radialCount ringCount densityRows scopeCopies pitchStyle rhythmLayout dotMaxMm lineCount'),
   penTest: F('testType swatchPens minSpacingMm maxSpacingMm steps penCount includeLabels'),

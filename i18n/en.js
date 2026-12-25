@@ -4900,5 +4900,9 @@ export const EN = [
 "Show fewer settings",
 "# section is hidden – show it",
 "# sections are hidden – show all",
-"Show fewer sections"
+"Show fewer sections",
+"Turns all the fill. Each cell still picks one of four directions.",
+"The pattern’s own areas (tiles, boxes, cells …)",
+"The pattern’s own (chosen in the panel for the pattern)",
+"Patterns that have their own fill, for example Truchet, Schotter, Mondrian, Voronoi, Low poly and circle packing. Pattern, spacing and angle are the same settings as in the panel for the pattern, and the other options here are added on top. Which layer the fill gets is chosen in the panel for the pattern."
 ];

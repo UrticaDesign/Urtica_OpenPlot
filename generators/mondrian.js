@@ -7,6 +7,7 @@
 import { hatchConvex, closed } from '../core/convex.js';
 import { patternFill, EXTRA_FILLS, EXTRA_FILL_LABELS, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
 import { roundRing } from '../core/shapes.js';
+import { ownFiller } from '../core/ownFill.js';
 
 export const meta = {
   id: 'mondrian',
@@ -33,6 +34,7 @@ export const meta = {
     { key: 'emptyCellProbability', label: 'Andel tomme ruter', type: 'range', min: 0, max: 0.8, step: 0.01, default: 0.35, showIf: { fillMode: '!none' } },
     { key: 'hatchSpacingMinMm', label: 'Tettest skravering (mm)', type: 'range', min: 0.4, max: 2, step: 0.05, default: 0.8, showIf: { fillMode: '!none' } },
     { key: 'hatchSpacingMaxMm', label: 'Glissest skravering (mm)', type: 'range', min: 2, max: 8, step: 0.1, default: 3, showIf: { fillMode: '!none' } },
+    { key: 'fillTurnDeg', label: 'Vinkel i fyllet (°)', type: 'range', min: -180, max: 180, step: 1, default: 0, noRandom: true, showIf: { fillMode: '!none' }, help: 'Dreier alt fyllet. Hver rute velger fortsatt mellom fire retninger.' },
     { key: 'fillSpacingByDepth', label: 'Tettere fyll i små ruter', type: 'checkbox', default: false, showIf: { fillMode: '!none' } },
     { type: 'heading', label: 'Kombiner med et ekstra fyll' },
     { key: 'secondFill', label: 'Ekstra fyll oppå', type: 'select', options: ['none', ...FILL_PATTERNS, 'mixed'], labels: { none: 'Ingen', ...FILL_LABELS, mixed: 'Blandet' }, default: 'none' },
@@ -45,7 +47,9 @@ export const meta = {
   ],
 };
 
-export function generate({ boundsMm: b, params: p, rng, noise }) {
+export function generate(ctx) {
+  const { boundsMm: b, params: p, rng, noise } = ctx;
+  const own = ownFiller(ctx);
   const leaves = [];
   const split = (x, y, w, h, d, vertPrev) => {
     const can = d < p.maxDepth && Math.max(w, h) > p.minSizeMm * 2;
@@ -74,7 +78,11 @@ export function generate({ boundsMm: b, params: p, rng, noise }) {
   };
   split(b.x, b.y, b.w, b.h, 0, false);
   const layers = [[], [], [], [], []];
-  const angles = [0, 45, 90, 135];
+  const turn = p.fillTurnDeg ?? 0;
+  const angles = [0, 45, 90, 135].map((a) => a + turn);
+  const layerName = (i) => (i === 0 ? 'Rammer og fyll' : i === 4 ? 'Ekstra fyll' : `Fyll ${i + 1}`);
+  // Fyllet i én rute på lag li (også videre til «Fyll og skravering» når noe der er endret)
+  const fillIn = (li, rings, pattern, spacing, deg, draw, more = {}) => own.fill({ to: layers[li], layer: li, name: layerName(li), rings, pattern, spacing, angle: (deg * Math.PI) / 180, draw, ...more });
   const pad = p.paddingMm / 2;
   const style = p.lineStyle || 'straight';
   const bent = style !== 'straight';
@@ -132,7 +140,8 @@ export function generate({ boundsMm: b, params: p, rng, noise }) {
     const extra = () => {
       if (p.secondFill && p.secondFill !== 'none' && rng.random() < p.secondFillShare) {
         const li = p.secondFillOwnLayer ? 4 : pickLayer(rng.int(0, 3));
-        layers[li].push(...patternFill(ring, extraPick(), p.secondFillSpacingMm, (p.secondFillAngleDeg * Math.PI) / 180, rng, noise, { insetMm: 0.5 }));
+        // Det ekstra fyllet har egne valg og røres ikke av «Fyll og skravering»
+        fillIn(li, [ring], 'parallel', p.secondFillSpacingMm, p.secondFillAngleDeg, () => patternFill(ring, extraPick(), p.secondFillSpacingMm, (p.secondFillAngleDeg * Math.PI) / 180, rng, noise, { insetMm: 0.5 }), { special: true, fixed: true });
       }
     };
     if (p.fillMode === 'none' || rng.random() < p.emptyCellProbability) {
@@ -152,31 +161,35 @@ export function generate({ boundsMm: b, params: p, rng, noise }) {
       const pat = mode === 'hatch' || mode === 'cross-hatch' ? 'parallel' : mode === 'concentric-rects' ? 'concentric' : mode;
       if (mode === 'diagonals') {
         const c = [warp([x, y]), warp([x + w, y]), warp([x + w, y + h]), warp([x, y + h])];
-        layers[pickLayer(1)].push(...patternFill(ring, 'parallel', Math.hypot(w, h) * 2, Math.atan2(c[2][1] - c[0][1], c[2][0] - c[0][0]), rng, noise));
-      } else layers[pickLayer(ai)].push(...patternFill(ring, pat, sp, (angles[ai] * Math.PI) / 180, rng, noise, { insetMm: 0.5 }));
+        fillIn(pickLayer(1), [ring], 'parallel', sp, 0, () => patternFill(ring, 'parallel', Math.hypot(w, h) * 2, Math.atan2(c[2][1] - c[0][1], c[2][0] - c[0][0]), rng, noise), { special: true });
+      } else fillIn(pickLayer(ai), [ring], pat, sp, angles[ai], () => patternFill(ring, pat, sp, (angles[ai] * Math.PI) / 180, rng, noise, { insetMm: 0.5 }), { extra: { insetMm: 0.5 } });
       if (mode === 'cross-hatch') {
         const bi = (ai + 2) % 4;
-        layers[pickLayer(bi)].push(...patternFill(ring, 'parallel', sp, (angles[bi] * Math.PI) / 180, rng, noise, { insetMm: 0.5 }));
+        fillIn(pickLayer(bi), [ring], 'parallel', sp, angles[bi], () => patternFill(ring, 'parallel', sp, (angles[bi] * Math.PI) / 180, rng, noise, { insetMm: 0.5 }), { extra: { insetMm: 0.5 }, follow: true });
       }
     } else if (EXTRA_FILLS.includes(mode)) {
       const ai = rng.int(0, 3);
-      layers[pickLayer(ai)].push(...patternFill(inner, mode, sp, (angles[ai] * Math.PI) / 180, rng, noise));
+      fillIn(pickLayer(ai), [inner], mode, sp, angles[ai], () => patternFill(inner, mode, sp, (angles[ai] * Math.PI) / 180, rng, noise));
     } else if (mode === 'concentric-rects') {
       const li = pickLayer(0);
-      for (let k = sp; k < Math.min(w, h) / 2; k += sp) layers[li].push(closed([[x + k, y + k], [x + w - k, y + k], [x + w - k, y + h - k], [x + k, y + h - k]]));
+      fillIn(li, [ring], 'concentric', sp, 0, () => {
+        const nested = [];
+        for (let k = sp; k < Math.min(w, h) / 2; k += sp) nested.push(closed([[x + k, y + k], [x + w - k, y + k], [x + w - k, y + h - k], [x + k, y + h - k]]));
+        return nested;
+      });
     } else if (mode === 'diagonals') {
       const li = pickLayer(1);
-      layers[li].push([[x, y], [x + w, y + h]], [[x + w, y], [x, y + h]]);
+      fillIn(li, [ring], 'parallel', sp, 0, () => [[[x, y], [x + w, y + h]], [[x + w, y], [x, y + h]]], { special: true });
     } else {
       const ai = rng.int(0, 3);
-      layers[pickLayer(ai)].push(...hatchConvex(inner, (angles[ai] * Math.PI) / 180, sp));
+      fillIn(pickLayer(ai), [inner], 'parallel', sp, angles[ai], () => hatchConvex(inner, (angles[ai] * Math.PI) / 180, sp));
       if (mode === 'cross-hatch') {
         const bi = (ai + 2) % 4;
-        layers[pickLayer(bi)].push(...hatchConvex(inner, (angles[bi] * Math.PI) / 180, sp));
+        fillIn(pickLayer(bi), [inner], 'parallel', sp, angles[bi], () => hatchConvex(inner, (angles[bi] * Math.PI) / 180, sp), { follow: true });
       }
     }
     extra();
   }
   // Bøyde kanter kan stikke litt utenfor arket; pipeline klipper mot arket.
-  return layers.map((pl, i) => ({ layerIndex: i, name: i === 0 ? 'Rammer og fyll' : i === 4 ? 'Ekstra fyll' : `Fyll ${i + 1}`, polylines: pl })).filter((l) => l.polylines.length);
+  return layers.map((pl, i) => ({ layerIndex: i, name: layerName(i), polylines: pl })).filter((l) => l.polylines.length).concat(own.guides);
 }

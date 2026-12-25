@@ -1,7 +1,10 @@
 import { patternFill, EXTRA_FILL_LABELS } from '../core/fillEngine.js';
+import { ownFiller } from '../core/ownFill.js';
 // generators/circlePacking.js
 // Sirkelpakking (Kategori 4 #4): sirkler med størst mulig radius som ikke overlapper hverandre eller
 // kanten, i et rektangel, en sirkel eller en trekant. Innmat: ringer, spiral, eiker eller skravering.
+
+const INNER_PATTERNS = ['wavy', 'zigzag', 'grain', 'dots', 'circles', 'truchet', 'stipple', 'cross', 'herringbone', 'fishscale', 'seigaiha', 'basketweave'];
 
 export const meta = {
   id: 'circlePacking',
@@ -16,8 +19,9 @@ export const meta = {
     { key: 'boundaryShape', label: 'Form', type: 'select', options: ['rectangle', 'circle', 'triangle', 'hexagon'], labels: { rectangle: 'Rektangel', circle: 'Sirkel', triangle: 'Trekant', hexagon: 'Sekskant' }, default: 'rectangle' },
     { key: 'sizeGradientMode', label: 'Størrelse', type: 'select', options: ['uniform', 'radial-center', 'radial-edge', 'noise', 'top-to-bottom', 'bottom-to-top', 'left-to-right', 'bimodal'], labels: { uniform: 'Fritt', 'radial-center': 'Store i midten', 'radial-edge': 'Store langs kanten', noise: 'Styrt av støy', 'top-to-bottom': 'Store øverst', 'bottom-to-top': 'Store nederst', 'left-to-right': 'Store til venstre', bimodal: 'Bare store og små (to størrelser)' }, default: 'uniform' },
     { key: 'sizeContrast', label: 'Hvor sterk størrelsesforskjellen er', type: 'range', min: 0, max: 1, step: 0.01, default: 0.85, showIf: { sizeGradientMode: ['radial-center', 'radial-edge', 'top-to-bottom', 'bottom-to-top', 'left-to-right', 'noise', 'bimodal'] } },
-    { key: 'innerStyle', label: 'Innmat', type: 'select', options: ['empty', 'concentric-rings', 'eccentric-rings', 'arcs', 'spiral', 'petals', 'polygon-rings', 'radial-spokes', 'parallel-hatch', 'wavy', 'zigzag', 'grain', 'dots', 'circles', 'truchet', 'stipple', 'cross', 'mixed'], labels: { empty: 'Tom', 'concentric-rings': 'Konsentriske ringer', 'eccentric-rings': 'Ringer mot et punkt (eksentriske)', arcs: 'Brutte buer', spiral: 'Spiral', petals: 'Rosett (rosekurve)', 'polygon-rings': 'Nøstede mangekanter', 'radial-spokes': 'Eiker', 'parallel-hatch': 'Skravering', ...EXTRA_FILL_LABELS, cross: 'Kryss-skravering', mixed: 'Blandet' }, default: 'concentric-rings' },
+    { key: 'innerStyle', label: 'Innmat', type: 'select', options: ['empty', 'concentric-rings', 'eccentric-rings', 'arcs', 'spiral', 'petals', 'polygon-rings', 'radial-spokes', 'parallel-hatch', 'wavy', 'zigzag', 'grain', 'dots', 'circles', 'truchet', 'stipple', 'cross', 'herringbone', 'fishscale', 'seigaiha', 'basketweave', 'mixed'], labels: { empty: 'Tom', 'concentric-rings': 'Konsentriske ringer', 'eccentric-rings': 'Ringer mot et punkt (eksentriske)', arcs: 'Brutte buer', spiral: 'Spiral', petals: 'Rosett (rosekurve)', 'polygon-rings': 'Nøstede mangekanter', 'radial-spokes': 'Eiker', 'parallel-hatch': 'Skravering', ...EXTRA_FILL_LABELS, cross: 'Kryss-skravering', mixed: 'Blandet' }, default: 'concentric-rings' },
     { key: 'ringSpacingMm', label: 'Avstand i innmaten (mm)', type: 'range', min: 0.4, max: 4, step: 0.05, default: 1.2, showIf: { innerStyle: '!empty' } },
+    { key: 'innerTurnDeg', label: 'Vinkel i fyllet (°)', type: 'range', min: -180, max: 180, step: 1, default: 0, noRandom: true, showIf: { innerStyle: ['parallel-hatch', ...INNER_PATTERNS] } },
     { key: 'innerInsetMm', label: 'Luft mellom sirkelen og innmaten (mm)', type: 'range', min: 0, max: 10, step: 0.1, default: 0.6, showIf: { innerStyle: '!empty' } },
     { key: 'spiralCenterMm', label: 'Hull i midten av spiralen (mm)', type: 'range', min: 0, max: 20, step: 0.1, default: 0.6, showIf: { innerStyle: ['spiral', 'mixed'] } },
     { key: 'petalCount', label: 'Antall blader i rosetten', type: 'range', min: 2, max: 12, step: 1, default: 5, showIf: { innerStyle: ['petals', 'mixed'] } },
@@ -29,7 +33,10 @@ export const meta = {
   ],
 };
 
-export function generate({ boundsMm: b, params: p, rng, noise }) {
+export function generate(ctx) {
+  const { boundsMm: b, params: p, rng, noise } = ctx;
+  const own = ownFiller(ctx);
+  const turn = ((p.innerTurnDeg ?? 0) * Math.PI) / 180;
   const cx = b.x + b.w / 2;
   const cy = b.y + b.h / 2;
   const R0 = Math.min(b.w, b.h) / 2;
@@ -117,74 +124,86 @@ export function generate({ boundsMm: b, params: p, rng, noise }) {
     const ri = r - ins; // innmaten holder seg innenfor denne radiusen
     if (ri < sp * 0.6) continue;
     const style = p.innerStyle === 'mixed' ? rng.pick(STYLES) : p.innerStyle;
-    if (['wavy', 'zigzag', 'grain', 'dots', 'circles', 'truchet', 'stipple', 'cross'].includes(style)) {
-      out.push(...patternFill(ring(x, y, ri), style, sp, rng.range(0, Math.PI), rng, noise, { insetMm: 0 }));
-    } else if (style === 'concentric-rings') {
-      for (let j = 0; j < p.concentricRings && ri - j * sp > sp * 0.5; j++) out.push(ring(x, y, ri - j * sp));
-    } else if (style === 'eccentric-rings') {
-      // Ringene krymper mot et punkt nær kanten, så de ligger tett på den ene siden
-      const a = rng.range(0, 2 * Math.PI);
-      const n = Math.max(1, Math.min(60, Math.floor(ri / sp)));
-      for (let j = 0; j < n; j++) {
-        const t = j / n;
-        const rr = ri * (1 - t);
-        const off = (ri - rr) * 0.85;
-        if (rr > sp * 0.4) out.push(ring(x + Math.cos(a) * off, y + Math.sin(a) * off, rr));
-      }
-    } else if (style === 'arcs') {
-      for (let rr = ri; rr > sp * 0.6; rr -= sp) {
-        const a0 = rng.range(0, 2 * Math.PI);
-        const len = rng.range(0.6, 1.7) * Math.PI;
-        const n = Math.max(6, Math.ceil(rr * len));
-        out.push(Array.from({ length: n + 1 }, (_, q) => [x + rr * Math.cos(a0 + (len * q) / n), y + rr * Math.sin(a0 + (len * q) / n)]));
-      }
-    } else if (style === 'spiral' && ri > sp * 1.2) {
-      const hole = Math.max(0, Math.min(ri * 0.9, p.spiralCenterMm ?? 0.6));
-      const turns = (ri - hole) / sp;
-      const n = Math.ceil(turns * 48);
-      const a0 = rng.range(0, 2 * Math.PI);
-      out.push(Array.from({ length: n + 1 }, (_, q) => {
-        const t = q / n;
-        const rr = ri - (ri - hole) * t;
-        return [x + rr * Math.cos(a0 + t * turns * 2 * Math.PI), y + rr * Math.sin(a0 + t * turns * 2 * Math.PI)];
-      }));
-    } else if (style === 'petals') {
-      const kk = Math.max(2, Math.round(p.petalCount ?? 5));
-      const a0 = rng.range(0, 2 * Math.PI);
-      for (let rr = ri; rr > sp * 1.2; rr -= sp * 1.5) {
-        const n = Math.max(60, Math.ceil(rr * 12));
-        out.push(Array.from({ length: n + 1 }, (_, q) => {
-          const th = (q / n) * 2 * Math.PI;
-          const rad = rr * (0.25 + 0.75 * Math.abs(Math.cos((kk * th) / 2)));
-          return [x + rad * Math.cos(th + a0), y + rad * Math.sin(th + a0)];
-        }));
-      }
-    } else if (style === 'polygon-rings') {
-      const ns = Math.max(3, Math.round(p.polygonSides ?? 6));
-      const a0 = rng.range(0, 2 * Math.PI);
-      for (let rr = ri; rr > sp * 0.6; rr -= sp) out.push(Array.from({ length: ns + 1 }, (_, q) => [x + rr * Math.cos(a0 + (q / ns) * 2 * Math.PI), y + rr * Math.sin(a0 + (q / ns) * 2 * Math.PI)]));
-    } else if (style === 'radial-spokes') {
-      const n = Math.max(4, Math.round((2 * Math.PI * ri) / (sp * 2.5)));
-      const h = Math.max(0, Math.min(0.9, (p.spokeHolePct ?? 25) / 100));
-      // Uten hull samles alle eikene i ett punkt; minst 0,3 mm gjør at pennen ikke borer i papiret
-      const r0 = Math.max(0.3, ri * h);
-      for (let q = 0; q < n; q++) {
-        const a = (q / n) * 2 * Math.PI;
-        if (r0 < ri - 0.5) out.push([[x + r0 * Math.cos(a), y + r0 * Math.sin(a)], [x + ri * Math.cos(a), y + ri * Math.sin(a)]]);
-      }
-    } else if (style === 'parallel-hatch') {
-      const a = rng.range(0, Math.PI);
-      const ux = Math.cos(a);
-      const uy = Math.sin(a);
-      for (let o = -ri + sp; o < ri; o += sp) {
-        const h = Math.sqrt(ri * ri - o * o);
-        if (h <= 0.3) continue;
-        out.push([[x - uy * o - ux * h, y + ux * o - uy * h], [x - uy * o + ux * h, y + ux * o + uy * h]]);
-      }
+    // Mønstre som fyllmotoren kan, sendes videre til «Fyll og skravering» når noe der er endret
+    const base = { to: out, layer: out === small ? 1 : 0, name: out === small ? 'Små sirkler' : p.layerBySize ? 'Store sirkler' : 'Sirkler', rings: [ring(x, y, ri)], spacing: sp };
+    if (INNER_PATTERNS.includes(style)) {
+      const angle = rng.range(0, Math.PI) + turn;
+      own.fill({ ...base, pattern: style, angle, extra: { insetMm: 0 }, draw: () => patternFill(ring(x, y, ri), style, sp, angle, rng, noise, { insetMm: 0 }) });
+      continue;
     }
+    const engine = { 'parallel-hatch': 'parallel', 'concentric-rings': 'concentric', spiral: 'spiral' }[style];
+    const angle = style === 'parallel-hatch' ? rng.range(0, Math.PI) + turn : undefined;
+    const draw = () => {
+      const lines = [];
+      if (style === 'concentric-rings') {
+        for (let j = 0; j < p.concentricRings && ri - j * sp > sp * 0.5; j++) lines.push(ring(x, y, ri - j * sp));
+      } else if (style === 'eccentric-rings') {
+        // Ringene krymper mot et punkt nær kanten, så de ligger tett på den ene siden
+        const a = rng.range(0, 2 * Math.PI);
+        const n = Math.max(1, Math.min(60, Math.floor(ri / sp)));
+        for (let j = 0; j < n; j++) {
+          const t = j / n;
+          const rr = ri * (1 - t);
+          const off = (ri - rr) * 0.85;
+          if (rr > sp * 0.4) lines.push(ring(x + Math.cos(a) * off, y + Math.sin(a) * off, rr));
+        }
+      } else if (style === 'arcs') {
+        for (let rr = ri; rr > sp * 0.6; rr -= sp) {
+          const a0 = rng.range(0, 2 * Math.PI);
+          const len = rng.range(0.6, 1.7) * Math.PI;
+          const n = Math.max(6, Math.ceil(rr * len));
+          lines.push(Array.from({ length: n + 1 }, (_, q) => [x + rr * Math.cos(a0 + (len * q) / n), y + rr * Math.sin(a0 + (len * q) / n)]));
+        }
+      } else if (style === 'spiral' && ri > sp * 1.2) {
+        const hole = Math.max(0, Math.min(ri * 0.9, p.spiralCenterMm ?? 0.6));
+        const turns = (ri - hole) / sp;
+        const n = Math.ceil(turns * 48);
+        const a0 = rng.range(0, 2 * Math.PI);
+        lines.push(Array.from({ length: n + 1 }, (_, q) => {
+          const t = q / n;
+          const rr = ri - (ri - hole) * t;
+          return [x + rr * Math.cos(a0 + t * turns * 2 * Math.PI), y + rr * Math.sin(a0 + t * turns * 2 * Math.PI)];
+        }));
+      } else if (style === 'petals') {
+        const kk = Math.max(2, Math.round(p.petalCount ?? 5));
+        const a0 = rng.range(0, 2 * Math.PI);
+        for (let rr = ri; rr > sp * 1.2; rr -= sp * 1.5) {
+          const n = Math.max(60, Math.ceil(rr * 12));
+          lines.push(Array.from({ length: n + 1 }, (_, q) => {
+            const th = (q / n) * 2 * Math.PI;
+            const rad = rr * (0.25 + 0.75 * Math.abs(Math.cos((kk * th) / 2)));
+            return [x + rad * Math.cos(th + a0), y + rad * Math.sin(th + a0)];
+          }));
+        }
+      } else if (style === 'polygon-rings') {
+        const ns = Math.max(3, Math.round(p.polygonSides ?? 6));
+        const a0 = rng.range(0, 2 * Math.PI);
+        for (let rr = ri; rr > sp * 0.6; rr -= sp) lines.push(Array.from({ length: ns + 1 }, (_, q) => [x + rr * Math.cos(a0 + (q / ns) * 2 * Math.PI), y + rr * Math.sin(a0 + (q / ns) * 2 * Math.PI)]));
+      } else if (style === 'radial-spokes') {
+        const n = Math.max(4, Math.round((2 * Math.PI * ri) / (sp * 2.5)));
+        const h = Math.max(0, Math.min(0.9, (p.spokeHolePct ?? 25) / 100));
+        // Uten hull samles alle eikene i ett punkt; minst 0,3 mm gjør at pennen ikke borer i papiret
+        const r0 = Math.max(0.3, ri * h);
+        for (let q = 0; q < n; q++) {
+          const a = (q / n) * 2 * Math.PI;
+          if (r0 < ri - 0.5) lines.push([[x + r0 * Math.cos(a), y + r0 * Math.sin(a)], [x + ri * Math.cos(a), y + ri * Math.sin(a)]]);
+        }
+      } else if (style === 'parallel-hatch') {
+        const a = angle ?? rng.range(0, Math.PI) + turn;
+        const ux = Math.cos(a);
+        const uy = Math.sin(a);
+        for (let o = -ri + sp; o < ri; o += sp) {
+          const h = Math.sqrt(ri * ri - o * o);
+          if (h <= 0.3) continue;
+          lines.push([[x - uy * o - ux * h, y + ux * o - uy * h], [x - uy * o + ux * h, y + ux * o + uy * h]]);
+        }
+      }
+      return lines;
+    };
+    own.fill({ ...base, pattern: engine, angle: angle ?? 0, extra: style === 'concentric-rings' ? { contourMax: p.concentricRings } : {}, draw, special: !engine });
   }
   return [
     { layerIndex: 0, name: p.layerBySize ? 'Store sirkler' : 'Sirkler', polylines: big },
     { layerIndex: 1, name: 'Små sirkler', polylines: small },
-  ].filter((l) => l.polylines.length);
+  ].filter((l) => l.polylines.length).concat(own.guides);
 }

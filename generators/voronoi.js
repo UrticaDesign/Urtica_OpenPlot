@@ -5,7 +5,8 @@
 import { delaunay } from '../core/delaunay.js';
 import { clipHalfPlane, centroid, inset, hatchConvex, closed, area } from '../core/convex.js';
 import { chaikin } from '../core/polyline.js';
-import { patternFill, EXTRA_FILLS, EXTRA_FILL_LABELS } from '../core/fillEngine.js';
+import { patternFill, EXTRA_FILLS, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
+import { ownFiller } from '../core/ownFill.js';
 
 export const meta = {
   id: 'voronoi',
@@ -21,9 +22,10 @@ export const meta = {
     { key: 'ringSpacingMm', label: 'Avstand mellom ringer (mm)', type: 'range', min: 0.4, max: 5, step: 0.1, default: 1.5, showIf: (p) => (p.mode === 'dual-nested' || p.insetMm > 0) && p.nestedRings > 0 },
     { key: 'cornerRounding', label: 'Avrunding av hjørner', type: 'range', min: 0, max: 3, step: 1, default: 0 },
     { key: 'cellHatching', label: 'Skraver cellene', type: 'checkbox', default: false },
-    { key: 'cellFillPattern', label: 'Mønster i cellene', type: 'select', options: ['parallel', ...EXTRA_FILLS, 'mixed'], labels: { parallel: 'Parallelle linjer', ...EXTRA_FILL_LABELS, mixed: 'Blandet' }, default: 'parallel', showIf: { cellHatching: true } },
+    { key: 'cellFillPattern', label: 'Mønster i cellene', type: 'select', options: [...FILL_PATTERNS, 'mixed'], labels: { ...FILL_LABELS, mixed: 'Blandet' }, default: 'parallel', showIf: { cellHatching: true } },
     { key: 'hatchSpacingMm', label: 'Skraveringsavstand (mm)', type: 'range', min: 0.4, max: 4, step: 0.05, default: 1.2, showIf: { cellHatching: true } },
-    { key: 'hatchAngleMode', label: 'Skraveringsvinkel', type: 'select', options: ['fixed', 'random-per-cell', 'radial'], labels: { fixed: 'Fast 45°', 'random-per-cell': 'Tilfeldig per celle', radial: 'Ut fra midten' }, default: 'random-per-cell', showIf: { cellHatching: true } },
+    { key: 'hatchAngleMode', label: 'Skraveringsvinkel', type: 'select', options: ['fixed', 'random-per-cell', 'radial'], labels: { fixed: 'Fast vinkel', 'random-per-cell': 'Tilfeldig per celle', radial: 'Ut fra midten' }, default: 'random-per-cell', showIf: { cellHatching: true } },
+    { key: 'hatchAngleDeg', label: 'Fast vinkel (°)', type: 'range', min: -90, max: 90, step: 1, default: 45, showIf: { cellHatching: true, hatchAngleMode: 'fixed' } },
     { key: 'hatchDensityByArea', label: 'Tettere skravering i små celler', type: 'checkbox', default: false, showIf: { cellHatching: true } },
     { key: 'hatchProbability', label: 'Andel celler som skraveres', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5, showIf: { cellHatching: true } },
     { key: 'drawSeedPoints', label: 'Tegn frøpunktene', type: 'checkbox', default: false },
@@ -92,7 +94,9 @@ function cells(pts, b) {
   };
 }
 
-export function generate({ boundsMm: b, params: p, rng, noise }) {
+export function generate(ctx) {
+  const { boundsMm: b, params: p, rng, noise } = ctx;
+  const own = ownFiller(ctx);
   let pts = seeds(b, p, rng, noise);
   let res = cells(pts, b);
   for (let s = 0; s < p.relaxationSteps; s++) {
@@ -133,13 +137,17 @@ export function generate({ boundsMm: b, params: p, rng, noise }) {
       }
     }
     if (p.cellHatching && base.length >= 3 && rng.random() < p.hatchProbability) {
-      let ang = Math.PI / 4;
+      let ang = ((p.hatchAngleDeg ?? 45) * Math.PI) / 180;
       if (p.hatchAngleMode === 'random-per-cell') ang = rng.range(0, Math.PI);
       else if (p.hatchAngleMode === 'radial') ang = Math.atan2(pts[i][1] - cy, pts[i][0] - cx);
       const sp = p.hatchDensityByArea ? p.hatchSpacingMm * Math.max(0.5, Math.min(2.5, Math.sqrt(Math.abs(area(base)) / meanArea))) : p.hatchSpacingMm;
       const pat = p.cellFillPattern === 'mixed' ? rng.pick(['parallel', ...EXTRA_FILLS]) : p.cellFillPattern || 'parallel';
-      const lines = pat === 'parallel' ? hatchConvex(inset(base, 0.3), ang, sp, rng.range(0, sp)) : patternFill(inset(base, 0.3), pat, sp, ang, rng, noise);
-      (p.layerMode === 'edges-and-hatch' ? hatch : target).push(...lines);
+      const cell = inset(base, 0.3);
+      const split = p.layerMode === 'edges-and-hatch';
+      own.fill({
+        to: split ? hatch : target, layer: split ? 1 : g, name: split ? 'Skravering' : p.layerMode === 'random-cells' ? `Celler ${g + 1}` : 'Voronoi', rings: [cell], pattern: pat, spacing: sp, angle: ang,
+        draw: () => (pat === 'parallel' ? hatchConvex(cell, ang, sp, rng.range(0, sp)) : patternFill(cell, pat, sp, ang, rng, noise)),
+      });
     }
   });
   edges.push(...shared.values());
@@ -154,7 +162,7 @@ export function generate({ boundsMm: b, params: p, rng, noise }) {
       }
   }
   if (p.drawSeedPoints) for (const [x, y] of pts) edges.push(Array.from({ length: 9 }, (_, k) => [x + 0.4 * Math.cos((k / 8) * 2 * Math.PI), y + 0.4 * Math.sin((k / 8) * 2 * Math.PI)]));
-  if (p.layerMode === 'random-cells') return groups.map((g, i) => ({ layerIndex: i, name: `Celler ${i + 1}`, polylines: i === 0 ? [...g, ...edges, ...hatch] : g })).filter((l) => l.polylines.length);
-  if (p.layerMode === 'edges-and-hatch') return [{ layerIndex: 0, name: 'Kanter', polylines: edges }, { layerIndex: 1, name: p.mode === 'both' ? 'Trekanter og skravering' : 'Skravering', polylines: hatch }].filter((l) => l.polylines.length);
-  return [{ layerIndex: 0, name: 'Voronoi', polylines: [...edges, ...hatch] }];
+  if (p.layerMode === 'random-cells') return groups.map((g, i) => ({ layerIndex: i, name: `Celler ${i + 1}`, polylines: i === 0 ? [...g, ...edges, ...hatch] : g })).filter((l) => l.polylines.length).concat(own.guides);
+  if (p.layerMode === 'edges-and-hatch') return [{ layerIndex: 0, name: 'Kanter', polylines: edges }, { layerIndex: 1, name: p.mode === 'both' ? 'Trekanter og skravering' : 'Skravering', polylines: hatch }].filter((l) => l.polylines.length).concat(own.guides);
+  return [{ layerIndex: 0, name: 'Voronoi', polylines: [...edges, ...hatch] }, ...own.guides];
 }

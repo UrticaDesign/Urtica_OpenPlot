@@ -4,6 +4,7 @@
 
 import { patternFill, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
 import { clipToShape } from '../core/shapes.js';
+import { ownFiller, coverFill } from '../core/ownFill.js';
 
 export const meta = {
   id: 'schotter',
@@ -73,7 +74,9 @@ function shapePolylines(type, r) {
   }
 }
 
-export function generate({ boundsMm, params: p, rng, noise }) {
+export function generate(ctx) {
+  const { boundsMm, params: p, rng, noise } = ctx;
+  const own = ownFiller(ctx);
   const { x: bx, y: by, w: bw, h: bh } = boundsMm;
   const cols = Math.round(p.cols);
   const rows = Math.round(p.rows);
@@ -137,7 +140,7 @@ export function generate({ boundsMm, params: p, rng, noise }) {
           else if (p.layerMode === 'random') li = rng.int(0, layerCount - 1);
         }
 
-        item = { lines: [], outline: null, cell: r * cols + c };
+        item = { lines: [], outline: null, cell: r * cols + c, fill: null };
         items.push(item);
         for (let k = 0; k < inners; k++) {
           const rr = half * scale - k * p.insetStepMm;
@@ -167,8 +170,11 @@ export function generate({ boundsMm, params: p, rng, noise }) {
                 const pat = p.fillStyle === 'mixed' ? rng.pick(FILL_PATTERNS) : p.fillStyle;
                 const spv = (p.fillSpacingMm ?? 1) * (1 + (p.fillSpacingVariation ?? 0) * rng.range(-0.6, 1.2));
                 const ang = (((p.fillAngleDeg ?? 45) + rng.range(-1, 1) * (p.fillAngleVariationDeg ?? 0)) * Math.PI) / 180 + rot;
-                const fill = patternFill(placed, pat, Math.max(0.25, spv), ang, rng, noise, { insetMm: 0.3 });
-                for (const fp of fill) push(p.fillOwnLayer ? li + 1 : li, fp);
+                const sp = Math.max(0.25, spv);
+                const fl = p.fillOwnLayer ? li + 1 : li;
+                const fill = [];
+                item.fill = own.fill({ to: fill, layer: fl, color: '#000000', rings: [placed], pattern: pat, spacing: sp, angle: ang, extra: { insetMm: 0.3 }, draw: () => patternFill(placed, pat, sp, ang, rng, noise, { insetMm: 0.3 }) });
+                for (const fp of fill) push(fl, fp);
               }
             }
           }
@@ -190,6 +196,7 @@ export function generate({ boundsMm, params: p, rng, noise }) {
       for (let j = i + 1; j < items.length; j++) {
         const f = items[j];
         if (!f.obox || f.cell === a.cell || f.obox.x0 > a.box.x1 || f.obox.x1 < a.box.x0 || f.obox.y0 > a.box.y1 || f.obox.y1 < a.box.y0) continue;
+        if (a.fill) coverFill(a.fill, f.outline);
         // Bare strekene som når inn i figuren foran klippes, og alle i én omgang per lag
         const next = [];
         const touch = new Map();
@@ -202,7 +209,7 @@ export function generate({ boundsMm, params: p, rng, noise }) {
         }
         for (const [li, pls] of touch) for (const piece of clipToShape(pls, [f.outline], 'outside')) next.push([li, piece]);
         a.lines = next;
-        if (!a.lines.length) break;
+        if (!a.lines.length && !a.fill) break;
       }
     }
   }
@@ -217,8 +224,8 @@ export function generate({ boundsMm, params: p, rng, noise }) {
       const b = bbox(all.flat());
       const mx = bx + bw / 2, my = by + bh / 2;
       const k = Math.min(1, (bw / 2) / Math.max(1e-9, mx - b.x0, b.x1 - mx), (bh / 2) / Math.max(1e-9, my - b.y0, b.y1 - my));
-      if (k < 0.9999) for (const pls of layers.values()) for (const pl of pls) for (const q of pl) { q[0] = mx + (q[0] - mx) * k; q[1] = my + (q[1] - my) * k; }
+      if (k < 0.9999) for (const pls of [...layers.values(), ...own.guides.map((l) => l.polylines)]) for (const pl of pls) for (const q of pl) { q[0] = mx + (q[0] - mx) * k; q[1] = my + (q[1] - my) * k; }
     }
   }
-  return [...layers.entries()].sort((a, b) => a[0] - b[0]).map(([layerIndex, polylines]) => ({ layerIndex, color: '#000000', polylines }));
+  return [...layers.entries()].sort((a, b) => a[0] - b[0]).map(([layerIndex, polylines]) => ({ layerIndex, color: '#000000', polylines })).concat(own.guides);
 }
