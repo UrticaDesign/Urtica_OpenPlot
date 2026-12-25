@@ -586,7 +586,10 @@ function pinCorners(V, home, rim, deg, tg, cell, pad) {
     }
     if (best < 0) continue;
     pinned.add(best);
-    V[best][0] = goal[0]; V[best][1] = goal[1];
+    // En lang, smal spiss (som i en dråpe): strekk ikke ruten mer enn at båndene fortsatt får plass
+    const v = sub(goal, home[best]);
+    const far = k.notch ? 1 : Math.min(1, (0.7 * cell) / (len(v) || 1));
+    V[best][0] = home[best][0] + v[0] * far; V[best][1] = home[best][1] + v[1] * far;
   }
   return pinned;
 }
@@ -1324,10 +1327,15 @@ function generateAny({ boundsMm: b, params: p, rng, shapeWall = null, fillGuides
   if (p.layout === 'key') return keyLayers(b, p);
   const seed = (rng.int(1, 2 ** 30) ^ 0x5bd1e995) >>> 0;
   // Når randen legges inn til en form: prøv med litt mer luft innenfor kanten hvis løkkene stikker ut
-  let res = null;
+  let res = null, faults = 0;
   for (const padF of [0.3, 0.4, 0.5]) {
     lastSnap = null;
-    res = generateKnot(b, p, shapeWall, seed, padF, fillGuides);
+    lastFaults = 0;
+    const next = generateKnot(b, p, shapeWall, seed, padF, fillGuides);
+    // Mer luft skal ikke gi flere kollisjoner enn forrige forsøk
+    if (res && lastFaults > faults) break;
+    res = next;
+    faults = lastFaults;
     if (!lastSnap) break;
     let n = 0, out = 0;
     for (const l of res) if (l.name !== 'Rutenett' && !l.guide) for (const pl of l.polylines) for (let i = 0; i < pl.length; i += 2) { n++; if (!lastSnap.inside(pl[i][0], pl[i][1])) out++; }
@@ -1337,6 +1345,7 @@ function generateAny({ boundsMm: b, params: p, rng, shapeWall = null, fillGuides
 }
 
 let lastSnap = null;
+let lastFaults = 0; // kollisjoner som er igjen i siste knute
 
 function generateKnot(b, p, shapeWall, seed, padF, fillGuides = false) {
   const { V, E, aspect, place, warp, snap } = buildBase(p, b, shapeWall);
@@ -1690,6 +1699,7 @@ function generateKnot(b, p, shapeWall, seed, padF, fillGuides = false) {
     } else if (attempt < 12) bandW *= 0.88;
     else break;
   }
+  lastFaults = best.n;
   const { main, inner, perStrand } = best;
   // Hjelpelinjer til fyllet («Fyll og skravering»): midtlinjene skiller rommene inni båndet fra rommene mellom båndene
   const centres = fillGuides ? best.paths.map((P) => P.pts.filter((_, i) => i % 3 === 0).map((q) => [q[0], q[1]])) : [];

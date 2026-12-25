@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { meta, generate, edgeAt } from '../generators/celticKnot.js';
 import { createRng } from '../core/prng.js';
 import { countCrossings } from '../core/tube.js';
+import { shapeWallFor } from '../core/pipeline.js';
+import { defaultGlobals } from '../core/settings.js';
 
 const b = { x: 20, y: 20, w: 257, h: 170 };
 const std = Object.fromEntries(meta.params.filter((p) => p.key).map((p) => [p.key, p.default]));
@@ -37,4 +39,35 @@ test('keltisk knute i sirkel: trykk på et kryss gir et brudd der, også nær s�
   const keys = new Set(grid.map(([a, c]) => edgeAt(params, b, [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2])));
   assert.equal(keys.size, grid.length);
   assert.ok(!keys.has(null));
+});
+
+test('keltisk knute i alle slags former: ingen streker krysser, også med brede bånd', () => {
+  const wall = (shapeType) => shapeWallFor({ ...defaultGlobals(), shapeType }, b, 7, true);
+  const cases = [
+    { panelShape: 'circle', cols: 7, breaks: 'random', symmetry: 'mirror-both', bandWidth: 0.5 }, // «Dobbel kant med midtlinje» i sirkel
+    { panelShape: 'heart', cols: 10 },
+    { panelShape: 'diamond', cols: 10 },
+    { shape: 'triangle', cols: 10 },
+    { shape: 'cross', cols: 10 },
+    { shape: 'star', cols: 14 },
+    { layout: 'motif', motifKind: 'star', motifN: 4, bandWidth: 0.34 },
+    { layout: 'ring', sectors: 6, rings: 3, breaks: 'checker', bandWidth: 0.5 },
+  ];
+  for (const { shape, ...o } of cases) {
+    const params = { ...std, layout: 'panel', breaks: 'none', bandWidth: 0.42, linesInBand: 3, ...o };
+    const [knot] = generate({ boundsMm: b, params, rng: createRng(7), shapeWall: shape ? wall(shape) : null });
+    assert.ok(knot.polylines.length > 10, JSON.stringify(o));
+    assert.equal(countCrossings(knot.polylines, { ends: true }), 0, `${shape || ''} ${JSON.stringify(o)}`);
+  }
+});
+
+test('keltisk knute i ring fra «Form»-delen er ikke tom, og frittstående knuter er hele', () => {
+  const ring = shapeWallFor({ ...defaultGlobals(), shapeType: 'ring' }, b, 7, true);
+  const params = { ...std, layout: 'panel', breaks: 'none', cols: 10 };
+  assert.ok(generate({ boundsMm: b, params, rng: createRng(7), shapeWall: ring })[0].polylines.length > 50);
+  // Hver firkløver har like mange streker, så antallet går opp i antall knuter
+  const one = generate({ boundsMm: b, params: { ...params, panelShape: 'rect', breaks: 'islands', cols: 3 }, rng: createRng(7) })[0].polylines.length;
+  const many = generate({ boundsMm: b, params: { ...params, panelShape: 'circle', breaks: 'islands', cols: 13 }, rng: createRng(7) })[0].polylines;
+  assert.ok(one > 0 && many.length % 8 === 0);
+  assert.equal(countCrossings(many, { ends: true }), 0);
 });
