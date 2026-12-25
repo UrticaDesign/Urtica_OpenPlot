@@ -80,7 +80,7 @@ export function exportHPGL(layers, paper) {
 
 /**
  * DXF i mm, ett DXF-lag per pennelag. Skrevet som R12 (POLYLINE/VERTEX), som alle CAD-,
- * laser- og skjæreplotterprogrammer leser; LWPOLYLINE krever R2000 med håndtak og
+ * laser- og vinylkutterprogrammer leser; LWPOLYLINE krever R2000 med håndtak og
  * avvises av flere enkle lesere.
  */
 export function exportDXF(layers, paper) {

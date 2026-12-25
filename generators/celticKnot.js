@@ -5,11 +5,14 @@
 // Kantene langs randen fjernes alltid, slik at båndene vender innover og alt blir lukkede løkker.
 // Grunnrutenett: rektangulært panel, ramme rundt arket, ring (polart) eller trekantgitter.
 
-import { hashSeed } from '../core/prng.js';
+import { hashSeed, createRng } from '../core/prng.js';
+import { faceRegions } from '../core/globalFill.js';
+import { fillRings, insideRings, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
 
 import { bisect, removeLoops, roundKinks, countCrossings } from '../core/tube.js';
 
 const KNOT = (v) => v !== 'spiral' && v !== 'key';
+const KNOT_FILL_PATTERNS = ['parallel', 'cross', 'wavy', 'zigzag', 'dots', 'stipple', 'concentric'].filter((k) => FILL_PATTERNS.includes(k));
 const BAND = (v) => v !== 'key';
 
 export const meta = {
@@ -55,11 +58,16 @@ export const meta = {
     { key: 'bandWidth', label: 'Båndbredde (andel av ruten)', type: 'range', min: 0.08, max: 0.8, step: 0.01, default: 0.38, showIf: { layout: BAND } },
     { key: 'linesInBand', label: 'Streker i båndet (1 = én linje, 2 = kanter)', type: 'range', min: 1, max: 9, step: 1, default: 2, showIf: { layout: BAND } },
     { key: 'weave', label: 'Over og under (åpning i kryssene)', type: 'checkbox', default: true, noRandom: true, showIf: { layout: KNOT }, help: 'Av: båndene smelter sammen i kryssene, så knuten blir et gitter med hull (som en sjablong).' },
-    { key: 'gapMm', label: 'Luft rundt kryssene (mm)', type: 'range', min: 0, max: 4, step: 0.05, default: 0.6, showIf: { layout: KNOT, weave: true } },
+    { key: 'gapMm', label: 'Luft rundt kryssene (mm)', type: 'range', min: 0, max: 4, step: 0.05, default: 0, help: '0 = strekene under krysset møter kanten av båndet over. Mer luft gir tydeligere over og under.', showIf: { layout: KNOT, weave: true } },
     { key: 'curvature', label: 'Rundhet i buene', type: 'range', min: 0.2, max: 1.2, step: 0.01, default: 0.62, showIf: { layout: KNOT } },
     { key: 'cornerStyle', label: 'Vendinger ved randen', type: 'select', options: ['round', 'pointed'], labels: { round: 'Runde', pointed: 'Spisse' }, default: 'round', showIf: { layout: KNOT } },
     { key: 'showGrid', label: 'Vis grunnrutenettet (hjelpelinjer)', type: 'checkbox', default: false, noRandom: true, showIf: { layout: KNOT } },
     { key: 'flipWeave', label: 'Snu over og under', type: 'checkbox', default: false, showIf: { layout: KNOT, weave: true } },
+    { key: 'heading3', label: 'Fyll', type: 'heading', showIf: { layout: KNOT } },
+    { key: 'knotFill', label: 'Fyll', type: 'select', options: ['none', 'band', 'holes', 'both'], labels: { none: 'Ingen fyll', band: 'Inni båndet', holes: 'Rommene mellom båndene', both: 'Begge, hvert på sitt lag' }, default: 'none', showIf: { layout: KNOT }, help: 'Inni båndet trenger minst 2 streker i båndet. Fyllet følger over og under i kryssene.' },
+    { key: 'knotFillPattern', label: 'Fyllmønster', type: 'select', options: KNOT_FILL_PATTERNS, labels: Object.fromEntries(KNOT_FILL_PATTERNS.map((k) => [k, FILL_LABELS[k] || k])), default: 'parallel', showIf: { layout: KNOT, knotFill: (v) => v !== 'none' } },
+    { key: 'knotFillSpacingMm', label: 'Avstand i fyllet (mm)', type: 'range', min: 0.2, max: 6, step: 0.05, default: 0.8, showIf: { layout: KNOT, knotFill: (v) => v !== 'none' } },
+    { key: 'knotFillAngleDeg', label: 'Vinkel i fyllet (°)', type: 'range', min: -90, max: 90, step: 1, default: 45, showIf: { layout: KNOT, knotFill: (v) => v !== 'none' } },
     { key: 'tapEdits', label: 'Egne brudd', type: 'text', default: '', hidden: true },
     { key: 'layerMode', label: 'Lag', type: 'select', options: ['single', 'per-strand', 'edges-inner'], labels: { single: 'Ett lag', 'per-strand': 'Hver løkke sin penn', 'edges-inner': 'Båndkanter og indre streker hver for seg' }, default: 'single' },
   ],
@@ -1135,7 +1143,7 @@ function generateKnot(b, p, shapeWall, seed, padF) {
   // ville krysse hverandre (for brede bånd i forhold til rutene).
   const drawBands = (bandW) => {
   const loopStats = { removed: 0, total: 0 };
-  const main = [], inner = [], perStrand = [];
+  const main = [], inner = [], perStrand = [], edges = [];
   const lines = Math.max(1, Math.round(p.linesInBand));
   // Andel av båndbredden for hver strek (-0.5 … 0.5)
   const fracs = lines === 1 ? [0] : Array.from({ length: lines }, (_, i) => -0.5 + i / (lines - 1));
@@ -1398,13 +1406,14 @@ function generateKnot(b, p, shapeWall, seed, padF) {
       for (const pl of runs) {
         if (len(sub(pl[pl.length - 1], pl[0])) < 0.15 && pl.length < 4) continue;
         mine.push(pl);
+        if (edgeLine && lines > 1) edges.push(pl);
         if (p.layerMode === 'edges-inner' && !edgeLine) inner.push(pl);
         else main.push(pl);
       }
     });
     perStrand.push(mine);
   });
-  return { main, inner, perStrand, paths, loopStats };
+  return { main, inner, perStrand, paths, loopStats, edges };
   };
 
   let bandW = p.bandWidth * cell;
@@ -1420,6 +1429,9 @@ function generateKnot(b, p, shapeWall, seed, padF) {
     bandW *= 0.88;
   }
   const { main, inner, perStrand } = best;
+  // Punkter på midtlinjen av båndene: brukes til å skille rommene inni båndet fra rommene mellom båndene
+  const centres = [];
+  if (p.knotFill && p.knotFill !== 'none') for (const P of best.paths) for (let i = 0; i < P.pts.length; i += 3) centres.push([P.pts[i][0], P.pts[i][1]]);
 
   // Tilpass til tegneområdet hvis vendingene ytterst stikker utenfor
   {
@@ -1432,6 +1444,7 @@ function generateKnot(b, p, shapeWall, seed, padF) {
       // Punktene kan være delt mellom polylinjer: flytt hvert punkt bare én gang
       const pts = new Set();
       for (const pl of main.concat(inner)) for (const q of pl) pts.add(q);
+      for (const q of centres) pts.add(q);
       for (const q of pts) { q[0] = tx + (q[0] - cx) * k; q[1] = ty + (q[1] - cy) * k; }
       for (const v of V) { v[0] = tx + (v[0] - cx) * k; v[1] = ty + (v[1] - cy) * k; }
     }
@@ -1452,8 +1465,50 @@ function generateKnot(b, p, shapeWall, seed, padF) {
     layers.push({ layerIndex: 0, name: 'Knuter', polylines: main, fillGapMm });
     if (inner.length) layers.push({ layerIndex: 1, name: 'Indre streker', polylines: inner, fillGapMm });
   }
+  if (p.knotFill && p.knotFill !== 'none') {
+    const fills = knotFills(best.edges.length ? best.edges : main.concat(inner), centres, p, b, fillGapMm, seed);
+    const next = () => layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1;
+    if (p.knotFill === 'both') {
+      if (fills.band.length) layers.push({ layerIndex: next(), name: 'Fyll i båndet', polylines: fills.band });
+      if (fills.holes.length) layers.push({ layerIndex: next(), name: 'Fyll mellom båndene', polylines: fills.holes });
+    } else {
+      const pls = p.knotFill === 'band' ? fills.band : fills.holes;
+      if (pls.length) layers.push({ layerIndex: next(), name: p.knotFill === 'band' ? 'Fyll i båndet' : 'Fyll mellom båndene', polylines: pls });
+    }
+  }
   if (gridLines.length) layers.push({ layerIndex: layers.length, name: 'Rutenett', color: '#bbbbbb', polylines: gridLines });
   return layers;
+}
+
+/** Fyll for knuter (Urtica 25. des.): rommene mellom kantlinjene finnes som i «Rommene mellom strekene».
+ *  Et rom som har midtlinjen til et bånd inni seg, er en del av båndet; resten er rommene mellom båndene. */
+function knotFills(lines, centres, p, b, gapMm, seed) {
+  const out = { band: [], holes: [] };
+  if (!lines.length) return out;
+  const want = p.knotFill;
+  const spacing = Math.max(0.2, p.knotFillSpacingMm ?? 0.8);
+  const regions = faceRegions([{ layerIndex: 0, polylines: lines, fillGapMm: gapMm }], null, b, {
+    fillFaceResolutionMm: Math.max(0.15, Math.min(0.35, spacing / 2)),
+    fillMinAreaMm2: Math.max(0.5, spacing * spacing),
+    fillBackground: false,
+  });
+  const rng = createRng(hashSeed(seed >>> 0, 9917));
+  const o = { pattern: p.knotFillPattern || 'parallel', angleDeg: p.knotFillAngleDeg ?? 45, spacingMm: spacing, dotSizeMm: Math.min(0.6, spacing * 0.5) };
+  for (const r of regions) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const ring of r.rings) for (const [x, y] of ring) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    let inBand = false;
+    for (const [x, y] of centres) {
+      if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+      if (insideRings(r.rings, x, y)) { inBand = true; break; }
+    }
+    const kind = inBand ? 'band' : 'holes';
+    // Rommet rundt hele knuten (som når ut til kanten av tegneområdet) er ikke et rom mellom båndene
+    if (kind === 'holes' && r.touches) continue;
+    if (want !== 'both' && want !== kind) continue;
+    out[kind].push(...fillRings(r.rings, o, rng));
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- spiraler (triskele)

@@ -257,7 +257,7 @@ function segIntersect(p1, p2, p3, p4) {
   return t >= 0 && t <= 1 && u >= 0 && u <= 1;
 }
 
-/** HPGL for skjæreplotter: 40 enheter per mm, origo nede til venstre, én kniv. */
+/** HPGL for vinylkutter: 40 enheter per mm, origo nede til venstre, én kniv. */
 export function pathsToHPGL(paths, paper) {
   const H = paper.heightMm;
   const u = (v) => Math.round(v * 40);

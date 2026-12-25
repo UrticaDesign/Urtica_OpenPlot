@@ -210,7 +210,7 @@ export function applyGlobalFill(layers, g, b, seed = 1, colors = [], sampler = n
  * Rommene mellom strekene: strekene tegnes inn i et rutenett, og hvert sammenhengende tomt
  * område blir en form. Virker for alle tegninger, også der cellene består av løse streker.
  */
-function faceRegions(layers, only, b, g) {
+export function faceRegions(layers, only, b, g) {
   const lines = [];
   for (const l of layers) if (only === null || l.layerIndex === only) for (const pl of l.polylines) if (pl && pl.length >= 2) lines.push(pl);
   if (!lines.length) return [];
@@ -327,7 +327,7 @@ function faceRegions(layers, only, b, g) {
     if (!rings.length) continue;
     const cx = x0 + ((f.i0 + f.i1) / 2 + 0.5) * cell;
     const cy = y0 + ((f.j0 + f.j1) / 2 + 0.5) * cell;
-    out.push({ rings, area: f.n * cell * cell, cx, cy });
+    out.push({ rings, area: f.n * cell * cell, cx, cy, touches: f.touches });
   }
   return out;
 }

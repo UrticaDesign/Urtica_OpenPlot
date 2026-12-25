@@ -1,7 +1,7 @@
 // core/vectorImport.js
 // Fase 11 «Eksperimentelt»: leser filer fra andre maskiner og program som streker.
 // SVG (fra Inkscape, laserprogram, kutterprogram), DXF (CAD og laser), G-code (fres, laser,
-// 3D-printer, plotter), HPGL (skjæreplotter) og broderifiler (DST, EXP, PES).
+// 3D-printer, plotter), HPGL (vinylkutter og eldre plottere) og broderifiler (DST, EXP, PES).
 // DOM-fri, så den kan testes i Node. Resultatet er alltid i mm med y nedover:
 //   { kind, name, layers: [{ name, color, polylines: [[[x,y],...], ...], z?: number[] }], notes: [] }
 // Broderiformatene følger beskrivelsen i pyembroidery (MIT, https://github.com/EmbroidePy/pyembroidery).

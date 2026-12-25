@@ -5,7 +5,7 @@
 import { setLang, getLang, LANGS, LANG_NAMES, t as tr } from './core/i18n.js';
 import { translateDocument } from './core/i18nDom.js';
 import { GENERATORS, getGenerator, defaultParams } from './generators/index.js';
-import { GLOBAL_SECTIONS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, MAKER_SECTION, defaultGlobals } from './core/settings.js';
+import { GLOBAL_SECTIONS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, MAKER_SECTION, MARK_COLORS, defaultGlobals } from './core/settings.js';
 import * as Maker from './core/makerspace.js';
 import { parseVectorFile, BINARY_KINDS, detectKind } from './core/vectorImport.js';
 import { exportGcode, exportHPGL, exportDXF, exportLayerSVGs } from './core/exporters.js';
@@ -1130,6 +1130,7 @@ function buildGlobalPanel() {
       if (def.key === 'layerDistribution') det.append(buildPenColorSection());
       if (def.key === 'shapeType') det.append(buildCustomShapeRow());
       if (def.key === 'signatureSource') det.append(buildSignatureRow());
+      if (def.key === 'showNodes') det.append(buildMarksOffRow());
     }
     const rs = document.createElement('button');
     rs.type = 'button';
@@ -2361,7 +2362,44 @@ function bindTopControls() {
     if (tag === 'INPUT' && el.type !== 'range' && el.type !== 'checkbox') return;
     if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
     if (e.key === 'r' || e.key === 'R') setSeed(randomSeed());
-    if (e.key === 's' || e.key === 'S') downloadSVG();
+    if (e.key === 's' || e.key === 'S' || e.key === '1') downloadSVG();
+    // Urtica 25. des.: 1 = SVG, 2 = PDF med innstillinger, 3 = PNG
+    if (e.key === '2') downloadPDF();
+    if (e.key === '3') downloadPNG();
+  });
+  bindExportMenu();
+}
+
+/** «Mer ▾» øverst: alle formater samlet på ett sted. */
+function bindExportMenu() {
+  const btn = document.getElementById('btn-export-more');
+  const menu = document.getElementById('export-menu');
+  if (!btn || !menu) return;
+  const close = () => {
+    menu.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+  };
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.hidden = !menu.hidden;
+    btn.setAttribute('aria-expanded', String(!menu.hidden));
+  });
+  document.addEventListener('click', (e) => {
+    if (!menu.hidden && !menu.contains(e.target)) close();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) close();
+  });
+  menu.addEventListener('click', (e) => {
+    const item = e.target.closest('[data-export]');
+    if (!item) return;
+    close();
+    const k = item.dataset.export;
+    if (k === 'svg') downloadSVG();
+    else if (k === 'pdfSettings') downloadPDF();
+    else if (k === 'png') downloadPNG();
+    else if (k === 'bundle') downloadBundle();
+    else downloadOther(k);
   });
 }
 
@@ -3420,6 +3458,29 @@ function updateColorAdvice() {
     }
     ul.append(li);
   }
+}
+
+/** Farge for et merke på skjermen, med gjennomsiktighet. */
+function markColor(key, fallback, alpha) {
+  const hex = MARK_COLORS[state.globals[key]] || MARK_COLORS[fallback];
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+/** Knapp som slår av alle merker på skjermen på én gang: marg-guide, luftbevegelser og noder. */
+function buildMarksOffRow() {
+  const row = document.createElement('div');
+  row.className = 'marks-off-row';
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = '⊘ Slå av alle merker på skjermen';
+  b.title = 'Skjuler marg-guide, luftbevegelser og noder. Tegningen og filen endres ikke.';
+  b.addEventListener('click', () => {
+    for (const k of ['showMarginGuide', 'showPenUpTravel', 'showNodes']) setGlobal(k, false);
+    saveState();
+    requestRedraw();
+  });
+  row.append(b);
+  return row;
 }
 
 /** Lag som er skjult på skjermen (Urtica 25. des.). Gjelder bare visningen i denne økten; filen får alle lag. */
@@ -4530,6 +4591,13 @@ function bindPresetControls() {
   bindShareControls();
   const sel = document.getElementById('preset-select');
   const nameInput = document.getElementById('preset-name');
+  // Enter i navnefeltet lagrer oppsettet
+  nameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      document.getElementById('btn-preset-save').click();
+    }
+  });
   document.getElementById('btn-preset-save').addEventListener('click', () => {
     const name = nameInput.value.trim() || nameInput.placeholder.replace(/^Forslag: /, '').trim() || sel.value;
     if (!name) {
@@ -4993,7 +5061,7 @@ function createSketch(holder) {
 
       // Luftbevegelser (pen-up): røde stiplede linjer, hvert lag starter i origo
       if (g.showPenUpTravel) {
-        p.stroke(230, 40, 40, 170);
+        p.stroke(markColor('markTravelColor', 'red', 0.67));
         p.strokeWeight(Math.max(0.15, 1 / s));
         ctx.setLineDash([2.5 / s, 2.5 / s]);
         for (const layer of layers) {
@@ -5041,7 +5109,7 @@ function createSketch(holder) {
         for (const layer of layers) {
           for (const pl of layer.polylines) {
             if (all) {
-              ctx.fillStyle = 'rgba(40,110,230,0.75)';
+              ctx.fillStyle = markColor('markNodeColor', 'blue', 0.75);
               ctx.beginPath();
               for (let i = 1; i < pl.length - 1; i++) {
                 ctx.moveTo(pl[i][0] + r * 0.7, pl[i][1]);
@@ -5049,12 +5117,12 @@ function createSketch(holder) {
               }
               ctx.fill();
             }
-            ctx.fillStyle = 'rgba(30,170,80,0.9)';
+            ctx.fillStyle = markColor('markStartColor', 'green', 0.9);
             ctx.beginPath();
             ctx.arc(pl[0][0], pl[0][1], r, 0, Math.PI * 2);
             ctx.fill();
             const z = pl[pl.length - 1];
-            ctx.fillStyle = 'rgba(220,50,50,0.9)';
+            ctx.fillStyle = markColor('markEndColor', 'red', 0.9);
             ctx.beginPath();
             ctx.arc(z[0], z[1], r, 0, Math.PI * 2);
             ctx.fill();

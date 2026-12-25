@@ -18,6 +18,14 @@ import { DISTURBANCES, DISTURBANCE_LABELS, NODE_TYPES, NODE_LABELS } from './str
 // Skjema for globale innstillinger (felles for alle generatorer). DOM-fritt.
 // Samme format som generatorenes params, så UI-et kan bygges automatisk.
 
+/** Farger for merkene på skjermen (noder, start, slutt, luftbevegelser). Urtica 25. des.: kan velges, og alle kan slås av. */
+export const MARK_COLORS = {
+  green: '#1eaa50', red: '#dc3232', blue: '#286ee6', orange: '#f08c1e', purple: '#8c3cc8',
+  magenta: '#e6329b', cyan: '#14b4c8', yellow: '#e6c814', black: '#202020', grey: '#8c8c8c',
+};
+const MARK_COLOR_KEYS = Object.keys(MARK_COLORS);
+const MARK_COLOR_LABELS = { green: 'Grønn', red: 'Rød', blue: 'Blå', orange: 'Oransje', purple: 'Lilla', magenta: 'Magenta', cyan: 'Turkis', yellow: 'Gul', black: 'Svart', grey: 'Grå' };
+
 export const GLOBAL_SECTIONS = [
   {
     title: 'Form (avgrens mønsteret)',
@@ -235,6 +243,11 @@ export const GLOBAL_SECTIONS = [
       { key: 'showMarginGuide', label: 'Vis marg-guide', type: 'checkbox', default: true },
       { key: 'showPenUpTravel', label: 'Vis luftbevegelser (pen-up)', type: 'checkbox', default: false },
       { key: 'showNodes', label: 'Vis noder (punktene linjene består av)', type: 'checkbox', default: false, previewOnly: true, help: 'Grønn = der pennen settes ned, rød = der den løftes, blå = punkter underveis. Vises bare på skjermen.' },
+      { type: 'heading', label: 'Farger på merkene (bare på skjermen)', advanced: true },
+      { key: 'markStartColor', advanced: true, label: 'Der pennen settes ned', type: 'select', options: MARK_COLOR_KEYS, labels: MARK_COLOR_LABELS, default: 'green', previewOnly: true },
+      { key: 'markEndColor', advanced: true, label: 'Der pennen løftes', type: 'select', options: MARK_COLOR_KEYS, labels: MARK_COLOR_LABELS, default: 'red', previewOnly: true },
+      { key: 'markNodeColor', advanced: true, label: 'Punkter underveis', type: 'select', options: MARK_COLOR_KEYS, labels: MARK_COLOR_LABELS, default: 'blue', previewOnly: true },
+      { key: 'markTravelColor', advanced: true, label: 'Luftbevegelser', type: 'select', options: MARK_COLOR_KEYS, labels: MARK_COLOR_LABELS, default: 'red', previewOnly: true },
       { key: 'playbackProgress', label: 'Spill av plott (%)', type: 'range', min: 0, max: 100, step: 0.5, default: 100, previewOnly: true },
     ],
   },
@@ -364,7 +377,7 @@ export const EXPORT_SECTION = {
   title: 'Eksport til andre formater',
   advanced: true,
   params: [
-    { key: 'exportFormat', label: 'Format', type: 'select', options: ['pdf', 'svg-layers', 'gcode', 'hpgl', 'dxf'], labels: { pdf: 'PDF, bare tegningen (uten innstillinger, full størrelse)', 'svg-layers': 'Én SVG per lag (zip)', gcode: 'G-code (GRBL-plottere)', hpgl: 'HPGL (.plt, eldre plottere)', dxf: 'DXF (CAD, laser, skjæreplotter)' }, default: 'pdf', previewOnly: true },
+    { key: 'exportFormat', label: 'Format', type: 'select', options: ['pdf', 'svg-layers', 'gcode', 'hpgl', 'dxf'], labels: { pdf: 'PDF, bare tegningen (uten innstillinger, full størrelse)', 'svg-layers': 'Én SVG per lag (zip)', gcode: 'G-code (GRBL-plottere)', hpgl: 'HPGL (.plt, eldre plottere)', dxf: 'DXF (CAD, laser, vinylkutter)' }, default: 'pdf', previewOnly: true },
     { type: 'heading', label: 'G-code', showIf: { exportFormat: 'gcode' } },
     { key: 'gcodePenMode', label: 'Pennløft', type: 'select', options: ['servo', 'z', 'spindle', 'marlin', 'klipper'], labels: { servo: 'GRBL-servo: M3 S0 / M3 S90', z: 'Z-akse: G0 Z5 / G1 Z0', spindle: 'Av/på: M5 / M3', marlin: 'Marlin-servo: M280 P0 S…', klipper: 'Klipper-servo: SET_SERVO SERVO=pen ANGLE=…' }, default: 'servo', previewOnly: true, showIf: { exportFormat: 'gcode' } },
     { key: 'gcodePenDownS', label: 'Servo: S-verdi for penn nede', type: 'range', min: 0, max: 1000, step: 1, default: 90, previewOnly: true, showIf: { exportFormat: 'gcode', gcodePenMode: ['servo', 'marlin', 'klipper'] }, help: 'Marlin og Klipper bruker servovinkelen i grader (vanlig: 30 nede, 90 oppe). Test i luft først.' },
@@ -398,7 +411,7 @@ export const MAKER_SECTION = {
   title: 'Eksperimentelt: andre makerspace-maskiner',
   advanced: true,
   params: [
-    { key: 'makerMachine', label: 'Maskin', type: 'select', options: ['laser', 'vinyl', 'printcut', 'silhouette', 'cnc', 'embroidery'], labels: { laser: 'Laserkutter og gravør', vinyl: 'Vinylkutter (skjæreplotter)', printcut: 'Print and cut (klistremerker)', silhouette: 'Silhouette Cameo (Silhouette Studio)', cnc: 'CNC-fres', embroidery: 'Broderimaskin' }, default: 'laser', previewOnly: true },
+    { key: 'makerMachine', label: 'Maskin', type: 'select', options: ['laser', 'vinyl', 'printcut', 'silhouette', 'cnc', 'embroidery'], labels: { laser: 'Laserkutter og gravør', vinyl: 'Vinylkutter', printcut: 'Print and cut (klistremerker)', silhouette: 'Silhouette Cameo (Silhouette Studio)', cnc: 'CNC-fres', embroidery: 'Broderimaskin' }, default: 'laser', previewOnly: true },
     { type: 'heading', label: 'Laser', showIf: { makerMachine: 'laser' } },
     { key: 'laserAssign', label: 'Hva kuttes', type: 'select', options: ['auto', 'layer', 'all-score', 'all-cut'], labels: { auto: 'Lukkede former kuttes, åpne linjer rilles', layer: 'Ett lag kuttes, resten rilles', 'all-score': 'Alt rilles (vektorgravering)', 'all-cut': 'Alt kuttes' }, default: 'auto', previewOnly: true, showIf: { makerMachine: 'laser' }, help: 'Kutt er røde, rill og vektorgravering er blå (vanlig i laserprogram). Kuttene kommer til slutt, og hull kuttes før omrisset.' },
     { key: 'laserCutLayer', label: 'Laget som kuttes', type: 'range', min: 1, max: 6, step: 1, default: 1, previewOnly: true, showIf: { makerMachine: 'laser', laserAssign: 'layer' } },
@@ -449,6 +462,10 @@ widen(GLOBAL_PARAMS, WIDER_RANGES.globals);
 
 /** Innstillinger som bare påvirker visningen, ikke geometrien. */
 export const PREVIEW_ONLY_KEYS = new Set([
+  'markStartColor',
+  'markEndColor',
+  'markNodeColor',
+  'markTravelColor',
   'penWidthMm',
   'paperBackground',
   'showMarginGuide',

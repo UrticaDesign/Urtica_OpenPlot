@@ -20,7 +20,7 @@ export const meta = {
   usesMap: true,
   needs: ['dem'],
   params: [
-    { key: 'depthSet', label: 'Dybdekurver', type: 'select', options: ['chart', 'even'], labels: { chart: 'Som på sjøkart (2, 5, 10, 20, 50 … m)', even: 'Jevne steg' }, default: 'chart', help: 'Havdybder finnes i høydedataene for blant annet Livø, Hjørring, Frederikshavn og Bryne. Der dataene ikke har havbunnen (for eksempel i fjordene), vises bare strandlinjen.' },
+    { key: 'depthSet', label: 'Dybdekurver', type: 'select', options: ['chart', 'even'], labels: { chart: 'Som på sjøkart (2, 5, 10, 20, 50 … m)', even: 'Jevne steg' }, default: 'chart', help: 'Havdybder finnes i høydedataene for mange av kystområdene i kartlisten. Der dataene ikke har havbunnen (for eksempel i fjordene), vises bare strandlinjen.' },
     { key: 'depthStepM', label: 'Steg (m)', type: 'range', min: 1, max: 100, step: 1, default: 5, showIf: { depthSet: 'even' } },
     { key: 'shallowM', label: 'Grunt vann skravert ned til (m, 0 = av)', type: 'range', min: 0, max: 50, step: 1, default: 5 },
     { key: 'shallowSpacingMm', label: 'Skravering i grunt vann (mm mellom)', type: 'range', min: 0.5, max: 4, step: 0.1, default: 1.2, showIf: (p) => p.shallowM > 0 },

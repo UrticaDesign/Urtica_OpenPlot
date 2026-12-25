@@ -44,9 +44,24 @@
       </div>
       <button id="btn-install-top" type="button" class="install-top" title="Installer Urtica OpenPlot som app, eller last ned offline-versjonen">📲 Installer</button>
       <div class="actions">
-        <button id="btn-png" type="button" title="Last ned PNG-forhåndsvisning">PNG</button>
-        <button id="btn-pdf" type="button" title="PDF: vektortegning + innstillinger og bildebeskrivelse">PDF med innstillinger</button>
-        <button id="btn-svg" type="button" class="primary" title="Last ned plotteklar SVG (S)">Eksporter SVG</button>
+        <button id="btn-png" type="button" title="Last ned PNG-forhåndsvisning (tast 3)">PNG</button>
+        <button id="btn-pdf" type="button" title="PDF: vektortegning + innstillinger og bildebeskrivelse (tast 2)">PDF med innstillinger</button>
+        <button id="btn-svg" type="button" class="primary" title="Last ned plotteklar SVG (tast 1 eller S)">Eksporter SVG</button>
+        <div class="export-more">
+          <button id="btn-export-more" type="button" aria-haspopup="true" aria-expanded="false" title="Alle formater for nedlasting">Mer ▾</button>
+          <div id="export-menu" class="export-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-export="svg">SVG, plotteklar <kbd>1</kbd></button>
+            <button type="button" role="menuitem" data-export="pdfSettings">PDF med innstillinger <kbd>2</kbd></button>
+            <button type="button" role="menuitem" data-export="png">PNG-bilde <kbd>3</kbd></button>
+            <button type="button" role="menuitem" data-export="pdf">PDF, bare tegningen</button>
+            <button type="button" role="menuitem" data-export="svg-layers">Én SVG per lag (zip)</button>
+            <button type="button" role="menuitem" data-export="gcode">G-code</button>
+            <button type="button" role="menuitem" data-export="hpgl">HPGL (.plt)</button>
+            <button type="button" role="menuitem" data-export="dxf">DXF</button>
+            <button type="button" role="menuitem" data-export="bundle">Samlet nedlasting (zip)</button>
+            <p class="muted export-menu-note">Innstillinger for G-code og den samlede nedlastingen står under «Eksport til andre formater».</p>
+          </div>
+        </div>
       </div>
     </header>
 

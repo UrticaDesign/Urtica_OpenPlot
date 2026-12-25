@@ -813,3 +813,18 @@ details.faq p { margin: 0 0 8px 14px; }
   border-radius: 8px; padding: 8px 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); font-size: 13px;
 }
 @media (max-width: 760px) { .install-top { padding: 5px 7px; font-size: 12px; } }
+
+/* «Mer ▾»: alle eksportformater øverst */
+.export-more { position: relative; display: inline-block; }
+.export-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 60;
+  min-width: 240px; display: flex; flex-direction: column; gap: 2px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.export-menu[hidden] { display: none; }
+.export-menu button { text-align: left; border: none; background: none; padding: 7px 10px; border-radius: 6px; display: flex; justify-content: space-between; gap: 12px; }
+.export-menu button:hover, .export-menu button:focus-visible { background: color-mix(in srgb, var(--head-blue) 15%, var(--panel)); }
+.export-menu kbd { font: 11px ui-monospace, Menlo, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+.export-menu-note { font-size: 11px; margin: 4px 8px 2px; white-space: normal; }
+.marks-off-row { margin: 2px 0 10px; }
