@@ -910,3 +910,15 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .version-list img { width: 36px; height: 36px; object-fit: contain; background: #fff; border: 1px solid var(--track, #ddd); border-radius: 3px; }
 .version-list span { flex: 1; }
 .design-name-label { display: block; font-weight: 600; margin-bottom: 3px; }
+/* Sammenhengende skisse: trådene mellom klattene */
+#stage-tools .thread-tools { display: none; }
+#stage-tools.has-threads .thread-tools { display: flex; }
+#stage-tools .thread-tools button:not([data-tool]) { display: none; }
+#stage-tools[data-tool="threads"] .thread-tools button { display: inline-flex; }
+.thread-box .thread-list { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 2px 0 6px 18px; }
+.thread-box .thread-list button.on { font-weight: 700; text-decoration: underline; }
+.thread-box .warn { color: #b3261e; font-weight: 600; }
+#stage-tools .thread-tools #thread-info { display: none; }
+#stage-tools[data-tool="threads"] .thread-tools #thread-info { display: inline; }
+.thread-box ul li { display: block; }
+.thread-box ul li > i.swatch { vertical-align: middle; }

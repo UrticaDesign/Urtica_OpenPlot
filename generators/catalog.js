@@ -16,6 +16,7 @@ export const GROUPS = [
   ['Bilde: skravering og korte streker', ['crossHatching', 'flowHatching', 'shortStrokes', 'imageFlow', 'lowPoly']],
   ['Bilde: prikkekunst og raster', ['stippling', 'halftone', 'crossStitch']],
   ['Bilde: én sammenhengende linje', ['tspArt', 'spiralPortrait', 'squiggleCam', 'concentricRings', 'stringArt']],
+  ['Bilde: sammenhengende skisse', ['connectedSketch']],
   ['Kart og himmel (ekte data)', ['topoContours', 'terrainJoy', 'coastline', 'streetMap', 'figureGround', 'gpxTrack', 'mapFromImage', 'worldMap', 'orienteeringMap', 'seaChart', 'reliefMap', 'riverMap', 'circleMap', 'starMap']],
   ['Fiktive verdener', ['landscape', 'fantasyMap', 'skyline', 'metroMap', 'cityMap']],
   ['Pensel og maling', ['brushStrokes', 'enso', 'watercolorWash', 'brushDabs', 'paintFromImage', 'paintByNumber']],
@@ -27,7 +28,7 @@ export const GROUPS = [
 export const THEMES = [
   ['Mønstre', ['Matematiske kurver', 'Tegnemaskiner og pendler', 'Geometriske mønstre og fliser', 'Optiske effekter']],
   ['Natur og flyt', ['Støy, flyt og rygglinjer', 'Vekst og naturprosesser', 'Fysikk og dynamiske systemer', '3D-former']],
-  ['Bilde', ['Bilde: konturer og skisse', 'Bilde: skravering og korte streker', 'Bilde: prikkekunst og raster', 'Bilde: én sammenhengende linje']],
+  ['Bilde', ['Bilde: konturer og skisse', 'Bilde: skravering og korte streker', 'Bilde: prikkekunst og raster', 'Bilde: én sammenhengende linje', 'Bilde: sammenhengende skisse']],
   ['Kart', ['Kart og himmel (ekte data)', 'Fiktive verdener']],
   ['Maling, tekst og verktøy', ['Pensel og maling', 'Tekst, lyd og verktøy', 'Eksperimentelt: andre makerspace-maskiner']],
 ];
@@ -92,6 +93,7 @@ export const NAMES = {
   halftone: 'Vektorrastrering (halvtone)',
   stippling: 'Punktering (stippling)',
   shortStrokes: 'Korte overlappende streker',
+  connectedSketch: 'Sammenhengende skisse (hver farge én linje)',
   crossStitch: 'Korssting (broderi)',
   tspArt: 'Én sammenhengende linje (TSP-kunst)',
   spiralPortrait: 'Spiralportrett',
@@ -134,6 +136,7 @@ export const DESCRIPTIONS = {
   imageTopography: 'Bildet som høydekart med koter for hvert tonenivå.',
   halftone: 'Rutenett av symboler som blir større der bildet er mørkt.',
   stippling: 'Tusenvis av punkter, tettest der bildet er mørkt.',
+  connectedSketch: 'Fargene i bildet blir lag, og alle strekene i et lag henger sammen i én linje: konturer som følger formen, broer mellom linjene og tråder mellom fargeklattene. Passer for linjebroderi og for plotting uten løft.',
   shortStrokes: 'Mange korte streker oppå hverandre, tettest og lengst der bildet er mørkt, som en blyantskisse.',
   squiggleCam: 'Bølgelinjer som svinger mer i mørke partier.',
   spiralPortrait: 'Én spiral som bølger eller blir tykkere i mørke partier.',

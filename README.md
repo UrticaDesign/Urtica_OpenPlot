@@ -25,10 +25,10 @@ som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dan
 
 ## Hva programmet gjør
 
-- **96 algoritmer i 17 grupper og 5 temaer:** matematiske kurver, tegnemaskiner og pendler, geometriske mønstre og
+- **97 algoritmer i 18 grupper og 5 temaer:** matematiske kurver, tegnemaskiner og pendler, geometriske mønstre og
   fliser (blant annet Schotter, Truchet, keltiske knuter og labyrinter), optiske effekter, støy og flyt,
   vekst og naturprosesser, fysikk, 3D-former, bilde til strek (konturer, skravering, punkter, én
-  sammenhengende linje), kart og stjernehimmel fra ekte data (blant annet verdenskart, orienteringskart,
+  sammenhengende linje, sammenhengende skisse der hver farge er én linje), kart og stjernehimmel fra ekte data (blant annet verdenskart, orienteringskart,
   sjøkart, relieffkart, elver og «by i sirkel»), fiktive verdener, pensel og maling, tekst og lyd
   (også kalender og puslespill), og en eksperimentell gruppe for andre makerspace-maskiner.
 - **Bilde til tegning:** last opp et foto eller en tegning. Knappen «Foreslå innstillinger» tilpasser
@@ -50,6 +50,8 @@ som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dan
   færre noder.
 - **Eksport:** SVG med Inkscape-lag, PDF med innstillinger, PNG, og filer for laserkutter, vinylkutter
   (også Silhouette Cameo), CNC og brodermaskin.
+- **Designnavn og versjoner:** navnet du gir designet, brukes i alle filnavn, med automatisk versjonsnummer
+  (v01, v02 …). Innstillingene for hver versjon kan hentes fram igjen.
 - **Deling:** en kort innstillingskode, delingslenke og QR-kode gjenskaper et design.
 - **Terning og seed:** tilfeldige, men harmoniske varianter som kan gjenskapes.
 
@@ -67,7 +69,8 @@ Etter første oppstart virker det uten nett. Ingen konto, ingen sporing, og inge
 - **Android (Chrome):** «📲 Installer» i appen, eller menyen ⋮ › «Installer app».
 - **Windows, macOS og Linux (Chrome eller Edge):** «📲 Installer» i appen, eller ikonet i adressefeltet.
 - **Mac (Safari 17+):** Arkiv › «Legg til i Dock».
-- **Firefox** kan ikke installere nett-apper på datamaskin; bruk offline-filen (se under).
+- **Windows (Firefox):** knappen «Legg til fane på oppgavelinjen» i adressefeltet.
+- **Firefox på Mac og Linux** kan ikke installere nett-apper; bruk offline-filen (se under).
 
 For utviklere: `sw.js` lages av `node tools/build-sw.mjs` og må lages på nytt etter hver endring i koden
 (testen `tests/sw.test.js` sier fra). Alt som sendes til `main`, blir publisert på adressen over.
@@ -197,8 +200,8 @@ ESBUILD_MODULE=node_modules/esbuild/lib/main.js P5_FILE=node_modules/p5/lib/p5.m
 ## English summary
 
 **Urtica OpenPlot** is a browser app that makes plot-ready SVG files for pen plotters in real
-millimetres. It has 96 algorithms in 17 groups and 5 themes (mathematical curves, drawing machines, tiles and Celtic
-knots, op art, flow fields, growth, 3D, image to line art, maps from real data (world, orienteering, sea charts, relief, rivers, city in a circle) and star maps, calendars and jigsaw puzzles, brush and
+millimetres. It has 97 algorithms in 18 groups and 5 themes (mathematical curves, drawing machines, tiles and Celtic
+knots, op art, flow fields, growth, 3D, image to line art (including a connected sketch where each colour is one line), maps from real data (world, orienteering, sea charts, relief, rivers, city in a circle) and star maps, calendars and jigsaw puzzles, brush and
 paint, text and sound) and shared tools for shapes, fills, stroke effects, frames, proportions and colour.
 The interface is in Norwegian, Danish and English (🌐 menu at the top).
 

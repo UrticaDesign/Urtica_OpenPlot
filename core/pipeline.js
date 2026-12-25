@@ -551,6 +551,11 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       if (layer.fillGapMm) target.fillGapMm = Math.max(target.fillGapMm || 0, layer.fillGapMm);
       if (layer.paintKey) target.paintKey = layer.paintKey;
       if (layer.paintKeys) target.paintKeys = layer.paintKeys;
+      // Sammenhengende skisse: trådene mellom fargeklattene, til verktøyet «🧵 Tråder» på arket
+      if (layer.keepRetrace) target.keepRetrace = true;
+      if (layer.threads) target.threads = layer.threads;
+      if (layer.patches) target.patches = layer.patches;
+      if (layer.droppedPatches) target.droppedPatches = layer.droppedPatches;
       for (const pl of layer.polylines) target.polylines.push(pl);
     }
     base += Math.max(1, maxIdx + 1);

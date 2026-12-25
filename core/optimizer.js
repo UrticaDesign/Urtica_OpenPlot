@@ -175,7 +175,8 @@ export function optimizeLayers(layers, opts = {}) {
   const mode = opts.penLiftMode || 'ends';
   return layers.map((layer) => {
     let pls = cleanPolylines(layer.polylines);
-    if (opts.enableDeduplication) pls = dedupePolylines(pls, opts.dedupeToleranceMm ?? 0.05);
+    // Lag der linjen med vilje går tilbake over seg selv (Sammenhengende skisse), skal ikke deles opp
+    if (opts.enableDeduplication && !layer.keepRetrace) pls = dedupePolylines(pls, opts.dedupeToleranceMm ?? 0.05);
     // Fast strekretning: snu bitene etter at duplikatene er fjernet (de kan ha blitt delt opp)
     if (opts.strokeDir && opts.strokeDir !== 'any') pls = pls.map((pl) => orientPolyline(pl, opts.strokeDir));
     if (opts.enableLineJoining) {

@@ -27,6 +27,7 @@ import { imageColors } from './core/imageColors.js';
 import { PROFILE_KEYS, listProfiles, getProfile, saveProfile, deleteProfile, makeProfile, parseProfileText, analyzeDrawing, evaluateProfile } from './core/penProfile.js';
 import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
 import { compactPreset, expandPreset, encodeCode, decodeCode, chunkCode } from './core/shareCode.js';
+import { parseEdits as parseThreadEdits, formatEdit as formatThreadEdit } from './generators/connectedSketch.js';
 import { designHash, peekVersion, registerVersion, listVersions, removeVersion, listDesigns, versionLabel } from './core/designVersions.js';
 import qrcode from './vendor/qrcode.mjs';
 import { FEEDBACK_EMAIL, PUBLIC_URL } from './feedback.config.js';
@@ -3886,6 +3887,7 @@ function updateLegend() {
   buildPenColorRows();
   updateColorAdvice();
   updatePaintKey();
+  updateThreadBox();
   const el = document.getElementById('layer-legend');
   el.innerHTML = '';
   if (!result || result.layers.length < 2) return;
@@ -5887,6 +5889,11 @@ window.penplotter = {
   setSeed,
   client,
   cancel: cancelCompute,
+  /** mm på arket → punkt i tegneflaten (for tester og hjelpeverktøy) */
+  mmToScreen: (x, y) => {
+    const { s, ox, oy } = viewTransform();
+    return [ox + x * s, oy + y * s];
+  },
 };
 
 // ---------------------------------------------------------------- p5-forhåndsvisning
@@ -6068,6 +6075,59 @@ function createSketch(holder) {
         p.strokeWeight(Math.max(0.8, 3.5 / s));
         p.line(fx - arm, fy, fx + arm, fy);
         p.line(fx, fy - arm, fx, fy + arm);
+      }
+
+      // Trådene mellom fargeklattene (Sammenhengende skisse): stiplet, med lengde, bare på skjermen
+      if (threadsEditable() && (tool === 'threads' || threadSel)) {
+        const ctx2 = p.drawingContext;
+        const sel = selectedThread();
+        ctx2.save();
+        ctx2.lineCap = 'round';
+        for (const t of allThreads()) {
+          const on = sel && sameThread(t, sel);
+          if (tool !== 'threads' && !on) continue;
+          const path = on && threadDrag ? [t.path[0], threadDrag, t.path[t.path.length - 1]] : t.path;
+          ctx2.setLineDash([6 / s, 4 / s]);
+          ctx2.lineWidth = (on ? 4 : 2.2) / s;
+          ctx2.strokeStyle = on ? 'rgba(20,20,20,0.95)' : 'rgba(255,255,255,0.9)';
+          ctx2.beginPath();
+          path.forEach((q, i) => (i ? ctx2.lineTo(q[0], q[1]) : ctx2.moveTo(q[0], q[1])));
+          ctx2.stroke();
+          ctx2.lineWidth = (on ? 2.2 : 1.3) / s;
+          ctx2.strokeStyle = on ? '#ffd400' : t.color;
+          ctx2.stroke();
+          ctx2.setLineDash([]);
+          const mid = path[Math.floor(path.length / 2)];
+          ctx2.font = `${11 / s}px system-ui, sans-serif`;
+          ctx2.fillStyle = 'rgba(255,255,255,0.85)';
+          const label = `${t.lengthMm} mm`;
+          const tw = ctx2.measureText(label).width;
+          ctx2.fillRect(mid[0] + 3 / s, mid[1] - 12 / s, tw + 4 / s, 14 / s);
+          ctx2.fillStyle = '#222';
+          ctx2.fillText(label, mid[0] + 5 / s, mid[1] - 1 / s);
+        }
+        // Klatter som er tatt ut, og klattene man kan koble til
+        for (const l of result.layers) {
+          for (const d of l.droppedPatches || []) {
+            ctx2.strokeStyle = 'rgba(200,30,30,0.9)';
+            ctx2.lineWidth = 2 / s;
+            const r = 5 / s;
+            ctx2.beginPath();
+            ctx2.moveTo(d.c[0] - r, d.c[1] - r); ctx2.lineTo(d.c[0] + r, d.c[1] + r);
+            ctx2.moveTo(d.c[0] + r, d.c[1] - r); ctx2.lineTo(d.c[0] - r, d.c[1] + r);
+            ctx2.stroke();
+          }
+          if (threadRelink && sel && l.patches?.length && l.patches[0].L === sel.L) {
+            for (const pc of l.patches) {
+              ctx2.strokeStyle = 'rgba(20,120,220,0.95)';
+              ctx2.lineWidth = 2 / s;
+              ctx2.beginPath();
+              ctx2.arc(pc.c[0], pc.c[1], 6 / s, 0, Math.PI * 2);
+              ctx2.stroke();
+            }
+          }
+        }
+        ctx2.restore();
       }
 
       // Penselmarkør for viskelæret
@@ -6752,6 +6812,145 @@ function syncViewToggles() {
   if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
 }
 
+// ---------------------------------------------------------------- tråder i «Sammenhengende skisse»
+// Trådene mellom fargeklattene vises stiplet, og kan beholdes, flyttes (dra), kobles om eller fjernes.
+let threadSel = null; // { L, a, b } for valgt tråd
+let threadRelink = false; // venter på trykk på en annen klatt
+let threadDrag = null; // [x, y] i mm mens en tråd dras
+const threadsEditable = () => currentGenerator().meta.id === 'connectedSketch' && !!result;
+function allThreads() {
+  const out = [];
+  for (const l of result?.layers || []) for (const t of l.threads || []) out.push({ ...t, color: l.color, layerName: l.name, layerIndex: l.layerIndex });
+  return out;
+}
+const sameThread = (t, q) => q && t.L === q.L && ((dist2(t.a, q.a) < 36 && dist2(t.b, q.b) < 36) || (dist2(t.a, q.b) < 36 && dist2(t.b, q.a) < 36));
+function dist2(p, q) {
+  return (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+}
+function selectedThread() {
+  return threadSel ? allThreads().find((t) => sameThread(t, threadSel)) || null : null;
+}
+function segDist(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+function threadAt(mm, tolMm) {
+  let best = null, bd = tolMm;
+  for (const t of allThreads()) {
+    for (let i = 1; i < t.path.length; i++) {
+      const d = segDist(mm, t.path[i - 1], t.path[i]);
+      if (d < bd) { bd = d; best = t; }
+    }
+  }
+  return best;
+}
+/** Lagrer en endring for tråden (act: move, remove, relink, keep, eller reset for å ta den bort). */
+function editThread(t, act, extra = {}) {
+  if (!t) return;
+  const params = currentParams();
+  const list = String(params.threadEdits || '').split(';').filter(Boolean).filter((txt) => {
+    const e = parseThreadEdits(txt)[0];
+    return !e || !sameThread(e, t);
+  });
+  if (act !== 'reset') list.push(formatThreadEdit({ L: t.L, a: t.a, b: t.b, act, ...extra }));
+  params.threadEdits = list.join(';');
+  setKey(state.userSet, currentGenerator().meta.id, 'threadEdits', true);
+  recordNow();
+  if (act === 'remove') threadSel = null;
+  threadRelink = false;
+  scheduleRecompute();
+  updateThreadTools();
+}
+function updateThreadTools() {
+  const info = document.getElementById('thread-info');
+  if (!info) return;
+  const t = selectedThread();
+  const edits = parseThreadEdits(currentParams().threadEdits || '');
+  info.textContent = threadRelink
+    ? tr('Trykk på klatten tråden skal kobles til.')
+    : t
+      ? `${tr('Valgt tråd:')} ${tr(t.layerName)}, ${t.lengthMm} mm`
+      : tr('Trykk på en stiplet tråd for å velge den, eller dra den dit den skal gå.');
+  for (const id of ['btn-thread-keep', 'btn-thread-relink', 'btn-thread-remove', 'btn-thread-layer']) {
+    const b = document.getElementById(id);
+    if (b) b.disabled = !t;
+  }
+  const reset = document.getElementById('btn-thread-reset');
+  if (reset) reset.disabled = !t || !t.edit;
+  const clear = document.getElementById('btn-thread-clear');
+  if (clear) clear.disabled = !edits.length;
+}
+
+/** Liste i panelet: hvert lag med trådene sine, lengder, og om laget er én sammenhengende linje. */
+function updateThreadBox() {
+  let box = document.getElementById('thread-box');
+  const layers = threadsEditable() ? (result?.layers || []).filter((l) => l.threads) : [];
+  if (!layers.length) {
+    if (box) box.remove();
+    return;
+  }
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'thread-box';
+    box.className = 'paint-key thread-box';
+    document.getElementById('gen-params')?.after(box);
+  }
+  box.innerHTML = '';
+  const h = document.createElement('div');
+  h.className = 'param-heading';
+  h.textContent = tr('Tråder mellom klattene');
+  box.append(h);
+  const ul = document.createElement('ul');
+  for (const l of layers) {
+    const li = document.createElement('li');
+    const sw = document.createElement('i');
+    sw.className = 'swatch';
+    sw.style.background = l.color;
+    const name = document.createElement('b');
+    name.textContent = ` ${tr(l.name)} `;
+    const ok = l.polylines.length === 1;
+    const total = Math.round(l.threads.reduce((a, t) => a + t.lengthMm, 0));
+    const txt = document.createElement('span');
+    txt.textContent = ok
+      ? tr(`én sammenhengende linje, ${l.threads.length} tråder, ${total} mm`)
+      : tr('henger ikke sammen');
+    if (!ok) txt.className = 'warn';
+    li.append(sw, name, txt);
+    if (l.droppedPatches?.length) {
+      const d = document.createElement('span');
+      d.className = 'muted';
+      d.textContent = ` · ${tr(`${l.droppedPatches.length} klatter tatt ut`)}`;
+      li.append(d);
+    }
+    const sub = document.createElement('div');
+    sub.className = 'thread-list';
+    l.threads.forEach((t, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'link';
+      const tag = t.edit === 'move' ? ' ✎' : t.edit === 'relink' ? ' ⇄' : t.edit === 'keep' ? ' ✓' : '';
+      b.textContent = `${i + 1}: ${t.lengthMm} mm${tag}`;
+      if (sameThread(t, threadSel)) b.classList.add('on');
+      b.addEventListener('click', () => {
+        threadSel = { L: t.L, a: t.a, b: t.b };
+        threadRelink = false;
+        setTool('threads');
+        updateThreadTools();
+        updateThreadBox();
+      });
+      sub.append(b);
+    });
+    li.append(sub);
+    ul.append(li);
+  }
+  const note = document.createElement('p');
+  note.className = 'hint';
+  note.textContent = tr('Trykk «🧵 Tråder» på tegningen for å se trådene stiplet. Velg en tråd for å beholde, flytte, koble om eller fjerne den.');
+  box.append(ul, note);
+}
+
 function knotEditable() {
   const gen = currentGenerator();
   if (gen.meta.id !== 'celticKnot') return false;
@@ -6773,6 +6972,10 @@ function updateStageToolsVisibility() {
   }
   if (!img && (tool === 'image' || tool === 'erase' || tool === 'restore' || toneTool())) setTool('view');
   if (!knot && tool === 'knot') setTool('view');
+  const thr = threadsEditable();
+  el.classList.toggle('has-threads', thr);
+  if (!thr && tool === 'threads') setTool('view');
+  if (thr) updateThreadTools();
 }
 
 /** Trykk på et kryss: bruddet slås av eller på (trykk igjen for å angre, eller bruk Angre). */
@@ -6810,6 +7013,13 @@ function bindStageTools() {
     const panButton = e.pointerType === 'mouse' && (e.button === 1 || e.button === 2);
     if (tool === 'view' || panButton) {
       gesture = { type: 'pan', last: pt };
+    } else if (tool === 'threads') {
+      const mm = screenToMm(pt[0], pt[1]);
+      const { s: sc } = viewTransform();
+      const hit = threadAt(mm, 10 / sc);
+      if (threadRelink) gesture = { type: 'thread-relink', start: pt, last: pt };
+      else if (hit) gesture = { type: 'thread-drag', t: hit, start: pt, last: pt, moved: false };
+      else gesture = { type: 'knot-tap', start: pt, last: pt, threads: true };
     } else if (tool === 'knot') {
       // Et kort trykk endrer krysset; drar man, flyttes visningen i stedet
       gesture = { type: 'knot-tap', start: pt, last: pt };
@@ -6906,8 +7116,16 @@ function bindStageTools() {
     if (gesture?.type === 'pending' && Math.hypot(pt[0] - gesture.start[0], pt[1] - gesture.start[1]) > 10) commitPending();
     if (!gesture || gesture.type === 'pending') return;
     const { s } = viewTransform();
-    if (gesture.type === 'knot-tap' && Math.hypot(pt[0] - gesture.start[0], pt[1] - gesture.start[1]) > 8) {
+    if ((gesture.type === 'knot-tap' || gesture.type === 'thread-relink') && Math.hypot(pt[0] - gesture.start[0], pt[1] - gesture.start[1]) > 8) {
       gesture = { type: 'pan', last: gesture.last };
+    }
+    if (gesture.type === 'thread-drag') {
+      if (Math.hypot(pt[0] - gesture.start[0], pt[1] - gesture.start[1]) > 6) gesture.moved = true;
+      if (gesture.moved) {
+        threadDrag = screenToMm(pt[0], pt[1]);
+        requestRedraw();
+      }
+      return;
     }
     if (gesture.type === 'pan') {
       view.panX += pt[0] - gesture.last[0];
@@ -6984,7 +7202,27 @@ function bindStageTools() {
       if (e.type === 'pointerup') startSingle(start, { pointerType: 'touch', button: 0 });
     }
     if (gesture?.type === 'knot-tap') {
-      knotTap(screenToMm(gesture.start[0], gesture.start[1]));
+      if (gesture.threads) {
+        threadSel = null;
+        updateThreadTools();
+        updateThreadBox();
+        requestRedraw();
+      } else knotTap(screenToMm(gesture.start[0], gesture.start[1]));
+    }
+    if (gesture?.type === 'thread-drag') {
+      const t = gesture.t;
+      threadSel = { L: t.L, a: t.a, b: t.b };
+      if (gesture.moved && threadDrag) editThread(t, 'move', { via: threadDrag });
+      threadDrag = null;
+      updateThreadTools();
+      updateThreadBox();
+      requestRedraw();
+    }
+    if (gesture?.type === 'thread-relink') {
+      const t = selectedThread();
+      if (t) editThread(t, 'relink', { via: screenToMm(gesture.start[0], gesture.start[1]) });
+      threadRelink = false;
+      updateThreadTools();
     }
     if (gesture?.type === 'line-erase') {
       lineEraseHistory.push(gesture.before);
@@ -7075,6 +7313,25 @@ function bindStageTools() {
   document.getElementById('btn-erase-clear').addEventListener('click', eraserClear);
   document.getElementById('btn-erase-shrink')?.addEventListener('click', eraserShrink);
   document.getElementById('btn-erase-done').addEventListener('click', () => setTool('view'));
+  const thrBtn = (id, fn) => document.getElementById(id)?.addEventListener('click', fn);
+  thrBtn('btn-thread-keep', () => editThread(selectedThread(), 'keep'));
+  thrBtn('btn-thread-remove', () => editThread(selectedThread(), 'remove', { drop: 'drop' }));
+  thrBtn('btn-thread-layer', () => editThread(selectedThread(), 'remove', { drop: 'layer' }));
+  thrBtn('btn-thread-reset', () => editThread(selectedThread(), 'reset'));
+  thrBtn('btn-thread-relink', () => {
+    if (!selectedThread()) return;
+    threadRelink = true;
+    updateThreadTools();
+    requestRedraw();
+  });
+  thrBtn('btn-thread-clear', () => {
+    currentParams().threadEdits = '';
+    threadSel = null;
+    threadRelink = false;
+    recordNow();
+    scheduleRecompute();
+    updateThreadTools();
+  });
   document.getElementById('btn-knot-clear')?.addEventListener('click', () => {
     if (!knotEditable()) return;
     currentParams().tapEdits = '';
