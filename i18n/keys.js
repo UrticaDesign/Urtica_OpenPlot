@@ -4841,5 +4841,13 @@ export const KEYS = [
 "Rolig linje (mer = færre krøller, litt tregere)",
 "# mm mellom linjene der bildet er mørkest.",
 "Forsterk eller demp deler av tegningen",
-"Velg et verktøy og mal rett på tegningen. Bare området du maler på, endres. Størrelse, styrke og myk kant stilles under tegningen."
+"Velg et verktøy og mal rett på tegningen. Bare området du maler på, endres. Størrelse, styrke og myk kant stilles under tegningen.",
+"Keltisk knute: inni båndet",
+"Keltisk knute: rommene mellom båndene",
+"Keltisk knute: båndet og rommene mellom",
+"Gjelder bare «Keltiske knuter og flettverk». Andre mønstre får ikke fyll med dette valget.",
+"Båndet og rommene mellom",
+"Annet område (velges i «Fyll og skravering»)",
+"Det samme fyllet som i «Fyll og skravering» lenger ned, der alle valgene finnes. Inni båndet trenger minst # streker i båndet.",
+"Flere valg for fyllet"
 ];

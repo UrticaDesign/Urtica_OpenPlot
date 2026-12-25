@@ -4840,5 +4840,13 @@ export const DE = [
 "Ruhige Linie (mehr = weniger Schnörkel, etwas langsamer)",
 "# mm zwischen den Linien, wo das Bild am dunkelsten ist.",
 "Teile der Zeichnung verstärken oder dämpfen",
-"Wähle ein Werkzeug und male direkt auf die Zeichnung. Nur der bemalte Bereich ändert sich. Größe, Stärke und weiche Kante stellst du unter der Zeichnung ein."
+"Wähle ein Werkzeug und male direkt auf die Zeichnung. Nur der bemalte Bereich ändert sich. Größe, Stärke und weiche Kante stellst du unter der Zeichnung ein.",
+"Keltischer Knoten: im Band",
+"Keltischer Knoten: die Räume zwischen den Bändern",
+"Keltischer Knoten: das Band und die Räume dazwischen",
+"Gilt nur für „Keltische Knoten und Flechtwerk“. Andere Muster erhalten mit dieser Auswahl keine Füllung.",
+"Das Band und die Räume dazwischen",
+"Anderer Bereich (wird in „Füllung und Schraffur“ gewählt)",
+"Dieselbe Füllung wie in „Füllung und Schraffur“ weiter unten, wo es alle Optionen gibt. Im Band sind mindestens # Striche im Band nötig.",
+"Weitere Optionen für die Füllung"
 ];

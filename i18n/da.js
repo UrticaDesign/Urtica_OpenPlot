@@ -4840,5 +4840,13 @@ export const DA = [
 "Rolig linje (mere = færre krøller, lidt langsommere)",
 "# mm mellem linjerne, hvor billedet er mørkest.",
 "Forstærk eller dæmp dele af tegningen",
-"Vælg et værktøj, og mal direkte på tegningen. Kun det område, du maler på, ændres. Størrelse, styrke og blød kant indstilles under tegningen."
+"Vælg et værktøj, og mal direkte på tegningen. Kun det område, du maler på, ændres. Størrelse, styrke og blød kant indstilles under tegningen.",
+"Keltisk knude: inde i båndet",
+"Keltisk knude: rummene mellem båndene",
+"Keltisk knude: båndet og rummene imellem",
+"Gælder kun «Keltiske knuder og fletværk». Andre mønstre får ikke fyld med dette valg.",
+"Båndet og rummene imellem",
+"Andet område (vælges i «Fyld og skravering»)",
+"Det samme fyld som i «Fyld og skravering» længere nede, hvor alle valgene findes. Inde i båndet kræver mindst # streger i båndet.",
+"Flere valg for fyldet"
 ];

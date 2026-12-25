@@ -4840,5 +4840,13 @@ export const EN = [
 "Calm line (more = fewer kinks, a little slower)",
 "# mm between the lines where the image is darkest.",
 "Strengthen or soften parts of the drawing",
-"Choose a tool and paint directly on the drawing. Only the area you paint on changes. Size, strength and soft edge are set below the drawing."
+"Choose a tool and paint directly on the drawing. Only the area you paint on changes. Size, strength and soft edge are set below the drawing.",
+"Celtic knot: inside the band",
+"Celtic knot: the spaces between the bands",
+"Celtic knot: the band and the spaces between",
+"Only applies to \"Celtic knots and interlace\". Other patterns get no fill with this choice.",
+"The band and the spaces between",
+"Another area (chosen in \"Fill and hatching\")",
+"The same fill as in \"Fill and hatching\" further down, where all the options are. Inside the band needs at least # lines in the band.",
+"More options for the fill"
 ];

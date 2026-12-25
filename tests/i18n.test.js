@@ -50,6 +50,7 @@ test('algoritmer, innstillinger, grupper, beskrivelser og kilder er oversatt', (
   const params = (list, where) => {
     for (const p of list || []) {
       for (const k of ['label', 'help', 'placeholder', 'title']) see(p[k], `${where}.${p.key}`);
+      for (const h of Object.values(p.helpByValue || {})) see(h, `${where}.${p.key}`);
       for (const o of p.options || []) {
         const v = p.labels?.[o] ?? o;
         see(String(typeof v === 'object' ? v.label : v), `${where}.${p.key}`);
@@ -66,6 +67,7 @@ test('algoritmer, innstillinger, grupper, beskrivelser og kilder er oversatt', (
     see(s.help, 'seksjon');
     params(s.params, s.title);
   }
+  params(settings.KNOT_FILL_CONTROLS, 'fyll i knuter');
   const deep = (o, where) => {
     if (typeof o === 'string') {
       if (!/^https?:|^#[0-9a-f]{3,8}$|^[\w.:/-]+$/i.test(o)) see(o, where);
