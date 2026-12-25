@@ -4,6 +4,7 @@
 
 import { textPolylines } from './strokeFont.js';
 import { formatLatLon } from './geoProjection.js';
+import { t } from './i18n.js';
 
 /** Maskepolygon (med klokka, lukket) innenfor tegneområdet, eller null for rektangel/ingen. */
 export function maskPolygon(shape, b) {
@@ -103,7 +104,7 @@ export function mapDecorations(view, paper, b, o) {
   let y = room ? b.y + b.h + Math.min(8, below * 0.55) : b.y + b.h - 3;
   const size = Math.max(2.2 * k, Math.min(5 * k, (room ? below : 12 * k) * 0.3));
   // Kildehenvisning: OSM (ODbL) og høydedata (Kartverket CC BY 4.0, Copernicus EU-DEM, USGS) krever kreditering
-  const credit = o.showMapCredit !== false ? mapCreditText(o.sources) : '';
+  const credit = o.showMapCredit !== false ? t(mapCreditText(o.sources), o.uiLang || 'nb') : '';
   if (credit) {
     out.push(...textPolylines(credit, b.x + b.w, b.y + b.h + (room ? 2.6 * Math.min(1.6, k) : -1.2), Math.max(1.2, 1.5 * Math.min(1.6, k)), { align: 'right' }));
     if (room) y += 2;
@@ -113,7 +114,7 @@ export function mapDecorations(view, paper, b, o) {
     y += size * 0.9 + 2;
   }
   if (o.showCoordinates) {
-    out.push(...textPolylines(formatLatLon(view.center[0], view.center[1]), b.x + b.w / 2, y, size * 0.55, { align: 'center' }));
+    out.push(...textPolylines(formatLatLon(view.center[0], view.center[1], 4, o.uiLang), b.x + b.w / 2, y, size * 0.55, { align: 'center' }));
   }
   if (o.showScaleBar) {
     // Under kartet til venstre på koordinatlinjen når det er plass, ellers nederst i kartet
