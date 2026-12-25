@@ -4900,5 +4900,9 @@ export const DE = [
 "Weniger Einstellungen anzeigen",
 "# Abschnitt ist ausgeblendet – anzeigen",
 "# Abschnitte sind ausgeblendet – alle anzeigen",
-"Weniger Abschnitte anzeigen"
+"Weniger Abschnitte anzeigen",
+"Dreht die gesamte Füllung. Jedes Feld wählt weiterhin eine von vier Richtungen.",
+"Eigene Felder des Musters (Kacheln, Rechtecke, Zellen …)",
+"Das eigene des Musters (im Panel des Musters gewählt)",
+"Muster mit eigener Füllung, zum Beispiel Truchet, Schotter, Mondrian, Voronoi, Low Poly und Kreispackung. Muster, Abstand und Winkel sind dieselben Einstellungen wie im Panel des Musters, und die übrigen Optionen hier kommen obendrauf. Welche Ebene die Füllung bekommt, wählst du im Panel des Musters."
 ];

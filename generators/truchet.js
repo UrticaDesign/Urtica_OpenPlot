@@ -7,6 +7,7 @@
 
 import { clipPolyline } from '../core/clipper.js';
 import { patternFill, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
+import { ownFiller } from '../core/ownFill.js';
 
 const STYLE_LABELS = {
   'quarter-arcs': 'Kvartsirkler (Smith)',
@@ -58,7 +59,9 @@ export const meta = {
 
 const H = Math.PI / 2;
 
-export function generate({ boundsMm: b, params: p, rng, noise }) {
+export function generate(ctx) {
+  const { boundsMm: b, params: p, rng, noise } = ctx;
+  const own = ownFiller(ctx);
   const s = p.tileSizeMm;
   const main = [];
   const hatch = [];
@@ -253,18 +256,18 @@ export function generate({ boundsMm: b, params: p, rng, noise }) {
       if (p.fillAngleFollows) ang += r.angle;
       if (p.fillAngleJitterDeg) ang += rng.range(-1, 1) * (p.fillAngleJitterDeg * Math.PI) / 180;
       const pat = p.fillPattern === 'mixed' ? rng.pick(FILL_PATTERNS) : p.fillPattern;
-      fill.push(...patternFill(r.poly, pat, sp, ang, rng, noise, { insetMm: 0.25 }));
+      own.fill({ to: fill, layer: p.separateLayers ? 3 : 0, name: p.separateLayers ? 'Fyll' : 'Truchet', rings: [r.poly], pattern: pat, spacing: sp, angle: ang, extra: { insetMm: 0.25 }, draw: () => patternFill(r.poly, pat, sp, ang, rng, noise, { insetMm: 0.25 }) });
     }
   }
 
   const clip = (arr) => arr.flatMap((pl) => clipPolyline(pl, b));
   const drawMain = p.fillMode === 'none' || p.fillOutline !== false;
   const lines = drawMain ? main : [];
-  if (!p.separateLayers) return [{ layerIndex: 0, name: 'Truchet', polylines: clip([...lines, ...hatch, ...fill, ...grid]) }];
+  if (!p.separateLayers) return [{ layerIndex: 0, name: 'Truchet', polylines: clip([...lines, ...hatch, ...fill, ...grid]) }, ...own.guides];
   return [
     { layerIndex: 0, name: 'Fliser', polylines: clip(lines) },
     { layerIndex: 1, name: 'Skravering', polylines: clip(hatch) },
     { layerIndex: 2, name: 'Rutenett', polylines: clip(grid) },
     { layerIndex: 3, name: 'Fyll', polylines: clip(fill) },
-  ].filter((l) => l.polylines.length);
+  ].filter((l) => l.polylines.length).concat(own.guides);
 }

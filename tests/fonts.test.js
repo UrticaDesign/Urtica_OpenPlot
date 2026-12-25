@@ -5,6 +5,9 @@ import { Font, Glyph, Path } from '../vendor/opentype.mjs';
 import { parseFontFile } from '../core/fontOutline.js';
 import { glyphTextPolylines, glyphTextWidth } from '../core/glyphText.js';
 import * as tf from '../generators/textFrame.js';
+import { linkOwnFill } from '../core/ownFill.js';
+import { runPipeline } from '../core/pipeline.js';
+import { defaultGlobals } from '../core/settings.js';
 import { PAPER_FORMATS } from '../core/paper.js';
 
 /** En liten skrift laget i testen: «A» er en trekant med hull, «I» et rektangel. */
@@ -87,4 +90,20 @@ test('maler: brev bryter linjer og fletter inn felt, kort har brettemerker, konv
   const env = gen({ template: 'envelope', text: 'Ola\nVeien 1', border: 'none', stampBox: true }, null, { w: 229, h: 162 });
   assert.equal(env.find((l) => l.name === 'Ramme').polylines.length, 1);
   assert.ok(PAPER_FORMATS.C5 && PAPER_FORMATS.DL && PAPER_FORMATS.C6);
+});
+
+test('opplastet skrift: fyllet i bokstavene styres også fra «Fyll og skravering»', () => {
+  const FD = { uploaded: parseFontFile(makeFontBuffer(), 'test.ttf') };
+  const generator = { meta: tf.meta, generate: tf.generate };
+  const params = { ...defaults, fontStyle: 'uploaded', text: 'AIA', border: 'none', fontFill: 'parallel', fontFillSpacingMm: 0.6 };
+  const go = (g) => runPipeline({ generator, params, globals: { ...defaultGlobals(), ...g }, inputs: { fontData: FD } }).layers;
+  const e = { generatorId: 'textFrame', params };
+  const linked = linkOwnFill([e], e, defaultGlobals());
+  assert.equal(linked.fillSource, 'own');
+  const ink = (layers) => layers.reduce((s, l) => s + l.polylines.reduce((t, pl) => t + pl.slice(1).reduce((u, q, i) => u + Math.hypot(q[0] - pl[i][0], q[1] - pl[i][1]), 0), 0), 0);
+  const [a, b] = [ink(go({})), ink(go(linked))];
+  assert.equal(a, b);
+  const near = ink(go({ ...linked, fillInsetMm: 1e-6 }));
+  assert.ok(Math.abs(near - a) < a * 0.03, `${near} / ${a}`);
+  assert.ok(ink(go({ ...linked, fillInsetMm: 0.3 })) < a);
 });

@@ -4900,5 +4900,9 @@ export const DA = [
 "Vis færre indstillinger",
 "# sektion er skjult – vis den",
 "# sektioner er skjult – vis alle",
-"Vis færre sektioner"
+"Vis færre sektioner",
+"Drejer alt fyldet. Hver rude vælger stadig mellem fire retninger.",
+"Mønsterets egne felter (fliser, ruder, celler …)",
+"Mønsterets eget (valgt i panelet for mønsteret)",
+"Mønstre, der har deres eget fyld, for eksempel Truchet, Schotter, Mondrian, Voronoi, Low poly og cirkelpakning. Mønster, afstand og vinkel er de samme indstillinger som i panelet for mønsteret, og resten af valgene her lægges ovenpå. Hvilket lag fyldet får, vælges i panelet for mønsteret."
 ];

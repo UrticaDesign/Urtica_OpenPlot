@@ -67,7 +67,8 @@ test('knutefyll: panelet for knuten og «Fyll og skravering» er samme innstilli
   assert.equal(knotAreaOf(g), 'other');
   Object.assign(g, knotAreaChange('none', g));
   assert.equal(knotAreaOf(g), 'none');
-  for (const key of ['fillPattern', 'fillSpacingMm', 'fillAngleDeg']) assert.equal(KNOT_FILL_CONTROLS.find((d) => d.key === key), GLOBAL_PARAMS.find((d) => d.key === key));
+  assert.deepEqual(KNOT_FILL_CONTROLS.find((d) => d.key === 'fillPattern').options, FILL_PATTERNS);
+  for (const key of ['fillSpacingMm', 'fillAngleDeg']) assert.equal(KNOT_FILL_CONTROLS.find((d) => d.key === key), GLOBAL_PARAMS.find((d) => d.key === key));
 });
 
 test('knutefyll: eldre oppsett flyttes til de felles innstillingene', () => {

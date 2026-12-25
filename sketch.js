@@ -5,6 +5,7 @@
 import { setLang, getLang, LANGS, LANG_NAMES, LANG_LOCALES, t as tr } from './core/i18n.js';
 import { translateDocument } from './core/i18nDom.js';
 import { GENERATORS, getGenerator, defaultParams } from './generators/index.js';
+import { OWN_FILLS, ownFillOf, ownFillOn, ownFillLinked, linkOwnFill, ownFillFromShared, FILL_DEFAULTS } from './core/ownFill.js';
 import { SHARED_FILL_KEYS, knotAreaOf, knotAreaChange, moveKnotFill } from './core/knotFill.js';
 import { GLOBAL_SECTIONS, KNOT_FILL_CONTROLS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, MAKER_SECTION, MARK_COLORS, defaultGlobals } from './core/settings.js';
 import * as Maker from './core/makerspace.js';
@@ -250,6 +251,7 @@ function renderStack() {
     on.addEventListener('click', (ev) => ev.stopPropagation());
     on.addEventListener('change', () => {
       e.enabled = on.checked;
+      linkFill();
       scheduleRecompute();
     });
     const name = document.createElement('span');
@@ -1309,6 +1311,7 @@ function buildGlobalPanel() {
     rs.addEventListener('click', () => {
       const defs = defaultGlobals();
       for (const def of section.params) if (def.key && def.key in defs) setGlobal(def.key, defs[def.key]);
+      if (section.params.some((d) => d.key === 'fillShow')) linkFill();
       if (section.params.some((d) => d.key === 'shapeType')) state.globals.customShape = null;
       if (section.params.some((d) => d.key === 'layerDistribution')) state.globals.penColors = [];
       applyPenColors();
@@ -1683,7 +1686,9 @@ function bindSettingsSearch() {
 }
 
 function onGlobalChange(key, value) {
+  const was = state.globals[key];
   state.globals[key] = value;
+  if (key in FILL_DEFAULTS) ownFillChanged(key, value, was);
   syncSharedFill(key);
   if (/^fxCenter[XY]Pct$/.test(key)) showFocusCross({ key, type: 'range', min: 0 }, value, state.globals);
   favControls.get(key)?._set?.(value);
@@ -1974,6 +1979,7 @@ function resetGenerator() {
     for (const k of SHARED_FILL_KEYS) setGlobal(k, defs[k]);
     updateImagePanelVisibility();
   }
+  if (OWN_FILLS[gen.meta.id] && ownFillLinked(state.globals)) for (const [k, v] of Object.entries(FILL_DEFAULTS)) setGlobal(k, v);
   state.locks[gen.meta.id] = [];
   state.userSet[gen.meta.id] = [];
   buildGeneratorPanel();
@@ -2059,6 +2065,7 @@ function aboutBox({ title, items }) {
 }
 
 function buildGeneratorPanel() {
+  linkFill();
   updateSeedNote();
   const gen = currentGenerator();
   const id = gen.meta.id;
@@ -2080,6 +2087,7 @@ function buildGeneratorPanel() {
   const root = document.getElementById('gen-params');
   root.innerHTML = '';
   sharedFillControls.clear();
+  genControls.clear();
   root.append(buildDiceRow());
   if (needsImage(gen, currentParams())) root.append(buildSuggestRow(gen));
   if (gen.meta.suggestGlobals) root.append(buildSuggestGlobalsRow(gen));
@@ -2090,6 +2098,7 @@ function buildGeneratorPanel() {
     if (gen.meta.sharedFill && gen.meta.sharedFill.before === def.key) root.append(...buildSharedFill(gen.meta.sharedFill));
     if (def.hidden) continue;
     const ctrl = buildControl(def, () => params[def.key], (v) => {
+      const filled = ownFillOn(id, params);
       params[def.key] = v;
       // Innstillinger som må være like i alle lag av samme slag (fargelagene deler bildet mellom seg)
       if (def.stackShared) for (const e of state.stack) if (e.generatorId === id) e.params[def.key] = v;
@@ -2118,10 +2127,15 @@ function buildGeneratorPanel() {
           params[k] = val;
         }
         buildGeneratorPanel();
-      } else refreshGenRelevance();
+      } else {
+        // Fyllet i mønsteret vises også i «Fyll og skravering»
+        if (OWN_FILLS[id]) linkFill(!filled && ownFillOn(id, params));
+        refreshGenRelevance();
+      }
       scheduleRecompute();
     });
     if (def.key && def.type !== 'heading') {
+      genControls.set(def.key, ctrl);
       const lock = document.createElement('button');
       lock.type = 'button';
       lock.className = 'lock-btn';
@@ -2145,6 +2159,7 @@ function buildGeneratorPanel() {
       if (def.type === 'range') heavyNote(ctrl, def, params[def.key]);
     }
     root.append(ctrl);
+    if (def.key && OWN_FILLS[id] && def.key === Object.keys(OWN_FILLS[id].setAngle(0))[0]) root.append(moreFillButton({ key: 'ownFillMore', basic: true, showIf: (p) => ownFillOn(id, p) }));
   }
   refreshGenRelevance();
 }
@@ -2283,18 +2298,70 @@ function buildSharedFill(shared) {
     if (def.type !== 'heading') sharedFillControls.set(def.key, ctrl);
     out.push(ctrl);
   }
+  out.push(moreFillButton({ key: 'knotFillMore', basic: true, showIf: shared.showIf }));
+  return out;
+}
+
+/** Knappen i algoritmens panel som åpner «Fyll og skravering». */
+function moreFillButton(def) {
   const more = document.createElement('button');
   more.type = 'button';
   more.className = 'link shared-fill-more';
   more.textContent = 'Flere valg for fyllet';
-  more._def = { key: 'knotFillMore', basic: true, showIf: shared.showIf };
+  more._def = def;
   more.addEventListener('click', () => {
     const det = globalControls.get('fillShow').closest('details');
     det.open = true;
     det.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
-  out.push(more);
-  return out;
+  return more;
+}
+
+// Mønstre med eget fyll (se core/ownFill.js): fyllet vises og endres både i panelet og i «Fyll og skravering»
+const genControls = new Map();
+/** Lagene i stabelen, der det aktive er det som redigeres nå. */
+const fillEntries = () => state.stack.map((e, i) => (i === state.activeLayer ? { generatorId: state.generatorId, params: currentParams(), enabled: e.enabled } : e));
+
+/** Får «Fyll og skravering» til å vise fyllet i mønsteret. was: verdier fra før siste endring. */
+function linkFill(force = false, was = {}) {
+  const entries = fillEntries();
+  const change = linkOwnFill(entries, entries[state.activeLayer], { ...state.globals, ...was }, force);
+  for (const [k, v] of Object.entries(change)) if (state.globals[k] !== v) setGlobal(k, v);
+  if ('fillShow' in change || 'fillDensityVariation' in change) updateImagePanelVisibility();
+  // Valg som bare gjelder mønstre med eget fyll, vises bare da
+  const show = (key, on) => {
+    for (const ctrl of [globalControls.get(key), favControls.get(key)]) {
+      const opt = ctrl?.querySelector('option[value="own"]');
+      if (opt) opt.hidden = opt.disabled = !on;
+    }
+  };
+  show('fillSource', entries.some((e) => ownFillOf(e.generatorId, e.params)));
+  show('fillPattern', state.globals.fillPattern === 'own');
+}
+
+/** Et valg i «Fyll og skravering» er endret: det skrives til mønsteret når fyllet er mønsterets eget. */
+function ownFillChanged(key, value, was) {
+  const entries = fillEntries();
+  const res = ownFillFromShared(key, value, was, state.globals, entries, entries[state.activeLayer]);
+  const wasLinked = ownFillLinked({ ...state.globals, [key]: was });
+  for (const [k, v] of Object.entries(res.globals)) setGlobal(k, v);
+  entries.forEach((e, i) => {
+    const change = res.params(e);
+    if (!change) return;
+    const active = i === state.activeLayer;
+    Object.assign(active ? currentParams() : state.stack[i].params, change);
+    for (const [k, v] of Object.entries(change)) {
+      setKey(state.userSet, e.generatorId, k, true);
+      if (!active) continue;
+      genControls.get(k)?._set?.(v);
+      genControls.get(k)?.classList.add('user-set');
+    }
+  });
+  // Når fyllet slås på herfra, hentes mønster, avstand og vinkel fra mønsteret
+  if (!ownFillLinked(state.globals)) linkFill();
+  else if (wasLinked) linkFill(false, { [key]: was });
+  else linkFill('keep', { fillSource: 'faces' });
+  refreshGenRelevance();
 }
 
 function refreshGenRelevance() {
