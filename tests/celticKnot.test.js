@@ -71,3 +71,46 @@ test('keltisk knute i ring fra «Form»-delen er ikke tom, og frittstående knut
   assert.ok(one > 0 && many.length % 8 === 0);
   assert.equal(countCrossings(many, { ends: true }), 0);
 });
+
+test('keltisk knute i tekst: hver bokstav får sin egen knute, og trykk på et kryss gjelder bare den bokstaven', () => {
+  const text = shapeWallFor({ ...defaultGlobals(), shapeType: 'text', shapeText: 'OLA' }, b, 7, true);
+  const params = { ...std, layout: 'panel', breaks: 'none', cols: 7, linesInBand: 2, bandWidth: 0.3 };
+  const draw = (tapEdits) => generate({ boundsMm: b, params: { ...params, tapEdits }, rng: createRng(7), shapeWall: text })[0].polylines;
+  const before = draw('');
+  assert.equal(countCrossings(before, { ends: true }), 0);
+  const outer = text.rings.filter((r) => !text.rings.some((o) => o !== r && within(r, o)));
+  assert.equal(outer.length, 3);
+  const count = (pls, r) => pls.filter((pl) => within([pl[0]], r)).length;
+  for (const r of outer) assert.ok(count(before, r) > 30);
+  // Et trykk i første bokstav
+  const x = Math.min(...outer[0].map((q) => q[0]));
+  const y = (Math.min(...outer[0].map((q) => q[1])) + Math.max(...outer[0].map((q) => q[1]))) / 2;
+  const key = Array.from({ length: 60 }, (_, i) => edgeAt(params, b, [x + 3 + i * 0.2, y], text)).find(Boolean);
+  assert.match(key, /^\d+\/[hv]/);
+  const after = draw(key);
+  const same = outer.filter((r) => JSON.stringify(before.filter((pl) => within([pl[0]], r))) === JSON.stringify(after.filter((pl) => within([pl[0]], r))));
+  assert.equal(same.length, 2);
+});
+
+function within(r, o) {
+  const [x0, x1, y0, y1] = [Math.min(...o.map((q) => q[0])), Math.max(...o.map((q) => q[0])), Math.min(...o.map((q) => q[1])), Math.max(...o.map((q) => q[1]))];
+  return r[0][0] > x0 && r[0][0] < x1 && r[0][1] > y0 && r[0][1] < y1;
+}
+
+test('keltisk knute: trange steder som før ga kryssende streker', () => {
+  // En form med en midje som smalner helt inn (som halen på en fisk)
+  const fish = Array.from({ length: 120 }, (_, i) => { const t = (Math.PI * i) / 60; return [Math.cos(t) - 0.36 * Math.sin(t) ** 2, 0.9 * Math.sin(t) * Math.cos(t)]; });
+  const g = defaultGlobals();
+  for (const [globals, o] of [
+    [null, { panelShape: 'diamond', breaks: 'stripes', bandWidth: 0.65, cols: 10 }],
+    [null, { layout: 'motif', motifKind: 'star', motifN: 3, bandWidth: 0.65 }],
+    [{ shapeType: 'house' }, { bandWidth: 0.2, cols: 14 }],
+    [{ shapeType: 'blob' }, { breaks: 'random', bandWidth: 0.8, cols: 14 }],
+    [{ shapeType: 'custom', customShape: { name: 'fisk', source: 'svg', rings: [fish] } }, { bandWidth: 0.5, cols: 10 }],
+  ]) {
+    const shapeWall = globals && shapeWallFor({ ...g, ...globals }, b, 7, true);
+    const [knot] = generate({ boundsMm: b, params: { ...std, layout: 'panel', breaks: 'none', linesInBand: 3, ...o }, rng: createRng(7), shapeWall });
+    assert.ok(knot.polylines.length > 10);
+    assert.equal(countCrossings(knot.polylines, { ends: true }), 0, JSON.stringify(o));
+  }
+});
