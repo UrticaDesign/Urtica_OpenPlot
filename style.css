@@ -457,6 +457,11 @@ input[type='range'].reversed::-webkit-slider-runnable-track {
 .field-help { grid-column: 1 / -1; color: var(--text-2); font-size: 0.82em; line-height: 1.35; opacity: 0.9; }
 body.ui-beginner .field-help.expert-only { display: none; }
 
+/* Felt og seksjoner som enkel visning skjuler. Søket i innstillingene viser dem likevel. */
+body:not(.searching) .level-hidden { display: none !important; }
+.level-more { display: block; margin: 8px 0 2px; text-align: left; }
+body.searching .level-more { display: none; }
+
 /* Enkel visning / alle innstillinger */
 .ui-level { display: flex; gap: 4px; margin: 0 0 10px; }
 .ui-level button { flex: 1; padding: 6px 8px; font-size: 0.9em; }

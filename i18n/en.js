@@ -4183,7 +4183,7 @@ export const EN = [
 "What are the seed and the dice?",
 "The seed is the starting number for the randomness: the same seed and the same settings always give the same drawing. 🎲 next to the seed gives a new variant of the same drawing. The dice at the top of the algorithm sets the settings at random; settings with 🔒 are not changed.",
 "What is the difference between Simple and All settings?",
-"Simple shows the most important settings and hides technical fields. All settings shows everything. The choice only changes what is shown; the drawing stays the same.",
+"Simple shows the most important settings for each algorithm, and where the design sits on the sheet. At the bottom of each section you see how many are hidden, and a click there shows them. The search also finds hidden settings. The dice does not change settings that are hidden, but a new style can have its own values for them. All settings shows everything. Switching view does not change the drawing.",
 "Why is the sheet empty?",
 "Some algorithms need an image, map data, a sound file or a vector file. A message on the sheet then says what is missing. Also check that not all layers are hidden in the layer overview at the top right.",
 "How do I get more colours?",
@@ -4852,5 +4852,11 @@ export const EN = [
 "The settings gave no lines. The image may be too light: try an image with more contrast, or press Undo.",
 "The settings gave no lines. Press Undo, or reset the algorithm.",
 "The browser cannot open this image. Save it as JPG or PNG, and try again.",
-"Elevation data for the area could not be fetched. The map needs internet the first time an area is used: connect, and choose the algorithm or the area again."
+"Elevation data for the area could not be fetched. The map needs internet the first time an area is used: connect, and choose the algorithm or the area again.",
+"# setting is hidden – show it",
+"# settings are hidden – show all",
+"Show fewer settings",
+"# section is hidden – show it",
+"# sections are hidden – show all",
+"Show fewer sections"
 ];

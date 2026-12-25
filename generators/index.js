@@ -109,12 +109,12 @@ for (const g of GENERATORS) if (NAMES[g.meta.id]) g.meta.name = NAMES[g.meta.id]
 // Alle design kan roteres på arket fra sitt eget panel (Urtica 18. desember)
 export const PLACEMENT_PARAMS = [
   { type: 'heading', label: 'Plassering på arket' },
-  { key: 'designRotateDeg', label: 'Roter designet (°)', type: 'range', min: -180, max: 180, step: 1, default: 0, noRandom: true, help: 'Roterer hele designet rundt midten av tegneområdet. Formen og arket står stille.' },
-  { key: 'designRotateFit', label: 'Krymp så alt får plass', type: 'checkbox', default: true, noRandom: true, showIf: (p) => Math.abs(p.designRotateDeg || 0) > 0.01, help: 'Av: hjørnene som havner utenfor margen, klippes bort.' },
-  { key: 'designScalePct', label: 'Størrelse (%)', type: 'range', min: 10, max: 300, step: 1, default: 100, noRandom: true, advanced: true, help: 'Gjør designet mindre eller større rundt midten. Det som havner utenfor margen, klippes bort. Nyttig når flere lag i lagstabelen skal plasseres hver for seg.' },
+  { key: 'designRotateDeg', basic: true, label: 'Roter designet (°)', type: 'range', min: -180, max: 180, step: 1, default: 0, noRandom: true, help: 'Roterer hele designet rundt midten av tegneområdet. Formen og arket står stille.' },
+  { key: 'designRotateFit', basic: true, label: 'Krymp så alt får plass', type: 'checkbox', default: true, noRandom: true, showIf: (p) => Math.abs(p.designRotateDeg || 0) > 0.01, help: 'Av: hjørnene som havner utenfor margen, klippes bort.' },
+  { key: 'designScalePct', basic: true, label: 'Størrelse (%)', type: 'range', min: 10, max: 300, step: 1, default: 100, noRandom: true, help: 'Gjør designet mindre eller større rundt midten. Det som havner utenfor margen, klippes bort. Nyttig når flere lag i lagstabelen skal plasseres hver for seg.' },
   { key: 'designRecompute', label: 'Mindre design regnes ut på nytt (samme strektetthet)', type: 'checkbox', default: true, noRandom: true, advanced: true, showIf: (p) => (p.designScalePct ?? 100) < 100, help: 'På: algoritmen tegner på nytt i det mindre området, så avstanden mellom strekene er den samme. Av: hele designet krympes, så strekene kommer tettere.' },
-  { key: 'designOffsetXPct', label: 'Flytt sidelengs (% av bredden)', type: 'range', min: -100, max: 100, step: 1, default: 0, noRandom: true, advanced: true },
-  { key: 'designOffsetYPct', label: 'Flytt opp/ned (% av høyden)', type: 'range', min: -100, max: 100, step: 1, default: 0, noRandom: true, advanced: true },
+  { key: 'designOffsetXPct', basic: true, label: 'Flytt sidelengs (% av bredden)', type: 'range', min: -100, max: 100, step: 1, default: 0, noRandom: true },
+  { key: 'designOffsetYPct', basic: true, label: 'Flytt opp/ned (% av høyden)', type: 'range', min: -100, max: 100, step: 1, default: 0, noRandom: true },
 ];
 for (const g of GENERATORS) if (!g.meta.params.some((d) => d.key === 'designRotateDeg')) g.meta.params.push(...PLACEMENT_PARAMS);
 
