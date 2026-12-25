@@ -4,9 +4,9 @@
 
 Et program i nettleseren som lager plotteklare SVG-filer for penplottere, i  millimeter
 (1 SVG-enhet = 1 mm). Det er laget for iDraw med Inkscape, men filene passer for de fleste plottere
-som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dansk, engelsk, svensk og tysk.
+som tar SVG (AxiDraw, NextDraw, iDraw og vinylkuttere som Silhoette Cameo 1-5, Cricut og Scanncut og lignende CNC-maskiner). Programmet er på norsk, dansk, engelsk, svensk og tysk.
 
-*Laget av Urtica design.*
+*Laget av Urtica design med Claude.*
 
 [English summary below](#english-summary)
 
