@@ -77,7 +77,7 @@ test('algoritmer, innstillinger, grupper, beskrivelser og kilder er oversatt', (
   assert.deepEqual([...missing], [], 'legg tekstene sist i alle fem filene i i18n/');
 });
 
-test('tekstene i index.html og sketch.js er oversatt', () => {
+test('tekstene i index.html, sketch.js og core/ er oversatt', () => {
   const missing = new Set();
   const see = (s) => {
     if (/\p{L}{3}/u.test(s) && !translated(s)) missing.add(s.trim());
@@ -90,7 +90,8 @@ test('tekstene i index.html og sketch.js er oversatt', () => {
   for (const m of html.matchAll(/>([^<]+)</g)) see(decode(m[1]));
   for (const m of html.matchAll(/ (?:title|placeholder|aria-label|label)="([^"]+)"/g)) see(decode(m[1]));
   // Faste tekster som settes fra koden: tr('…') og x.textContent = '…'
-  const js = read('sketch.js');
+  const core = readdirSync(new URL('../core/', import.meta.url)).filter((f) => f.endsWith('.js'));
+  const js = ['sketch.js', ...core.map((f) => 'core/' + f)].map(read).join('\n');
   for (const m of js.matchAll(/(?:\btr\(|\.(?:textContent|title|placeholder) = )'((?:[^'\\\n]|\\.)+)'/g)) see(m[1].replace(/\\'/g, "'"));
   const own = new Set(['Urtica', 'OpenPlot', 'Urtica design', 'urticadesign.github.io/Urtica_OpenPlot']);
   assert.deepEqual([...missing].filter((s) => !own.has(s)), [], 'legg tekstene sist i alle fem filene i i18n/');

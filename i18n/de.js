@@ -4817,5 +4817,17 @@ export const DE = [
 "Stadt",
 "Op-Art",
 "Pintograph",
-"Wie im Programm"
+"Wie im Programm",
+"Farbe wählen",
+"Farbkreis: Farbton ringsum, Sättigung zur Mitte hin",
+"Zurück zur vorherigen Farbe",
+"Farbcode (Hex)",
+"Letzte Farben",
+"Fertig",
+"Farbe kopieren",
+"Farbe einfügen",
+"Kopiere zuerst eine Farbe",
+"Kopiert",
+"Ganzes Design in einer Farbe",
+"Eine Farbe für alle Ebenen wählen"
 ];

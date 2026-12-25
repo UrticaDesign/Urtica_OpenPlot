@@ -4659,7 +4659,7 @@ export const EN = [
 "Reading the image …",
 "Undo the suggestion",
 "No strokes were found in the file",
-"Own colour",
+"Custom colour",
 "Press again",
 "My handwriting",
 "Untitled",
@@ -4817,5 +4817,17 @@ export const EN = [
 "City",
 "Op art",
 "Pintograph",
-"Same as in the app"
+"Same as in the app",
+"Choose colour",
+"Colour wheel: hue around the circle, saturation towards the centre",
+"Back to the colour you had",
+"Colour code (hex)",
+"Recent colours",
+"Done",
+"Copy colour",
+"Paste colour",
+"Copy a colour first",
+"Copied",
+"Whole design in one colour",
+"Choose one colour for all layers"
 ];

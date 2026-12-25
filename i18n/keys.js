@@ -4818,5 +4818,17 @@ export const KEYS = [
 "By",
 "Op-art",
 "Pintograf",
-"Samme som i programmet"
+"Samme som i programmet",
+"Velg farge",
+"Fargesirkel: kulør rundt, metning inn mot midten",
+"Tilbake til fargen du hadde",
+"Fargekode (hex)",
+"Siste farger",
+"Ferdig",
+"Kopier farge",
+"Lim inn farge",
+"Kopier en farge først",
+"Kopiert",
+"Hele designet i én farge",
+"Velg én farge for alle lag"
 ];

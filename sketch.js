@@ -27,6 +27,7 @@ import { imageColors } from './core/imageColors.js';
 import { PROFILE_KEYS, listProfiles, getProfile, saveProfile, deleteProfile, makeProfile, parseProfileText, analyzeDrawing, evaluateProfile } from './core/penProfile.js';
 import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
 import { compactPreset, expandPreset, encodeCode, decodeCode, chunkCode } from './core/shareCode.js';
+import { installColorWheel } from './core/colorWheel.js';
 import { parseEdits as parseThreadEdits, formatEdit as formatThreadEdit } from './generators/connectedSketch.js';
 import { designHash, peekVersion, registerVersion, listVersions, removeVersion, listDesigns, versionLabel } from './core/designVersions.js';
 import qrcode from './vendor/qrcode.mjs';
@@ -2895,11 +2896,22 @@ function setPenColor(idx, color) {
 }
 
 let penRowCount = -1;
+function penRowN() {
+  const maxIdx = result?.layers?.reduce((m, l) => Math.max(m, l.layerIndex), -1) ?? -1;
+  return Math.min(12, Math.max(Math.round(state.globals.layerCount ?? 1), maxIdx + 1, 1));
+}
+/** Hele designet i én farge (Urtica 25. des.): alle lag får samme pennefarge. Lagene beholdes, så de kan fortsatt plottes hver for seg. */
+function setOnePenColor(color) {
+  state.globals.penColors = Array.from({ length: penRowN() }, () => color);
+  applyPenColors();
+  saveState();
+  updateLegend();
+  p5inst?.redraw();
+}
 function buildPenColorRows(force = false) {
   const root = document.getElementById('pen-colors');
   if (!root) return;
-  const maxIdx = result?.layers?.reduce((m, l) => Math.max(m, l.layerIndex), -1) ?? -1;
-  const n = Math.min(12, Math.max(Math.round(state.globals.layerCount ?? 1), maxIdx + 1, 1));
+  const n = penRowN();
   const names = new Map((result?.layers || []).map((l) => [l.layerIndex, l.name]));
   const key = n + '|' + [...names.values()].join(',') + '|' + penColors().join(',');
   if (!force && key === penRowCount) return;
@@ -2940,6 +2952,20 @@ function buildPenColorRows(force = false) {
     row.append(lab, sel, pick);
     root.append(row);
   }
+  // Hele designet i én farge: velg en farge (fargesirkelen åpnes), og alle lag får den
+  const one = document.createElement('div');
+  one.className = 'pen-row pen-one-color';
+  const oneLab = document.createElement('span');
+  oneLab.className = 'pen-label';
+  oneLab.textContent = 'Hele designet i én farge';
+  const onePick = document.createElement('input');
+  onePick.type = 'color';
+  onePick.title = 'Velg én farge for alle lag';
+  onePick.value = pc[0] || layerColor(0);
+  onePick.addEventListener('input', () => setOnePenColor(onePick.value));
+  onePick.addEventListener('change', () => buildPenColorRows(true));
+  one.append(oneLab, onePick);
+  if (n > 1) root.append(one);
 }
 
 function applyPenPalette(id) {
@@ -7353,6 +7379,8 @@ function bindStageTools() {
 
 // ---------------------------------------------------------------- oppstart
 function init() {
+  // Egen fargesirkel for alle fargevalg (Urtica 25. des.)
+  installColorWheel(tr);
   if (typeof window.p5 !== 'function') {
     document.getElementById('canvas-holder').innerHTML =
       '<p style="padding:2rem;color:#f88">Klarte ikke å laste p5.js fra CDN. Sjekk nettforbindelsen.</p>';

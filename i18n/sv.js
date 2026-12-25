@@ -4817,5 +4817,17 @@ export const SV = [
 "Stad",
 "Opkonst",
 "Pintograf",
-"Samma som i programmet"
+"Samma som i programmet",
+"Välj färg",
+"Färgcirkel: kulör runt om, mättnad in mot mitten",
+"Tillbaka till färgen du hade",
+"Färgkod (hex)",
+"Senaste färger",
+"Klar",
+"Kopiera färg",
+"Klistra in färg",
+"Kopiera en färg först",
+"Kopierat",
+"Hela designen i en färg",
+"Välj en färg för alla lager"
 ];

@@ -924,3 +924,24 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 #stage-tools[data-tool="threads"] .thread-tools #thread-info { display: inline; }
 .thread-box ul li { display: block; }
 .thread-box ul li > i.swatch { vertical-align: middle; }
+/* Fargesirkelen (alle fargevalg) */
+.color-wheel { position: fixed; z-index: 1000; background: var(--panel, #fff); color: var(--text, #222); border: 1px solid var(--track, #ccc); border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.25); padding: 10px; width: 250px; box-sizing: border-box; }
+.color-wheel .cw-wheel { display: block; margin: 0 auto 6px; cursor: crosshair; border-radius: 50%; }
+.color-wheel .cw-row { display: flex; align-items: center; gap: 6px; margin: 6px 0; font-size: 12px; }
+.color-wheel .cw-bright { flex: 1; -webkit-appearance: none; appearance: none; height: 12px; border-radius: 6px; border: 1px solid var(--track, #ccc); }
+.color-wheel .cw-swatch { width: 26px; height: 26px; border-radius: 5px; border: 1px solid rgba(0,0,0,.25); padding: 0; flex: none; display: inline-block; cursor: pointer; }
+.color-wheel .cw-new { cursor: default; }
+.color-wheel .cw-hex { flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: 13px; padding: 4px 6px; }
+.color-wheel .cw-recent { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 4px 0; }
+.color-wheel .cw-recent .cw-swatch { width: 20px; height: 20px; }
+.color-wheel .cw-recent-label { width: 100%; font-size: 11px; color: var(--text-2, #666); }
+.color-wheel .cw-buttons { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+.color-wheel input.cw-bright::-webkit-slider-runnable-track { background: transparent; }
+.color-wheel input.cw-bright::-moz-range-track { background: transparent; }
+.color-wheel input.cw-bright::-moz-range-progress { background: transparent; }
+.color-wheel .cw-copy button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 12px; padding: 4px 6px; }
+.color-wheel .cw-copy button:disabled { opacity: .5; }
+.color-wheel .cw-paste-sw { width: 14px; height: 14px; border-radius: 3px; }
+.pen-row.pen-one-color { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--track, #ccc); }
+.pen-row.pen-one-color { grid-template-columns: 1fr 40px; }
+.pen-row.pen-one-color .pen-label { font-weight: 600; }

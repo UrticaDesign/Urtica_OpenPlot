@@ -4817,5 +4817,17 @@ export const DA = [
 "By",
 "Op-art",
 "Pintograf",
-"Samme som i programmet"
+"Samme som i programmet",
+"Vælg farve",
+"Farvecirkel: kulør hele vejen rundt, mætning ind mod midten",
+"Tilbage til den farve, du havde",
+"Farvekode (hex)",
+"Seneste farver",
+"Færdig",
+"Kopiér farve",
+"Indsæt farve",
+"Kopiér en farve først",
+"Kopieret",
+"Hele designet i én farve",
+"Vælg én farve til alle lag"
 ];
