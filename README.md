@@ -2,7 +2,7 @@
 
 # Urtica OpenPlot
 
-Et program i nettleseren som lager plotteklare SVG-filer for penplottere, i ekte millimeter
+Et program i nettleseren som lager plotteklare SVG-filer for penplottere, i  millimeter
 (1 SVG-enhet = 1 mm). Det er laget for iDraw med Inkscape, men filene passer for de fleste plottere
 som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dansk, engelsk, svensk og tysk.
 
