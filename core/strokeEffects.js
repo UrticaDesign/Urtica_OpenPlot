@@ -6,6 +6,7 @@
 //   4. Forstyrrelser: opptil 3 blandet (støy, håndskjelving, bølger, virvel, linse, ringer, ru, brudd)
 // DOM-fritt og deterministisk (seed).
 
+import { append } from './polyline.js';
 import { createRng, hashSeed } from './prng.js';
 import { createNoise } from './noise.js';
 import { shapeRings } from './shapes.js';
@@ -129,7 +130,7 @@ export function applyStrokeEffects(layers, g, b, seed = 1, colors = [], { audio 
       if (marks.length && type !== 'breaks') marks = disturb(marks, o, rng, noise, weight);
     }
     if (marks.length && g.fxNodeLayer === 'own') {
-      nodeExtra.push(...marks);
+      append(nodeExtra, marks);
       marks = [];
     }
     out.push({ ...layer, polylines: [...lines, ...marks] });
@@ -496,7 +497,7 @@ function applyNodes(lines, g, rng) {
       continue;
     }
     if (type === 'gaps' || type === 'loops') {
-      outLines.push(...modifyAtNodes(pl, chosen, type, size));
+      append(outLines, modifyAtNodes(pl, chosen, type, size));
       continue;
     }
     outLines.push(pl);

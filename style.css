@@ -58,7 +58,13 @@ body {
   overflow: hidden;
   white-space: nowrap;
   color: var(--muted);
+  /* Tall det ikke er plass til, havner på en skjult linje i stedet for å bli kuttet midt i */
+  flex-wrap: wrap;
+  row-gap: 8px;
+  line-height: 1.5;
+  max-height: 1.5em;
 }
+.stats #stat-ms { order: 1; }
 .stats b { color: var(--text); font-variant-numeric: tabular-nums; display: inline-block; min-width: 3.2em; text-align: right; }
 #stat-ms { display: inline-block; min-width: 5.5em; }
 .actions { flex: none; margin-left: auto; }
@@ -476,8 +482,7 @@ body.ui-beginner .beginner-only { display: block; }
 .lang-pick select { padding: 2px 4px; }
 
 /* Fase 12: smale skjermer (iPad) viser de viktigste tallene først; estimert tid står alltid */
-@media (max-width: 1300px) { .stats span:nth-child(2), .stats span:nth-child(4) { display: none; } }
-@media (max-width: 960px) { .stats span:nth-child(1), .stats span:nth-child(3) { display: none; } }
+@media (max-width: 1700px) { .stats span:nth-child(5) { order: -2; } .stats span:nth-child(3) { order: -1; } .stats b { min-width: 0; } }
 
 /* Fase 12: større trykkflater på berøringsskjerm (iPad) */
 @media (pointer: coarse) {
@@ -488,10 +493,17 @@ body.ui-beginner .beginner-only { display: block; }
   input[type='checkbox'] { width: 20px; height: 20px; }
   details > summary { padding-top: 8px; padding-bottom: 8px; }
   button.link { padding-top: 6px; padding-bottom: 6px; }
+  #algo-themes .theme-chip { padding: 7px 11px; border-radius: 16px; }
+  .seed-row button { min-height: 36px; min-width: 36px; }
 }
 #topbar button { white-space: nowrap; }
-@media (max-width: 960px) { #topbar { gap: 8px; } #topbar button { padding-left: 8px; padding-right: 8px; } }
-@media (max-width: 900px) { .stats { display: none; } }
+@media (max-width: 1400px) { #topbar { gap: 8px; } #topbar button { padding-left: 8px; padding-right: 8px; } .history-actions { margin-right: 0; } .actions kbd.key-num { display: none; } }
+/* iPad og små vinduer: to linjer, så «Eksporter SVG» og «Mer» alltid er synlige */
+@media (min-width: 761px) and (max-width: 1160px) and (min-height: 501px) {
+  body { grid-template-rows: auto minmax(0, 1fr); }
+  #topbar { flex-wrap: wrap; row-gap: 6px; padding-top: 6px; padding-bottom: 6px; }
+  .stats { flex: 1 1 100%; order: 1; }
+}
 
 /* Mobil (telefon): toppfeltet brytes over flere linjer, tegningen øverst og panelet under, hele siden ruller */
 @media (max-width: 760px) {
@@ -746,6 +758,7 @@ section.theme > .group { padding-left: 6px; }
 
 /* Seed står nå nede i algoritmens seksjon */
 #gen-section .seed-row { margin-top: 10px; }
+@media (pointer: coarse) { .seed-row.compact button { height: 36px; } }
 
 /* Algoritmens navn i den tomme toppkanten av tegneflaten */
 .stage-title {

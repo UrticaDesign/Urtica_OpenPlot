@@ -5,7 +5,8 @@
 import { setLang, getLang, LANGS, LANG_NAMES, LANG_LOCALES, t as tr } from './core/i18n.js';
 import { translateDocument } from './core/i18nDom.js';
 import { GENERATORS, getGenerator, defaultParams } from './generators/index.js';
-import { GLOBAL_SECTIONS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, MAKER_SECTION, MARK_COLORS, defaultGlobals } from './core/settings.js';
+import { SHARED_FILL_KEYS, knotAreaOf, knotAreaChange, moveKnotFill } from './core/knotFill.js';
+import { GLOBAL_SECTIONS, KNOT_FILL_CONTROLS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, MAKER_SECTION, MARK_COLORS, defaultGlobals } from './core/settings.js';
 import * as Maker from './core/makerspace.js';
 import { parseVectorFile, BINARY_KINDS, detectKind } from './core/vectorImport.js';
 import { exportGcode, exportHPGL, exportDXF, exportLayerSVGs } from './core/exporters.js';
@@ -29,6 +30,7 @@ import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePres
 import { compactPreset, expandPreset, encodeCode, decodeCode, chunkCode } from './core/shareCode.js';
 import { installColorWheel } from './core/colorWheel.js';
 import { parseEdits as parseThreadEdits, formatEdit as formatThreadEdit } from './generators/connectedSketch.js';
+import { canvasToPng } from './core/pngDpi.js';
 import { designHash, peekVersion, registerVersion, listVersions, removeVersion, listDesigns, versionLabel } from './core/designVersions.js';
 import qrcode from './vendor/qrcode.mjs';
 import { FEEDBACK_EMAIL, PUBLIC_URL } from './feedback.config.js';
@@ -69,6 +71,7 @@ const CROP_KEYS = ['cropLeftPct', 'cropRightPct', 'cropTopPct', 'cropBottomPct']
 const state = loadState();
 let result = null; // { paper, layers, stats, timing } – med linjeviskelæret brukt
 let rawResult = null; // det generatoren ga, før linjeviskelæret
+let stageNotice = ''; // beskjed fra kartet (se setStageNotice)
 let p5inst = null;
 let recomputeQueued = false;
 const client = new PlotWorkerClient();
@@ -126,6 +129,12 @@ function loadState() {
   // brukes bare når et lagret oppsett eller en delt lenke hentes fram igjen.
   for (const p of [base.paramsByGenerator.tspArt, ...(base.stack || []).filter((e) => e.generatorId === 'tspArt').map((e) => e.params)]) {
     if (p) delete p.pointCount;
+  }
+  // Knuten hadde sitt eget fyll en kort tid: nå er det samme fyll som «Fyll og skravering»
+  {
+    const knots = (base.stack || []).filter((e) => e.generatorId === 'celticKnot').map((e) => e.params);
+    Object.assign(base.globals, moveKnotFill(knots, base.globals));
+    moveKnotFill([base.paramsByGenerator.celticKnot], {});
   }
   for (const g of GENERATORS) {
     base.paramsByGenerator[g.meta.id] = { ...defaultParams(g), ...(base.paramsByGenerator[g.meta.id] || {}) };
@@ -399,6 +408,7 @@ async function recompute() {
   updateLegend();
   updateFilenamePreview();
   if (needsMap) updateMapStatus();
+  else renderStageNotice();
   if (document.getElementById('stage-tools')) updateStageToolsVisibility();
   saveState();
   if (p5inst) p5inst.redraw();
@@ -514,7 +524,7 @@ async function handleImageFile(file) {
     rememberImage(img);
     if (!autoSuggestForImage()) scheduleRecompute();
   } catch (err) {
-    document.getElementById('image-name').textContent = `Kunne ikke lese bildet: ${err.message}`;
+    document.getElementById('image-name').textContent = err.message;
   }
 }
 
@@ -693,6 +703,7 @@ function buildModelPanel() {
 }
 
 // ---------------------------------------------------------------- kart
+const MAP_OFFLINE = 'Høydedata for området kunne ikke hentes. Kartet trenger nett første gang et område brukes: koble til, og velg algoritmen eller området på nytt.';
 let mapNotice = ''; // siste feilmelding/merknad (vises til neste handling)
 
 function mapStatus(msg, warn = false) {
@@ -729,7 +740,7 @@ function mapKey() {
 /** Sørger for at kartdata for valgt område er lastet (ferdige områder lastes automatisk). */
 async function ensureMapData() {
   const key = mapKey();
-  if (mapData && mapData.id === key) return;
+  if (mapData && mapData.id === key && !mapData.failed) return; // mislykket henting prøves på nytt neste gang
   if (mapLoading?.key === key) return mapLoading.promise;
   const promise = (async () => {
     const g = state.globals;
@@ -737,6 +748,7 @@ async function ensureMapData() {
     let dem = null;
     let ways = [];
     let name = '';
+    let failed = false;
     if (!preset && liveMap) {
       ({ dem, ways, name } = liveMap);
     } else {
@@ -745,8 +757,11 @@ async function ensureMapData() {
         mapStatus(`Laster kartdata for ${base.name} …`);
         try {
           dem = await loadPresetDem(base);
+          if (mapNotice === MAP_OFFLINE) mapNotice = '';
         } catch (err) {
-          mapNotice = err.message;
+          console.warn('[penplotter] Høydedata:', err);
+          mapNotice = MAP_OFFLINE;
+          failed = true;
         }
         ways = await loadPresetOsm(base);
         name = base.name;
@@ -756,7 +771,7 @@ async function ensureMapData() {
       ways = ways.concat(mapFile.ways);
       if (!preset && mapFile.name) name = mapFile.name;
     }
-    if (mapKey() === key) mapData = { id: key, name, dem, ways, tracks: mapFile?.tracks || [], points: mapFile?.points || [] };
+    if (mapKey() === key) mapData = { id: key, name, dem, ways, tracks: mapFile?.tracks || [], points: mapFile?.points || [], failed };
   })();
   mapLoading = { key, promise };
   try {
@@ -805,13 +820,22 @@ function updateMapStatus() {
   let stageMsg = '';
   if (needs.has('gpx') && !d?.tracks?.length) stageMsg = 'Turkartet trenger en GPX-fil med turen din (fra klokke, Strava, Garmin o.l.). Last den opp under «Kart». Uten spor blir det bare bakgrunnskartet.';
   else if (needs.has('osm') && !d?.ways?.length) stageMsg = 'Gatekartet trenger kartdata fra OpenStreetMap. Testsiden kan ikke hente fra nettet: bruk «Hent kartdata» i nettversjonen eller offline-filen, eller last opp en .osm-fil under «Kart» (på openstreetmap.org: Eksporter).';
+  else if (d?.failed && needs.has('dem')) stageMsg = MAP_OFFLINE;
   setStageNotice(stageMsg);
 }
 
 /** Beskjed øverst på tegneflaten (vises ikke i filene). Tom tekst skjuler den. */
 function setStageNotice(text) {
+  stageNotice = text;
+  renderStageNotice();
+}
+
+/** Er arket tomt uten en annen forklaring, sies det fra, så det ikke ser ut som om programmet har stoppet. */
+function renderStageNotice() {
   const el = document.getElementById('stage-notice');
   if (!el) return;
+  const empty = rawResult && !rawResult.missingImage && !rawResult.missingMap && !rawResult.layers.some((l) => l.polylines.length);
+  const text = stageNotice || (empty ? (stackUsesImage() ? 'Innstillingene ga ingen linjer. Bildet kan være for lyst: prøv et bilde med mer kontrast, eller trykk Angre.' : 'Innstillingene ga ingen linjer. Trykk Angre, eller nullstill algoritmen.') : '');
   el.querySelector('span').textContent = text;
   el.hidden = !text;
 }
@@ -1500,6 +1524,7 @@ function bindSettingsSearch() {
 
 function onGlobalChange(key, value) {
   state.globals[key] = value;
+  syncSharedFill(key);
   if (/^fxCenter[XY]Pct$/.test(key)) showFocusCross({ key, type: 'range', min: 0 }, value, state.globals);
   favControls.get(key)?._set?.(value);
   if (key === 'fileNamePreset' && value !== 'custom' && FILENAME_PRESETS[value]) setGlobal('fileNameTemplate', FILENAME_PRESETS[value]);
@@ -1588,6 +1613,7 @@ let relevanceQueued = false;
 function setGlobal(key, value) {
   state.globals[key] = value;
   globalControls.get(key)?._set(value);
+  syncSharedFill(key);
   favControls.get(key)?._set?.(value);
   if (!relevanceQueued) {
     relevanceQueued = true;
@@ -1773,12 +1799,20 @@ function setUserDefault(id, params) {
 }
 /** Standardverdier for algoritmen: mitt eget standardoppsett hvis det finnes, ellers appens. */
 function startParams(gen) {
-  return { ...defaultParams(gen), ...(userDefaultFor(gen.meta.id) || {}) };
+  const mine = { ...(userDefaultFor(gen.meta.id) || {}) };
+  if (gen.meta.sharedFill) moveKnotFill([mine], {});
+  return { ...defaultParams(gen), ...mine };
 }
 
 function resetGenerator() {
   const gen = currentGenerator();
   state.paramsByGenerator[gen.meta.id] = startParams(gen);
+  if (gen.meta.sharedFill) {
+    // Fyllvalgene i panelet nullstilles også, siden de vises her
+    const defs = defaultGlobals();
+    for (const k of SHARED_FILL_KEYS) setGlobal(k, defs[k]);
+    updateImagePanelVisibility();
+  }
   state.locks[gen.meta.id] = [];
   state.userSet[gen.meta.id] = [];
   buildGeneratorPanel();
@@ -1884,6 +1918,7 @@ function buildGeneratorPanel() {
   }
   const root = document.getElementById('gen-params');
   root.innerHTML = '';
+  sharedFillControls.clear();
   root.append(buildDiceRow());
   if (needsImage(gen, currentParams())) root.append(buildSuggestRow(gen));
   if (gen.meta.suggestGlobals) root.append(buildSuggestGlobalsRow(gen));
@@ -1891,6 +1926,7 @@ function buildGeneratorPanel() {
   const locks = keySet(state.locks, id);
   const userSet = keySet(state.userSet, id);
   for (const def of gen.meta.params) {
+    if (gen.meta.sharedFill && gen.meta.sharedFill.before === def.key) root.append(...buildSharedFill(gen.meta.sharedFill));
     if (def.hidden) continue;
     const ctrl = buildControl(def, () => params[def.key], (v) => {
       params[def.key] = v;
@@ -2051,10 +2087,56 @@ function downloadPaintKey(items) {
 }
 
 /** Skjuler innstillinger som ikke gjelder for det som er valgt. Antall lag (globalt) tas med. */
+// Fyllvalgene i knutens panel: samme innstillinger som i «Fyll og skravering», vist to steder
+const sharedFillControls = new Map();
+let sharedFillQueued = false;
+/** En felles innstilling er endret: er den også vist i algoritmens panel, følger den med. */
+function syncSharedFill(key) {
+  if (!sharedFillControls.size || !SHARED_FILL_KEYS.includes(key)) return;
+  sharedFillControls.get(key)?._set(state.globals[key]);
+  sharedFillControls.get('knotFillArea')?._set(knotAreaOf(state.globals));
+  if (sharedFillQueued) return;
+  sharedFillQueued = true;
+  queueMicrotask(() => {
+    sharedFillQueued = false;
+    refreshGenRelevance();
+  });
+}
+
+/** Bygger de felles fyllvalgene inn i algoritmens panel, med en knapp til resten av valgene. */
+function buildSharedFill(shared) {
+  const out = [];
+  for (const def of KNOT_FILL_CONTROLS) {
+    const own = { ...def, showIf: (p) => isRelevant(shared, p) && isRelevant(def, p) };
+    const area = def.key === 'knotFillArea';
+    const ctrl = buildControl(own, () => (area ? knotAreaOf(state.globals) : state.globals[def.key]), (v) => {
+      const change = area ? knotAreaChange(v, state.globals, defaultGlobals()) : { [def.key]: v };
+      for (const [k, val] of Object.entries(change)) {
+        setGlobal(k, val);
+        onGlobalChange(k, val);
+      }
+    });
+    if (def.type !== 'heading') sharedFillControls.set(def.key, ctrl);
+    out.push(ctrl);
+  }
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'link shared-fill-more';
+  more.textContent = 'Flere valg for fyllet';
+  more._def = { key: 'knotFillMore', showIf: shared.showIf };
+  more.addEventListener('click', () => {
+    const det = globalControls.get('fillShow').closest('details');
+    det.open = true;
+    det.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  out.push(more);
+  return out;
+}
+
 function refreshGenRelevance() {
   const root = document.getElementById('gen-params');
   const gid = state.generatorId;
-  if (root) refreshRelevance(root, { layerCount: state.globals.layerCount, ...currentParams() }, uiLevel === 'beginner' ? (d) => isAdvanced(d, gid) : null);
+  if (root) refreshRelevance(root, { layerCount: state.globals.layerCount, ...(currentGenerator().meta.sharedFill ? { ...state.globals, knotFillArea: knotAreaOf(state.globals) } : {}), ...currentParams() }, uiLevel === 'beginner' ? (d) => isAdvanced(d, gid) : null);
   const sg = document.querySelector('#gen-params .suggest-globals');
   const cond = currentGenerator().meta.suggestGlobalsIf;
   if (sg) sg.hidden = !!cond && !cond(currentParams());
@@ -4400,7 +4482,7 @@ async function renderPrintPNG(layers, paper, dpi, marks, { crop = null, transpar
       ctx.stroke();
     }
   }
-  const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+  const blob = await canvasToPng(canvas, dpi);
   return new Uint8Array(await blob.arrayBuffer());
 }
 
@@ -5551,6 +5633,11 @@ function applyPreset(preset, opts = {}) {
     state.stack = [{ generatorId: gen.meta.id, params: { ...state.paramsByGenerator[gen.meta.id] }, enabled: true }];
     state.activeLayer = 0;
   }
+  // Oppsett fra da knuten hadde sitt eget fyll: fyllet flyttes til «Fyll og skravering»
+  Object.assign(state.globals, moveKnotFill([
+    ...state.stack.filter((e) => e.generatorId === 'celticKnot').map((e) => e.params),
+    state.generatorId === 'celticKnot' ? state.paramsByGenerator.celticKnot : null,
+  ], state.globals));
   if (keepSeed || !preset.globals?.seed) state.globals.seed = seed;
   // Designnavnet følger det du arbeider med, ikke oppsettet som hentes
   if (opts.keepName || !preset.globals?.designName) state.globals.designName = designName;
@@ -5914,7 +6001,7 @@ function downloadPNG() {
       .filter((l) => !hiddenLayers.has(l.layerIndex))
       .map((l) => ({ ...l, color: g.monochromePreview ? (isDarkPaper() ? '#ffffff' : '#111111') : l.color }));
     const canvas = renderLayersCanvas(layers, result.paper, pxPerMm, g.pngTransparent ? null : paperHex(), Number(g.penWidthMm) || 0.4);
-    return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob && save(filename('png'), blob, 'image/png')), 'image/png'));
+    return canvasToPng(canvas, pxPerMm * 25.4).then((blob) => blob && save(filename('png'), blob, 'image/png'));
   }
   if (!p5inst) return;
   const canvas = p5inst.canvas || document.querySelector('#canvas-holder canvas');

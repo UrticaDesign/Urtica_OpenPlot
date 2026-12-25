@@ -38,60 +38,87 @@ export const meta = {
   ],
 };
 
+/** Har stoff B dødd ut eller løpt løpsk (NaN)? */
+function dead(B) {
+  let max = 0;
+  for (const v of B) {
+    if (v !== v) return true;
+    if (v > max) max = v;
+  }
+  return max < 0.05;
+}
+
 export function generate({ boundsMm: b, params: p, rng, noise, progress }) {
   const W = Math.round(p.gridWidth);
   const cell = b.w / W;
   const H = Math.max(10, Math.round(b.h / cell));
   const N = W * H;
-  let A = new Float32Array(N).fill(1);
-  let B = new Float32Array(N);
-  const blob = (cx, cy, r) => {
-    for (let j = Math.max(0, Math.floor(cy - r)); j <= Math.min(H - 1, Math.ceil(cy + r)); j++)
-      for (let i = Math.max(0, Math.floor(cx - r)); i <= Math.min(W - 1, Math.ceil(cx + r)); i++)
-        if ((i - cx) ** 2 + (j - cy) ** 2 <= r * r) B[j * W + i] = 1;
-  };
-  if (p.seedPattern === 'center-circle') blob(W / 2, H / 2, Math.min(W, H) * 0.08);
-  else if (p.seedPattern === 'ring') {
-    for (let k = 0; k < 60; k++) {
-      const a = (k / 60) * 2 * Math.PI;
-      blob(W / 2 + Math.cos(a) * W * 0.3, H / 2 + Math.sin(a) * W * 0.3, 2);
+  // Full styrke i starten (A = B = 1) får noen mønstre (labyrint, striper, flekker, fingeravtrykk) til å løpe
+  // løpsk og ende som et tomt ark. Da startes det på nytt med større felt og halv styrke, som er stabilt.
+  // Mønstre som virker med første start, beholder den, så lagrede design og seed gir samme tegning som før.
+  const B = run(rng, 1) || run(rng.fork(1), 0.5) || new Float32Array(N);
+
+  function run(rnd, strength) {
+    const soft = strength < 1;
+    let A = new Float32Array(N).fill(1);
+    let B = new Float32Array(N);
+    const set = (k) => {
+      B[k] = strength;
+      if (soft) A[k] = strength;
+    };
+    const blob = (cx, cy, r0) => {
+      const r = soft ? r0 * 2 : r0;
+      for (let j = Math.max(0, Math.floor(cy - r)); j <= Math.min(H - 1, Math.ceil(cy + r)); j++)
+        for (let i = Math.max(0, Math.floor(cx - r)); i <= Math.min(W - 1, Math.ceil(cx + r)); i++)
+          if ((i - cx) ** 2 + (j - cy) ** 2 <= r * r) set(j * W + i);
+    };
+    if (p.seedPattern === 'center-circle') blob(W / 2, H / 2, Math.min(W, H) * 0.08);
+    else if (p.seedPattern === 'ring') {
+      for (let k = 0; k < 60; k++) {
+        const a = (k / 60) * 2 * Math.PI;
+        blob(W / 2 + Math.cos(a) * W * 0.3, H / 2 + Math.sin(a) * W * 0.3, 2);
+      }
+    } else if (p.seedPattern === 'line') {
+      for (let i = Math.round(W * 0.15); i < W * 0.85; i++) blob(i, H / 2, 2);
+    } else if (p.seedPattern === 'noise') {
+      for (let k = 0; k < N; k++) if (noise.noise01((k % W) * 0.08, Math.floor(k / W) * 0.08) > 0.62) set(k);
+    } else {
+      const n = Math.max(6, Math.round((W * H) / 900));
+      for (let k = 0; k < n; k++) blob(rnd.range(5, W - 5), rnd.range(5, H - 5), rnd.range(2, 4));
     }
-  } else if (p.seedPattern === 'line') {
-    for (let i = Math.round(W * 0.15); i < W * 0.85; i++) blob(i, H / 2, 2);
-  } else if (p.seedPattern === 'noise') {
-    for (let k = 0; k < N; k++) if (noise.noise01((k % W) * 0.08, Math.floor(k / W) * 0.08) > 0.62) B[k] = 1;
-  } else {
-    const n = Math.max(6, Math.round((W * H) / 900));
-    for (let k = 0; k < n; k++) blob(rng.range(5, W - 5), rng.range(5, H - 5), rng.range(2, 4));
-  }
-  const f = p.feedRate;
-  const kk = p.killRate;
-  const dA = 1;
-  const dB = 0.5;
-  let A2 = new Float32Array(N);
-  let B2 = new Float32Array(N);
-  const its = Math.round(p.iterations);
-  for (let it = 0; it < its; it++) {
-    for (let j = 0; j < H; j++) {
-      const jm = (j === 0 ? H - 1 : j - 1) * W;
-      const jp = (j === H - 1 ? 0 : j + 1) * W;
-      const jr = j * W;
-      for (let i = 0; i < W; i++) {
-        const im = i === 0 ? W - 1 : i - 1;
-        const ip = i === W - 1 ? 0 : i + 1;
-        const k = jr + i;
-        const a = A[k];
-        const bb = B[k];
-        const lapA = 0.2 * (A[jr + im] + A[jr + ip] + A[jm + i] + A[jp + i]) + 0.05 * (A[jm + im] + A[jm + ip] + A[jp + im] + A[jp + ip]) - a;
-        const lapB = 0.2 * (B[jr + im] + B[jr + ip] + B[jm + i] + B[jp + i]) + 0.05 * (B[jm + im] + B[jm + ip] + B[jp + im] + B[jp + ip]) - bb;
-        const abb = a * bb * bb;
-        A2[k] = a + dA * lapA - abb + f * (1 - a);
-        B2[k] = bb + dB * lapB + abb - (kk + f) * bb;
+    const f = p.feedRate;
+    const kk = p.killRate;
+    const dA = 1;
+    const dB = 0.5;
+    let A2 = new Float32Array(N);
+    let B2 = new Float32Array(N);
+    const its = Math.round(p.iterations);
+    for (let it = 0; it < its; it++) {
+      for (let j = 0; j < H; j++) {
+        const jm = (j === 0 ? H - 1 : j - 1) * W;
+        const jp = (j === H - 1 ? 0 : j + 1) * W;
+        const jr = j * W;
+        for (let i = 0; i < W; i++) {
+          const im = i === 0 ? W - 1 : i - 1;
+          const ip = i === W - 1 ? 0 : i + 1;
+          const k = jr + i;
+          const a = A[k];
+          const bb = B[k];
+          const lapA = 0.2 * (A[jr + im] + A[jr + ip] + A[jm + i] + A[jp + i]) + 0.05 * (A[jm + im] + A[jm + ip] + A[jp + im] + A[jp + ip]) - a;
+          const lapB = 0.2 * (B[jr + im] + B[jr + ip] + B[jm + i] + B[jp + i]) + 0.05 * (B[jm + im] + B[jm + ip] + B[jp + im] + B[jp + ip]) - bb;
+          const abb = a * bb * bb;
+          A2[k] = a + dA * lapA - abb + f * (1 - a);
+          B2[k] = bb + dB * lapB + abb - (kk + f) * bb;
+        }
+      }
+      [A, A2] = [A2, A];
+      [B, B2] = [B2, B];
+      if ((it & 127) === 0) {
+        progress?.((0.9 * it) / its);
+        if (it > 0 && dead(B)) return null;
       }
     }
-    [A, A2] = [A2, A];
-    [B, B2] = [B2, B];
-    if ((it & 127) === 0) progress?.((0.9 * it) / its);
+    return dead(B) ? null : B;
   }
   const grid = { cols: W, rows: H, cellMm: cell, x0: b.x, y0: b.y + (b.h - H * cell) / 2, data: B };
   const levels = Math.round(p.contourLevels);

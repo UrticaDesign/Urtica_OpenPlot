@@ -356,6 +356,8 @@ Opptil tre forstyrrelser kan legges oppå hverandre. De kan begrenses til en del
 
 Fyllet får sitt eget lag. Går det tregt, øk [[Minste form som fylles (mm²)]].
 
+I [[gen:celticKnot]] kan du velge [[Inni båndet]], [[Rommene mellom båndene]] eller begge. De viktigste valgene står også i panelet for knuten. Det er samme fyll begge steder, så en endring det ene stedet vises det andre.
+
 > Avstanden mellom fyllstrekene bør ikke være mindre enn pennens bredde. Ellers kan papiret bli vått og slitt.
 
 ## Ramme, merker, signatur og kopier {#ramme}

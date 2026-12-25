@@ -7,7 +7,7 @@ export const meta = {
   name: 'Subtraktiv skissing (lange linjer)',
   category: 'Bilde til plotter',
   usesImage: true,
-  params: shadingParams({ toneLevels: 3, hatchSpacingMinMm: 1.4, hatchSpacingMaxMm: 3, handJitterMm: 0, wobbleAmplitudeMm: 0.05, curvatureAmount: 0.05 }, { angles: false, strokeLength: false }),
+  params: shadingParams({ toneLevels: 3, hatchSpacingMinMm: 1.4, hatchSpacingMaxMm: 3, handJitterMm: 0, wobbleAmplitudeMm: 0.05, curvatureAmount: 0.05 }, { angles: false, strokeLength: false, spacingMax: false }),
 };
 
 export function generate(ctx) {

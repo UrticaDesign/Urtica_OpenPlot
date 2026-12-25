@@ -4840,5 +4840,17 @@ export const SV = [
 "Lugn linje (mer = färre krökar, lite långsammare)",
 "# mm mellan linjerna där bilden är mörkast.",
 "Förstärk eller dämpa delar av teckningen",
-"Välj ett verktyg och måla direkt på teckningen. Bara området du målar på ändras. Storlek, styrka och mjuk kant ställs in under teckningen."
+"Välj ett verktyg och måla direkt på teckningen. Bara området du målar på ändras. Storlek, styrka och mjuk kant ställs in under teckningen.",
+"Keltisk knut: inuti bandet",
+"Keltisk knut: rummen mellan banden",
+"Keltisk knut: bandet och rummen emellan",
+"Gäller bara ”Keltiska knutar och flätverk”. Andra mönster får ingen fyllning med det här valet.",
+"Bandet och rummen emellan",
+"Annat område (väljs i ”Fyllning och skraffering”)",
+"Samma fyllning som i ”Fyllning och skraffering” längre ner, där alla val finns. Inuti bandet kräver minst # streck i bandet.",
+"Fler val för fyllningen",
+"Inställningarna gav inga linjer. Bilden kan vara för ljus: prova en bild med mer kontrast, eller tryck på Ångra.",
+"Inställningarna gav inga linjer. Tryck på Ångra, eller återställ algoritmen.",
+"Webbläsaren kan inte öppna bilden. Spara den som JPG eller PNG och försök igen.",
+"Höjddata för området kunde inte hämtas. Kartan behöver internet första gången ett område används: anslut och välj algoritmen eller området igen."
 ];

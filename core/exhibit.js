@@ -3,6 +3,7 @@
 // Konvensjonelle valg (optisk midte, passepartout, gyllent snitt) og kreative valg
 // (diptyk, triptyk, forskjøvne paneler, rutenett av paneler). Alt kan justeres.
 
+import { append } from './polyline.js';
 import { clipToShape } from './shapes.js';
 
 const PHI = (1 + Math.sqrt(5)) / 2;
@@ -83,7 +84,7 @@ export function applyPanels(layers, panels, withOutline = false) {
     const polylines = [];
     for (const p of panels) {
       const ring = [[p.x, p.y], [p.x + p.w, p.y], [p.x + p.w, p.y + p.h], [p.x, p.y + p.h]];
-      polylines.push(...clipToShape(l.polylines, [ring], 'inside'));
+      append(polylines, clipToShape(l.polylines, [ring], 'inside'));
     }
     return { ...l, polylines };
   });
