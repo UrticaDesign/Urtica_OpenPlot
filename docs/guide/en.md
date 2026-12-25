@@ -304,17 +304,6 @@ Press a layer in the overview on the sheet to hide it on screen. The file always
 
 [[Fargehjelp]] suggests colours that go together, takes colours from an image and warns you about colours that will be hard to see on the paper. Light colours should be plotted before dark ones.
 
-### Choose a colour in the colour wheel {#fargesirkel}
-
-Press a colour field to open the colour wheel:
-
-- Drag in the wheel to choose a colour, and use [[Lysstyrke]] to make it lighter or darker.
-- If you have a colour code, type it in the [[Fargekode (hex)]] field.
-- Press [[Kopier farge]], open another colour field and press [[Lim inn farge]] to use the same colour there.
-- [[Ferdig]] keeps the colour, and [[Avbryt]] goes back to the one you had.
-
-[[Hele designet i én farge]] gives all the layers the same colour. The layers are still separate in the SVG file.
-
 ### Harmonic proportions {#proporsjoner}
 
 Under [[Harmoniske proporsjoner]] you can place and shape the drawing by the golden section, the rule of thirds and several other rules. The guide lines are only shown on screen. Here you also find [[Symmetri]], which mirrors or repeats the drawing around the centre.

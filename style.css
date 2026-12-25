@@ -513,6 +513,8 @@ body.ui-beginner .beginner-only { display: block; }
   .history-actions { margin: 0; }
   .history-actions + .actions, .actions { margin-left: 0; width: 100%; }
   .actions button { flex: 1 1 0; padding: 9px 4px; white-space: normal; line-height: 1.15; }
+  #topbar .actions > button { white-space: normal; }
+  .actions kbd.key-num { display: none; }
   #topbar button, #topbar select { padding: 8px 10px; }
   #stage { min-height: 300px; border-bottom: 1px solid var(--line); }
   #stage-tools { left: 6px; bottom: 6px; max-width: calc(100% - 12px); }

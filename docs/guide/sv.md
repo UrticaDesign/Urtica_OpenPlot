@@ -304,17 +304,6 @@ Tryck på ett lager i översikten på arket för att dölja det på skärmen. Fi
 
 [[Fargehjelp]] föreslår färger som passar ihop, hämtar färger från en bild och säger till om färger som blir svåra att se på papperet. Ljusa färger bör plottas före mörka.
 
-### Välj en färg i färgcirkeln {#fargesirkel}
-
-Tryck på ett färgfält för att öppna färgcirkeln:
-
-- Dra i cirkeln för att välja färg, och använd [[Lysstyrke]] för att göra den ljusare eller mörkare.
-- Har du en färgkod, skriv den i fältet [[Fargekode (hex)]].
-- Tryck på [[Kopier farge]], öppna ett annat färgfält och tryck på [[Lim inn farge]] för att använda samma färg där.
-- [[Ferdig]] behåller färgen, och [[Avbryt]] går tillbaka till den du hade.
-
-[[Hele designet i én farge]] ger alla lager samma färg. Lagren finns fortfarande kvar var för sig i SVG-filen.
-
 ### Harmoniska proportioner {#proporsjoner}
 
 Under [[Harmoniske proporsjoner]] kan du placera och forma teckningen efter gyllene snittet, tredjedelsregeln och flera andra regler. Hjälplinjerna visas bara på skärmen. Här finns också [[Symmetri]], som speglar eller upprepar teckningen runt mitten.
