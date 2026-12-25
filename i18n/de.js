@@ -4848,5 +4848,9 @@ export const DE = [
 "Das Band und die Räume dazwischen",
 "Anderer Bereich (wird in „Füllung und Schraffur“ gewählt)",
 "Dieselbe Füllung wie in „Füllung und Schraffur“ weiter unten, wo es alle Optionen gibt. Im Band sind mindestens # Striche im Band nötig.",
-"Weitere Optionen für die Füllung"
+"Weitere Optionen für die Füllung",
+"Die Einstellungen ergaben keine Linien. Das Bild ist vielleicht zu hell: Versuche ein Bild mit mehr Kontrast oder drücke Rückgängig.",
+"Die Einstellungen ergaben keine Linien. Drücke Rückgängig oder setze den Algorithmus zurück.",
+"Der Browser kann dieses Bild nicht öffnen. Speichere es als JPG oder PNG und versuche es erneut.",
+"Höhendaten für das Gebiet konnten nicht geladen werden. Die Karte braucht Internet, wenn ein Gebiet zum ersten Mal verwendet wird: Verbinde dich und wähle den Algorithmus oder das Gebiet erneut."
 ];

@@ -32,8 +32,13 @@ export function hashText(text) {
   return h.toString(36);
 }
 
-// Innstillinger som bare gjelder filnavnet eller visningen av panelet, endrer ikke designet
-const IGNORED_GLOBALS = ['designName', 'designVersions', 'fileTitle', 'fileNamePreset', 'fileNameTemplate', 'exportMetadata', 'uiLang'];
+// Innstillinger som bare gjelder filnavnet eller visningen (panelet, noder, avspilling), endrer ikke designet.
+// Eksportvalg, pennbredde og papirfarge synes i filene, så de gir fortsatt en ny versjon.
+export const VIEW_ONLY_GLOBALS = [
+  'markStartColor', 'markEndColor', 'markNodeColor', 'markTravelColor', 'showMarginGuide', 'showPenUpTravel', 'showNodes',
+  'playbackProgress', 'simMode', 'simSpeed', 'simLayer', 'simGhost', 'showImageUnderlay', 'monochromePreview',
+];
+const IGNORED_GLOBALS = ['designName', 'designVersions', 'fileTitle', 'fileNamePreset', 'fileNameTemplate', 'exportMetadata', 'uiLang', ...VIEW_ONLY_GLOBALS];
 
 /** Kontrollsum for designet: oppsettet uten filnavn-innstillinger, pluss bildet som brukes (navn, størrelse, maling). */
 export function designHash(setup, imageId = '') {

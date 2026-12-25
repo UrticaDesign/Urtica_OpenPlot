@@ -4848,5 +4848,9 @@ export const EN = [
 "The band and the spaces between",
 "Another area (chosen in \"Fill and hatching\")",
 "The same fill as in \"Fill and hatching\" further down, where all the options are. Inside the band needs at least # lines in the band.",
-"More options for the fill"
+"More options for the fill",
+"The settings gave no lines. The image may be too light: try an image with more contrast, or press Undo.",
+"The settings gave no lines. Press Undo, or reset the algorithm.",
+"The browser cannot open this image. Save it as JPG or PNG, and try again.",
+"Elevation data for the area could not be fetched. The map needs internet the first time an area is used: connect, and choose the algorithm or the area again."
 ];

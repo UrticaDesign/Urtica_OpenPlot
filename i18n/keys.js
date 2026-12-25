@@ -4849,5 +4849,9 @@ export const KEYS = [
 "Båndet og rommene mellom",
 "Annet område (velges i «Fyll og skravering»)",
 "Det samme fyllet som i «Fyll og skravering» lenger ned, der alle valgene finnes. Inni båndet trenger minst # streker i båndet.",
-"Flere valg for fyllet"
+"Flere valg for fyllet",
+"Innstillingene ga ingen linjer. Bildet kan være for lyst: prøv et bilde med mer kontrast, eller trykk Angre.",
+"Innstillingene ga ingen linjer. Trykk Angre, eller nullstill algoritmen.",
+"Nettleseren kan ikke åpne dette bildet. Lagre det som JPG eller PNG, og prøv igjen.",
+"Høydedata for området kunne ikke hentes. Kartet trenger nett første gang et område brukes: koble til, og velg algoritmen eller området på nytt."
 ];

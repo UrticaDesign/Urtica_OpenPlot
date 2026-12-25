@@ -2,6 +2,7 @@
 // Hele kjeden fra generator til plotteklare lag: generer -> klipp -> optimaliser -> statistikk.
 // DOM-fri, slik at den samme koden kan kjøres i core/worker.js senere.
 
+import { append } from './polyline.js';
 import { createRng, hashSeed } from './prng.js';
 import { distanceGrid } from './fillEngine.js';
 import { createNoise } from './noise.js';
@@ -169,7 +170,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     if (mapCtx) {
       const extra = [];
       if (globals.maskOutline) extra.push(mask ? [...mask, mask[0]] : [[drawBounds.x, drawBounds.y], [drawBounds.x + drawBounds.w, drawBounds.y], [drawBounds.x + drawBounds.w, drawBounds.y + drawBounds.h], [drawBounds.x, drawBounds.y + drawBounds.h], [drawBounds.x, drawBounds.y]]);
-      extra.push(...mapDecorations(mapCtx.view, paper, drawBounds, { ...globals, title: mapCtx.name, sources: mapCtx.usedSources }));
+      append(extra, mapDecorations(mapCtx.view, paper, drawBounds, { ...globals, title: mapCtx.name, sources: mapCtx.usedSources }));
       if (extra.length) {
         const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
         layers.push({ layerIndex: idx, name: 'Kartinfo', color: colors[idx % colors.length], polylines: extra });
@@ -271,6 +272,12 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
       const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
       layers.push({ layerIndex: idx, name: 'Merker', color: colors[idx % colors.length], polylines: pm });
     }
+  }
+  // Ingenting tegnes utenfor arket: en dreid eller flyttet signatur, merker og kopier i sirkel kan ellers havne der
+  if (globals.enableClipping !== false) {
+    const sheet = { x: 0, y: 0, w: paper.widthMm, h: paper.heightMm };
+    const off = ([x, y]) => x < 0 || y < 0 || x > sheet.w || y > sheet.h;
+    layers = layers.map((l) => (l.polylines.some((pl) => pl.some(off)) ? { ...l, polylines: l.polylines.flatMap((pl) => (pl.some(off) ? clipPolyline(pl, sheet) : [pl])) } : l));
   }
   // Registreringsmerker: samme kors i hvert hjørne på hvert lag, så pennene treffer hverandre
   if (globals.registrationMarks) {
@@ -394,7 +401,7 @@ export function applyShape(layers, globals, b, seed, colors, opts = {}) {
     else if (area === 'outside') out.push({ ...l, polylines: cut(l.polylines, ringsOut, 'outside') });
     else if (area === 'both') {
       out.push({ ...l, polylines: cut(l.polylines, ringsIn, 'inside') });
-      extra.push(...cut(l.polylines, ringsOut, 'outside'));
+      append(extra, cut(l.polylines, ringsOut, 'outside'));
     } else out.push({ ...l, polylines: cut(l.polylines, ringsIn, 'inside') });
   }
   const nextIdx = () => Math.min(MAX_LAYERS - 1, out.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
@@ -415,6 +422,9 @@ export function applyShape(layers, globals, b, seed, colors, opts = {}) {
       const g3 = { ...globals, fx1Type: 'none', fx2Type: 'none', fx3Type: 'none', fxCornerMode: 'none', fxLayers: 'all', fxArea: 'all', fxNodeLayer: 'same' };
       lines = applyStrokeEffects([{ layerIndex: 0, polylines: lines }], g3, b, seed + 17, colors)[0]?.polylines || lines;
     }
+    // En flyttet eller stor form stopper ved margen, som resten av tegningen (ellers kjører pennen utenfor arket)
+    const outside = ([x, y]) => x < b.x - 1e-6 || y < b.y - 1e-6 || x > b.x + b.w + 1e-6 || y > b.y + b.h + 1e-6;
+    if (globals.enableClipping !== false && lines.some((pl) => pl.some(outside))) lines = lines.flatMap((pl) => clipPolyline(pl, b));
     if (globals.shapeOutlineLayer === 'own') {
       const idx = nextIdx();
       out.push({ layerIndex: idx, name: 'Kant rundt formen', color: colors[idx % colors.length], polylines: lines });

@@ -4848,5 +4848,9 @@ export const SV = [
 "Bandet och rummen emellan",
 "Annat område (väljs i ”Fyllning och skraffering”)",
 "Samma fyllning som i ”Fyllning och skraffering” längre ner, där alla val finns. Inuti bandet kräver minst # streck i bandet.",
-"Fler val för fyllningen"
+"Fler val för fyllningen",
+"Inställningarna gav inga linjer. Bilden kan vara för ljus: prova en bild med mer kontrast, eller tryck på Ångra.",
+"Inställningarna gav inga linjer. Tryck på Ångra, eller återställ algoritmen.",
+"Webbläsaren kan inte öppna bilden. Spara den som JPG eller PNG och försök igen.",
+"Höjddata för området kunde inte hämtas. Kartan behöver internet första gången ett område används: anslut och välj algoritmen eller området igen."
 ];

@@ -4848,5 +4848,9 @@ export const DA = [
 "Båndet og rummene imellem",
 "Andet område (vælges i «Fyld og skravering»)",
 "Det samme fyld som i «Fyld og skravering» længere nede, hvor alle valgene findes. Inde i båndet kræver mindst # streger i båndet.",
-"Flere valg for fyldet"
+"Flere valg for fyldet",
+"Indstillingerne gav ingen linjer. Billedet kan være for lyst: prøv et billede med mere kontrast, eller tryk Fortryd.",
+"Indstillingerne gav ingen linjer. Tryk Fortryd, eller nulstil algoritmen.",
+"Browseren kan ikke åbne dette billede. Gem det som JPG eller PNG, og prøv igen.",
+"Højdedata for området kunne ikke hentes. Kortet kræver internet, første gang et område bruges: opret forbindelse, og vælg algoritmen eller området igen."
 ];

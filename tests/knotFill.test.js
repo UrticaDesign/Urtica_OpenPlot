@@ -36,7 +36,7 @@ test('knutefyll: alle mønstre og valgene for tetthet virker på knuten', () => 
 });
 
 test('knutefyll: følger design som er flyttet, skalert, dreid eller speilet', () => {
-  for (const [g, p] of [[{}, { designScalePct: 60, designOffsetXPct: 15 }], [{}, { designRotateDeg: 30 }], [{ symMode: 'mirror-xy' }, {}], [{ shapeType: 'circle' }, { layout: 'motif' }]]) {
+  for (const [g, p] of [[{}, { designScalePct: 60, designOffsetXPct: 15 }], [{}, { designRotateDeg: 30 }], [{ symMode: 'mirror-xy' }, {}], [{ shapeType: 'circle', shapeOutline: 'none' }, { layout: 'motif' }]]) {
     const l = run({ ...FILL, fillSource: 'band', ...g }, p);
     assert.deepEqual(names(l), ['Knuter', 'Fyll i båndet'], JSON.stringify([g, p]));
     const box = (x) => [0, 1].flatMap((i) => { const v = x.polylines.flat().map((q) => q[i]); return [v.reduce((a, c) => Math.min(a, c)), v.reduce((a, c) => Math.max(a, c))]; });

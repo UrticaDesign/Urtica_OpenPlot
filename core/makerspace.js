@@ -775,15 +775,17 @@ function pecIcon(points, ext) {
   const mark = (x, y) => {
     if (x >= 0 && x < 48 && y >= 0 && y < 38) g[y * 6 + (x >> 3)] |= 1 << (x & 7);
   };
+  // Øverste rad må være tom: stingene slutter på FF, og flere programmer (blant annet Ink/Stitch) kjenner
+  // bare igjen slutten når neste byte er 00. Ellers leses ikonene som ekstra sting.
   for (let x = 2; x < 46; x++) {
-    mark(x, 0);
+    mark(x, 1);
     mark(x, 37);
   }
-  for (let y = 2; y < 36; y++) {
+  for (let y = 3; y < 36; y++) {
     mark(0, y);
     mark(47, y);
   }
-  mark(1, 1); mark(46, 1); mark(1, 36); mark(46, 36);
+  mark(1, 2); mark(46, 2); mark(1, 36); mark(46, 36);
   const w = Math.max(1, ext.x1 - ext.x0);
   const h = Math.max(1, ext.y1 - ext.y0);
   const s = Math.min((48 - 8) / w, (38 - 8) / h);

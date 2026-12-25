@@ -24,11 +24,16 @@ export function isolines(grid, threshold, { padValue = -Infinity } = {}) {
     return Math.abs(d) < 1e-12 ? 0.5 : (threshold - a) / d;
   };
   for (let j = 0; j < H - 1; j++) {
+    // Høyre side av en rute er venstre side av den neste, så hver verdi leses bare én gang per rad
+    let nextTop = v(0, j);
+    let nextBottom = v(0, j + 1);
     for (let i = 0; i < W - 1; i++) {
-      const a = v(i, j); // øverst venstre
+      const a = nextTop; // øverst venstre
+      const d = nextBottom; // nederst venstre
       const b = v(i + 1, j); // øverst høyre
       const c = v(i + 1, j + 1); // nederst høyre
-      const d = v(i, j + 1); // nederst venstre
+      nextTop = b;
+      nextBottom = c;
       const idx = (a >= threshold ? 8 : 0) | (b >= threshold ? 4 : 0) | (c >= threshold ? 2 : 0) | (d >= threshold ? 1 : 0);
       if (idx === 0 || idx === 15) continue;
       const top = () => [px(i) + lerp(a, b) * cellMm, py(j)];
