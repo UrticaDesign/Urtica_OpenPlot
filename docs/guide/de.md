@@ -304,6 +304,17 @@ Drücke in der Übersicht auf dem Blatt auf eine Ebene, um sie auf dem Bildschir
 
 [[Fargehjelp]] schlägt Farben vor, die zusammenpassen, holt Farben aus einem Bild und warnt vor Farben, die auf dem Papier schwer zu sehen sind. Helle Farben sollten vor dunklen geplottet werden.
 
+### Eine Farbe im Farbkreis wählen {#fargesirkel}
+
+Drücke auf ein Farbfeld, um den Farbkreis zu öffnen:
+
+- Ziehe im Kreis, um eine Farbe zu wählen, und mach sie mit [[Lysstyrke]] heller oder dunkler.
+- Hast du einen Farbcode, schreibe ihn in das Feld [[Fargekode (hex)]].
+- Drücke auf [[Kopier farge]], öffne ein anderes Farbfeld und drücke auf [[Lim inn farge]], um dort dieselbe Farbe zu verwenden.
+- [[Ferdig]] behält die Farbe, und [[Avbryt]] geht zu der Farbe zurück, die du hattest.
+
+[[Hele designet i én farge]] gibt allen Ebenen dieselbe Farbe. In der SVG-Datei bleiben die Ebenen getrennt.
+
 ### Harmonische Proportionen {#proporsjoner}
 
 Unter [[Harmoniske proporsjoner]] kannst du die Zeichnung nach dem Goldenen Schnitt, der Drittelregel und mehreren anderen Regeln platzieren und formen. Die Hilfslinien sind nur auf dem Bildschirm zu sehen. Hier findest du auch [[Symmetri]], womit die Zeichnung gespiegelt oder um die Mitte wiederholt wird.
