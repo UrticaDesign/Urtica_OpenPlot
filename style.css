@@ -898,3 +898,4 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 @media (max-width: 760px) and (orientation: portrait) { .panel-resizer { display: none; } }
 /* Bildet øverst i panelet når en bildealgoritme er valgt */
 #image-section.image-first { margin-top: 2px; }
+.made-by .app-version { display: block; font-size: 11px; margin-top: 2px; }

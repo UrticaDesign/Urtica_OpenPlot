@@ -18,6 +18,7 @@ import { PEN_TYPES, dipWells, cleaningLayers } from './core/penTypes.js';
 import { normalizeSignature } from './core/signature.js';
 import { randomSeed } from './core/prng.js';
 import { saveFile } from './core/download.js';
+import { APP_VERSION, APP_BUILT } from './core/version.js';
 import { splitByTime } from './core/splitPlot.js';
 import { listPenSets, getPenSet, savePenSet, deletePenSet, makePenSet, parsePenSetText, penSetJson, snapToPens } from './core/penSets.js';
 import { brushStore, paperStore } from './core/keyProfiles.js';
@@ -3137,8 +3138,9 @@ function registerServiceWorker() {
   // Testsiden i Claude ligger i en ramme der appen ikke kan installeres; da brukes bare vanlig nett
   if (window.top !== window.self) return;
   const hadController = !!navigator.serviceWorker.controller;
+  // ?v=utgave: en ny utgave får en ny adresse, så et gammelt mellomlager hos GitHub Pages ikke kan gi en eldre sw.js
   navigator.serviceWorker
-    .register('sw.js')
+    .register(`sw.js?v=${APP_VERSION}`)
     .then(() => navigator.serviceWorker.ready)
     .then(() => {
       if (!hadController && !isStandalone()) setInstallStatus('Programmet er lagret i nettleseren og kan nå også brukes uten nett.');
@@ -3146,27 +3148,112 @@ function registerServiceWorker() {
     .catch(() => {
       /* uten tjenestearbeider virker appen som vanlig nettside */
     });
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
+  navigator.serviceWorker.addEventListener('controllerchange', async () => {
     if (!hadController) return;
-    showUpdateToast();
+    // Samme utgave som siden allerede kjører (for eksempel bare ny adresse til sw.js): ingenting å gjøre
+    const v = await swVersion();
+    if (v && v === APP_VERSION) return;
+    // Ny utgave er klar. Har du ikke rukket å gjøre noe ennå, lastes den inn med en gang (høyst én gang
+    // i minuttet); ellers kommer en beskjed, så ingenting du holder på med, går tapt.
+    let last = 0;
+    try { last = Number(sessionStorage.getItem('urtica-openplot:reloaded')) || 0; } catch {}
+    if (!userActed && Date.now() - last > 60000) {
+      try { sessionStorage.setItem('urtica-openplot:reloaded', String(Date.now())); } catch {}
+      location.reload();
+    } else showUpdateToast();
   });
 }
-function showUpdateToast() {
+/** Utgaven til tjenestearbeideren som styrer siden nå (eller null). */
+function swVersion() {
+  return new Promise((resolve) => {
+    const c = navigator.serviceWorker.controller;
+    if (!c) return resolve(null);
+    const done = (e) => {
+      if (e.data?.type !== 'version') return;
+      navigator.serviceWorker.removeEventListener('message', done);
+      resolve(e.data.version);
+    };
+    navigator.serviceWorker.addEventListener('message', done);
+    c.postMessage('version');
+    setTimeout(() => { navigator.serviceWorker.removeEventListener('message', done); resolve(null); }, 1500);
+  });
+}
+
+// Har brukeren gjort noe siden siden ble åpnet? (Da lastes en ny utgave ikke inn automatisk.)
+let userActed = false;
+for (const ev of ['pointerdown', 'keydown', 'input']) window.addEventListener(ev, () => { userActed = true; }, { capture: true, once: true });
+
+/** Ser etter en nyere utgave på nett (ved oppstart og når appen kommer fram igjen, høyst hvert 10. minutt). */
+let lastUpdateCheck = 0;
+async function checkForUpdate() {
+  if (window.top !== window.self || !navigator.onLine) return;
+  const now = Date.now();
+  if (now - lastUpdateCheck < 10 * 60 * 1000) return;
+  lastUpdateCheck = now;
+  const offline = !!globalThis.__PP_OFFLINE__ || location.protocol === 'file:';
+  const base = offline ? PUBLIC_URL : '';
+  if (offline && !base) return;
+  try {
+    const res = await fetch(`${base}version.json?t=${now}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const info = await res.json();
+    if (!info?.version || info.version === APP_VERSION) return;
+    if (offline) {
+      // Offline-filen oppdateres ikke av seg selv: si fra at en nyere finnes
+      if (!info.built || !APP_BUILT || info.built > APP_BUILT) showUpdateToast('offline', info.built);
+      return;
+    }
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      // Installerer den nye utgaven i bakgrunnen; controllerchange laster inn eller viser beskjed
+      navigator.serviceWorker.register(`sw.js?v=${info.version}`).catch(() => showUpdateToast());
+    } else {
+      showUpdateToast();
+    }
+  } catch {
+    /* uten nett: prøv igjen senere */
+  }
+}
+function bindUpdateCheck() {
+  setTimeout(checkForUpdate, 4000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkForUpdate();
+  });
+  showAppVersion();
+}
+const formatBuilt = (iso) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const p2 = (n) => String(n).padStart(2, '0');
+  return `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+};
+function showAppVersion() {
+  const el = document.getElementById('app-version');
+  if (!el) return;
+  el.querySelector('.v').textContent = `${formatBuilt(APP_BUILT)} (${APP_VERSION.slice(0, 7)})`;
+}
+function showUpdateToast(kind = 'web', built = '') {
   if (document.getElementById('update-toast')) return;
   const t = document.createElement('div');
   t.id = 'update-toast';
   t.className = 'update-toast';
   t.setAttribute('role', 'status');
   const txt = document.createElement('span');
-  txt.textContent = 'En ny versjon av Urtica OpenPlot er klar.';
   const go = document.createElement('button');
   go.type = 'button';
   go.className = 'primary';
-  go.textContent = 'Last inn på nytt';
-  go.addEventListener('click', () => location.reload());
+  if (kind === 'offline') {
+    txt.textContent = tr('En nyere utgave av Urtica OpenPlot finnes på nett. Last ned offline-versjonen på nytt for å få den.');
+    go.textContent = tr('Åpne nettsiden');
+    go.addEventListener('click', () => window.open(PUBLIC_URL, '_blank', 'noopener'));
+    if (built) txt.title = formatBuilt(built);
+  } else {
+    txt.textContent = tr('En ny utgave av Urtica OpenPlot er klar. Innstillingene dine beholdes.');
+    go.textContent = tr('Last inn på nytt');
+    go.addEventListener('click', () => location.reload());
+  }
   const later = document.createElement('button');
   later.type = 'button';
-  later.textContent = 'Senere';
+  later.textContent = tr('Senere');
   later.addEventListener('click', () => t.remove());
   t.append(txt, go, later);
   document.body.append(t);
@@ -5585,6 +5672,7 @@ function downloadPNG() {
 
 // Gjør nyttige funksjoner tilgjengelige for testing i konsollen
 window.penplotter = {
+  checkForUpdate: () => { lastUpdateCheck = 0; return checkForUpdate(); },
   get result() {
     return result;
   },
@@ -6828,6 +6916,7 @@ function init() {
   bindTooltipToggle();
   bindInstall();
   bindGuide();
+  bindUpdateCheck();
   bindPanelResizer();
   if (typeof window.p5 === 'function') p5inst = createSketch(document.getElementById('canvas-holder'));
   recompute();

@@ -4502,5 +4502,9 @@ export const DA = [
 "Fjern alt",
 "Træk for at ændre bredden på panelet",
 "Træk for at ændre bredden på panelet. Dobbeltklik for normal bredde.",
-"Kunne ikke hente p#.js fra CDN. Tjek netforbindelsen."
+"Kunne ikke hente p#.js fra CDN. Tjek netforbindelsen.",
+"Udgave",
+"Der findes en nyere udgave af Urtica OpenPlot på nettet. Hent offline-versionen igen for at få den.",
+"Åbn hjemmesiden",
+"En ny udgave af Urtica OpenPlot er klar. Dine indstillinger beholdes."
 ];

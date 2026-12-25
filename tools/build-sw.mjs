@@ -21,9 +21,26 @@ const walk = (d) => {
 };
 for (const d of dirs) walk(d);
 for (const f of extra) if (fs.existsSync(path.join(root, f))) files.push(f);
+// core/version.js og version.json lages her og holdes utenfor hashen (de inneholder den)
+const VERSION_JS = 'core/version.js';
 const hash = crypto.createHash('sha256');
-for (const f of files) hash.update(f).update(fs.readFileSync(path.join(root, f)));
+for (const f of files) if (f !== VERSION_JS) hash.update(f).update(fs.readFileSync(path.join(root, f)));
 const version = hash.digest('hex').slice(0, 12);
+// Datoen for utgaven beholdes så lenge innholdet er det samme, ellers settes den til nå
+let built = new Date().toISOString().slice(0, 16) + 'Z';
+try {
+  const old = fs.readFileSync(path.join(root, VERSION_JS), 'utf8');
+  const v = /APP_VERSION = '([0-9a-f]+)'/.exec(old)?.[1];
+  const d = /APP_BUILT = '([^']+)'/.exec(old)?.[1];
+  if (v === version && d) built = d;
+} catch {}
+const versionJs = `// Laget av tools/build-sw.mjs. Ikke rediger for hånd.
+// Utgaven av Urtica OpenPlot: vises i panelet og brukes til å se etter nye utgaver.
+export const APP_VERSION = '${version}';
+export const APP_BUILT = '${built}';
+`;
+const versionJson = JSON.stringify({ version, built }) + '\n';
+if (!files.includes(VERSION_JS)) files.push(VERSION_JS);
 
 const sw = `// Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
@@ -38,8 +55,15 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     (async () => {
       const c = await caches.open(CACHE);
-      // cache: 'reload' går forbi nettleserens vanlige hurtigbuffer, så alle filene er fra samme versjon
-      await c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })));
+      // Hver fil hentes med ?v=versjon og cache: 'reload', så verken nettleseren eller GitHub Pages sitt
+      // mellomlager kan gi en eldre fil. Da er alle filene garantert fra samme utgave.
+      await Promise.all(
+        FILES.map(async (f) => {
+          const res = await fetch(new Request(f + (f.includes('?') ? '&' : '?') + 'v=' + VERSION, { cache: 'reload' }));
+          if (!res.ok) throw new Error(f + ': ' + res.status);
+          await c.put(f, res);
+        })
+      );
       try {
         const r = await fetch(P5_URL, { mode: 'no-cors' });
         await c.put(P5_URL, r);
@@ -70,9 +94,13 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   const same = url.origin === self.location.origin;
   if (!same && req.url !== P5_URL) return;
+  // version.json brukes til å se etter nye utgaver og skal alltid hentes fra nettet
+  if (same && url.pathname.endsWith('/version.json')) return;
   e.respondWith(
     (async () => {
-      const hit = await caches.match(req, { ignoreSearch: same && req.mode === 'navigate' });
+      // Programfilene fra denne utgavens lager først, så eventuelle data hentet underveis
+      const opts = { ignoreSearch: same && (req.mode === 'navigate' || url.searchParams.has('v')) };
+      const hit = (await (await caches.open(CACHE)).match(req, opts)) || (await (await caches.open(RUNTIME)).match(req));
       if (hit) return hit;
       try {
         const res = await fetch(req);
@@ -90,7 +118,8 @@ self.addEventListener('fetch', (e) => {
 if (process.argv.includes('--check')) {
   // Brukes av testene: feiler hvis sw.js ikke er laget på nytt etter en endring i koden
   const cur = fs.existsSync(path.join(root, 'sw.js')) ? fs.readFileSync(path.join(root, 'sw.js'), 'utf8') : '';
-  if (cur !== sw) {
+  const curV = fs.existsSync(path.join(root, VERSION_JS)) ? fs.readFileSync(path.join(root, VERSION_JS), 'utf8') : '';
+  if (cur !== sw || !curV.includes(`APP_VERSION = '${version}'`)) {
     console.error('sw.js er utdatert. Kjør: node tools/build-sw.mjs');
     process.exit(1);
   }
@@ -98,4 +127,6 @@ if (process.argv.includes('--check')) {
   process.exit(0);
 }
 fs.writeFileSync(path.join(root, 'sw.js'), sw);
+fs.writeFileSync(path.join(root, VERSION_JS), versionJs);
+fs.writeFileSync(path.join(root, 'version.json'), versionJson);
 console.log(`sw.js: ${files.length + 1} filer, versjon ${version}`);

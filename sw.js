@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = 'c1faa4cd6a8b';
+const VERSION = '4e81176a8fd5';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 const P5_URL = 'https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js';
@@ -98,6 +98,7 @@ const FILES = ["./",
   "core/tube.js",
   "core/uiLevel.js",
   "core/vectorImport.js",
+  "core/version.js",
   "core/waveModulation.js",
   "core/worker.js",
   "core/workerClient.js",
@@ -224,8 +225,15 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     (async () => {
       const c = await caches.open(CACHE);
-      // cache: 'reload' går forbi nettleserens vanlige hurtigbuffer, så alle filene er fra samme versjon
-      await c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })));
+      // Hver fil hentes med ?v=versjon og cache: 'reload', så verken nettleseren eller GitHub Pages sitt
+      // mellomlager kan gi en eldre fil. Da er alle filene garantert fra samme utgave.
+      await Promise.all(
+        FILES.map(async (f) => {
+          const res = await fetch(new Request(f + (f.includes('?') ? '&' : '?') + 'v=' + VERSION, { cache: 'reload' }));
+          if (!res.ok) throw new Error(f + ': ' + res.status);
+          await c.put(f, res);
+        })
+      );
       try {
         const r = await fetch(P5_URL, { mode: 'no-cors' });
         await c.put(P5_URL, r);
@@ -256,9 +264,13 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   const same = url.origin === self.location.origin;
   if (!same && req.url !== P5_URL) return;
+  // version.json brukes til å se etter nye utgaver og skal alltid hentes fra nettet
+  if (same && url.pathname.endsWith('/version.json')) return;
   e.respondWith(
     (async () => {
-      const hit = await caches.match(req, { ignoreSearch: same && req.mode === 'navigate' });
+      // Programfilene fra denne utgavens lager først, så eventuelle data hentet underveis
+      const opts = { ignoreSearch: same && (req.mode === 'navigate' || url.searchParams.has('v')) };
+      const hit = (await (await caches.open(CACHE)).match(req, opts)) || (await (await caches.open(RUNTIME)).match(req));
       if (hit) return hit;
       try {
         const res = await fetch(req);

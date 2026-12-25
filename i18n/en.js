@@ -4502,5 +4502,9 @@ export const EN = [
 "Remove all",
 "Drag to change the width of the panel",
 "Drag to change the width of the panel. Double-click for the normal width.",
-"Could not load p#.js from the CDN. Check the internet connection."
+"Could not load p#.js from the CDN. Check the internet connection.",
+"Version",
+"A newer version of Urtica OpenPlot is available online. Download the offline version again to get it.",
+"Open the website",
+"A new version of Urtica OpenPlot is ready. Your settings are kept."
 ];
