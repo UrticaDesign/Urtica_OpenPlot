@@ -192,9 +192,10 @@ function buildBase(p, b, wall = null) {
   // Jevne, fyldige former (sirkel, oval, mangekant): hele nettet bøyes. Former med spisser og
   // innhakk (hjerte, stjerne, egne former): vanlige ruter inni, og randpunktene legges på kanten.
   const target = p.layout === 'panel' && p.shapeFit !== 'cells' ? warpTarget(p, b, wall) : null;
-  // Mange ruter: hjørnene i det bøyde nettet blir klemt mot den runde kanten, så da brukes vanlige
-  // ruter med randpunktene lagt på kanten i stedet (gir jevne løkker hele veien rundt)
-  const warp = target && target.solidity >= 0.97 && target.roundness >= 0.85 && target.starShaped && Math.round(p.cols) < 10 && !globalThis.__noWarp ? target : null;
+  // Runde former: hele nettet bøyes, med avskårne hjørner (se `cut` under) så ingen ruter klemmes.
+  // Frittstående knuter trenger hele ruter, så med mange ruter legges bare randpunktene på kanten.
+  const round = target && target.solidity >= 0.97 && target.roundness >= 0.85 && target.starShaped;
+  const warp = round && (p.breaks !== 'islands' || Math.round(p.cols) < 10) ? target : null;
   const snap = target && !warp ? target : null;
   if (snap) wall = { mode: 'inside', inside: snap.inside, bbox: snap.bbox, rings: snap.rings };
   if (warp) {
@@ -255,6 +256,47 @@ function buildBase(p, b, wall = null) {
     return mask;
   }
   const vert0 = vert;
+  // Runde former: et rektangel har fire hjørner som ville blitt klemt mot den runde kanten. Derfor tas
+  // cut × cut ruter bort i hvert hjørne, og de to snittkantene sys sammen: punktet (cut, d) er det samme
+  // som (d, cut). Da får alle ruter langs kanten samme form, og løkkene blir like hele veien rundt.
+  const cut = warp && !isl && Math.min(cols, rows) >= 4 ? Math.max(1, Math.min(Math.round(Math.min(cols, rows) / 6), Math.floor((Math.min(cols, rows) - 2) / 2))) : 0;
+  if (cut) {
+    warp.evenRim = true;
+    const inCorner = (x, y) => (x < cut || x >= cols - cut) && (y < cut || y >= rows - cut);
+    const sewn = (x, y) => {
+      // Avstand inn fra nærmeste side; på en loddrett snittkant (øvre/nedre felt) byttes de om
+      const dx = Math.min(x, cols - x), dy = Math.min(y, rows - y);
+      return dy === cut && dx < cut ? [x < cols / 2 ? cut : cols - cut, y < rows / 2 ? dx : rows - dx] : [x, y];
+    };
+    // Startplass: feltene utenfor midten strekkes ut så de sammen fyller hele rektangelet
+    const start = (x, y) => {
+      const dx = Math.min(x, cols - x), dy = Math.min(y, rows - y);
+      const d = Math.min(dx, dy, cut) / cut;
+      const u = (Math.max(cut, Math.min(cols - cut, x)) - cut) / (cols - 2 * cut);
+      const v = (Math.max(cut, Math.min(rows - cut, y)) - cut) / (rows - 2 * cut);
+      const lo = cut * d;
+      return [lo + u * (cols - 2 * lo), lo + v * (rows - 2 * lo)];
+    };
+    const at = (x, y) => {
+      const [sx, sy] = sewn(x, y);
+      return vert0(`${sx},${sy}`, ...start(sx, sy));
+    };
+    const on = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && !inCorner(x, y);
+    for (let y = 0; y <= rows; y++)
+      for (let x = 0; x <= cols; x++) {
+        if (x < cols && (on(x, y - 1) || on(x, y))) {
+          // Den vannrette snittkanten er den samme som den loddrette, og tas med bare én gang
+          const seam = (y === cut || y === rows - cut) && (x < cut || x >= cols - cut);
+          if (!seam) edge(at(x, y), at(x + 1, y), { border: y === 0 || y === rows, kind: 'h', x, y, cols, rows });
+        }
+        if (y < rows && (on(x - 1, y) || on(x, y))) edge(at(x, y), at(x, y + 1), { border: x === 0 || x === cols, kind: 'v', x, y, cols, rows });
+      }
+    // Hver rute som fire punkter i rekkefølge rundt (brukes til å gjøre rutene like store)
+    warp.faces = [];
+    for (let y = 0; y < rows; y++)
+      for (let x = 0; x < cols; x++) if (on(x, y)) warp.faces.push([at(x, y), at(x + 1, y), at(x + 1, y + 1), at(x, y + 1)]);
+    return { V, E, aspect: cols / rows, place, warp, snap };
+  }
   const vertR = (key, x, y) => vert0(key, gx(x), gx(y));
   for (let y = 0; y <= rows; y++)
     for (let x = 0; x <= cols; x++) {
@@ -638,7 +680,7 @@ function warpGrid(V, E, w) {
     const lens = [0];
     for (let k = 1; k <= rimIdx.length; k++) {
       const a = norm[rimIdx[k - 1]], c = norm[rimIdx[k % rimIdx.length]];
-      L += Math.hypot(c[0] - a[0], c[1] - a[1]);
+      L += w.evenRim ? 1 : Math.hypot(c[0] - a[0], c[1] - a[1]);
       lens.push(L);
     }
     // Startpunktet (vinkel 0) ligger mellom siste og første punkt
@@ -700,6 +742,36 @@ function warpGrid(V, E, w) {
       if (!free[i]) continue;
       // Punkter som ville havnet utenfor formen, blir stående
       if (w.inside(nx[i], ny[i])) { V[i][0] = nx[i]; V[i][1] = ny[i]; }
+    }
+  }
+  if (w.faces) squareCellsUp(V, w.faces, free, w.inside);
+}
+
+/**
+ * Gjør rutene i et bøyd nett så like store og så kvadratiske som mulig: hver rute tilpasses det
+ * nærmeste kvadratet med gjennomsnittlig størrelse, og hvert punkt flyttes til gjennomsnittet av
+ * plassene rutene rundt ønsker. Punktene som ikke er `free` (randen), ligger fast.
+ */
+function squareCellsUp(V, faces, free, inside, iters = 200) {
+  let total = 0;
+  for (const f of faces) total += Math.abs(cross(sub(V[f[2]], V[f[0]]), sub(V[f[3]], V[f[1]]))) / 2;
+  const half = Math.sqrt(total / faces.length / 2); // fra midten av kvadratet til hjørnet
+  const sx = new Float64Array(V.length), sy = new Float64Array(V.length), n = new Uint8Array(V.length);
+  for (let it = 0; it < iters; it++) {
+    sx.fill(0); sy.fill(0); n.fill(0);
+    for (const f of faces) {
+      const [A, B, C, D] = f.map((i) => V[i]);
+      const cx = (A[0] + B[0] + C[0] + D[0]) / 4, cy = (A[1] + B[1] + C[1] + D[1]) / 4;
+      // Retningen til kvadratets første hjørne: hjørnene dreid tilbake 0, 90, 180 og 270 grader
+      const [ux, uy] = unit([A[0] - C[0] + B[1] - D[1], A[1] - C[1] - B[0] + D[0]]);
+      const px = ux * half, py = uy * half;
+      const want = [[cx + px, cy + py], [cx - py, cy + px], [cx - px, cy - py], [cx + py, cy - px]];
+      f.forEach((i, k) => { sx[i] += want[k][0]; sy[i] += want[k][1]; n[i]++; });
+    }
+    for (let i = 0; i < V.length; i++) {
+      if (!free[i] || !n[i]) continue;
+      const x = sx[i] / n[i], y = sy[i] / n[i];
+      if (inside(x, y)) { V[i][0] = x; V[i][1] = y; }
     }
   }
 }

@@ -306,6 +306,17 @@ Trykk på et lag i oversikten på arket for å skjule det på skjermen. Filen f�
 
 [[Fargehjelp]] foreslår farger som passer sammen, henter farger fra et bilde og sier fra om farger som blir vanskelige å se på papiret. Lyse farger bør plottes før mørke.
 
+### Velg en farge i fargesirkelen {#fargesirkel}
+
+Trykk på et fargefelt for å åpne fargesirkelen:
+
+- Dra i sirkelen for å velge farge, og bruk [[Lysstyrke]] for å gjøre den lysere eller mørkere.
+- Har du en fargekode, skriv den i feltet [[Fargekode (hex)]].
+- Trykk [[Kopier farge]], åpne et annet fargefelt og trykk [[Lim inn farge]] for å bruke den samme fargen der.
+- [[Ferdig]] beholder fargen, og [[Avbryt]] går tilbake til den du hadde.
+
+[[Hele designet i én farge]] gir alle lagene samme farge. Lagene er fortsatt med hver for seg i SVG-filen.
+
 ### Harmoniske proporsjoner {#proporsjoner}
 
 Under [[Harmoniske proporsjoner]] kan du plassere og forme tegningen etter det gylne snitt, tredjedelsregelen og flere andre regler. Hjelpelinjene vises bare på skjermen. Her finner du også [[Symmetri]], som speiler eller gjentar tegningen rundt midten.
