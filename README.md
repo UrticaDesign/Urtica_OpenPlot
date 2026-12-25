@@ -44,7 +44,7 @@ som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dan
   «Maling etter tall» med fargenøkkel og blandingsråd.
 - **Simulering av plottet:** se pennen tegne i riktig rekkefølge og fart, med luftbevegelser, blekk etter
   penntype, rekkefølgen i farger og et varmekart over steder der pennen går over samme sted flere ganger.
-- **Veiledning som PDF:** hele brukerveiledningen på norsk, dansk og engelsk under «Veiledning (PDF)» i panelet
+- **Veiledning som PDF:** hele brukerveiledningen på norsk, dansk, engelsk, svensk og tysk under «Veiledning (PDF)» i panelet
   (assets/guide). PDF-ene ligger også i mappen «veiledning» i offline-zip-filen.
 - **Plotter-optimalisering:** færre penneløft, kortere vei mellom strekene, sammenslåing av linjer og
   færre noder.
@@ -165,10 +165,11 @@ core/          Motoren, uten DOM: pipeline, optimalisering, SVG/PDF-eksport, bil
 generators/    Én fil per algoritme + index.js (register), catalog.js (grupper, navn) og credits.js
 i18n/          Oversettelser: keys.js (norsk), da.js, en.js, sv.js og de.js i samme rekkefølge, og nb.js
                (norske navn på korte valgkoder)
-assets/        Logo, demobilde og kartdata
+assets/        Logo, demobilde, kartdata og veiledningen som PDF
+docs/guide/    Kildeteksten til veiledningen, én fil per språk, med skjermbilder og eksempelbilder
 vendor/        Små tredjepartsfiler (QR-kode, MIT)
 offline/       Den ferdige offline-filen
-tools/         build-offline.mjs lager offline-filen
+tools/         build-offline.mjs lager offline-filen, build-guide.mjs lager veiledningen
 tests/         Enhetstester (node --test)
 ```
 
@@ -191,6 +192,19 @@ mangler på ett av språkene. Legg kilden til i `generators/credits.js`.
 
 ```bash
 npm test          # eller: node --test tests/*.test.js
+```
+
+### Veiledningen
+
+Teksten ligger i `docs/guide/<språk>.md`. Endres en funksjon, oppdateres teksten på alle språkene samtidig;
+testen `tests/guide.test.js` sier fra hvis de ikke har samme oppbygning. Navn på knapper skrives på norsk som
+`[[Eksporter SVG]]` og algoritmer som `[[gen:joyPlot]]`, og hentes på riktig språk fra `i18n/`.
+
+```bash
+pip install pypdf pikepdf                               # og Playwright med Chromium
+P5_FILE=/sti/til/p5.min.js node tools/build-guide-images.mjs   # ved nye algoritmer eller nytt utseende
+node tools/build-guide.mjs                              # PDF-ene i assets/guide
+node tools/build-sw.mjs                                 # til slutt, som ved alle endringer
 ```
 
 ### Bygge offline-filen

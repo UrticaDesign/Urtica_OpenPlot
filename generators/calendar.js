@@ -25,7 +25,7 @@ export const meta = {
     { key: 'layout', label: 'Oppsett', type: 'select', options: ['year', 'month'], labels: { year: 'Hele året (12 måneder)', month: 'Én måned stor' }, default: 'year' },
     { key: 'year', label: 'År', type: 'range', min: 1900, max: 2200, step: 1, default: thisYear + (new Date().getMonth() >= 9 ? 1 : 0), noRandom: true },
     { key: 'month', label: 'Måned', type: 'select', options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], labels: Object.fromEntries(MONTHS.nb.map((m, i) => [i + 1, m])), default: 1, showIf: { layout: 'month' }, noRandom: true },
-    { key: 'lang', label: 'Språk i kalenderen', type: 'select', options: ['nb', 'da', 'en', 'sv', 'de'], labels: { nb: 'Norsk', da: 'Dansk', en: 'Engelsk', sv: 'Svensk', de: 'Tysk' }, default: 'nb', noRandom: true },
+    { key: 'lang', label: 'Språk i kalenderen', type: 'select', options: ['auto', 'nb', 'da', 'en', 'sv', 'de'], labels: { auto: 'Samme som i programmet', nb: 'Norsk', da: 'Dansk', en: 'Engelsk', sv: 'Svensk', de: 'Tysk' }, default: 'auto', noRandom: true },
     { key: 'yearCols', label: 'Måneder bortover', type: 'select', options: ['auto', 2, 3, 4, 6], labels: { auto: 'Automatisk' }, default: 'auto', showIf: { layout: 'year' } },
     { key: 'showTitle', label: 'Tittel (år eller måned)', type: 'checkbox', default: true },
     { key: 'weekNumbers', label: 'Ukenummer', type: 'checkbox', default: true },
@@ -47,7 +47,7 @@ function isoWeek(y, m, d) {
 
 /** Én måned i boksen (x, y, w, h). Legger tekst i out.text, søndager i out.sun og ruter i out.grid. */
 function drawMonth(out, y, m, box, p, withTitle, big) {
-  const lang = MONTHS[p.lang] ? p.lang : 'nb';
+  const lang = p.lang;
   const style = p.fontStyle || 'simplex';
   const wk = p.weekNumbers !== false;
   const cols = 7 + (wk ? 1 : 0);
@@ -89,7 +89,9 @@ function drawMonth(out, y, m, box, p, withTitle, big) {
   }
 }
 
-export function generate({ boundsMm: b, params: p }) {
+export function generate({ boundsMm: b, params, uiLang = 'nb' }) {
+  // «Samme som i programmet» følger språkvalget øverst
+  const p = { ...params, lang: MONTHS[params.lang] ? params.lang : MONTHS[uiLang] ? uiLang : 'nb' };
   const y = Math.round(p.year ?? thisYear);
   const out = { text: [], sun: [], grid: [] };
   if (p.layout === 'month') {

@@ -1,5 +1,13 @@
 # Lisenser og kildehenvisninger for data og kode fra andre
 
+## Innhold
+
+- [Oversikt over data og kode](#oversikt-over-data-og-kode)
+- [Algoritmene](#algoritmene)
+- [Veiledningen](#veiledningen)
+
+## Oversikt over data og kode
+
 | Hva | Hvor i prosjektet | Lisens / vilkår | Kreditering |
 |---|---|---|---|
 | p5.js 1.11 | lastes fra CDN i index.html | LGPL-2.1 | https://p5js.org/ |
@@ -14,5 +22,11 @@
 | Urtica design-logoen og Urtica OpenPlot-ikonet | assets/urtica-design-logo.png, assets/icon/ | Tilhører Urtica design, omfattes ikke av GPL-lisensen | Urtica design |
 | Mulberry32 | core/prng.js | CC0 (Tommy Ettinger) | https://gist.github.com/tommyettinger/46a874533244883189143505d203312c |
 
+## Algoritmene
+
 Alle algoritmer er skrevet på nytt i dette prosjektet. Personene og verkene de bygger på er kreditert,
 med lenker, i `generators/credits.js` og under «Takk og kilder» i programmet.
+
+## Veiledningen
+
+Teksten, skjermbildene og eksempelbildene i `docs/guide` og `assets/guide` er laget til dette prosjektet.

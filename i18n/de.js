@@ -4816,5 +4816,6 @@ export const DE = [
 "Ring",
 "Stadt",
 "Op-Art",
-"Pintograph"
+"Pintograph",
+"Wie im Programm"
 ];

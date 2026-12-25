@@ -4816,5 +4816,6 @@ export const DA = [
 "Ringen",
 "By",
 "Op-art",
-"Pintograf"
+"Pintograf",
+"Samme som i programmet"
 ];

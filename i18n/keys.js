@@ -4817,5 +4817,6 @@ export const KEYS = [
 "Ringen",
 "By",
 "Op-art",
-"Pintograf"
+"Pintograf",
+"Samme som i programmet"
 ];

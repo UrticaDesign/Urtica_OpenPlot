@@ -4816,5 +4816,6 @@ export const EN = [
 "The Ring",
 "City",
 "Op art",
-"Pintograph"
+"Pintograph",
+"Same as in the app"
 ];

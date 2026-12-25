@@ -4816,5 +4816,6 @@ export const SV = [
 "Ringen",
 "Stad",
 "Opkonst",
-"Pintograf"
+"Pintograf",
+"Samma som i programmet"
 ];

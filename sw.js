@@ -1,9 +1,14 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = '0a1a9b681f77';
+const VERSION = '4f724a7e0522';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
+// Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
+const GUIDE = 'urtica-openplot-guide-a1ec40bdbaa6';
+const GUIDES = ["assets/guide/veiledning-nb.pdf",
+  "assets/guide/vejledning-da.pdf",
+  "assets/guide/guide-en.pdf"];
 const P5_URL = 'https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js';
 const FILES = ["./",
   "index.html",
@@ -207,8 +212,11 @@ const FILES = ["./",
   "generators/wireframe3d.js",
   "generators/worldMap.js",
   "i18n/da.js",
+  "i18n/de.js",
   "i18n/en.js",
   "i18n/keys.js",
+  "i18n/nb.js",
+  "i18n/sv.js",
   "vendor/opentype.mjs",
   "vendor/qrcode.mjs",
   "assets/icon/urtica-openplot-180.png",
@@ -218,10 +226,7 @@ const FILES = ["./",
   "assets/icon/urtica-openplot-512.png",
   "assets/icon/urtica-openplot.ico",
   "assets/urtica-design-logo.png",
-  "assets/demo-ammonite.jpg",
-  "assets/guide/veiledning-nb.pdf",
-  "assets/guide/vejledning-da.pdf",
-  "assets/guide/guide-en.pdf"];
+  "assets/demo-ammonite.jpg"];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -242,6 +247,19 @@ self.addEventListener('install', (e) => {
       } catch {
         /* p5 lagres neste gang appen er på nett */
       }
+      // Mangler en PDF, installeres appen likevel. Den hentes da fra nettet når den trengs
+      const g = await caches.open(GUIDE);
+      await Promise.all(
+        GUIDES.map(async (f) => {
+          try {
+            if (await g.match(f)) return;
+            const res = await fetch(new Request(f + '?v=a1ec40bdbaa6', { cache: 'reload' }));
+            if (res.ok) await g.put(f, res);
+          } catch {
+            /* hentes neste gang */
+          }
+        })
+      );
       await self.skipWaiting();
     })()
   );
@@ -250,7 +268,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     (async () => {
-      for (const k of await caches.keys()) if (k.startsWith('urtica-openplot-') && k !== CACHE && k !== RUNTIME) await caches.delete(k);
+      for (const k of await caches.keys()) if (k.startsWith('urtica-openplot-') && k !== CACHE && k !== RUNTIME && k !== GUIDE) await caches.delete(k);
       await self.clients.claim();
     })()
   );
@@ -272,12 +290,12 @@ self.addEventListener('fetch', (e) => {
     (async () => {
       // Programfilene fra denne utgavens lager først, så eventuelle data hentet underveis
       const opts = { ignoreSearch: same && (req.mode === 'navigate' || url.searchParams.has('v')) };
-      const hit = (await (await caches.open(CACHE)).match(req, opts)) || (await (await caches.open(RUNTIME)).match(req));
+      const hit = (await (await caches.open(CACHE)).match(req, opts)) || (await (await caches.open(GUIDE)).match(req)) || (await (await caches.open(RUNTIME)).match(req));
       if (hit) return hit;
       try {
         const res = await fetch(req);
         // Kartdata og andre filer som hentes ved bruk, lagres også, så de virker uten nett neste gang
-        if (res.ok && same) (await caches.open(RUNTIME)).put(req, res.clone());
+        if (res.ok && same) (await caches.open(url.pathname.includes('/assets/guide/') ? GUIDE : RUNTIME)).put(req, res.clone());
         return res;
       } catch (err) {
         if (req.mode === 'navigate') return (await caches.match('./')) || Response.error();

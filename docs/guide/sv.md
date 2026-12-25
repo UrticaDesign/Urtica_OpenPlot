@@ -1,0 +1,586 @@
+# Bruksanvisning
+
+Urtica OpenPlot gör teckningar som en pennplotter kan rita. Du väljer en algoritm, justerar den tills du gillar resultatet och laddar ner en fil i rätt storlek. Allt sker i din webbläsare.
+
+Om du är ny kan du läsa kapitel 1 och göra den första teckningen. Resten av kapitlen kan du läsa när du behöver dem. Namn på knappar och inställningar står med **fet stil** och är desamma som i programmet.
+
+## Gör din första teckning {#start}
+
+1. Öppna [urticadesign.github.io/Urtica_OpenPlot](https://urticadesign.github.io/Urtica_OpenPlot/).
+2. Välj språk i menyn 🌐 högst upp.
+3. Välj en algoritm i den gröna rutan högst upp till vänster. [[gen:mathCurves]] är en bra början.
+4. Tryck på [[🎲 Tilfeldig design]] några gånger tills du ser något du gillar.
+5. Dra i två eller tre reglage under [[Innstillinger for algoritmen]] och se vad som händer på arket.
+6. Tryck på [[▶ Simuler]] under teckningen för att se hur plottern kommer att rita den.
+7. Tryck på [[Eksporter SVG]]. Filen hamnar bland dina hämtade filer.
+8. Öppna filen i Inkscape och plotta den. Stegen finns i [Plotta med iDraw och Inkscape](#plott).
+
+> A4-papper och en kulspetspenna är ett bra sätt att börja.
+
+### Så är skärmen uppdelad {#skjermen}
+
+{{shot:overview}}
+
+| Nr | Del | Vad du gör där |
+|---|---|---|
+| 1 | Välj algoritm | Sök, välj tema och välj vad som ska ritas. ☆ lägger algoritmen överst i listan nästa gång. |
+| 2 | Inställningar | Allt som kan justeras. Tryck på en rubrik för att öppna en sektion. |
+| 3 | Arket | Visar teckningen som den blir på papperet. Den streckade linjen är marginalen. |
+| 4 | Verktyg på arket | Zoom, simulering, jämförelse och suddgummi. Knapparna ändras efter vilken algoritm du använder. |
+| 5 | Siffror om plotten | Antal linjer och pennlyft, meter streck och beräknad plottid. |
+| 6 | Nedladdning | SVG, PDF och PNG. [[Mer ▾]] visar alla format. |
+
+Nyp med två fingrar eller använd mushjulet för att zooma. [[Hele arket]] visar hela papperet igen. Dra i skiljelinjen mellan panelen och arket för att ändra panelens bredd, och dubbelklicka på den för att få tillbaka den vanliga bredden. På mobilen står teckningen högst upp, och knappen ⇕ ändrar höjden på den.
+
+### Enkel eller alla inställningar {#niva}
+
+Högst upp i panelen väljer du [[🌱 Enkel]] eller [[🛠 Alle innstillinger]]. Enkel visar det viktigaste. Teckningen är densamma, och inget går förlorat när du byter. Om en inställning i bruksanvisningen inte syns hos dig, byt till [[🛠 Alle innstillinger]].
+
+Knappen ❔ döljer eller visar förklaringarna under inställningarna. Letar du efter något särskilt, skriv det i fältet [[Søk i innstillingene]].
+
+## Välj och justera en algoritm {#algoritme}
+
+### Hitta rätt algoritm {#finn}
+
+Temaknapparna [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] och [[Maling, tekst og verktøy]] gör listan kortare. Du kan också söka på namn eller på det algoritmen gör. Under listan finns en kort beskrivning. [Alla algoritmer](#alle) visas med exempelbilder längst bak i bruksanvisningen.
+
+| Du vill ha | Prova |
+|---|---|
+| En lugn, matematisk figur | [[gen:mathCurves]], [[gen:harmonograph]], [[gen:spirograph]] |
+| Ett mönster som fyller arket | [[gen:truchet]], [[gen:celticKnot]], [[gen:voronoi]] |
+| Något organiskt | [[gen:flowField]], [[gen:differentialGrowth]], [[gen:phyllotaxis]] |
+| Ett foto som teckning | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
+| En karta över en plats du känner till | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
+| Text, brev eller kort | [[gen:textFrame]] |
+| Något att måla med pensel | [[gen:brushStrokes]], [[gen:paintFromImage]] |
+
+### Justera med reglagen {#glidebrytere}
+
+- Reglagen går från lite till vänster till mycket till höger.
+- Tryck på siffran för att skriva in ett värde. Det kan också ligga utanför reglagets område.
+- ⚠ under en inställning betyder att värdet gör beräkningen tung.
+- ☆ vid en inställning samlar den under [[★ Favoritter]].
+- [[↶ Angre]] går ett steg bakåt, ↷ går framåt igen, och [[⟲ Nullstill]] ställer tillbaka allt till början. Även en återställning kan ångras.
+
+### Tärningen och seed {#seed}
+
+Många algoritmer använder slump, och du kan styra den på två sätt:
+
+- **Tärningen** ([[🎲 Tilfeldig design]]) väljer nya inställningar. Det du har låst med 🔒 eller ändrat själv behålls. [[Glem mine endringer]] släpper dem fria igen, utom det som är låst.
+- **Seed** är talet som startar slumpen. Ett nytt tal ger en ny variant i samma stil. Samma seed och samma inställningar ger alltid exakt samma teckning.
+
+Vissa algoritmer är ren matematik eller följer en bild. Där ändrar seed ingenting, och programmet talar om det.
+
+### Jämför två varianter {#sammenlign}
+
+Tryck på [[⇄ Sammenlign]] för att spara teckningen som variant A. Ändra något och tryck igen för att se A och den nya sida vid sida. Sedan väljer du vilken du vill använda.
+
+### Lägg flera teckningar ovanpå varandra {#lagstabel}
+
+1. Gör den första teckningen.
+2. Tryck på [[+ Legg til lag oppå]] och välj en ny algoritm.
+3. Tryck på ett lager i listan för att redigera det. Kryssrutan slår på och av lagret.
+4. Under [[Plassering på arket]] kan varje lager flyttas, roteras och göras mindre, så att flera designer kan stå sida vid sida.
+
+Varje lager får ett eget lagernummer i filen och kan plottas med en egen penna. När **[[Behold forrige algoritme som lag når du bytter]]** är ikryssad läggs en ny algoritm ovanpå i stället för att ersätta den gamla.
+
+### Tips för några algoritmer {#tips}
+
+- **[[gen:celticKnot]]:** Välj en [[Stil]] först. Tryck på [[✂ Endre knuten]] under teckningen, och tryck på en korsning för att göra den till en vändning. Tryck en gång till för att ångra.
+- **[[gen:spaceFilling]]:** Börja med få nivåer. Varje nivå gör linjen mycket längre.
+- **[[gen:harmonograph]]:** Små ändringar i stämningen ger helt nya figurer.
+- **[[gen:landscape]] och de andra påhittade världarna:** Byt seed tills du gillar platsen. Justera sedan detaljerna.
+- **[[gen:physarum]] och [[gen:reactionDiffusion]]:** Tar tid att beräkna. Hitta uttrycket med låg detalj, och öka detaljen till sist.
+- **[[gen:jigsaw]] och [[gen:calendar]]:** Kan läggas som lager ovanpå en annan design.
+
+## Från bild till teckning {#bilde}
+
+{{shot:image}}
+
+1. Välj temat [[Bilde]] och en algoritm.
+2. Tryck på fältet under [[Bilde]] och välj en bild, eller dra dit bilden. Den senaste bilden sparas på din enhet.
+3. Tryck på [[✨ Foreslå innstillinger ut fra bildet]]. Programmet läser bilden och ställer in lämpliga startvärden. Under knappen står det varför, och vilka andra algoritmer som också passar.
+4. Finjustera med reglagen.
+5. Zooma in och titta på strecken, och kontrollera plottiden högst upp.
+6. Ladda ner SVG.
+
+### Välj algoritm efter bilden {#bildevalg}
+
+| Din bild | Algoritmer som passar | Undvik |
+|---|---|---|
+| Streckteckning, gravyr eller handstil | [[gen:centerline]] | Oskarpa foton och brus |
+| Porträtt eller motiv mitt i bilden | [[gen:photoSketch]], [[gen:spiralPortrait]], [[gen:concentricRings]] | Små detaljer långt från mitten |
+| Tydligt ljus och skugga | [[gen:stippling]], [[gen:halftone]], [[gen:tspArt]] | Grå bakgrund med mycket struktur |
+| Mjuka övergångar | [[gen:crossHatching]], [[gen:flowHatching]], [[gen:imageFlow]] | Platta, grå bilder |
+| Tydliga färgytor eller logotyp | [[gen:vectorize]], [[gen:connectedSketch]] | Många nästan lika färger |
+| Enkelt motiv med mörka konturer | [[gen:stringArt]], [[gen:greedyLines]] | Många små detaljer |
+| Ikon eller litet motiv med få toner | [[gen:crossStitch]] | Detaljrika foton |
+
+### Förbered bilden {#bildeklar}
+
+Öppna [[Bildejustering (beskjæring, bakgrunn, tone …)]] under bilden.
+
+- **Beskär** till motivet så att det fyller arket.
+- **Bakgrund:** [[Fjern bakgrunn (papirtone, skygger)]] hjälper när bakgrunden är ljus och jämn.
+- **Ton:** Mörka områden får många streck. Är teckningen för mörk, öka [[Hvitpunkt: så mye av det lyseste blir helt hvitt|short]]. Är den för blek, öka [[Svartpunkt: så mye av det mørkeste blir helt mørkt|short]].
+- **Kontroll:** [[Vis bildet under (kun skjerm)]] visar fotot svagt under strecken. Det kommer inte med i filen.
+- **Invertering** ger vita streck på svart papper. Använd då en vit gelpenna eller någon annan täckande penna.
+
+### Ta bort något från bilden {#viskelaer}
+
+Tryck på [[Viskelær]] under teckningen och måla över det som ska bort. [[Gjenopprett]] målar tillbaka det. [[⤡ Krymp til det som er igjen]] beskär bilden till motivet. Tryck på [[✓ Ferdig]] när du är klar. Teckningen beräknas på nytt från den suddade bilden.
+
+Vill du ta bort streck i själva teckningen, använd [[Visk linjer]] eller [[Fjern hele linjer]] i en algoritm utan bild.
+
+### Lyft fram eller dämpa ett område {#tone}
+
+Blir ett område nästan tomt, eller för tätt, kan du måla på det:
+
+- [[✚ Forsterk]] ger fler streck eller prickar där du målar.
+- [[− Demp]] ger färre.
+- [[○ Fjern maling]] tar bort det du har målat.
+
+Algoritmen ritar området på nytt i samma stil som resten. Ställ in [[Størrelse]], [[Styrke]] och [[Myk kant]] längst ner. På iPad målar Apple Pencil direkt, medan två fingrar zoomar och flyttar. Det målade följer med när du byter algoritm, men försvinner när du laddar in en ny bild. I [[gen:centerline]] och [[gen:imageTopography]] har verktyget liten verkan.
+
+### Mittlinje: streckteckningar och gravyrer {#midtlinje}
+
+[[gen:centerline]] lägger en linje mitt i varje streck. Välj [[Bildetype]] först, till exempel ren streckteckning, foto av boksida eller kopparstick. Algoritmen kan också lägga ny skuggning på ett eget lager:
+
+- Välj skuggning eller korsskuggning under [[Skravering]].
+- [[Mengde skravering]] och [[Tonekontrast]] bestämmer hur mörkt det blir.
+- [[Vinkelvariasjon (°)|short]], [[Håndskjelving (mm)|short]] och [[Bue i strøkene]] gör skuggningen mer handritad. Med värdet 0 blir den jämn och mekanisk.
+
+### En sammanhängande linje {#sammenhengende}
+
+[[gen:connectedSketch]] gör varje färg i bilden till ett lager där alla streck hänger ihop. Det passar för linjebroderi och för plottning nästan utan pennlyft.
+
+1. Välj [[Antall farger fra bildet (lag)]]. Den ljusaste färgen räknas som papper.
+2. Ställ in [[Minste avstand mellom linjene, i mørke områder (mm)|short]] så att mörka områden inte blir för täta, och [[Største avstand mellom linjene, i lyse områder (mm)|short]] så att även ljusa områden får linjer.
+3. Välj under [[Trådene går]] om trådarna mellan färgfläckarna ska följa konturerna, gå dolda under mörkare färger eller ta den kortaste vägen.
+4. Tryck på [[🧵 Tråder]] under teckningen för att se trådarna streckade, med längd. Tryck på en tråd för att välja den, eller dra den dit den ska gå. Du kan också koppla den till en annan fläck eller ta bort den.
+
+Panelen visar om varje lager är en sammanhängande linje. Resultatet laddas ner som SVG. Vill du ha hela bilden som en linje utan korsningar, använd [[gen:tspArt]].
+
+## Kartor och turer {#kart}
+
+### Gör en karta {#kartlag}
+
+1. Välj temat [[Kart]] och en kartalgoritm.
+2. Välj en plats under [[Område]] i sektionen [[Kart]]. Till de färdiga områdena följer höjddata med.
+3. Öppna [[Område, målestokk, form og pynt]] och ställ in radie eller skala, form och vad som ska skrivas på kartan.
+4. Vill du ha en annan plats, sök efter den och tryck på [[Hent kartdata]]. Sökningen täcker Norge, Sverige och Danmark.
+
+| Karta | Data den behöver |
+|---|---|
+| [[gen:topoContours]], [[gen:terrainJoy]], [[gen:reliefMap]], [[gen:riverMap]] | Höjddata, följer med de färdiga områdena |
+| [[gen:streetMap]], [[gen:figureGround]] | Gatudata, hämtas på nätet eller från en fil |
+| [[gen:gpxTrack]] | En GPX-fil från en tur |
+| [[gen:orienteeringMap]] | Höjddata. Stigar och öppen mark behöver också gatudata |
+| [[gen:seaChart]] | Ett kustområde. Inte för navigering |
+| [[gen:worldMap]] | Ingenting, allt följer med |
+
+### Hämta gatudata själv {#osm}
+
+Fungerar inte [[Hent kartdata]] kan du ladda ner en fil och använda den:
+
+1. Gå till [openstreetmap.org](https://www.openstreetmap.org/) och hitta platsen.
+2. Välj export i menyn högst upp, och välj området manuellt om det behövs.
+3. Ladda ner filen `map.osm`. Är området för stort, välj ett mindre eller använd [overpass-turbo.eu](https://overpass-turbo.eu/).
+4. Välj det färdiga område som täcker platsen i Urtica OpenPlot, så får du höjddata också.
+5. Tryck på [[Last opp kartfil (.gpx, .osm, .geojson)]] och välj filen.
+
+I overpass-turbo klistrar du in den här frågan, kör den och exporterar resultatet som GeoJSON eller rå OSM-data. Ta bort raden med `building` om området är större än några kilometer.
+
+```
+[out:json][timeout:90];
+(
+  way["highway"]({{bbox}});
+  way["railway"]({{bbox}});
+  way["waterway"]({{bbox}});
+  way["natural"~"^(water|coastline)$"]({{bbox}});
+  relation["natural"="water"]({{bbox}});
+  way["leisure"="park"]({{bbox}});
+  way["building"]({{bbox}});
+);
+out geom;
+```
+
+### Rita en tur {#gpx}
+
+1. Exportera turen som GPX från din turapp, till exempel Strava, Garmin Connect eller Komoot.
+2. Välj [[gen:gpxTrack]] och ladda upp filen. Kartan flyttar sig till turen.
+3. Välj [[Bakgrunn]]: höjdkurvor, gator eller kustlinje.
+4. Slå på eller av [[Høydeprofil nederst]].
+
+> Klipp bort början och slutet av spåret innan du delar kartan, om turen började hemma.
+
+### Använd en gammal karta eller ett flygfoto {#kartbilde}
+
+Välj [[gen:mapFromImage]] och ladda upp bilden under [[Bilde]]. Varje färg blir ett lager. Smala streck blir en linje, och ytor får kontur och fyllning. Hamnar två saker i samma färg, öka antalet färger. Skanna eller fotografera rakt uppifrån, utan reflexer.
+
+### Egna data och QGIS {#qgis}
+
+Du kan lägga skyddade områden, artfynd eller egna platser på kartan med en GeoJSON-fil. I QGIS högerklickar du på lagret, exporterar objekten som GeoJSON och väljer koordinatsystemet EPSG:4326 (WGS 84). Får du ett meddelande om koordinaterna är filen troligen sparad i UTM och måste exporteras på nytt.
+
+En färdig karta från QGIS kan också exporteras som SVG och öppnas med [[gen:vectorImport]].
+
+| Data | Källa |
+|---|---|
+| Skyddade områden i Norge | [Miljødirektoratet](https://kartkatalog.miljodirektoratet.no/MapService/Details/vern) |
+| Artfynd i Norge | [Artskart, Artsdatabanken](https://artskart.artsdatabanken.no/) |
+| Höjddata i Norge | [Høyde DTM1, Kartverket](https://data.norge.no/en/datasets/1a7327eb-1fa5-3432-8dea-fc198a5ede13/hoyde-dtm1) |
+| Natur och miljö i Danmark | [Danmarks Miljøportal](https://miljoeportal.dk/en/danmarks-miljoeportal-s-systems/arealdata) |
+
+Publicera inte exakta platser för sällsynta arter. Kontrollera licensen för varje datamängd, och skriv källan på kartan. Källtexten för OpenStreetMap och höjddata läggs in automatiskt och bör stå kvar när kartan delas eller säljs.
+
+## Stjärnor, ljud och morse {#stjerner}
+
+### Stjärnhimlen en viss dag {#stjernekart}
+
+Välj [[gen:starMap]] och ange plats, datum, klockslag och tidszon. Kartan visar himlen som du ser den när du ligger på rygg, med norr uppåt och öster till vänster. Plats och datum skrivs under kartan. Allt beräknas utan nät.
+
+### Rita ett ljud {#lyd}
+
+1. Välj [[gen:audioWave]].
+2. Ladda upp en ljudfil under [[Lyd]], eller tryck på [[● Ta opp]].
+3. Välj [[Uttrykk]], till exempel ljudvåg, spiral, spektrogram eller rytmprickar.
+4. Välj vilken del av ljudet som ska ritas med [[Start (sekunder)|short]] och [[Lengde (sekunder)|short]].
+
+Ljud kan också göra vågor i strecken i andra algoritmer. Välj typen ljud under [[Streker: forstyrrelser, hjørner og noder]].
+
+### Skriv med morse {#morse}
+
+Välj [[gen:morseCode]] och skriv texten. Den kan stå i rader, ringar eller en spiral. Med [[🎤 Snakk inn]] kan du säga texten i stället, i webbläsare som stöder det. Då skickas ljudet till webbläsarens leverantör för att tolkas.
+
+## Text, handstil och brev {#tekst}
+
+Allt detta finns i [[gen:textFrame]].
+
+### Skriv en text {#skriv}
+
+Skriv i textfältet och välj [[Skrift]]. De inbyggda typsnitten har ett streck per bokstav och är gjorda för plotter. Lägg texten ovanpå en annan design med [[+ Legg til lag oppå]].
+
+### Använd en egen typsnittsfil {#skriftfil}
+
+1. Välj typsnitt från fil under [[Skrift]].
+2. Ladda upp en TTF-, OTF- eller WOFF-fil under [[Skrift og håndskrift]].
+3. Välj [[Fyll i bokstavene]], till exempel parallella linjer. Kanten runt bokstäverna kan slås av.
+
+Använd bara typsnitt som du får använda. Typsnitt med SIL Open Font License, till exempel från Google Fonts, kan användas fritt i egna teckningar.
+
+### Använd din egen handstil {#handskrift}
+
+1. Tryck på [[✍ Tegn din egen håndskrift]].
+2. Rita varje bokstav mellan hjälplinjerna med finger, penna eller mus.
+3. Välj egen handstil under [[Skrift]].
+4. Vill du ha sammanhängande skrift, slå på det. Det blir finast när varje bokstav börjar vid grundlinjen till vänster och slutar till höger.
+
+Ladda ner handstilen som fil, så att du har den kvar och kan använda den på en annan dator.
+
+### Brev, kort och kuvert {#brev}
+
+Välj en [[Mal]]. Fyll i avsändare, mottagare och hälsning, så placeras de rätt. Fälten `{dato}`, `{år}`, `{mottaker}` och `{avsender}` byts ut mot innehållet. Kuvert finns som pappersformat (C4, C5, C6 och DL) under [[Papir & layout]].
+
+## Papper, penna och färger {#papir}
+
+### Välj papper {#papirvalg}
+
+Under [[Papir & layout]] väljer du format, stående eller liggande, marginaler och papperstyp. Du kan också skriva in ett eget format i millimeter. Pappersfärgen visas på skärmen, så att du ser hur pennfärgerna fungerar. Programmet börjar alltid med ett vitt ark.
+
+### Välj penna {#pennvalg}
+
+Under [[Penntype, pensel og maling]] väljer du vad som sitter i plottern. Valet ställer in lämpliga värden och ger råd. [[Pennetykkelse (mm)]] väljer du under [[Penn, lag & forhåndsvisning]]. Mät gärna på ett provstreck.
+
+[[Profil for penn og papir]] sparar papper och penna tillsammans. Välj en färdig profil eller spara en egen. När kontrollen är på säger programmet till om strecken ligger för tätt för pennan eller papperet.
+
+### Använd flera färger {#farger}
+
+1. Öka [[Antall lag]] under [[Penn, lag & forhåndsvisning]].
+2. Välj en färg för varje lager, eller välj ett färdigt pennset.
+3. Välj [[Lagfordeling (hvilken penn tegner hva)]] om färgerna ska fördelas på ett annat sätt, till exempel varannan linje eller i zoner.
+4. Slå på [[Registreringsmerker (på hvert lag)]] under [[Ramme & merker]] om pennorna måste träffa exakt.
+
+Tryck på ett lager i översikten på arket för att dölja det på skärmen. Filen får alltid med alla lager.
+
+[[Fargehjelp]] föreslår färger som passar ihop, hämtar färger från en bild och säger till om färger som blir svåra att se på papperet. Ljusa färger bör plottas före mörka.
+
+### Harmoniska proportioner {#proporsjoner}
+
+Under [[Harmoniske proporsjoner]] kan du placera och forma teckningen efter gyllene snittet, tredjedelsregeln och flera andra regler. Hjälplinjerna visas bara på skärmen. Här finns också [[Symmetri]], som speglar eller upprepar teckningen runt mitten.
+
+## Form, streck och fyllning {#form}
+
+### Rita mönstret inuti en form {#formvalg}
+
+1. Öppna [[Form (avgrens mønsteret)]] och välj en form, till exempel hjärta, blad eller ett ord.
+2. Välj om mönstret ska ritas inuti formen, utanför eller på båda ställena.
+3. Välj [[Ved formens kant]]: linjerna kan klippas, eller vända och följa kanten.
+4. Justera storlek, rotation och placering.
+
+Du kan använda en egen form från en SVG-fil eller en bild. En svart form på vit bakgrund fungerar bäst. [[Mange former på arket]] ger ett rutnät eller en spridning av former.
+
+### Ändra strecken {#streker}
+
+[[Streker: forstyrrelser, hjørner og noder]] fungerar på alla algoritmer.
+
+| Du vill | Använd |
+|---|---|
+| Få en handritad känsla | Handdarrning eller brus under [[Forstyrrelse 1]] |
+| Böja hela teckningen | Vågor, virvel, lins eller ringar på vatten |
+| Runda av skarpa hörn | [[Avrunding av hjørner]] |
+| Få en tjockare linje än pennan ger | [[Tykkere strek]] |
+| Rita varje linje dubbelt | [[Doble og flere streker]] |
+| Sätta prickar eller ringar i hörnen | [[Noder i streken]] |
+
+Upp till tre störningar kan läggas ovanpå varandra. De kan begränsas till en del av arket.
+
+### Fyll ytor med mönster {#fyll}
+
+1. Öppna [[Fyll og skravering]] och välj design och fyllning, eller bara fyllning, under [[Vis]].
+2. Välj [[Hva fylles]]: rummen mellan strecken, slutna former, formen eller hela området.
+3. Välj [[Fyllmønster]], [[Avstand (mm)]] och [[Vinkel (°)]].
+4. Under [[Tetthet]] kan fyllningen bli tätare på vissa ställen än på andra.
+
+Fyllningen får ett eget lager. Går det långsamt, öka [[Minste form som fylles (mm²)]].
+
+> Avståndet mellan fyllningens streck bör inte vara mindre än pennans bredd. Annars kan papperet bli blött och slitet.
+
+## Ram, märken, signatur och kopior {#ramme}
+
+- **Ram:** Slå på [[Vis ramme]] under [[Ramme & merker]] och välj [[Rammestil]]. Ramen kan ligga runt motivet eller längs arkets kant.
+- **Märken:** Samma sektion har skärmärken, vikmärken, hål för ringpärm, klipplinje och en QR-kod med inställningarna. Prova att skanna QR-koden innan du plottar mycket.
+- **Signatur:** Slå på [[Skriv signatur i margen]] under [[Signatur]]. `{år}`, `{dato}` och `{seed}` fylls i. Du kan också ladda upp din egen namnteckning som SVG.
+- **Flera kopior:** [[Flere kopier på arket]] fördelar teckningen i rader och kolumner, till exempel för kort. Varje kopia kan vara likadan eller en ny variant. Klippmärkena ligger på ett eget lager.
+- **Utställning:** [[Utstilling og vegg]] under [[Papir & layout]] ger passepartout, optisk mitt och flera paneler på samma ark.
+
+## Pensel och färg {#maling}
+
+1. Välj pensel, penselpenna eller doppenna som [[Penntype]] under [[Penntype, pensel og maling]].
+2. Slå på [[Dypp pennen i kar med maling eller blekk]].
+3. Välj hur ofta plottern ska doppa. 40 till 80 mm streck passar för doppenna, och 100 till 250 mm för pensel med akvarell.
+4. Välj var kopparna står. De måste stå inom plotterns räckvidd men utanför teckningen. [[⇲ Gjør plass til karene i margen]] ökar marginalen precis lagom.
+5. Slå på [[Tegn plasseringen av karene på eget lag]], och plotta det lagret först med blyerts. Ställ kopparna på märkena.
+6. Prova på ett testark innan du använder bra papper.
+
+Ljusa färger målas först. Du kan be om paus före varje lager så att färgen hinner torka. Pausen och farten skrivs som koder i lagernamnet, se [Koder i lagernamnen](#koder).
+
+**[[gen:paintFromImage]]** delar in en bild i några få målarfärger, en per lager, med drag som följer formen. **[[gen:paintByNumber]]** ritar konturer och siffror som du målar själv, eller låter plottern måla ytorna. Båda ger en färgnyckel med blandningsråd.
+
+## Förbered och simulera plotten {#klargjor}
+
+### Gör plotten kortare {#optimaliser}
+
+Under [[Plotter-optimalisering]] är det viktigaste påslaget från början: dubbla linjer tas bort, linjer som möts slås ihop och ordningen blir så kort som möjligt. Låt det vara på. Tar plotten ändå lång tid, prova detta:
+
+- Välj färre linjer eller större avstånd i algoritmen.
+- Ställ in [[Linjer som henger sammen]] på ett drag, så att pennan lyfts mer sällan.
+- Välj den grundliga varianten av [[Sortering]].
+- Dela en lång plott i flera filer med [[Del opp lange plott: høyst minutter per fil (0 = av)|short]].
+
+[[Plottehastighet (mm/s)]] påverkar bara den beräknade tiden, inte plotterns fart. Ställ in den på det du använder, så stämmer tiden bättre.
+
+### Se plotten innan du börjar {#simuler}
+
+{{shot:sim}}
+
+Tryck på [[▶ Simuler]]. Pricken visar pennan: röd när den ritar och vit när den är lyft. Under [[Simulering av plottet]] väljer du fart, lager och vy:
+
+- **Luftrörelser** visar var pennan flyttar sig utan att rita.
+- **Bläck på papper** visar ungefär hur pennan kommer att se ut.
+- **Ordningen i färger** går från blått först till rött sist.
+- **Täthet** visar var pennan går över samma ställe flera gånger. Mycket rött betyder att papperet kan bli blött eller slitet. Öka avståndet mellan strecken.
+
+## Ladda ner {#lastned}
+
+| Tangent | Knapp | Använd den till |
+|---|---|---|
+| 1 | [[Eksporter SVG]] | Plottning från Inkscape. Rätt mått i millimeter och ett lager per penna. |
+| 2 | [[PDF med innstillinger]] | Arkiv. Teckningen, alla inställningar och en inställningskod. |
+| 3 | [[PNG]] | Att visa upp eller dela. |
+
+[[Mer ▾]] har fler format: PDF med bara teckningen, en SVG per lager, G-code, HPGL, DXF och flera filer samlade i en zip. Inställningarna för dem finns under [[Eksport til andre formater]].
+
+På iPad och iPhone hittar du filerna i appen Filer. Har du installerat programmet öppnas delningsbladet, där du kan spara i Filer. Firefox öppnar PDF-filer i en ny flik när de har sparats. Det kan ändras i inställningarna i Firefox, under program och PDF.
+
+### Ge designen ett namn {#navn}
+
+Skriv ett namn i fältet [[Designnavn]] under algoritmvalet. Kallar du den ”Fågel i skog” heter filerna `Fågel-i-skog_v01.svg`, `.pdf` och `.png`. När du ändrar designen får nästa nedladdning `v02`. Under [[Versjoner]] kan du ta fram en tidigare version. Bilden sparas inte i versionen och måste laddas in på nytt.
+
+Utan designnamn används algoritm, format, seed, datum och tid. Du kan göra en egen mall under [[Filnavn]].
+
+## Plotta med iDraw och Inkscape {#plott}
+
+Stegen passar också för AxiDraw, NextDraw och andra plottrar som styrs från Inkscape.
+
+### Före den första plotten {#forste}
+
+1. Installera Inkscape och tillägget som följer med plottern. Följ tillverkarens anvisningar.
+2. Plotta [[gen:penTest]] med den penna och det papper du ska använda. Se [Läs av testarket](#testark).
+
+### Plotta en teckning {#plottsteg}
+
+1. Välj samma pappersformat i Urtica OpenPlot som arket du lägger i plottern.
+2. Ladda ner SVG och öppna filen i Inkscape. Kontrollera att dokumentet har rätt storlek.
+3. Tejpa fast arket i alla hörn. På A3 bör du också tejpa längs kanterna.
+4. Sätt pennan i hemläget, vanligen högst upp till vänster.
+5. Ställ in höjden. Med pennan uppe ska den gå fri från arket, och med pennan nere ska den nätt och jämnt röra vid det.
+6. Öppna iDraw-tillägget. Har teckningen flera lager, välj fliken för lager och skriv lagernummer 1.
+7. Plotta. Byt penna, skriv nästa lagernummer och plotta igen utan att flytta arket.
+
+### Fart och tryck {#fart}
+
+Detta är startvärden. Prova dem på testarket först.
+
+| Penna | Ritfart | Observera |
+|---|---|---|
+| Kulspetspenna | 25 till 40 % | För hög fart ger hackiga streck |
+| Fineliner och gelpenna | 30 till 50 % | 50 till 100 ms paus efter sänkning ger jämnare start |
+| Pensel och doppenna | 10 till 20 % | Sänk långsamt, och vänta 150 till 300 ms så att färgen släpper |
+
+På A3 kan långa rörelser ge svaj. Sänk accelerationen om linjerna skakar.
+
+### Koder i lagernamnen {#koder}
+
+Lagren heter till exempel `1 Lag 1`. Använder du paus eller fart per lager får namnet också koder: `!` betyder paus före lagret, och `+S` följt av ett tal betyder fart i procent. Koderna är gjorda för AxiDraw-programvaran. Det är inte bekräftat att alla versioner av iDraw-tillägget förstår dem, så prova med ett litet ark med två lager först.
+
+### Läs av testarket {#testark}
+
+- **Skuggningen** visar hur tätt linjerna kan ligga innan papperet blir mättat. Använd det avståndet i dina designer.
+- **Cirklarna** ska vara runda och slutna.
+- **Glapp:** Streck som kommer från varsin sida ska mötas på mittlinjen.
+- **Bläckstart:** Visar om pennan ger bläck direkt på korta streck.
+- **Inpassning:** Korsen från varje penna ska ligga ovanpå varandra.
+
+## Spara och dela {#lagre}
+
+- **Spara på enheten:** Skriv ett namn under [[Lagrede oppsett]] och tryck på [[Lagre]]. Välj inställningen och tryck på [[Bruk]] för att hämta den.
+- **Flytta till en annan dator:** Tryck på [[Eksporter som fil]], och importera filen på den andra datorn. En SVG från Urtica OpenPlot kan också importeras.
+- **Dela med andra:** [[Del lenke]] kopierar en länk som öppnar programmet med samma inställningar. [[QR-kode (PNG)]] ger samma sak som bild.
+- **Använd en kod:** Klistra in inställningskoden från en PDF och tryck på [[Bruk koden]].
+
+Det du sparar finns bara i den webbläsare du använder. Spara det viktiga som fil också. Bilder följer inte med i länkar och koder.
+
+## Andra maskiner {#maskiner}
+
+Den här delen är experimentell. Testa alltid i luften eller på en provbit först. Välj [[🛠 Alle innstillinger]] och öppna [[Eksperimentelt: andre makerspace-maskiner]].
+
+| Maskin | Fil | Tänk på |
+|---|---|---|
+| Laserskärare | SVG eller DXF | Snitt är röda och ritsar är blå. Snittbredden ställs in i laserprogrammet. |
+| Vinylskärare | SVG, HPGL eller DXF | Bara slutna former tas med, så att folien kan rensas. |
+| Klistermärken (print and cut) | Zip med tryck och skärlinje | Tillräcklig marginal för hörnmärkena. |
+| Silhouette Cameo | DXF eller SVG | Gratisversionen av Silhouette Studio läser DXF. |
+| CNC-fräs | G-code eller DXF | Varje lager kan ha sitt eget djup. |
+| Broderimaskin | PES, DST eller EXP | Enkla linjeteckningar blir bäst. |
+
+Vill du gå åt andra hållet öppnar [[gen:vectorImport]] en fil från en annan maskin eller ett ritprogram och ritar den med penna. Gör om text till kurvor först. Styr du plottern utan Inkscape finns G-code för GRBL, Marlin och Klipper under [[Eksport til andre formater]].
+
+## Installera och använd utan nät {#installer}
+
+Tryck på [[📲 Installer]] högst upp. Där står stegen för den webbläsare du använder. Appen får en egen ikon och fungerar utan nät efter första starten.
+
+| Enhet | Gör så här |
+|---|---|
+| iPhone och iPad | Öppna adressen i Safari, tryck på Dela-knappen och lägg till den på hemskärmen |
+| Android | Tryck på installationsknappen i Chrome |
+| Windows, macOS och Linux | Tryck på installationsknappen i Chrome eller Edge |
+| Mac med Safari | Lägg till i Dock från Arkiv-menyn (macOS 14 och senare) |
+| Firefox på Windows | Lägg till fliken i aktivitetsfältet från adressfältet |
+| Firefox på Mac och Linux | Använd zip-filen nedan |
+
+**Utan installation:** Under [[Installer som app og bruk uten nett]] kan du ladda ner hela programmet som en fil och öppna den med ett dubbelklick. Zip-filen gör också en ikon på skrivbordet. Packa upp den och läs `LES-MEG.txt`. Använder du Linux, spara filen i hemmappen.
+
+**På macOS 15 och senare** kan installationsfilen stoppas första gången. Stäng meddelandet, gå till Integritet och säkerhet i Systeminställningar och välj att öppna filen ändå.
+
+**Utan nät** fungerar inte platssökning, hämtning av kartdata och kartområden som du inte har öppnat tidigare. I offline-filen saknas också de färdiga kartområdena och demobilden när du är utan nät. Allt annat fungerar.
+
+**Nya utgåvor** kommer automatiskt när du är på nätet. Håller du på med något frågar programmet först. Utgåvan du använder står längst ner i panelen. Har du laddat ner offline-filen måste du ladda ner den på nytt.
+
+## Integritet och rättigheter {#personvern}
+
+### Vad som skickas ut {#data}
+
+Programmet har ingen inloggning och ingen spårning. Bilder, ljud, typsnitt och inställningar stannar i webbläsaren. Det finns två undantag:
+
+- Platssökning och [[Hent kartdata]] skickar sökordet eller kartutsnittet till OpenStreetMap.
+- [[🎤 Snakk inn]] kan skicka ljudet till Google, Microsoft eller Apple, beroende på webbläsaren.
+
+### Innan du delar en fil {#delefil}
+
+SVG-filen innehåller inställningarna, även platsnamn, datum och text du har skrivit. Slå av [[Lagre innstillingene inne i SVG-filen (kan inneholde steder og tekst du har skrevet)|short]] under [[Filnavn]] innan du delar filen offentligt. Länkar, QR-koder och PDF med inställningar innehåller samma uppgifter.
+
+Var försiktig med kartor, turer och stjärnkartor som visar var du bor eller viktiga datum. [[Glem alt som er lagret på denne enheten]] raderar allt som programmet har sparat.
+
+### Bilder du kan använda {#rettigheter}
+
+Använd egna bilder, eller bilder som du får använda. En plotterteckning som görs från en bild räknas som en bearbetning av bilden.
+
+| Märkning | Vad det betyder |
+|---|---|
+| Fri (public domain) eller CC0 | Kan användas fritt, även i saker du säljer |
+| CC BY | Kan användas och säljas när du anger upphovspersonen |
+| CC BY-SA | Som CC BY, men teckningen måste delas med samma licens |
+| NC | Får inte användas kommersiellt |
+| ND | Teckningar gjorda från bilden får inte delas |
+| © eller ingen märkning | Du måste ha tillstånd |
+
+Fråga personer på bilden innan du publicerar eller säljer. Använd inte logotyper och varumärken på saker du säljer. Detta är allmänna råd, inte juridisk rådgivning.
+
+Bra ställen att leta på, där du måste kontrollera licensen för varje bild: [Wikimedia Commons](https://commons.wikimedia.org/), [SMK Open](https://open.smk.dk/), [Rijksmuseum](https://www.rijksmuseum.nl/), [The Met](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access), [Biodiversity Heritage Library](https://www.biodiversitylibrary.org/), [DigitaltMuseum](https://digitaltmuseum.no/) och [Openverse](https://openverse.org/).
+
+Teckningarna du gör är dina.
+
+## Felsökning {#feil}
+
+| Problem | Prova detta |
+|---|---|
+| Arket är tomt | Läs meddelandet på arket. Vissa algoritmer behöver en bild, en kartfil eller en ljudfil. Kontrollera också att lagren inte är dolda. |
+| Beräkningen tar lång tid | Sänk inställningar märkta ⚠, eller tryck på [[Avbryt]]. Använd låg detalj medan du provar dig fram. |
+| Plotten tar för lång tid | Se [Gör plotten kortare](#optimaliser). |
+| Teckningen är för mörk eller för tät | Öka avståndet mellan linjerna, eller använd [[− Demp]] på området. |
+| Ljusa områden blir tomma | Använd [[✚ Forsterk]], eller öka [[Svartpunkt: så mye av det mørkeste blir helt mørkt|short]]. |
+| Bakgrunden kommer med | Slå på [[Fjern bakgrunn (papirtone, skygger)]], eller använd [[Viskelær]]. |
+| Strecken delas upp i små bitar | Öka [[Hold svake streker sammen]] och [[Lukk glipper opp til (mm)|short]] i [[gen:centerline]]. |
+| Många små fläckar | Öka [[Fjern flekker mindre enn (mm²)|short]]. |
+| Seed ändrar ingenting | Algoritmen använder inte slump. Ändra inställningarna i stället. |
+| Kartan saknar gator | Hämta gatudata, se [Hämta gatudata själv](#osm). |
+| Teckningen har fel storlek i Inkscape | Kontrollera pappersformatet i båda programmen, och att filen inte har skalats vid importen. |
+| Färgerna träffar inte varandra | Slå på registreringsmärken, och flytta inte arket mellan lagren. |
+| Kulspetspennan börjar utan bläck | Använd [[Prøvestrek i margen før hvert lag]] eller [[Startsløyfe for kulepenn (mm, 0 = av)|short]]. |
+| Skrivbordsikonen visar webbläsarens logotyp | Följ råden under [[Installer som app og bruk uten nett]]. |
+
+Hittar du ett fel, eller saknar du något? Använd [[Tilbakemelding]] i panelen, eller skriv till [urticaopenplot@gmail.com](mailto:urticaopenplot@gmail.com). Inställningskoden bifogas, så att designen kan göras på nytt.
+
+## Alla algoritmer {#alle}
+
+Programmet har {{count}} algoritmer i {{groups}} grupper. Bilderna visar standardinställningarna.
+
+{{algorithms}}
+
+## Användbara verktyg {#verktoy}
+
+| Du ska göra | Gratis verktyg |
+|---|---|
+| Beskärning och kontrast i bilder | [GIMP](https://www.gimp.org/), [Photopea](https://www.photopea.com/) |
+| Former och namnteckning som SVG | [Inkscape](https://inkscape.org/) |
+| Kortare ljudklipp | [Audacity](https://www.audacityteam.org/) |
+| 3D-modeller (STL) | [Tinkercad](https://www.tinkercad.com/), [Printables](https://www.printables.com/) |
+| Kartor och egna kartdata | [QGIS](https://qgis.org/) |
+| Bearbetning av plotterfiler | [vpype](https://github.com/abey79/vpype) |
+| Hitta fler plotterverktyg | [awesome-plotters](https://github.com/beardicus/awesome-plotters) |
+
+## Källor och licens {#kilder}
+
+Algoritmerna är skrivna från grunden, men bygger på idéer, forskning och konst från många. Tack till alla nedan. Själva programmet har licensen GPL-3.0 (© 2026 Urtica design). Logotypen för Urtica design och ikonen för Urtica OpenPlot ingår inte i licensen.
+
+### Data och kod från andra {#datakilder}
+
+{{datacredits}}
+
+### Källor till algoritmerna {#algokilder}
+
+{{credits}}
+
+### Läs mer {#litteratur}
+
+{{literature}}
