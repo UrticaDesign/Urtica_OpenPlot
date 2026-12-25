@@ -377,6 +377,9 @@
           <button type="button" data-tool="image" title="Dra for å flytte bildet, knip for å zoome bildet">Flytt bildet</button>
           <button type="button" data-tool="erase" title="Mal over det som skal bort fra bildet">Viskelær</button>
           <button type="button" data-tool="restore" title="Mal tilbake det som er visket bort">Gjenopprett</button>
+          <button type="button" data-tool="tone-up" class="tone-btn" title="Mal over et område som skal komme tydeligere fram: algoritmen tegner flere streker eller prikker der, i samme stil som resten">✚ Forsterk</button>
+          <button type="button" data-tool="tone-down" class="tone-btn" title="Mal over et område som skal bli roligere: algoritmen tegner færre streker eller prikker der">− Demp</button>
+          <button type="button" data-tool="tone-erase" class="tone-btn" title="Mal over for å ta bort forsterking og demping">○ Fjern maling</button>
           <button id="btn-erase-done" type="button" class="done" title="Avslutt verktøyet og gå tilbake til visning">✓ Ferdig</button>
         </div>
         <div class="tool-row line-tools">
@@ -390,6 +393,13 @@
           <span id="knot-edit-count" class="zoom-level"></span>
           <button id="btn-knot-clear" type="button" title="Fjern alle egne endringer i knuten">Fjern egne endringer</button>
           <button type="button" class="done" data-tool="view" title="Avslutt og gå tilbake til visning">✓ Ferdig</button>
+        </div>
+        <div class="tool-row tone-tools">
+          <label>Størrelse <input id="tone-size" type="range" min="2" max="60" step="1" /> <output id="tone-size-out"></output></label>
+          <label>Styrke <input id="tone-strength" type="range" min="0.05" max="1" step="0.05" /> <output id="tone-strength-out"></output></label>
+          <label>Myk kant <input id="tone-soft" type="range" min="0" max="1" step="0.05" /> <output id="tone-soft-out"></output></label>
+          <button id="btn-tone-undo" type="button" title="Angre siste penselstrøk">Angre</button>
+          <button id="btn-tone-clear" type="button" title="Fjern all forsterking og demping">Fjern alt</button>
         </div>
         <div class="tool-row brush-tools">
           <label>Pensel <input id="eraser-size" type="range" min="1" max="40" step="0.5" /> <output id="eraser-size-out"></output></label>

@@ -47,6 +47,7 @@ import { ALGO_CREDITS, ENGINE_CREDITS, DATA_CREDITS, DESIGN_CREDITS, creditsFor 
 import { analyzeImage, describeBits as describeImageBits, suggestSettings, rankAlgorithms, IMAGE_NEEDS } from './core/imageAnalysis.js';
 import { ringsFromImage, ringsFromSvgText } from './core/customShape.js';
 import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './core/imageEraser.js';
+import { createToneMask, paintTone, applyTone, countTone, toneOverlayPixels } from './core/toneBrush.js';
 import { MAP_SECTION } from './core/mapContext.js';
 import { MAP_PRESETS, getMapPreset } from './core/mapPresets.js';
 import { lonLatToPixel, haversineM } from './core/geoProjection.js';
@@ -446,6 +447,7 @@ function setImage(img) {
   imageCanvas.height = img.height;
   imageCanvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
   resetEraser();
+  resetTone();
   applyAutoOrientation();
   const thumb = document.getElementById('image-thumb');
   thumb.src = img.thumbnail;
@@ -5580,6 +5582,12 @@ function createSketch(holder) {
           ctx.globalAlpha = tool === 'erase' || tool === 'restore' ? 0.55 : 1;
           ctx.drawImage(tool === 'erase' || tool === 'restore' ? eraser.canvas : eraser.paperCanvas(g), cr.x, cr.y, cr.w, cr.h, 0, 0, pl.w, pl.h);
         }
+        // Penselen: blått = forsterket, gult = dempet (bare mens penselen er valgt)
+        if (toneTool() && tone.mask && tone.mask.count > 0) {
+          ctx.globalAlpha = 0.85;
+          const m = tone.mask;
+          ctx.drawImage(toneOverlay(), cr.x * m.sx, cr.y * m.sy, cr.w * m.sx, cr.h * m.sy, 0, 0, pl.w, pl.h);
+        }
         ctx.restore();
       }
 
@@ -5703,6 +5711,19 @@ function createSketch(holder) {
         p.stroke(tool === 'restore' ? 'rgba(40,140,220,0.9)' : 'rgba(220,40,40,0.9)');
         p.strokeWeight(1.5 / s);
         p.circle(brushCursor[0], brushCursor[1], brushMm());
+      }
+      if (brushCursor && toneTool()) {
+        p.noFill();
+        p.stroke(tool === 'tone-down' ? 'rgba(230,140,0,0.95)' : tool === 'tone-erase' ? 'rgba(90,90,90,0.9)' : 'rgba(28,110,214,0.95)');
+        p.strokeWeight(1.5 / s);
+        p.circle(brushCursor[0], brushCursor[1], toneSizeMm());
+        // Myk kant: indre ring der full styrke slutter
+        const hard = 1 - toneSoftness() * 0.95;
+        if (hard < 0.97) {
+          ctx.setLineDash([2 / s, 2 / s]);
+          p.circle(brushCursor[0], brushCursor[1], toneSizeMm() * hard);
+          ctx.setLineDash([]);
+        }
       }
       p.pop();
     };
@@ -5943,7 +5964,9 @@ function buildSimRow() {
 // Zoom/flytt forhåndsvisningen (to fingre, musehjul eller knapper), flytt/zoom selve bildet,
 // og viskelær som maler bort deler av bildet før det går til generatorene.
 const view = { zoom: 1, panX: 0, panY: 0 };
-let tool = 'view'; // 'view' | 'image' | 'erase' | 'restore' | 'erase-lines' | 'erase-whole'
+let tool = 'view'; // 'view' | 'image' | 'erase' | 'restore' | 'erase-lines' | 'erase-whole' | 'tone-up' | 'tone-down' | 'tone-erase'
+const TONE_TOOLS = new Set(['tone-up', 'tone-down', 'tone-erase']);
+const toneTool = () => TONE_TOOLS.has(tool);
 let brushCursor = null; // [xMm, yMm]
 let redrawQueued = false;
 
@@ -6070,9 +6093,22 @@ function resetEraser() {
   updateEraserButtons();
 }
 
-/** Bildet slik generatorene ser det: visket område er hvitt. */
+/** Bildet slik generatorene ser det: visket område er hvitt, og penselen har forsterket eller dempet. */
 function effectiveImage() {
   const img = currentImage;
+  const base = erasedImage(img);
+  if (!tone.mask || tone.mask.count === 0 || tone.mask.imgW !== img.width || tone.mask.imgH !== img.height) return base;
+  if (!tone.cache || tone.cache.version !== tone.version || tone.cache.baseId !== base.id) {
+    tone.cache = {
+      version: tone.version,
+      baseId: base.id,
+      image: { id: `${base.id}:pensel${tone.version}`, data: applyTone(base.data, img.width, img.height, tone.mask), width: img.width, height: img.height },
+    };
+  }
+  return tone.cache.image;
+}
+
+function erasedImage(img) {
   if (!eraser.mask || eraser.mask.count === 0) return { id: img.id, data: img.data, width: img.width, height: img.height };
   if (!eraser.cache || eraser.cache.version !== eraser.version || eraser.cache.imgId !== img.id) {
     eraser.cache = {
@@ -6082,6 +6118,74 @@ function effectiveImage() {
     };
   }
   return eraser.cache.image;
+}
+
+// --- pensel som forsterker eller demper (Urtica 25. des.). Masken følger bildet, også når algoritmen byttes.
+const tone = { mask: null, cov: null, canvas: null, history: [], version: 0, cache: null, overlayVersion: -1 };
+const toneSizeMm = () => state.globals.toneSizeMm ?? 10;
+const toneStrength = () => state.globals.toneStrength ?? 0.5;
+const toneSoftness = () => state.globals.toneSoftness ?? 0.6;
+
+function resetTone() {
+  if (!currentImage) return;
+  tone.mask = createToneMask(currentImage.width, currentImage.height);
+  tone.cov = new Float32Array(tone.mask.data.length);
+  tone.canvas = document.createElement('canvas');
+  tone.canvas.width = tone.mask.w;
+  tone.canvas.height = tone.mask.h;
+  tone.history = [];
+  tone.version++;
+  tone.cache = null;
+  updateToneButtons();
+}
+
+function toneOverlay() {
+  if (tone.overlayVersion !== tone.version) {
+    tone.canvas.getContext('2d').putImageData(new ImageData(toneOverlayPixels(tone.mask), tone.mask.w, tone.mask.h), 0, 0);
+    tone.overlayVersion = tone.version;
+  }
+  return tone.canvas;
+}
+
+function paintToneAt(aMm, bMm, snap, pressure = 1) {
+  if (!result || !currentImage || !tone.mask) return;
+  const g = state.globals;
+  const b = result.paper.boundsMm;
+  const A = mmToImagePx(aMm[0], aMm[1], currentImage.width, currentImage.height, b, g);
+  const B = mmToImagePx(bMm[0], bMm[1], currentImage.width, currentImage.height, b, g);
+  const r = (toneSizeMm() / 2) * (A.pxPerMmX + A.pxPerMmY) / 2;
+  const mode = tool === 'tone-down' ? 'down' : tool === 'tone-erase' ? 'erase' : 'up';
+  paintTone(tone.mask, tone.cov, snap, A.x, A.y, B.x, B.y, r, { mode, strength: toneStrength(), softness: toneSoftness(), pressure });
+  tone.version++;
+}
+
+function toneUndo() {
+  const prev = tone.history.pop();
+  if (!prev) return;
+  tone.mask.data.set(prev);
+  countTone(tone.mask);
+  tone.version++;
+  updateToneButtons();
+  requestRedraw();
+  scheduleRecompute();
+}
+
+function toneClear() {
+  if (!tone.mask || tone.mask.count === 0) return;
+  tone.history.push(tone.mask.data.slice());
+  tone.mask.data.fill(0);
+  tone.mask.count = 0;
+  tone.version++;
+  updateToneButtons();
+  requestRedraw();
+  scheduleRecompute();
+}
+
+function updateToneButtons() {
+  const u = document.getElementById('btn-tone-undo');
+  const c = document.getElementById('btn-tone-clear');
+  if (u) u.disabled = !tone.history.length;
+  if (c) c.disabled = !tone.mask || tone.mask.count === 0;
 }
 
 /** Tegner maskecanvaset på nytt fra masken (etter angre/nullstill). */
@@ -6234,6 +6338,34 @@ function updateEraserButtons() {
   }
 }
 
+/** Styrke, størrelse og myk kant for penselen, og angre/fjern alt. */
+function bindToneControls() {
+  const sliders = [
+    ['tone-size', 'toneSizeMm', toneSizeMm, (v) => `${v} mm`],
+    ['tone-strength', 'toneStrength', toneStrength, (v) => `${Math.round(v * 100)} %`],
+    ['tone-soft', 'toneSoftness', toneSoftness, (v) => `${Math.round(v * 100)} %`],
+  ];
+  for (const [id, key, get, fmt] of sliders) {
+    const el = document.getElementById(id);
+    const out = document.getElementById(`${id}-out`);
+    if (!el) continue;
+    const fill = () => el.style.setProperty('--fill', `${((el.value - el.min) / (el.max - el.min)) * 100}%`);
+    el.value = get();
+    out.textContent = fmt(get());
+    fill();
+    el.addEventListener('input', () => {
+      fill();
+      state.globals[key] = parseFloat(el.value);
+      out.textContent = fmt(parseFloat(el.value));
+      saveState();
+      requestRedraw();
+    });
+  }
+  document.getElementById('btn-tone-undo')?.addEventListener('click', toneUndo);
+  document.getElementById('btn-tone-clear')?.addEventListener('click', toneClear);
+  updateToneButtons();
+}
+
 function setTool(t) {
   tool = t;
   for (const b of document.querySelectorAll('#stage-tools [data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
@@ -6274,7 +6406,7 @@ function updateStageToolsVisibility() {
     kc.textContent = n ? `${n} endret` : '';
     document.getElementById('btn-knot-clear').disabled = !n;
   }
-  if (!img && (tool === 'image' || tool === 'erase' || tool === 'restore')) setTool('view');
+  if (!img && (tool === 'image' || tool === 'erase' || tool === 'restore' || toneTool())) setTool('view');
   if (!knot && tool === 'knot') setTool('view');
 }
 
@@ -6325,6 +6457,16 @@ function bindStageTools() {
       addEraseMark(mm);
       brushCursor = mm;
       requestRedraw();
+    } else if (toneTool()) {
+      if (!tone.mask) return;
+      const snapshot = tone.mask.data.slice();
+      tone.cov.fill(0);
+      const mm = screenToMm(pt[0], pt[1]);
+      const pressure = penPressure(e);
+      gesture = { type: 'tone', last: mm, snapshot };
+      paintToneAt(mm, mm, snapshot, pressure);
+      brushCursor = mm;
+      requestRedraw();
     } else {
       if (!eraser.mask) return;
       const snapshot = eraser.mask.data.slice();
@@ -6336,7 +6478,9 @@ function bindStageTools() {
     }
   };
 
-  const ERASING_TOOLS = new Set(['erase', 'restore', 'erase-lines', 'erase-whole']);
+  const ERASING_TOOLS = new Set(['erase', 'restore', 'erase-lines', 'erase-whole', 'tone-up', 'tone-down', 'tone-erase']);
+  // Apple Pencil: trykket styrer styrken (lett trykk = svakere). Finger og mus gir full styrke.
+  const penPressure = (e) => (e?.pointerType === 'pen' && e.pressure > 0 ? Math.min(1, 0.25 + e.pressure * 0.9) : 1);
   const commitPending = () => {
     if (gesture?.type !== 'pending') return;
     clearTimeout(gesture.timer);
@@ -6355,7 +6499,7 @@ function bindStageTools() {
       // Berøring med viskeverktøy: vent litt før noe viskes, så en finger nummer to (klyping for zoom)
       // rekker å komme. Da viskes ingenting.
       if (e.pointerType === 'touch' && ERASING_TOOLS.has(tool)) {
-        const ev = { pointerType: e.pointerType, button: e.button };
+        const ev = { pointerType: e.pointerType, button: e.button, pressure: e.pressure };
         gesture = { type: 'pending', start: pt, ev, timer: setTimeout(() => commitPending(), 160) };
       } else startSingle(pt, e);
     } else if (pointers.size === 2) {
@@ -6371,6 +6515,11 @@ function bindStageTools() {
         rebuildEraserCanvas();
         eraser.version++;
       }
+      if (gesture?.type === 'tone') {
+        tone.mask.data.set(gesture.snapshot);
+        countTone(tone.mask);
+        tone.version++;
+      }
       const { d, m } = pinchInfo();
       gesture =
         tool === 'image'
@@ -6383,7 +6532,7 @@ function bindStageTools() {
 
   holder.addEventListener('pointermove', (e) => {
     const pt = local(e);
-    if ((tool === 'erase' || tool === 'restore') && result) {
+    if ((tool === 'erase' || tool === 'restore' || toneTool()) && result) {
       brushCursor = screenToMm(pt[0], pt[1]);
       if (!gesture) requestRedraw();
     }
@@ -6423,6 +6572,12 @@ function bindStageTools() {
       const mm = screenToMm(pt[0], pt[1]);
       paintAt(gesture.last, mm, gesture.value);
       gesture.last = mm;
+      requestRedraw();
+    } else if (gesture.type === 'tone') {
+      const mm = screenToMm(pt[0], pt[1]);
+      paintToneAt(gesture.last, mm, gesture.snapshot, penPressure(e));
+      gesture.last = mm;
+      brushCursor = mm;
       requestRedraw();
     } else if (gesture.type === 'pinch-view' && pointers.size >= 2) {
       const { d, m } = pinchInfo();
@@ -6471,6 +6626,13 @@ function bindStageTools() {
       if (lineEraseHistory.length > 30) lineEraseHistory.shift();
       updateEraserButtons();
       saveState();
+    }
+    if (gesture?.type === 'tone') {
+      countTone(tone.mask);
+      tone.history.push(gesture.snapshot);
+      if (tone.history.length > 20) tone.history.shift();
+      updateToneButtons();
+      scheduleRecompute();
     }
     if (gesture?.type === 'paint') {
       eraser.history.push(gesture.snapshot);
@@ -6543,6 +6705,7 @@ function bindStageTools() {
     saveState();
     requestRedraw();
   });
+  bindToneControls();
   document.getElementById('btn-erase-undo').addEventListener('click', eraserUndo);
   document.getElementById('btn-erase-clear').addEventListener('click', eraserClear);
   document.getElementById('btn-erase-shrink')?.addEventListener('click', eraserShrink);

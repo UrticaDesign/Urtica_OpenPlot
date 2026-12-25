@@ -4489,5 +4489,16 @@ export const KEYS = [
 "Linje # (blå)",
 "Linje # (grønn)",
 "Linje # (oransje)",
-"Linje #"
+"Linje #",
+"✚ Forsterk",
+"− Demp",
+"○ Fjern maling",
+"Mal over et område som skal komme tydeligere fram: algoritmen tegner flere streker eller prikker der, i samme stil som resten",
+"Mal over et område som skal bli roligere: algoritmen tegner færre streker eller prikker der",
+"Mal over for å ta bort forsterking og demping",
+"Styrke",
+"Myk kant",
+"Angre siste penselstrøk",
+"Fjern all forsterking og demping",
+"Fjern alt"
 ];

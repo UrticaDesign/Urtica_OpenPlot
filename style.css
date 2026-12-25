@@ -277,6 +277,10 @@ label.link { color: var(--muted); text-decoration: underline; cursor: pointer; p
 #stage-tools .image-tools { display: none; }
 #stage-tools.has-image .image-tools { display: flex; }
 #stage-tools .brush-tools { display: none; }
+#stage-tools .tone-tools { display: none; }
+#stage-tools.has-image[data-tool^='tone-'] .tone-tools { display: flex; }
+#stage-tools button.tone-btn[data-tool='tone-up'].on { background: #1c6ed6; color: #fff; }
+#stage-tools button.tone-btn[data-tool='tone-down'].on { background: #e08a00; color: #fff; }
 #stage-tools .knot-tools { display: none; }
 #stage-tools.has-knot .knot-tools { display: flex; }
 #stage-tools[data-tool='knot'] .line-tools .line-done { display: none; }

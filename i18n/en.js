@@ -4488,5 +4488,16 @@ export const EN = [
 "Line # (blue)",
 "Line # (green)",
 "Line # (orange)",
-"Line #"
+"Line #",
+"✚ Strengthen",
+"− Soften",
+"○ Remove painting",
+"Paint over an area that should stand out more: the algorithm draws more strokes or dots there, in the same style as the rest",
+"Paint over an area that should be calmer: the algorithm draws fewer strokes or dots there",
+"Paint over to remove strengthening and softening",
+"Strength",
+"Soft edge",
+"Undo the last brush stroke",
+"Remove all strengthening and softening",
+"Remove all"
 ];

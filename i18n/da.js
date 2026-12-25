@@ -4488,5 +4488,16 @@ export const DA = [
 "Linje # (blå)",
 "Linje # (grøn)",
 "Linje # (orange)",
-"Linje #"
+"Linje #",
+"✚ Forstærk",
+"− Dæmp",
+"○ Fjern maling",
+"Mal over et område, der skal stå tydeligere frem: algoritmen tegner flere streger eller prikker der, i samme stil som resten",
+"Mal over et område, der skal blive roligere: algoritmen tegner færre streger eller prikker der",
+"Mal hen over for at fjerne forstærkning og dæmpning",
+"Styrke",
+"Blød kant",
+"Fortryd sidste penselstrøg",
+"Fjern al forstærkning og dæmpning",
+"Fjern alt"
 ];
