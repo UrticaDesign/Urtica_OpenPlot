@@ -3321,6 +3321,38 @@ function showUpdateToast(kind = 'web', built = '') {
   document.body.append(t);
 }
 
+const FF_PDF_HIDE_KEY = 'urtica-openplot:firefox-pdf-note';
+const FF_PDF_TEXT = 'Firefox lagrer PDF-en i Nedlastinger og åpner den i tillegg i en ny fane. Det er Firefox sin egen innstilling, som siden ikke kan endre. Vil du at PDF-er bare skal lagres: Innstillinger › Generelt › Programmer › PDF › «Lagre fil».';
+/** Beskjed etter PDF-nedlasting i Firefox: én gang per økt, og ikke igjen etter «Ikke vis igjen». */
+function bindFirefoxPdfNote() {
+  let shown = false;
+  window.addEventListener('urtica:firefox-pdf', () => {
+    if (shown || document.getElementById('pdf-toast')) return;
+    try { if (localStorage.getItem(FF_PDF_HIDE_KEY) === '1') return; } catch {}
+    shown = true;
+    const t = document.createElement('div');
+    t.id = 'pdf-toast';
+    t.className = 'update-toast';
+    t.setAttribute('role', 'status');
+    const txt = document.createElement('span');
+    txt.textContent = tr(FF_PDF_TEXT);
+    const ok = document.createElement('button');
+    ok.type = 'button';
+    ok.className = 'primary';
+    ok.textContent = tr('Skjønner');
+    ok.addEventListener('click', () => t.remove());
+    const never = document.createElement('button');
+    never.type = 'button';
+    never.textContent = tr('Ikke vis igjen');
+    never.addEventListener('click', () => {
+      try { localStorage.setItem(FF_PDF_HIDE_KEY, '1'); } catch {}
+      t.remove();
+    });
+    t.append(txt, ok, never);
+    document.body.append(t);
+  });
+}
+
 function setupOfflineSection() {
   if (!globalThis.__PP_OFFLINE__) return;
   for (const el of document.querySelectorAll('.offline-online')) el.hidden = true;
@@ -6979,6 +7011,7 @@ function init() {
   bindInstall();
   bindGuide();
   bindUpdateCheck();
+  bindFirefoxPdfNote();
   bindPanelResizer();
   if (typeof window.p5 === 'function') p5inst = createSketch(document.getElementById('canvas-holder'));
   recompute();

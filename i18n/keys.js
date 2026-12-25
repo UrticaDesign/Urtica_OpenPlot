@@ -4545,5 +4545,10 @@ export const KEYS = [
 "Velg menyen Arkiv › «Legg til i Dock» (macOS # Sonoma og nyere).",
 "Trykk knappen «Legg til fane på oppgavelinjen» til høyre i adressefeltet. Appen får Urtica OpenPlot-ikonet på oppgavelinjen og i Start-menyen. Vises ikke knappen, oppdater Firefox.",
 "Firefox på Mac og Linux kan ikke installere nett-apper. Last ned zip-filen under, som gir eget ikon, eller bruk Chrome, Edge eller Safari.",
-"Se etter et installasjonsikon i adressefeltet eller i menyen. Finnes det ikke, last ned zip-filen under, som gir eget ikon."
+"Se etter et installasjonsikon i adressefeltet eller i menyen. Finnes det ikke, last ned zip-filen under, som gir eget ikon.",
+"Firefox lagrer PDF-en i Nedlastinger og åpner den i tillegg i en ny fane. Det er Firefox sin egen innstilling, som siden ikke kan endre. Vil du at PDF-er bare skal lagres: Innstillinger › Generelt › Programmer › PDF › «Lagre fil».",
+"Skjønner",
+"Ikke vis igjen",
+"Hvorfor åpnes PDF-en i en ny fane i Firefox?",
+"Firefox lagrer PDF-en i Nedlastinger og åpner den i tillegg i en ny fane. Det er Firefox sin egen standard for PDF, og en nettside kan ikke slå den av. Filen er lagret uansett. Vil du at PDF-er bare skal lagres: Innstillinger › Generelt › Programmer › PDF › «Lagre fil». SVG, PNG og de andre formatene lastes ned direkte."
 ];

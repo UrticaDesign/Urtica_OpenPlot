@@ -4544,5 +4544,10 @@ export const DA = [
 "Vælg menuen Arkiv › «Føj til Dock» (macOS # Sonoma og nyere).",
 "Tryk på knappen «Føj fane til proceslinjen» til højre i adressefeltet. Appen får Urtica OpenPlot-ikonet på proceslinjen og i Start-menuen. Vises knappen ikke, så opdatér Firefox.",
 "Firefox på Mac og Linux kan ikke installere web-apps. Hent zip-filen nedenfor, som giver eget ikon, eller brug Chrome, Edge eller Safari.",
-"Se efter et installationsikon i adressefeltet eller i menuen. Findes det ikke, så hent zip-filen nedenfor, som giver eget ikon."
+"Se efter et installationsikon i adressefeltet eller i menuen. Findes det ikke, så hent zip-filen nedenfor, som giver eget ikon.",
+"Firefox gemmer PDF’en i Overførsler og åbner den desuden i en ny fane. Det er Firefox’ egen indstilling, som siden ikke kan ændre. Vil du have, at PDF’er kun gemmes: Indstillinger › Generelt › Programmer › PDF › «Gem fil».",
+"Forstået",
+"Vis ikke igen",
+"Hvorfor åbnes PDF’en i en ny fane i Firefox?",
+"Firefox gemmer PDF’en i Overførsler og åbner den desuden i en ny fane. Det er Firefox’ egen standard for PDF, og en hjemmeside kan ikke slå den fra. Filen er gemt under alle omstændigheder. Vil du have, at PDF’er kun gemmes: Indstillinger › Generelt › Programmer › PDF › «Gem fil». SVG, PNG og de andre formater hentes direkte."
 ];

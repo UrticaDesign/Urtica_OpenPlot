@@ -4544,5 +4544,10 @@ export const EN = [
 "Choose the File menu › “Add to Dock” (macOS # Sonoma and newer).",
 "Click the “Add tab to taskbar” button at the right of the address bar. The app gets the Urtica OpenPlot icon on the taskbar and in the Start menu. If the button is missing, update Firefox.",
 "Firefox on Mac and Linux cannot install web apps. Download the zip file below, which gives its own icon, or use Chrome, Edge or Safari.",
-"Look for an install icon in the address bar or in the menu. If there is none, download the zip file below, which gives its own icon."
+"Look for an install icon in the address bar or in the menu. If there is none, download the zip file below, which gives its own icon.",
+"Firefox saves the PDF in Downloads and also opens it in a new tab. That is Firefox’s own setting, which the page cannot change. If you want PDFs to be saved only: Settings › General › Applications › PDF › “Save File”.",
+"Got it",
+"Don’t show again",
+"Why does the PDF open in a new tab in Firefox?",
+"Firefox saves the PDF in Downloads and also opens it in a new tab. That is Firefox’s own default for PDF, and a web page cannot turn it off. The file is saved either way. If you want PDFs to be saved only: Settings › General › Applications › PDF › “Save File”. SVG, PNG and the other formats download directly."
 ];

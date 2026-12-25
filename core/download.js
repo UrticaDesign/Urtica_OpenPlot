@@ -62,5 +62,10 @@ export async function saveFile(filename, data, mime = 'application/octet-stream'
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  // Firefox på datamaskin lagrer PDF-en og åpner den i tillegg i en ny fane, fordi «Åpne i Firefox» er
+  // Firefox sin egen standard for PDF. Det styres av filendelsen, så siden kan ikke slå det av; appen forklarer det.
+  if (/\.pdf$/i.test(filename) && /Firefox\//.test(navigator.userAgent) && !/Android|Mobile/.test(navigator.userAgent)) {
+    window.dispatchEvent(new CustomEvent('urtica:firefox-pdf'));
+  }
   return true;
 }
