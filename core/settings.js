@@ -9,6 +9,7 @@ import { FRAME_STYLES, FRAME_STYLE_LABELS, REG_STYLES, REG_STYLE_LABELS } from '
 import { DEFAULT_FILENAME_TEMPLATE, FILENAME_PRESETS, FILENAME_PRESET_LABELS } from './svgExporter.js';
 import { SYMMETRY_MODES, SYMMETRY_LABELS } from './symmetry.js';
 import { FILL_PATTERNS, FILL_LABELS, TILE_PATTERNS } from './fillEngine.js';
+import { KNOT_SOURCES, isKnotSource } from './knotFill.js';
 import { EXHIBIT_LAYOUTS, EXHIBIT_LABELS } from './exhibit.js';
 import { PROPORTION_IDS, PROPORTION_LABELS } from './proportions.js';
 import { PEN_TYPE_IDS, PEN_TYPE_LABELS, PEN_TYPE_HELP } from './penTypes.js';
@@ -25,6 +26,8 @@ export const MARK_COLORS = {
 };
 const MARK_COLOR_KEYS = Object.keys(MARK_COLORS);
 const MARK_COLOR_LABELS = { green: 'Grønn', red: 'Rød', blue: 'Blå', orange: 'Oransje', purple: 'Lilla', magenta: 'Magenta', cyan: 'Turkis', yellow: 'Gul', black: 'Svart', grey: 'Grå' };
+
+const KNOT_SOURCE_HELP = 'Gjelder bare «Keltiske knuter og flettverk». Andre mønstre får ikke fyll med dette valget.';
 
 export const GLOBAL_SECTIONS = [
   {
@@ -121,10 +124,10 @@ export const GLOBAL_SECTIONS = [
     title: 'Fyll og skravering',
     params: [
       { key: 'fillShow', label: 'Vis', type: 'select', options: ['design', 'both', 'fill'], labels: { design: 'Bare design (ingen fyll)', both: 'Design og fyll', fill: 'Bare fyll' }, default: 'design' },
-      { key: 'fillSource', label: 'Hva fylles', type: 'select', options: ['faces', 'closed', 'shape', 'area'], labels: { faces: 'Rommene mellom strekene', closed: 'Lukkede former i tegningen', shape: 'Formen fra Form-seksjonen', area: 'Hele tegneområdet' }, default: 'faces', showIf: { fillShow: '!design' } },
-      { key: 'fillLayers', label: 'Fra lag', type: 'select', options: ['all', '1', '2', '3', '4', '5', '6'], labels: { all: 'Alle lag', 1: 'Lag 1', 2: 'Lag 2', 3: 'Lag 3', 4: 'Lag 4', 5: 'Lag 5', 6: 'Lag 6' }, default: 'all', showIf: { fillShow: '!design' } },
-      { key: 'fillWhich', label: 'Hvilke former', type: 'select', options: ['all', 'alternate', 'random', 'largest', 'smallest'], labels: { all: 'Alle', alternate: 'Annenhver', random: 'Tilfeldig andel', largest: 'De største', smallest: 'De minste' }, default: 'all', showIf: { fillShow: '!design', fillSource: 'closed' } },
-      { key: 'fillSharePct', label: 'Andel (%)', type: 'range', min: 1, max: 100, step: 1, default: 50, showIf: { fillShow: '!design', fillSource: ['faces', 'closed'], fillWhich: ['random', 'largest', 'smallest'] } },
+      { key: 'fillSource', label: 'Hva fylles', type: 'select', options: ['faces', 'closed', 'shape', 'area', ...KNOT_SOURCES], labels: { faces: 'Rommene mellom strekene', closed: 'Lukkede former i tegningen', shape: 'Formen fra Form-seksjonen', area: 'Hele tegneområdet', band: 'Keltisk knute: inni båndet', holes: 'Keltisk knute: rommene mellom båndene', bandholes: 'Keltisk knute: båndet og rommene mellom' }, default: 'faces', showIf: { fillShow: '!design' }, helpByValue: Object.fromEntries(KNOT_SOURCES.map((k) => [k, KNOT_SOURCE_HELP])) },
+      { key: 'fillLayers', label: 'Fra lag', type: 'select', options: ['all', '1', '2', '3', '4', '5', '6'], labels: { all: 'Alle lag', 1: 'Lag 1', 2: 'Lag 2', 3: 'Lag 3', 4: 'Lag 4', 5: 'Lag 5', 6: 'Lag 6' }, default: 'all', showIf: { fillShow: '!design', fillSource: (v) => !isKnotSource(v) } },
+      { key: 'fillWhich', label: 'Hvilke former', type: 'select', options: ['all', 'alternate', 'random', 'largest', 'smallest'], labels: { all: 'Alle', alternate: 'Annenhver', random: 'Tilfeldig andel', largest: 'De største', smallest: 'De minste' }, default: 'all', showIf: { fillShow: '!design', fillSource: ['faces', 'closed', ...KNOT_SOURCES] } },
+      { key: 'fillSharePct', label: 'Andel (%)', type: 'range', min: 1, max: 100, step: 1, default: 50, showIf: { fillShow: '!design', fillSource: ['faces', 'closed', ...KNOT_SOURCES], fillWhich: ['random', 'largest', 'smallest'] } },
       { key: 'fillHoles', label: 'Former inni former', type: 'select', options: ['each', 'evenodd'], labels: { each: 'Hver form fylles for seg', evenodd: 'Hull blir tomme (annenhver ring)' }, default: 'each', showIf: { fillShow: '!design', fillSource: 'closed' } },
       { key: 'fillMinAreaMm2', label: 'Minste form som fylles (mm²)', type: 'range', min: 0, max: 400, step: 1, default: 4, showIf: { fillShow: '!design', fillSource: ['faces', 'closed'] } },
       { key: 'fillBackground', label: 'Fyll også rommet rundt alt (bakgrunnen)', type: 'checkbox', default: false, showIf: { fillShow: '!design', fillSource: 'faces' } },
@@ -471,6 +474,17 @@ export const MAKER_SECTION = {
 GLOBAL_SECTIONS.push(MAKER_SECTION);
 
 export const GLOBAL_PARAMS = GLOBAL_SECTIONS.flatMap((s) => s.params);
+
+/**
+ * De grunnleggende fyllvalgene som vises i panelet til keltiske knuter. De styrer det samme fyllet som
+ * «Fyll og skravering»: mønster, avstand og vinkel er de samme innstillingene, og «Fyll» setter «Vis»
+ * og «Hva fylles». Verdiene for showIf er de felles innstillingene, knutens egne og knotFillArea.
+ */
+export const KNOT_FILL_CONTROLS = [
+  { key: 'knotFillHeading', label: 'Fyll', type: 'heading' },
+  { key: 'knotFillArea', label: 'Fyll', type: 'select', options: ['none', ...KNOT_SOURCES, 'other'], labels: { none: 'Ingen fyll', band: 'Inni båndet', holes: 'Rommene mellom båndene', bandholes: 'Båndet og rommene mellom', other: 'Annet område (velges i «Fyll og skravering»)' }, help: 'Det samme fyllet som i «Fyll og skravering» lenger ned, der alle valgene finnes. Inni båndet trenger minst 2 streker i båndet.' },
+  ...['fillPattern', 'fillSpacingMm', 'fillAngleDeg'].map((key) => GLOBAL_PARAMS.find((d) => d.key === key)),
+];
 widen(GLOBAL_PARAMS, WIDER_RANGES.globals);
 
 /** Innstillinger som bare påvirker visningen, ikke geometrien. */
