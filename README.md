@@ -36,6 +36,10 @@ som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dan
 - **Felles verktøy for alle algoritmer:** former og maler, fyll og skravering, forstyrrelser og avrundede
   hjørner, rammer og registreringsmerker, signatur, flere kopier på ett ark, utstillingsoppsett,
   harmoniske proporsjoner (det gylne snitt og 12 andre regler) og fargehjelp.
+- **Skrift og brev:** énstreksskrifter for plotter, hvilken som helst skriftfil (TTF, OTF, WOFF) med kant
+  rundt bokstavene og fyll etter valg, egen håndskrift som du tegner selv (enkeltbokstaver eller
+  sammenhengende), og maler for brev, kort og konvolutt med flettefelt ({dato}, {mottaker}, {avsender})
+  og tekstutkast som huskes.
 - **Pensel og maling:** dyppekar på arket, vannkar, pause før hvert lag, «Mal fra bilde» og
   «Maling etter tall» med fargenøkkel og blandingsråd.
 - **Plotter-optimalisering:** færre penneløft, kortere vei mellom strekene, sammenslåing av linjer og
@@ -121,8 +125,8 @@ Hurtigtaster: `R` gir ny seed, `S` laster ned SVG.
 
 ## Personvern
 
-Programmet har ingen innlogging, ingen sporing og ingen informasjonskapsler. Bilder, lyd og innstillinger
-behandles bare i nettleseren. Kartsøk sendes til OpenStreetMap sine tjenester (Nominatim og Overpass) bare
+Programmet har ingen innlogging, ingen sporing og ingen informasjonskapsler. Bilder, lyd, skriftfiler,
+håndskrift, tekstutkast og innstillinger behandles og lagres bare i nettleseren. Kartsøk sendes til OpenStreetMap sine tjenester (Nominatim og Overpass) bare
 når du selv trykker på søk eller henting. Seksjonen «Personvern og nettvett» i programmet forklarer mer.
 
 ## Tilbakemelding

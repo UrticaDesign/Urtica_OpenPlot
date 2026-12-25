@@ -850,3 +850,21 @@ details.faq p { margin: 0 0 8px 14px; }
 .suggest-alts p { margin: 0; }
 .suggest-alt { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 1px; padding: 5px 8px; font-size: 12.5px; }
 .suggest-alt span { color: var(--text-2); font-size: 11.5px; }
+
+/* Skrift og håndskrift (steg 7) */
+#font-section h3.sub { font-size: 13px; margin: 12px 0 6px; color: var(--head-blue, inherit); }
+#font-saved-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+#font-saved-row select { flex: 1; min-width: 0; }
+.file-link { cursor: pointer; }
+.hand-box { max-width: 760px; }
+.hand-chars { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.hand-chars button { min-width: 30px; padding: 4px 6px; font-size: 15px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel, #fff); color: inherit; }
+.hand-chars button.done { background: var(--track, #e7eef7); }
+.hand-chars button.active { outline: 2px solid var(--accent); font-weight: 700; }
+.hand-pad-wrap { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; touch-action: none; }
+#hand-pad { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; background: #fff; }
+#font-section .row, .hand-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.draft-tools { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; align-items: center; }
+.draft-tools .chip { font-size: 11px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: inherit; cursor: pointer; }
+.draft-tools .draft-select { font-size: 11px; max-width: 160px; }
+textarea.param-text.big { min-height: 18em; }

@@ -170,6 +170,8 @@ export const DESIGN_CREDITS = [
 export const DATA_CREDITS = [
   ['QR-koder: «QR Code Generator for JavaScript» av Kazuhiko Arase (MIT-lisens). «QR Code» er et registrert varemerke for DENSO WAVE.', 'https://github.com/kazuhikoarase/qrcode-generator'],
   ['p5.js (Processing Foundation), LGPL-2.1: forhåndsvisningen på skjermen', 'https://p5js.org/'],
+  ['opentype.js av Frederik De Bleser og bidragsytere (MIT-lisens, med tiny-inflate av Devon Govett): leser skriftfiler (TTF, OTF, WOFF) til «Skrift fra fil»', 'https://github.com/opentypejs/opentype.js'],
+  ['SIL Open Font License: skrifter med denne lisensen kan brukes fritt i egne tegninger', 'https://openfontlicense.org/'],
   ['d3-celestial av Olaf Frohn, BSD-3-Clause: stjernedata, stjernebilder og Melkeveien (lisensteksten ligger i LICENSES/)', 'https://github.com/ofrohn/d3-celestial'],
   ['Høydedata fra Terrain Tiles (Tilezen/Mapzen) på AWS Open Data: «Norway terrain data © Kartverket» (CC BY 4.0); «Europe terrain data produced using Copernicus data and information funded by the European Union – EU-DEM layers»; SRTM og GMTED2010 «courtesy of the U.S. Geological Survey»; ETOPO1 (NOAA)', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md'],
   ['Natural Earth (naturalearthdata.com): kyst, grenser, innsjøer og elver i verdenskartet, fri bruk (public domain)', 'https://www.naturalearthdata.com/about/terms-of-use/'],

@@ -132,6 +132,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     let layers = generateAll({
       entries,
       paper,
+      uiLang: globals.uiLang || 'nb',
       boundsMm: drawBounds,
       seed: runSeed,
       layerCount,
@@ -494,7 +495,7 @@ function needsImage(e) {
 }
 
 /** Kjører alle generatorene i stabelen i ett tegneområde og slår sammen lagene. */
-function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress, shapeWall = null, shapeOutline = null }) {
+function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress, shapeWall = null, shapeOutline = null, uiLang = 'nb' }) {
   const rng = createRng(seed);
   const noise = createNoise(hashSeed(seed, 99));
   const byIndex = new Map();
@@ -521,6 +522,8 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       audioData: entry.generator.meta.usesAudio ? inputs.audioData ?? null : null,
       modelData: entry.generator.meta.usesModel ? inputs.modelData ?? null : null,
       vectorData: entry.generator.meta.usesVector ? inputs.vectorData ?? null : null,
+      fontData: entry.generator.meta.usesFont ? inputs.fontData ?? null : null,
+      uiLang,
       // Lag med egen formregel (lagstabelen) får ikke veggen
       shapeWall: entry.shapeArea && entry.shapeArea !== 'global' ? null : entry.generator.meta.shapeAware ? shapeOutline : shapeWall,
     });

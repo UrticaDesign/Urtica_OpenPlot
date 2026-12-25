@@ -8,6 +8,8 @@
 | OpenStreetMap (gater, vann, bygninger) | core/mapFetcher.js, opplastede filer | ODbL 1.0 | «© OpenStreetMap-bidragsytere», https://www.openstreetmap.org/copyright. Tegnede kart får kildehenvisningen automatisk (kan slås av, men bør stå på når kartet deles). |
 | Nominatim og Overpass | core/mapFetcher.js | Bruksregler: https://operations.osmfoundation.org/policies/nominatim/ | Bare enkeltsøk på brukerens initiativ |
 | qrcode-generator (QR-koder for delingslenker) | vendor/qrcode.mjs | MIT | Kazuhiko Arase, https://github.com/kazuhikoarase/qrcode-generator |
+| opentype.js 1.3.4 (leser skriftfiler: TTF, OTF, WOFF) | vendor/opentype.mjs, core/fontOutline.js | MIT, se opentype.js-MIT.txt (bruker også tiny-inflate, MIT, Devon Govett) | Frederik De Bleser og bidragsytere, https://github.com/opentypejs/opentype.js |
+| Skrifter som brukeren laster opp | lagres bare i nettleseren (localStorage) | Skriftens egen lisens. Brukeren må selv ha lov til å bruke skriften. SIL Open Font License (OFL) tillater bruk i egne tegninger | https://openfontlicense.org/ |
 | Natural Earth (kyst, grenser, innsjøer, elver) | core/worldData.js (laget med tools/prep_world.py) | Public domain, se https://www.naturalearthdata.com/about/terms-of-use/ | «Made with Natural Earth», https://www.naturalearthdata.com |
 | Urtica design-logoen og Urtica OpenPlot-ikonet | assets/urtica-design-logo.png, assets/icon/ | Tilhører Urtica design, omfattes ikke av MIT-lisensen | Urtica design |
 | Mulberry32 | core/prng.js | CC0 (Tommy Ettinger) | https://gist.github.com/tommyettinger/46a874533244883189143505d203312c |

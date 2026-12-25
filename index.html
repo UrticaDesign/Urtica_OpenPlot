@@ -156,6 +156,27 @@
         <p class="muted">Eksperimentelt. Filen leses bare i nettleseren og sendes ikke noe sted. PNG fra et kutterprogram kan brukes som bilde (seksjonen Bilde) eller som egen form (Form → Egen form).</p>
       </section>
 
+      <section class="group" id="font-section" hidden>
+        <h2>Skrift og håndskrift</h2>
+        <p class="muted">Velg «Skrift fra fil» eller «Egen håndskrift» under Skrift i algoritmen. Begge lagres bare i denne nettleseren.</p>
+        <h3 class="sub">Skrift fra fil</h3>
+        <label class="drop" id="font-drop">
+          <span id="font-name">Ingen skriftfil lastet</span>
+          <span class="muted">Trykk for å velge TTF, OTF eller WOFF, eller dra filen hit</span>
+          <input id="font-input" type="file" accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff" />
+        </label>
+        <div class="row" id="font-saved-row"><select id="font-saved" aria-label="Lagrede skrifter"></select><button id="btn-font-delete" type="button" class="link">Slett</button></div>
+        <p id="font-status" class="muted status"></p>
+        <p class="muted">Bruk bare skrifter du har lov til å bruke. Skrifter med SIL Open Font License (for eksempel fra Google Fonts) kan brukes fritt i egne tegninger. Skriften får en kant rundt bokstavene, og fyll kan velges i algoritmen. Til tynne penner gir énstreksskriftene (Enkel, Dobbel, Løkkeskrift, Bredpenn) penest resultat.</p>
+        <h3 class="sub">Egen håndskrift</h3>
+        <p id="hand-status" class="muted">Ingen bokstaver tegnet ennå.</p>
+        <div class="row">
+          <button id="btn-hand-open" type="button">✍ Tegn din egen håndskrift</button>
+          <button id="btn-hand-export" type="button" class="link">Last ned (.json)</button>
+          <label class="link file-link">Hent fra fil<input id="hand-import" type="file" accept=".json,application/json" hidden /></label>
+        </div>
+      </section>
+
       <section class="group" id="audio-section" hidden>
         <h2>Lyd</h2>
         <label class="drop" id="audio-drop">
@@ -368,6 +389,22 @@
       </div>
       <div id="layer-legend"></div>
     </main>
+
+    <div id="hand-modal" class="compare-modal" hidden>
+      <div class="compare-box hand-box" role="dialog" aria-modal="true" aria-labelledby="hand-title">
+        <div class="compare-head"><strong id="hand-title">Egen håndskrift</strong><button id="btn-hand-close" type="button" title="Lukk">✕</button></div>
+        <p class="muted">Tegn tegnet mellom linjene med finger, penn eller mus. Den nederste heltrukne linjen er grunnlinjen, den øverste er høyden på store bokstaver, og den stiplede er høyden på små bokstaver. Vil du ha sammenhengende skrift, start hver bokstav ved grunnlinjen til venstre og slutt til høyre.</p>
+        <div id="hand-chars" class="hand-chars"></div>
+        <div class="hand-pad-wrap"><canvas id="hand-pad" width="600" height="360"></canvas></div>
+        <div class="row hand-tools">
+          <button id="btn-hand-prev" type="button">← Forrige</button>
+          <button id="btn-hand-undo" type="button">Angre strek</button>
+          <button id="btn-hand-clear" type="button">Tøm tegnet</button>
+          <button id="btn-hand-next" type="button">Neste →</button>
+        </div>
+        <p class="muted">Alt lagres med en gang i denne nettleseren. Last ned håndskriften som fil for å ta vare på den eller bruke den på en annen maskin.</p>
+      </div>
+    </div>
 
     <div id="compare-modal" class="compare-modal" hidden>
       <div class="compare-box" role="dialog" aria-modal="true" aria-labelledby="compare-title">

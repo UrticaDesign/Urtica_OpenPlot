@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = '6a1dd6db73a1';
+const VERSION = '500915ad20e1';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 const P5_URL = 'https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js';
@@ -27,9 +27,11 @@ const FILES = ["./",
   "core/exhibit.js",
   "core/exporters.js",
   "core/fillEngine.js",
+  "core/fontOutline.js",
   "core/frame.js",
   "core/geoProjection.js",
   "core/globalFill.js",
+  "core/glyphText.js",
   "core/harmony.js",
   "core/hatching.js",
   "core/i18n.js",
@@ -202,6 +204,7 @@ const FILES = ["./",
   "i18n/da.js",
   "i18n/en.js",
   "i18n/keys.js",
+  "vendor/opentype.mjs",
   "vendor/qrcode.mjs",
   "assets/icon/urtica-openplot-180.png",
   "assets/icon/urtica-openplot-192.png",

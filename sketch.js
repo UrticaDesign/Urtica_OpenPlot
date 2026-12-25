@@ -366,6 +366,7 @@ async function recompute() {
     audioData: needsAudio ? currentAudio : null,
     modelData: stackUsesModel() ? currentModel : null,
     vectorData: stackUsesVector() ? currentVector : null,
+    fontData: currentFontData(),
   };
   // Vis fremdrift bare hvis beregningen tar litt tid
   clearTimeout(busyTimer);
@@ -550,6 +551,7 @@ function updateImagePanelVisibility() {
   document.getElementById('audio-section').hidden = !stackUsesAudio();
   document.getElementById('model-section').hidden = !stackUsesModel();
   document.getElementById('vector-section').hidden = !stackUsesVector();
+  document.getElementById('font-section').hidden = !stackUsesFont();
   const usesMap = stackUsesMap();
   document.getElementById('map-section').hidden = !usesMap;
   if (usesMap) updateMapStatus();
@@ -1069,6 +1071,7 @@ function buildControl(def, getValue, onChange) {
     });
     wrap.append(title, input);
     if (def.speech) wrap.append(speechButton(input, (txt) => onChange(txt)));
+    if (def.drafts) wrap.append(draftTools(input, (txt) => onChange(txt)));
     wrap._set = (v) => (input.value = String(v ?? ''));
   } else if (def.type === 'checkbox') {
     wrap.classList.add('checkbox');
@@ -1889,7 +1892,18 @@ function buildGeneratorPanel() {
       } else if (def.onPick?.[v]) {
         // Et valg kan gi et eget utgangspunkt (f.eks. superellipse = ett avrundet kvadrat); låste verdier står
         const locked = keySet(state.locks, id);
-        for (const [k, val] of Object.entries(def.onPick[v])) if (!locked.has(k)) params[k] = val;
+        for (const [k, val] of Object.entries(def.onPick[v])) {
+          if (locked.has(k)) continue;
+          // Tekst som brukeren har skrevet selv, byttes aldri ut av en mal
+          const pd = gen.meta.params.find((d) => d.key === k);
+          if (pd?.type === 'text') {
+            const known = [pd.default, ...Object.values(def.onPick).map((o) => o[k])].filter((x) => x != null);
+            if (!known.includes(params[k]) && !known.map((x) => tr(x)).includes(params[k])) continue;
+            params[k] = tr(val);
+            continue;
+          }
+          params[k] = val;
+        }
         buildGeneratorPanel();
       } else refreshGenRelevance();
       scheduleRecompute();
@@ -4134,6 +4148,435 @@ function buildVectorPanel() {
   });
 }
 
+// ---------------------------------------------------------------- skrift fra fil og egen håndskrift (steg 7)
+const FONTS_KEY = 'urtica-openplot:fonts:v1';
+const HAND_KEY = 'urtica-openplot:hand:v1';
+const HAND_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅabcdefghijklmnopqrstuvwxyzæøå0123456789.,:;!?-–\'"()&/+@';
+let fontStore = { active: null, list: [] };
+let handFont = { name: 'Min håndskrift', kind: 'strokes', glyphs: {}, rev: 0 };
+
+function loadFontStores() {
+  try {
+    const f = JSON.parse(localStorage.getItem(FONTS_KEY) || 'null');
+    if (f && Array.isArray(f.list)) fontStore = f;
+  } catch {}
+  try {
+    const h = JSON.parse(localStorage.getItem(HAND_KEY) || 'null');
+    if (h && h.glyphs) handFont = { ...handFont, ...h, kind: 'strokes' };
+  } catch {}
+}
+function saveFontStore() {
+  // Eldste skrifter ryker først hvis nettleseren går tom for plass
+  while (fontStore.list.length) {
+    try {
+      localStorage.setItem(FONTS_KEY, JSON.stringify(fontStore));
+      return true;
+    } catch {
+      if (fontStore.list.length <= 1) break;
+      fontStore.list.shift();
+    }
+  }
+  return false;
+}
+function saveHandFont() {
+  handFont.rev = (handFont.rev || 0) + 1;
+  try {
+    localStorage.setItem(HAND_KEY, JSON.stringify(handFont));
+  } catch {}
+  updateHandStatus();
+  scheduleRecompute();
+}
+const activeFont = () => fontStore.list.find((f) => f.id === fontStore.active) || null;
+
+/** Bruker noe i stabelen skrift fra fil eller egen håndskrift? */
+function stackUsesFont() {
+  return currentGenerator().meta.usesFont || enabledStack().some((e) => getGenerator(e.generatorId).meta.usesFont);
+}
+function currentFontData() {
+  if (!stackUsesFont()) return null;
+  const up = activeFont();
+  const hand = Object.keys(handFont.glyphs || {}).length ? handFont : null;
+  if (!up && !hand) return null;
+  return { id: `${up?.id || '-'}|${hand ? hand.rev : '-'}`, uploaded: up, hand };
+}
+
+function fillFontSelect() {
+  const sel = document.getElementById('font-saved');
+  sel.textContent = '';
+  for (const f of fontStore.list) {
+    const o = document.createElement('option');
+    o.value = f.id;
+    o.textContent = f.name;
+    o.className = 'no-i18n';
+    sel.append(o);
+  }
+  sel.value = fontStore.active || '';
+  document.getElementById('font-saved-row').hidden = !fontStore.list.length;
+  const a = activeFont();
+  const nameEl = document.getElementById('font-name');
+  nameEl.textContent = a ? a.name : 'Ingen skriftfil lastet';
+  nameEl.classList.toggle('no-i18n', !!a);
+}
+
+async function handleFontFile(file) {
+  if (!file) return;
+  const status = document.getElementById('font-status');
+  status.classList.remove('warn');
+  status.textContent = 'Leser skriften …';
+  try {
+    if (file.size > 15 * 1024 * 1024) throw new Error('Skriftfilen er større enn 15 MB.');
+    const { parseFontFile } = await import('./core/fontOutline.js');
+    const fd = parseFontFile(await file.arrayBuffer(), file.name);
+    const n = Object.keys(fd.glyphs).length;
+    if (n < 10) throw new Error('Fant nesten ingen bokstaver i filen.');
+    fontStore.list = fontStore.list.filter((f) => f.id !== fd.id).concat(fd);
+    fontStore.active = fd.id;
+    const ok = saveFontStore();
+    fillFontSelect();
+    const lic = fd.license ? ` ${tr('Lisens i skriftfilen:')} ${fd.license.slice(0, 140)}` : '';
+    status.textContent = `${tr(`${n} tegn klare.`)}${ok ? '' : ' ' + tr('Nettleseren har ikke plass til å huske skriften til neste gang.')}${lic}`;
+    // Velg skriften i algoritmen med en gang
+    if (currentGenerator().meta.usesFont && currentParams()) {
+      currentParams().fontStyle = 'uploaded';
+      buildGeneratorPanel();
+    }
+    scheduleRecompute();
+  } catch (err) {
+    status.textContent = `${tr('Kunne ikke lese skriften:')} ${tr(err.message)}`;
+    status.classList.add('warn');
+  }
+}
+
+function updateHandStatus() {
+  const n = Object.values(handFont.glyphs || {}).filter((g) => g.contours?.length).length;
+  document.getElementById('hand-status').textContent = n ? tr(`${n} tegn er tegnet.`) : 'Ingen bokstaver tegnet ennå.';
+}
+
+function buildFontPanel() {
+  loadFontStores();
+  fillFontSelect();
+  updateHandStatus();
+  const input = document.getElementById('font-input');
+  input.addEventListener('change', () => {
+    handleFontFile(input.files[0]);
+    input.value = '';
+  });
+  const drop = document.getElementById('font-drop');
+  drop.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    drop.classList.add('over');
+  });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    handleFontFile(e.dataTransfer.files[0]);
+  });
+  document.getElementById('font-saved').addEventListener('change', (e) => {
+    fontStore.active = e.target.value;
+    saveFontStore();
+    fillFontSelect();
+    scheduleRecompute();
+  });
+  document.getElementById('btn-font-delete').addEventListener('click', () => {
+    fontStore.list = fontStore.list.filter((f) => f.id !== fontStore.active);
+    fontStore.active = fontStore.list.length ? fontStore.list[fontStore.list.length - 1].id : null;
+    saveFontStore();
+    fillFontSelect();
+    scheduleRecompute();
+  });
+  document.getElementById('btn-hand-open').addEventListener('click', openHandPad);
+  document.getElementById('btn-hand-close').addEventListener('click', () => (document.getElementById('hand-modal').hidden = true));
+  document.getElementById('btn-hand-export').addEventListener('click', () => {
+    const { rev, ...data } = handFont;
+    saveFile(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'urtica-openplot-haandskrift.json');
+  });
+  document.getElementById('hand-import').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (!data || typeof data.glyphs !== 'object') throw new Error('bad');
+      // Bare tall i strøkene, ingenting annet tas med
+      const glyphs = {};
+      for (const [ch, g] of Object.entries(data.glyphs)) {
+        if ([...ch].length !== 1 || !Array.isArray(g?.contours)) continue;
+        const contours = g.contours.map((c) => (Array.isArray(c) ? c.filter((pt) => Array.isArray(pt) && pt.length === 2 && pt.every(Number.isFinite)) : [])).filter((c) => c.length > 1);
+        glyphs[ch] = { adv: Number.isFinite(g.adv) ? g.adv : 0.6, contours };
+      }
+      handFont = { name: String(data.name || 'Min håndskrift').slice(0, 60), kind: 'strokes', glyphs, rev: handFont.rev };
+      saveHandFont();
+    } catch {
+      document.getElementById('hand-status').textContent = 'Filen ser ikke ut som en håndskrift fra Urtica OpenPlot.';
+    }
+  });
+  buildHandPad();
+}
+
+// Tegneflaten: grunnlinjen ved 70 % av høyden, versalhøyden er 1 enhet = 40 % av høyden
+let handChar = 'A';
+let handStroke = null;
+function handGeom(cv) {
+  const u = cv.height * 0.4;
+  return { u, ox: cv.width * 0.12, oy: cv.height * 0.7 };
+}
+function drawHandPad() {
+  const cv = document.getElementById('hand-pad');
+  const c = cv.getContext('2d');
+  const { u, ox, oy } = handGeom(cv);
+  c.fillStyle = '#fff';
+  c.fillRect(0, 0, cv.width, cv.height);
+  c.strokeStyle = '#9db4d0';
+  c.lineWidth = 1.5;
+  for (const y of [oy, oy - u]) {
+    c.beginPath();
+    c.moveTo(0, y);
+    c.lineTo(cv.width, y);
+    c.stroke();
+  }
+  c.setLineDash([6, 6]);
+  for (const y of [oy - u * 0.62, oy + u * 0.4]) {
+    c.beginPath();
+    c.moveTo(0, y);
+    c.lineTo(cv.width, y);
+    c.stroke();
+  }
+  c.beginPath();
+  c.moveTo(ox, 0);
+  c.lineTo(ox, cv.height);
+  c.stroke();
+  c.setLineDash([]);
+  // Forrige tegn svakt til venstre som hjelp til størrelsen
+  const g = handFont.glyphs[handChar];
+  c.strokeStyle = '#111';
+  c.lineWidth = 3;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  for (const pl of [...(g?.contours || []), ...(handStroke ? [handStroke] : [])]) {
+    c.beginPath();
+    pl.forEach(([x, y], i) => (i ? c.lineTo(ox + x * u, oy + y * u) : c.moveTo(ox + x * u, oy + y * u)));
+    c.stroke();
+  }
+  if (g?.contours?.length) {
+    c.strokeStyle = '#e8590c';
+    c.setLineDash([3, 5]);
+    c.beginPath();
+    c.moveTo(ox + g.adv * u, 0);
+    c.lineTo(ox + g.adv * u, cv.height);
+    c.stroke();
+    c.setLineDash([]);
+  }
+  document.querySelectorAll('#hand-chars button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.ch === handChar);
+    b.classList.toggle('done', !!handFont.glyphs[b.dataset.ch]?.contours?.length);
+  });
+}
+function finishGlyph(ch) {
+  const g = handFont.glyphs[ch];
+  if (!g) return;
+  g.contours = g.contours.filter((c) => c.length > 1);
+  if (!g.contours.length) {
+    delete handFont.glyphs[ch];
+    return;
+  }
+  // Bredden: høyre kant av tegnet pluss litt luft
+  const maxX = Math.max(...g.contours.flat().map((p) => p[0]));
+  g.adv = Math.round((Math.max(0.15, maxX) + 0.12) * 1000) / 1000;
+}
+function buildHandPad() {
+  const box = document.getElementById('hand-chars');
+  for (const ch of HAND_CHARS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = ch;
+    b.dataset.ch = ch;
+    b.className = 'no-i18n';
+    b.addEventListener('click', () => {
+      handChar = ch;
+      drawHandPad();
+    });
+    box.append(b);
+  }
+  const cv = document.getElementById('hand-pad');
+  const toUnits = (e) => {
+    const r = cv.getBoundingClientRect();
+    const { u, ox, oy } = handGeom(cv);
+    const x = ((e.clientX - r.left) / r.width) * cv.width;
+    const y = ((e.clientY - r.top) / r.height) * cv.height;
+    return [Math.round(((x - ox) / u) * 1000) / 1000, Math.round(((y - oy) / u) * 1000) / 1000];
+  };
+  cv.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    cv.setPointerCapture(e.pointerId);
+    handStroke = [toUnits(e)];
+    drawHandPad();
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!handStroke) return;
+    const p = toUnits(e);
+    const q = handStroke[handStroke.length - 1];
+    if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.012) {
+      handStroke.push(p);
+      drawHandPad();
+    }
+  });
+  const end = () => {
+    if (!handStroke) return;
+    if (handStroke.length === 1) handStroke.push([handStroke[0][0] + 0.01, handStroke[0][1]]);
+    const g = handFont.glyphs[handChar] || (handFont.glyphs[handChar] = { adv: 0.6, contours: [] });
+    g.contours.push(simplifyStroke(handStroke, 0.006));
+    handStroke = null;
+    finishGlyph(handChar);
+    saveHandFont();
+    drawHandPad();
+  };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+  const step = (d) => {
+    const i = HAND_CHARS.indexOf(handChar);
+    handChar = [...HAND_CHARS][(i + d + HAND_CHARS.length) % HAND_CHARS.length];
+    drawHandPad();
+  };
+  document.getElementById('btn-hand-prev').addEventListener('click', () => step(-1));
+  document.getElementById('btn-hand-next').addEventListener('click', () => step(1));
+  document.getElementById('btn-hand-undo').addEventListener('click', () => {
+    const g = handFont.glyphs[handChar];
+    if (!g) return;
+    g.contours.pop();
+    finishGlyph(handChar);
+    saveHandFont();
+    drawHandPad();
+  });
+  document.getElementById('btn-hand-clear').addEventListener('click', () => {
+    delete handFont.glyphs[handChar];
+    saveHandFont();
+    drawHandPad();
+  });
+}
+function openHandPad() {
+  document.getElementById('hand-modal').hidden = false;
+  drawHandPad();
+  // Velg håndskriften i algoritmen
+  const params = currentGenerator().meta.usesFont ? currentParams() : null;
+  if (params && params.fontStyle !== 'hand') {
+    params.fontStyle = 'hand';
+    buildGeneratorPanel();
+    scheduleRecompute();
+  }
+}
+/** Ramer–Douglas–Peucker: færre punkter i et håndtegnet strøk uten å endre formen. */
+function simplifyStroke(pl, tol) {
+  if (pl.length < 3) return pl;
+  const keep = new Uint8Array(pl.length);
+  keep[0] = keep[pl.length - 1] = 1;
+  const stack = [[0, pl.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop();
+    const [ax, ay] = pl[a], [bx, by] = pl[b];
+    const L = Math.hypot(bx - ax, by - ay);
+    let best = -1, bi = -1;
+    for (let i = a + 1; i < b; i++) {
+      // Lukket strøk (start = slutt): avstand til startpunktet i stedet for til linjen
+      const d = L < 1e-6 ? Math.hypot(pl[i][0] - ax, pl[i][1] - ay) : Math.abs((bx - ax) * (ay - pl[i][1]) - (ax - pl[i][0]) * (by - ay)) / L;
+      if (d > best) (best = d), (bi = i);
+    }
+    if (best > tol) {
+      keep[bi] = 1;
+      stack.push([a, bi], [bi, b]);
+    }
+  }
+  return pl.filter((_, i) => keep[i]);
+}
+
+// ---------------------------------------------------------------- tekstutkast og flettefelt
+const DRAFTS_KEY = 'urtica-openplot:drafts:v1';
+const VARIABLES = ['{dato}', '{år}', '{mottaker}', '{avsender}'];
+function listDrafts() {
+  try {
+    return JSON.parse(localStorage.getItem(DRAFTS_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+/** Verktøylinje under et tekstfelt: flettefelt, større felt og utkast som huskes. */
+function draftTools(input, onChange) {
+  const bar = document.createElement('div');
+  bar.className = 'draft-tools';
+  for (const v of VARIABLES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip no-i18n';
+    b.textContent = v;
+    b.title = tr('Sett inn flettefeltet');
+    b.addEventListener('click', () => {
+      const s = input.selectionStart ?? input.value.length;
+      const e2 = input.selectionEnd ?? s;
+      input.value = input.value.slice(0, s) + v + input.value.slice(e2);
+      input.focus();
+      input.selectionStart = input.selectionEnd = s + v.length;
+      onChange(input.value);
+    });
+    bar.append(b);
+  }
+  if (input.tagName === 'TEXTAREA') {
+    const big = document.createElement('button');
+    big.type = 'button';
+    big.className = 'chip';
+    big.textContent = '⤢ Større felt';
+    big.addEventListener('click', () => {
+      const on = !input.classList.toggle('big');
+      input.rows = on ? 4 : 16;
+    });
+    bar.append(big);
+  }
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.className = 'chip';
+  save.textContent = '💾 Lagre utkast';
+  const sel = document.createElement('select');
+  sel.className = 'draft-select';
+  const fill = () => {
+    sel.textContent = '';
+    const o0 = document.createElement('option');
+    o0.value = '';
+    o0.textContent = 'Utkast …';
+    sel.append(o0);
+    listDrafts().forEach((d, i) => {
+      const o = document.createElement('option');
+      o.value = String(i);
+      o.className = 'no-i18n';
+      o.textContent = d.title;
+      sel.append(o);
+    });
+    sel.hidden = sel.options.length < 2;
+  };
+  save.addEventListener('click', () => {
+    const txt = input.value;
+    if (!txt.trim()) return;
+    const title = `${txt.split(/\r?\n/).find((l) => l.trim())?.trim().slice(0, 32) || '…'} · ${new Date().toLocaleDateString()}`;
+    const list = listDrafts().filter((d) => d.text !== txt);
+    list.unshift({ title, text: txt });
+    try {
+      localStorage.setItem(DRAFTS_KEY, JSON.stringify(list.slice(0, 30)));
+    } catch {}
+    fill();
+    save.textContent = '✓ Lagret';
+    setTimeout(() => (save.textContent = tr('💾 Lagre utkast')), 1500);
+  });
+  sel.addEventListener('change', () => {
+    const d = listDrafts()[+sel.value];
+    if (d) {
+      input.value = d.text;
+      onChange(d.text);
+    }
+    sel.value = '';
+  });
+  fill();
+  bar.append(save, sel);
+  return bar;
+}
+
 function formatParam(def, value) {
   if (def.type === 'checkbox') return value ? 'Ja' : 'Nei';
   if (def.type === 'select') return String(def.labels?.[value] ?? value);
@@ -5887,6 +6330,7 @@ function init() {
   buildAudioPanel();
   buildModelPanel();
   buildVectorPanel();
+  buildFontPanel();
   updateImagePanelVisibility();
   bindTopControls();
   bindPresetControls();

@@ -18,6 +18,7 @@ let mapData = null;
 let audioData = null;
 let modelData = null;
 let vectorData = null;
+let fontData = null;
 
 self.onmessage = (e) => {
   const msg = e.data;
@@ -32,13 +33,14 @@ self.onmessage = (e) => {
   if (msg.audioData !== undefined) audioData = msg.audioData;
   if (msg.modelData !== undefined) modelData = msg.modelData;
   if (msg.vectorData !== undefined) vectorData = msg.vectorData;
+  if (msg.fontData !== undefined) fontData = msg.fontData;
   try {
     const result = runPipeline({
       generator: getGenerator(msg.generatorId),
       params: msg.params,
       stack: toStack(msg.stack),
       globals: msg.globals,
-      inputs: { image, mapData, audioData, modelData, vectorData },
+      inputs: { image, mapData, audioData, modelData, vectorData, fontData },
       onProgress: (value) => self.postMessage({ type: 'progress', jobId, value }),
     });
     self.postMessage({ type: 'result', jobId, result });
