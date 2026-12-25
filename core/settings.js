@@ -248,7 +248,16 @@ export const GLOBAL_SECTIONS = [
       { key: 'markEndColor', advanced: true, label: 'Der pennen løftes', type: 'select', options: MARK_COLOR_KEYS, labels: MARK_COLOR_LABELS, default: 'red', previewOnly: true },
       { key: 'markNodeColor', advanced: true, label: 'Punkter underveis', type: 'select', options: MARK_COLOR_KEYS, labels: MARK_COLOR_LABELS, default: 'blue', previewOnly: true },
       { key: 'markTravelColor', advanced: true, label: 'Luftbevegelser', type: 'select', options: MARK_COLOR_KEYS, labels: MARK_COLOR_LABELS, default: 'red', previewOnly: true },
-      { key: 'playbackProgress', label: 'Spill av plott (%)', type: 'range', min: 0, max: 100, step: 0.5, default: 100, previewOnly: true },
+    ],
+  },
+  {
+    title: 'Simulering av plottet',
+    params: [
+      { key: 'simMode', label: 'Slik vises simuleringen', type: 'select', options: ['lines', 'pen', 'ink', 'order', 'density'], labels: { lines: 'Strekene kommer etter hvert', pen: 'Med pennen og luftbevegelsene', ink: 'Blekk på papir (penntype og overlapp)', order: 'Rekkefølgen i farger (blå først, rød sist)', density: 'Tetthet: der pennen går over samme sted flere ganger' }, default: 'pen', previewOnly: true, help: 'Bare på skjermen. Fanger opp hvor pennen går, hvor lang tid det tar, og hvor streker legger seg oppå hverandre før du plotter.' },
+      { key: 'playbackProgress', label: 'Hvor langt plottet har kommet (%)', type: 'range', min: 0, max: 100, step: 0.1, default: 100, previewOnly: true },
+      { key: 'simSpeed', label: 'Fart i avspillingen', type: 'select', options: [1, 2, 5, 10, 30, 100, 300], labels: { 1: 'Som plotteren (1×)', 2: '2×', 5: '5×', 10: '10×', 30: '30×', 100: '100×', 300: '300×' }, default: 30, previewOnly: true },
+      { key: 'simLayer', label: 'Lag som simuleres', type: 'select', options: ['all', '0', '1', '2', '3', '4', '5'], labels: { all: 'Alle lag etter hverandre', 0: 'Bare lag 1', 1: 'Bare lag 2', 2: 'Bare lag 3', 3: 'Bare lag 4', 4: 'Bare lag 5', 5: 'Bare lag 6' }, default: 'all', previewOnly: true },
+      { key: 'simGhost', label: 'Vis resten av tegningen svakt', type: 'checkbox', default: true, previewOnly: true },
     ],
   },
   {
@@ -476,6 +485,10 @@ export const PREVIEW_ONLY_KEYS = new Set([
   'showPenUpTravel',
   'showNodes',
   'playbackProgress',
+  'simMode',
+  'simSpeed',
+  'simLayer',
+  'simGhost',
   'showImageUnderlay',
   'monochromePreview',
   'splitPlotMinutes',

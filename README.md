@@ -42,6 +42,8 @@ som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dan
   og tekstutkast som huskes.
 - **Pensel og maling:** dyppekar på arket, vannkar, pause før hvert lag, «Mal fra bilde» og
   «Maling etter tall» med fargenøkkel og blandingsråd.
+- **Simulering av plottet:** se pennen tegne i riktig rekkefølge og fart, med luftbevegelser, blekk etter
+  penntype, rekkefølgen i farger og et varmekart over steder der pennen går over samme sted flere ganger.
 - **Plotter-optimalisering:** færre penneløft, kortere vei mellom strekene, sammenslåing av linjer og
   færre noder.
 - **Eksport:** SVG med Inkscape-lag, PDF med innstillinger, PNG, og filer for laserkutter, vinylkutter

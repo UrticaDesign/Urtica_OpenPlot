@@ -868,3 +868,9 @@ details.faq p { margin: 0 0 8px 14px; }
 .draft-tools .chip { font-size: 11px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: inherit; cursor: pointer; }
 .draft-tools .draft-select { font-size: 11px; max-width: 160px; }
 textarea.param-text.big { min-height: 18em; }
+
+/* Simulering av plottet (steg 8) */
+.sim-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.sim-row button { padding: 5px 9px; }
+#btn-sim-play { font-weight: 600; }
+.sim-status { font-variant-numeric: tabular-nums; min-height: 1.3em; margin: 2px 0 8px; }

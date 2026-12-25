@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = '9b1c24424df4';
+const VERSION = 'c2828fac4a5f';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 const P5_URL = 'https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js';
@@ -69,6 +69,7 @@ const FILES = ["./",
   "core/penTypes.js",
   "core/pipeline.js",
   "core/plotExtras.js",
+  "core/plotSim.js",
   "core/polyline.js",
   "core/presetManager.js",
   "core/prng.js",

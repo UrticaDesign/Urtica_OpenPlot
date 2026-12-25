@@ -36,6 +36,7 @@ import { refreshRelevance, isRelevant } from './core/relevance.js';
 import { getUiLevel, setUiLevel, isAdvanced } from './core/uiLevel.js';
 import { applyEraseMarks } from './core/lineEraser.js';
 import { computeStats } from './core/optimizer.js';
+import { buildTimeline, eventIndexAt, partialPolyline, penAt, densityGrid, inkLook, formatClock } from './core/plotSim.js';
 import { THEMES, themeVars, themeColors } from './core/themes.js';
 import { harmonize, isHeavyValue } from './core/harmony.js';
 import { GROUPS, THEMES as ALGO_THEMES, DESCRIPTIONS, groupOf } from './generators/catalog.js';
@@ -1141,6 +1142,7 @@ function buildGlobalPanel() {
       if (def.key === 'shapeType') det.append(buildCustomShapeRow());
       if (def.key === 'signatureSource') det.append(buildSignatureRow());
       if (def.key === 'showNodes') det.append(buildMarksOffRow());
+      if (def.key === 'simMode') det.append(buildSimRow());
     }
     const rs = document.createElement('button');
     rs.type = 'button';
@@ -5565,36 +5567,22 @@ function createSketch(holder) {
         ctx.setLineDash([]);
       }
 
-      // Avspilling: tegn bare de første X % av total tegnelengde
-      const totalDraw = result.stats.total.drawMm;
-      let budget = g.playbackProgress >= 100 ? Infinity : (totalDraw * g.playbackProgress) / 100;
-
       p.noFill();
       p.strokeCap(p.ROUND);
       p.strokeJoin(p.ROUND);
       p.strokeWeight(g.penWidthMm);
 
-      for (const layer of layers) {
-        if (budget <= 0) break;
-        const c = p.color(layerColor(layer.layerIndex));
-        c.setAlpha(225);
-        p.stroke(c);
-        for (const pl of layer.polylines) {
-          if (budget <= 0) break;
-          p.beginShape();
-          p.vertex(pl[0][0], pl[0][1]);
-          for (let i = 1; i < pl.length; i++) {
-            const d = Math.hypot(pl[i][0] - pl[i - 1][0], pl[i][1] - pl[i - 1][1]);
-            if (d > budget) {
-              const f = budget / d;
-              p.vertex(pl[i - 1][0] + (pl[i][0] - pl[i - 1][0]) * f, pl[i - 1][1] + (pl[i][1] - pl[i - 1][1]) * f);
-              budget = 0;
-              break;
-            }
-            budget -= d;
-            p.vertex(pl[i][0], pl[i][1]);
+      if (simActive()) drawSimulation(p, ctx, layers, g, s);
+      else {
+        for (const layer of layers) {
+          const c = p.color(layerColor(layer.layerIndex));
+          c.setAlpha(225);
+          p.stroke(c);
+          for (const pl of layer.polylines) {
+            p.beginShape();
+            for (const pt of pl) p.vertex(pt[0], pt[1]);
+            p.endShape();
           }
-          p.endShape();
         }
       }
 
@@ -5692,6 +5680,236 @@ function createSketch(holder) {
       p.pop();
     };
   }, holder);
+}
+
+// ---------------------------------------------------------------- simulering av plottet (steg 8)
+const simRun = { on: false, playing: false, last: 0, key: null, tl: null, dKey: null, density: null };
+const simActive = () => !!result && (simRun.on || (state.globals.playbackProgress ?? 100) < 100);
+
+function simTimeline() {
+  const g = state.globals;
+  const key = [result, g.plotSpeedMmPerSec, g.simLayer].join('|');
+  if (simRun.tl && simRun.key === key && simRun.res === result) return simRun.tl;
+  simRun.res = result;
+  simRun.key = key;
+  simRun.tl = buildTimeline(result.layers, { drawSpeed: g.plotSpeedMmPerSec ?? 50, onlyLayer: g.simLayer && g.simLayer !== 'all' ? Number(g.simLayer) : null });
+  return simRun.tl;
+}
+function simDensity() {
+  const g = state.globals;
+  if (simRun.density && simRun.dRes === result && simRun.dKey === `${g.penWidthMm}|${g.simLayer}`) return simRun.density;
+  simRun.dRes = result;
+  simRun.dKey = `${g.penWidthMm}|${g.simLayer}`;
+  const only = g.simLayer && g.simLayer !== 'all' ? Number(g.simLayer) : null;
+  const ls = result.layers.filter((l) => only == null || l.layerIndex === only);
+  const pb = result.paper;
+  simRun.density = densityGrid(ls, { x: 0, y: 0, w: pb.widthMm, h: pb.heightMm }, Math.max(0.5, (g.penWidthMm ?? 0.4) * 1.5));
+  return simRun.density;
+}
+
+function drawSimulation(p, ctx, layers, g, s) {
+  const tl = simTimeline();
+  const mode = g.simMode || 'pen';
+  const t = ((g.playbackProgress ?? 100) / 100) * tl.total;
+  const idx = eventIndexAt(tl, t);
+  const dark = DARK_PAPERS?.has?.(g.paperBackground) || false;
+  // Resten av tegningen svakt i bakgrunnen
+  if (g.simGhost || mode === 'density') {
+    p.stroke(dark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.12)');
+    for (const layer of layers) for (const pl of layer.polylines) {
+      p.beginShape();
+      for (const pt of pl) p.vertex(pt[0], pt[1]);
+      p.endShape();
+    }
+  }
+  if (mode === 'density') {
+    const d = simDensity();
+    ctx.save();
+    for (let r = 0; r < d.rows; r++) for (let c = 0; c < d.cols; c++) {
+      const v = d.counts[r * d.cols + c];
+      if (v < 2) continue;
+      // 2 ganger = gul, 3 = oransje, 4 eller flere = rød
+      ctx.fillStyle = v >= 4 ? 'rgba(220,30,30,0.75)' : v === 3 ? 'rgba(245,130,20,0.65)' : 'rgba(250,200,30,0.55)';
+      ctx.fillRect(d.x0 + c * d.cell, d.y0 + r * d.cell, d.cell, d.cell);
+    }
+    ctx.restore();
+    setSimStatus(`${tr('Overlapp:')} ${Math.round(d.overlapShare * 100)} % ${tr('av streken går over en annen strek. Mest:')} ${d.max}×`);
+    return;
+  }
+  const look = mode === 'ink' ? inkLook(g.penType) : null;
+  ctx.save();
+  if (look?.multiply && !dark) ctx.globalCompositeOperation = 'multiply';
+  const w = g.penWidthMm * (look?.widthK ?? 1);
+  p.strokeWeight(w);
+  const colorFor = (e) => {
+    if (mode === 'order') {
+      const c = p.color(`hsl(${Math.round(230 - (230 * e.n) / Math.max(1, tl.drawCount - 1))}, 80%, 45%)`);
+      return c;
+    }
+    const c = p.color(layerColor(e.layer));
+    c.setAlpha(look ? Math.round(255 * look.alpha) : 225);
+    return c;
+  };
+  const end = Math.min(idx, tl.events.length - 1);
+  for (let i = 0; i <= end; i++) {
+    const e = tl.events[i];
+    if (e.type !== 'draw') continue;
+    const f = i < idx ? 1 : Math.max(0, Math.min(1, (t - e.t0) / Math.max(1e-9, e.t1 - e.t0)));
+    if (f <= 0) continue;
+    const pl = f >= 1 ? e.pl : partialPolyline(e.pl, f);
+    const c = colorFor(e);
+    p.stroke(c);
+    p.beginShape();
+    for (const pt of pl) p.vertex(pt[0], pt[1]);
+    p.endShape();
+    // Blekkdråpe der pennen settes ned (fyllepenn, pensel, tusj)
+    if (look?.blob) {
+      p.noStroke();
+      c.setAlpha(Math.round(255 * look.alpha * 0.6));
+      p.fill(c);
+      p.circle(e.pl[0][0], e.pl[0][1], w * (1 + look.blob));
+      p.noFill();
+    }
+  }
+  ctx.restore();
+  const pen = penAt(tl, t);
+  if (mode === 'pen' || mode === 'ink') {
+    // Luftbevegelser som er gjort, og den som pågår
+    ctx.save();
+    p.stroke(markColor('markTravelColor', 'red', 0.35));
+    p.strokeWeight(Math.max(0.12, 0.8 / s));
+    ctx.setLineDash([2 / s, 2.5 / s]);
+    if (mode === 'pen') for (let i = 0; i < Math.min(idx, tl.events.length); i++) {
+      const e = tl.events[i];
+      if (e.type === 'travel' && e.mm > 0.01) p.line(e.pl[0][0], e.pl[0][1], e.pl[1][0], e.pl[1][1]);
+    }
+    const cur = tl.events[idx];
+    if (cur?.type === 'travel') {
+      p.stroke(markColor('markTravelColor', 'red', 0.9));
+      p.line(cur.pl[0][0], cur.pl[0][1], pen.x, pen.y);
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+  if (simRun.on || (g.playbackProgress ?? 100) < 100) {
+    // Pennen: fylt når den tegner, ring når den er løftet
+    const r = Math.max(0.8, 5 / s);
+    p.strokeWeight(Math.max(0.15, 1.4 / s));
+    p.stroke(30, 30, 30, 230);
+    if (pen.down) p.fill(220, 60, 30, 230);
+    else p.fill(255, 255, 255, 200);
+    p.circle(pen.x, pen.y, r * 2);
+    p.noFill();
+  }
+  const layerName = pen.layer != null ? `${tr('Lag')} ${pen.layer + 1}` : '';
+  setSimStatus(`${formatClock(t)} / ${formatClock(tl.total)} · ${layerName} · ${tr('Strek')} ${Math.min(tl.drawCount, pen.drawn + (pen.down ? 1 : 0))} / ${tl.drawCount} · ${pen.down ? tr('pennen tegner') : tr('pennen er løftet')}`);
+}
+
+let simStatusText = '';
+function setSimStatus(txt) {
+  if (txt === simStatusText) return;
+  simStatusText = txt;
+  const el = document.getElementById('sim-status');
+  if (el) el.textContent = txt;
+}
+
+function simSetProgress(v) {
+  state.globals.playbackProgress = Math.max(0, Math.min(100, v));
+  globalControls.get('playbackProgress')?._set?.(state.globals.playbackProgress);
+  requestRedraw();
+}
+function simTick(ts) {
+  if (!simRun.playing) return;
+  const dt = simRun.last ? Math.min(0.25, (ts - simRun.last) / 1000) : 0;
+  simRun.last = ts;
+  const tl = result ? simTimeline() : null;
+  if (!tl || !tl.total) return simPause();
+  const v = (state.globals.playbackProgress ?? 0) + ((dt * (Number(state.globals.simSpeed) || 30)) / tl.total) * 100;
+  simSetProgress(v);
+  if (v >= 100) {
+    // Ferdig: tilbake til vanlig visning av hele tegningen
+    simRun.on = false;
+    return simPause();
+  }
+  requestAnimationFrame(simTick);
+}
+function simPlay() {
+  if (!result) return;
+  simRun.on = true;
+  if ((state.globals.playbackProgress ?? 100) >= 100) simSetProgress(0);
+  simRun.playing = true;
+  simRun.last = 0;
+  updateSimButtons();
+  requestAnimationFrame(simTick);
+}
+function simPause() {
+  simRun.playing = false;
+  updateSimButtons();
+  saveState();
+}
+function simStop() {
+  simRun.playing = false;
+  simRun.on = false;
+  simSetProgress(100);
+  setSimStatus('');
+  simStatusText = '';
+  const el = document.getElementById('sim-status');
+  if (el) el.textContent = tr('Trykk ▶ for å se plottet bli tegnet.');
+  updateSimButtons();
+  saveState();
+}
+function simJumpLayer(dir) {
+  const tl = result ? simTimeline() : null;
+  if (!tl || !tl.perLayer.length) return;
+  simRun.on = true;
+  const t = ((state.globals.playbackProgress ?? 0) / 100) * tl.total;
+  const starts = tl.perLayer.map((l) => l.t0);
+  let target;
+  if (dir > 0) target = starts.find((x) => x > t + 0.01) ?? tl.total;
+  else target = [...starts].reverse().find((x) => x < t - 0.5) ?? 0;
+  simSetProgress((target / tl.total) * 100);
+  updateSimButtons();
+}
+function updateSimButtons() {
+  const b = document.getElementById('btn-sim-play');
+  if (b) b.textContent = simRun.playing ? tr('⏸ Pause') : tr('▶ Spill av');
+  const st = document.getElementById('btn-stage-sim');
+  if (st) {
+    st.classList.toggle('on', simRun.on);
+    st.setAttribute('aria-pressed', String(simRun.on));
+    st.textContent = simRun.playing ? tr('⏸ Simulering') : tr('▶ Simuler');
+  }
+}
+function buildSimRow() {
+  const row = document.createElement('div');
+  row.className = 'sim-row';
+  const mk = (id, txt, title, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    if (id) b.id = id;
+    b.textContent = txt;
+    b.title = title;
+    b.addEventListener('click', fn);
+    return b;
+  };
+  row.append(
+    mk('btn-sim-play', '▶ Spill av', 'Spill av plottet i valgt fart', () => (simRun.playing ? simPause() : simPlay())),
+    mk(null, '⏮', 'Til start', () => {
+      simRun.on = true;
+      simSetProgress(0);
+      updateSimButtons();
+    }),
+    mk(null, '◀ Lag', 'Til starten av laget (eller forrige lag)', () => simJumpLayer(-1)),
+    mk(null, 'Lag ▶', 'Til neste lag', () => simJumpLayer(1)),
+    mk(null, '⏹ Ferdig', 'Avslutt simuleringen og vis hele tegningen', simStop),
+  );
+  const st = document.createElement('p');
+  st.id = 'sim-status';
+  st.className = 'muted sim-status no-i18n';
+  st.textContent = tr('Trykk ▶ for å se plottet bli tegnet.');
+  const wrap = document.createElement('div');
+  wrap.append(row, st);
+  return wrap;
 }
 
 // ---------------------------------------------------------------- visning, zoom og bildeverktøy
@@ -6283,6 +6501,7 @@ function bindStageTools() {
     syncViewToggles();
     requestRedraw();
   });
+  document.getElementById('btn-stage-sim')?.addEventListener('click', () => (simRun.playing ? simPause() : simPlay()));
   for (const b of document.querySelectorAll('#stage-tools [data-tool]')) b.addEventListener('click', () => setTool(b.dataset.tool));
   const size = document.getElementById('eraser-size');
   const sizeOut = document.getElementById('eraser-size-out');
