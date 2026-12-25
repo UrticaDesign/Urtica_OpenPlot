@@ -100,3 +100,18 @@ test('vektorisering: fyllet følger ryddede omriss (få korte stumper)', () => {
   assert.ok(calm < raw * 0.3, `${calm} vs ${raw}`);
   for (const fillPattern of ['wavy', 'concentric', 'dots']) assert.ok(run({ fillMode: 'pattern', fillPattern }).length > 10, fillPattern);
 });
+
+test('vektorisering: uro i fyllet endrer ikke omrisset, og linjer kan samles', async () => {
+  const { createNoise } = await import('../core/noise.js');
+  const g = gen('vectorize');
+  const img = { sampleDarkness: (x, y) => (Math.hypot(x - 70, y - 90) < 35 ? 0.8 : 0.05) };
+  const run = (extra) => g.generate({ boundsMm: B, params: { ...defaultParams(g), mode: 'threshold', layerMode: 'single', ...extra }, rng: createRng(1), noise: createNoise(1), imageSampler: img })[0].polylines;
+  const plain = run({ fillMode: 'none' });
+  const calmFill = run({});
+  const wobbly = run({ fillWobbleMm: 1, fillAngleJitterDeg: 10, fillBreakMm: 5 });
+  // omrisset er det samme (første polylinje er omrisset), fyllet er endret og delt i flere biter
+  assert.deepEqual(wobbly[0], plain[0]);
+  assert.ok(wobbly.length > calmFill.length);
+  const joined = run({ joinLines: 'redwork', fillInsetMm: 0, joinLinesMm: 0.6 });
+  assert.ok(joined.length < calmFill.length, `${joined.length} vs ${calmFill.length}`);
+});

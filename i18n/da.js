@@ -4349,5 +4349,20 @@ export const DA = [
 "ringe efter tonen",
 "toneniveauer som flader",
 "mange lige linjer: arkitekturstil",
-"lige streger"
+"lige streger",
+"Uro og forstyrrelser (fyld og omrids hver for sig)",
+"Fyld: bølgende uro (mm)",
+"Fyldstregerne får en håndtegnet, bølgende uro. Omridset påvirkes ikke.",
+"Fyld: hvor tæt bølgerne kommer",
+"Fyld: skæve streger (°)",
+"Fyld: bøjede streger",
+"Fyld: forskydning af hver streg (mm)",
+"Fyld: del stregerne i stykker (# = hele; mm)",
+"Deler lange fyldstreger i stykker med små mellemrum, som når man tegner i hånden.",
+"Omrids: bølgende uro (mm)",
+"Saml linjer der rører hinanden",
+"Hvor enderne mødes",
+"Alt der hænger sammen i én lang streg (redwork)",
+"«Hvor enderne mødes» slår linjer sammen, hvis enderne er tættere end grænsen nedenfor. Redwork tegner alt, der hænger sammen, i én streg, nogle dele frem og tilbage.",
+"Grænse for at samle (mm)"
 ];

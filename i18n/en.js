@@ -4349,5 +4349,20 @@ export const EN = [
 "rings following the tone",
 "tone levels as areas",
 "many straight lines: architectural style",
-"straight lines"
+"straight lines",
+"Restlessness and disturbance (fill and outline separately)",
+"Fill: wavy restlessness (mm)",
+"The fill strokes get a hand-drawn, wavy restlessness. The outline is not affected.",
+"Fill: how close the waves are",
+"Fill: tilted strokes (°)",
+"Fill: bent strokes",
+"Fill: shift of each stroke (mm)",
+"Fill: split strokes into pieces (# = whole; mm)",
+"Splits long fill strokes into pieces with small gaps, as when drawing by hand.",
+"Outline: wavy restlessness (mm)",
+"Join lines that touch each other",
+"Where the ends meet",
+"Everything connected in one long stroke (redwork)",
+"«Where the ends meet» joins lines whose ends are closer than the limit below. Redwork draws everything connected in one stroke, some parts there and back.",
+"Joining limit (mm)"
 ];

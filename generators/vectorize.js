@@ -10,8 +10,10 @@
 import { isolines, polygonArea } from '../core/marchingSquares.js';
 import { sampleGrid, detectEdgeLines } from '../core/edgeTrace.js';
 import { gaussianBlur } from '../core/imageFilters.js';
-import { chaikin, simplify, length, isClosed } from '../core/polyline.js';
+import { chaikin, simplify, length, isClosed, resample } from '../core/polyline.js';
 import { fillRings, FILL_LABELS } from '../core/fillEngine.js';
+import { handStroke, splitIntoStrokes } from '../core/hatching.js';
+import { joinPolylines, redworkRoute } from '../core/optimizer.js';
 import { TONE_PARAMS, makeTone } from '../core/toneControls.js';
 
 // Fyllmønstre som passer i flater fra et bilde (25. des.: flere justeringsverktøy)
@@ -51,12 +53,23 @@ export const meta = {
     { key: 'hatchAngleDeg', label: 'Skraveringsvinkel (°)', type: 'range', min: -90, max: 90, step: 1, default: 45, showIf: { mode: '!edges', fillMode: '!none' } },
     { key: 'hatchAngleStepDeg', label: 'Vinkelendring per nivå (°)', type: 'range', min: 0, max: 90, step: 1, default: 30, showIf: { mode: '!edges', fillMode: '!none' } },
 
+    { type: 'heading', label: 'Uro og forstyrrelser (fyll og omriss hver for seg)' },
+    { key: 'fillWobbleMm', label: 'Fyll: bølgende uro (mm)', type: 'range', min: 0, max: 3, step: 0.05, default: 0, showIf: { mode: '!edges', fillMode: '!none' }, help: 'Fyllstrekene får en håndtegnet, bølgende uro. Omrisset påvirkes ikke.' },
+    { key: 'fillWobbleFreq', label: 'Fyll: hvor tett bølgene kommer', type: 'range', min: 0.02, max: 1, step: 0.01, default: 0.15, showIf: { mode: '!edges', fillMode: '!none' } },
+    { key: 'fillAngleJitterDeg', label: 'Fyll: skjeve streker (°)', type: 'range', min: 0, max: 30, step: 0.5, default: 0, showIf: { mode: '!edges', fillMode: '!none' } },
+    { key: 'fillBowAmount', label: 'Fyll: bøyde streker', type: 'range', min: 0, max: 1, step: 0.01, default: 0, showIf: { mode: '!edges', fillMode: '!none' } },
+    { key: 'fillShiftMm', label: 'Fyll: forskyvning av hver strek (mm)', type: 'range', min: 0, max: 3, step: 0.05, default: 0, showIf: { mode: '!edges', fillMode: '!none' } },
+    { key: 'fillBreakMm', label: 'Fyll: del strekene i biter (0 = hele; mm)', type: 'range', min: 0, max: 40, step: 0.5, default: 0, showIf: { mode: '!edges', fillMode: '!none' }, help: 'Deler lange fyllstreker i biter med små mellomrom, som når en tegner for hånd.' },
+    { key: 'outlineWobbleMm', label: 'Omriss: bølgende uro (mm)', type: 'range', min: 0, max: 3, step: 0.05, default: 0 },
+
     { type: 'heading', label: 'Opprydding og lag' },
     { key: 'shapeSmoothMm', label: 'Rolige former: jevn ut flekkete kanter (mm)', type: 'range', min: 0, max: 4, step: 0.05, default: 0.5, showIf: { mode: '!edges' }, help: 'Jevner ut hver flate før den spores, så små hakk, hull og prikker i bildet ikke blir egne former og fyllet blir roligere.' },
     { key: 'smoothingPasses', label: 'Glatting av kurver', type: 'range', min: 0, max: 4, step: 1, default: 2 },
     { key: 'simplifyToleranceMm', label: 'Forenkling (mm)', type: 'range', min: 0.02, max: 1, step: 0.01, default: 0.1 },
     { key: 'minAreaMm2', label: 'Fjern flekker mindre enn (mm²)', type: 'range', min: 0, max: 50, step: 0.5, default: 3, showIf: { mode: '!edges' } },
     { key: 'minLengthMm', label: 'Min. linjelengde (mm)', type: 'range', min: 0, max: 20, step: 0.5, default: 2 },
+    { key: 'joinLines', label: 'Samle linjer som berører hverandre', type: 'select', options: ['off', 'ends', 'redwork'], labels: { off: 'Nei', ends: 'Der endene møtes', redwork: 'Alt som henger sammen i én lang strek (redwork)' }, default: 'off', help: '«Der endene møtes» slår sammen linjer med ender nærmere enn grensen under. Redwork tegner alt som henger sammen i én strek, noen deler fram og tilbake.' },
+    { key: 'joinLinesMm', label: 'Grense for å samle (mm)', type: 'range', min: 0.05, max: 3, step: 0.05, default: 0.4, showIf: { joinLines: '!off' } },
     { key: 'layerMode', label: 'Lag', type: 'select', options: ['per-level', 'single'], labels: { 'per-level': 'Ett lag per nivå/farge', single: 'Alt på ett lag' }, default: 'per-level' },
     ...TONE_PARAMS.map((q) => (q.type === 'heading' || q.key ? { ...q, showIf: { mode: '!color' } } : q)),
   ],
@@ -120,7 +133,7 @@ function kmeans(samples, k, rng, iterations = 12) {
   return centers;
 }
 
-export function generate({ boundsMm, params: p, rng, imageSampler: img, progress }) {
+export function generate({ boundsMm, params: p, rng, noise, imageSampler: img, progress }) {
   const res = p.resolutionMm;
   const layers = new Map();
   const add = (idx, name, color, lines) => {
@@ -140,7 +153,21 @@ export function generate({ boundsMm, params: p, rng, imageSampler: img, progress
     const pattern = p.fillMode === 'pattern' ? p.fillPattern || 'wavy' : p.fillMode === 'cross-hatch' ? 'cross' : 'parallel';
     const o = { pattern, angleDeg, spacingMm: spacing, angleCount: pattern === 'cross' ? 2 : 1, crossAngleDeg: 90, insetMm: p.fillInsetMm ?? 0.25, dotSizeMm: Math.min(0.6, spacing * 0.4), phase: rng.random() };
     const minRun = p.fillMinRunMm ?? 0;
-    return fillRings(rings, o, rng).filter((pl) => pl.length >= 2 && (minRun <= 0 || length(pl) >= minRun));
+    let runs = fillRings(rings, o, rng).filter((pl) => pl.length >= 2 && (minRun <= 0 || length(pl) >= minRun));
+    return disturbFill(runs);
+  };
+  // Uro i fyllet, uavhengig av omrisset (Urtica 25. des.: «endre fyllet med uro og forstyrrelser»)
+  const disturbFill = (runs) => {
+    const brk = p.fillBreakMm ?? 0;
+    if (brk > 0) runs = runs.flatMap((pl) => (length(pl) > brk * 1.3 ? splitIntoStrokes(resample(pl, 0.4), brk * 0.6, brk * 1.4, rng) : [pl]));
+    const ho = { wobbleAmplitudeMm: p.fillWobbleMm ?? 0, wobbleFrequency: p.fillWobbleFreq ?? 0.15, angleJitterDeg: p.fillAngleJitterDeg ?? 0, curvatureAmount: p.fillBowAmount ?? 0, handJitterMm: p.fillShiftMm ?? 0 };
+    if (!ho.wobbleAmplitudeMm && !ho.angleJitterDeg && !ho.curvatureAmount && !ho.handJitterMm) return runs;
+    return runs.map((pl) => handStroke(pl, ho, rng, noise));
+  };
+  const disturbOutline = (lines) => {
+    const w = p.outlineWobbleMm ?? 0;
+    if (!w) return lines;
+    return lines.map((pl) => handStroke(pl, { wobbleAmplitudeMm: w, wobbleFrequency: 0.12 }, rng, noise));
   };
   /** Sporer én flate (maske 0/1) til ryddede, lukkede omriss. */
   const traceMask = (base, mask) => {
@@ -190,7 +217,7 @@ export function generate({ boundsMm, params: p, rng, imageSampler: img, progress
       if (p.presmoothing > 0) mask = gaussianBlur(mask, R.cols, R.rows, p.presmoothing);
       const rings = traceMask(R, mask);
       const lines = [];
-      if (p.drawOutlines) lines.push(...rings);
+      if (p.drawOutlines) lines.push(...disturbOutline(rings));
       lines.push(...fillFor(rings, k - start, centers.length - start));
       const c = centers[k];
       add(k - start, `Farge ${k - start + 1}`, toHex(c[0], c[1], c[2]), lines);
@@ -223,12 +250,18 @@ export function generate({ boundsMm, params: p, rng, imageSampler: img, progress
       for (let i = 0; i < mask.length; i++) mask[i] = grid.data[i] >= t ? 1 : 0;
       const rings = traceMask(grid, mask);
       const lines = [];
-      if (p.drawOutlines) lines.push(...rings);
+      if (p.drawOutlines) lines.push(...disturbOutline(rings));
       lines.push(...fillFor(rings, k, thresholds.length));
       const g = Math.round(200 - (170 * (k + 1)) / thresholds.length);
       add(k, `Nivå ${k + 1}`, thresholds.length > 1 ? toHex(g / 255, g / 255, g / 255) : '#000000', lines);
       progress?.(0.3 + (0.7 * (k + 1)) / thresholds.length);
     });
   }
-  return [...layers.values()];
+  // Samle linjer som berører hverandre, per lag
+  const out = [...layers.values()];
+  if (p.joinLines === 'ends' || p.joinLines === 'redwork') {
+    const tol = p.joinLinesMm ?? 0.4;
+    for (const L of out) L.polylines = p.joinLines === 'redwork' ? redworkRoute(L.polylines, tol) : joinPolylines(L.polylines, tol);
+  }
+  return out;
 }

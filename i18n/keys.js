@@ -4350,5 +4350,20 @@ export const KEYS = [
 "ringer etter tonen",
 "tonenivåer som flater",
 "mange rette linjer: arkitekturstil",
-"rette streker"
+"rette streker",
+"Uro og forstyrrelser (fyll og omriss hver for seg)",
+"Fyll: bølgende uro (mm)",
+"Fyllstrekene får en håndtegnet, bølgende uro. Omrisset påvirkes ikke.",
+"Fyll: hvor tett bølgene kommer",
+"Fyll: skjeve streker (°)",
+"Fyll: bøyde streker",
+"Fyll: forskyvning av hver strek (mm)",
+"Fyll: del strekene i biter (# = hele; mm)",
+"Deler lange fyllstreker i biter med små mellomrom, som når en tegner for hånd.",
+"Omriss: bølgende uro (mm)",
+"Samle linjer som berører hverandre",
+"Der endene møtes",
+"Alt som henger sammen i én lang strek (redwork)",
+"«Der endene møtes» slår sammen linjer med ender nærmere enn grensen under. Redwork tegner alt som henger sammen i én strek, noen deler fram og tilbake.",
+"Grense for å samle (mm)"
 ];
