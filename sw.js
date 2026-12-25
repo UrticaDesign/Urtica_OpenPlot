@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = 'c2828fac4a5f';
+const VERSION = '6344a60fceca';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 const P5_URL = 'https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js';
@@ -214,7 +214,10 @@ const FILES = ["./",
   "assets/icon/urtica-openplot-512.png",
   "assets/icon/urtica-openplot.ico",
   "assets/urtica-design-logo.png",
-  "assets/demo-ammonite.jpg"];
+  "assets/demo-ammonite.jpg",
+  "assets/guide/veiledning-nb.pdf",
+  "assets/guide/vejledning-da.pdf",
+  "assets/guide/guide-en.pdf"];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

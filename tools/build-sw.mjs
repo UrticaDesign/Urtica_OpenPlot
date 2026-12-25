@@ -9,7 +9,7 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const P5_URL = 'https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js';
 const include = ['index.html', 'style.css', 'sketch.js', 'feedback.config.js', 'manifest.webmanifest', 'LICENSE'];
 const dirs = ['core', 'generators', 'i18n', 'vendor', 'assets/icon'];
-const extra = ['assets/urtica-design-logo.png', 'assets/demo-ammonite.jpg'];
+const extra = ['assets/urtica-design-logo.png', 'assets/demo-ammonite.jpg', 'assets/guide/veiledning-nb.pdf', 'assets/guide/vejledning-da.pdf', 'assets/guide/guide-en.pdf'];
 const files = [...include];
 const walk = (d) => {
   for (const name of fs.readdirSync(path.join(root, d)).sort()) {

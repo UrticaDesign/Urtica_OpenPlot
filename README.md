@@ -44,6 +44,8 @@ som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dan
   «Maling etter tall» med fargenøkkel og blandingsråd.
 - **Simulering av plottet:** se pennen tegne i riktig rekkefølge og fart, med luftbevegelser, blekk etter
   penntype, rekkefølgen i farger og et varmekart over steder der pennen går over samme sted flere ganger.
+- **Veiledning som PDF:** hele brukerveiledningen på norsk, dansk og engelsk under «Veiledning (PDF)» i panelet
+  (assets/guide). PDF-ene ligger også i mappen «veiledning» i offline-zip-filen.
 - **Plotter-optimalisering:** færre penneløft, kortere vei mellom strekene, sammenslåing av linjer og
   færre noder.
 - **Eksport:** SVG med Inkscape-lag, PDF med innstillinger, PNG, og filer for laserkutter, vinylkutter

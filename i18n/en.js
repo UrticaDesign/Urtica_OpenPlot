@@ -4473,5 +4473,20 @@ export const EN = [
 "To the next layer",
 "⏹ Done",
 "End the simulation and show the whole drawing",
-"Play the plot: watch the pen draw in the right order. Settings under «Plot simulation»."
+"Play the plot: watch the pen draw in the right order. Settings under «Plot simulation».",
+"Level #",
+"Guide (PDF)",
+"The whole user guide as a PDF, to read on screen or print. It starts with the essentials for beginners and has its own section for the iDraw.",
+"The guide has been downloaded.",
+"The PDFs are also in the «veiledning» folder in the offline zip file.",
+"Wireframe",
+"Thread",
+"Band #",
+"Terrain and trees",
+"Waves and rivers",
+"Line # (red)",
+"Line # (blue)",
+"Line # (green)",
+"Line # (orange)",
+"Line #"
 ];

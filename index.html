@@ -44,9 +44,9 @@
       </div>
       <button id="btn-install-top" type="button" class="install-top" title="Installer Urtica OpenPlot som app, eller last ned offline-versjonen">📲 Installer</button>
       <div class="actions">
-        <button id="btn-png" type="button" title="Last ned PNG-forhåndsvisning (tast 3)">PNG</button>
-        <button id="btn-pdf" type="button" title="PDF: vektortegning + innstillinger og bildebeskrivelse (tast 2)">PDF med innstillinger</button>
-        <button id="btn-svg" type="button" class="primary" title="Last ned plotteklar SVG (tast 1 eller S)">Eksporter SVG</button>
+        <button id="btn-png" type="button" title="Last ned PNG-forhåndsvisning (tast 3)">PNG <kbd class="key-num">3</kbd></button>
+        <button id="btn-pdf" type="button" title="PDF: vektortegning + innstillinger og bildebeskrivelse (tast 2)">PDF med innstillinger <kbd class="key-num">2</kbd></button>
+        <button id="btn-svg" type="button" class="primary" title="Last ned plotteklar SVG (tast 1 eller S)">Eksporter SVG <kbd class="key-num">1</kbd></button>
         <div class="export-more">
           <button id="btn-export-more" type="button" aria-haspopup="true" aria-expanded="false" title="Alle formater for nedlasting">Mer ▾</button>
           <div id="export-menu" class="export-menu" role="menu" hidden>
@@ -217,6 +217,16 @@
 
       <div id="global-params"></div>
 
+      <details class="group" id="guide-section">
+        <summary>Veiledning (PDF)</summary>
+        <p class="muted">Hele brukerveiledningen som PDF, til å lese på skjermen eller skrive ut. Den starter med det viktigste for nybegynnere og har et eget avsnitt for iDraw.</p>
+        <div class="guide-links">
+          <button type="button" data-guide="nb"><span class="no-i18n">📖 Norsk</span></button>
+          <button type="button" data-guide="da"><span class="no-i18n">📖 Dansk</span></button>
+          <button type="button" data-guide="en"><span class="no-i18n">📖 English</span></button>
+        </div>
+        <p id="guide-status" class="muted status"></p>
+      </details>
       <details class="group beginner-only" id="faq-section">
         <summary>Ofte stilte spørsmål</summary>
         <details class="sub faq"><summary>Hvordan kommer jeg i gang?</summary><p class="muted">Velg en algoritme i den grønne boksen øverst. Endre noen få glidebrytere under «Innstillinger for algoritmen» og se tegningen endre seg. Trykk «Eksporter SVG» øverst til høyre, og åpne filen i Inkscape for å plotte.</p></details>

@@ -2036,12 +2036,7 @@ function downloadPaintKey(items) {
     .join('');
   const h = top + 20 + items.length * rowH;
   const svg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#fff"/><text x="12" y="${top}" font-size="7" font-family="sans-serif" font-weight="bold">${esc(tr('Fargenøkkel'))}</text>${rows}</svg>`;
-  const blob = new Blob([svg], { type: 'image/svg+xml' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `fargenokkel-${state.generatorId}.svg`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  saveFile(`fargenokkel-${state.generatorId}.svg`, new Blob([svg], { type: 'image/svg+xml' }), 'image/svg+xml');
 }
 
 /** Skjuler innstillinger som ikke gjelder for det som er valgt. Antall lag (globalt) tas med. */
@@ -2473,10 +2468,12 @@ function bindTopControls() {
     if (tag === 'INPUT' && el.type !== 'range' && el.type !== 'checkbox') return;
     if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
     if (e.key === 'r' || e.key === 'R') setSeed(randomSeed());
-    if (e.key === 's' || e.key === 'S' || e.key === '1') downloadSVG();
-    // Urtica 25. des.: 1 = SVG, 2 = PDF med innstillinger, 3 = PNG
-    if (e.key === '2') downloadPDF();
-    if (e.key === '3') downloadPNG();
+    // Urtica 25. des.: 1 = SVG, 2 = PDF med innstillinger, 3 = PNG.
+    // Både tallrekken og talltastaturet (e.code Numpad1–3 virker også når Num Lock er av).
+    const num = { Digit1: '1', Numpad1: '1', Digit2: '2', Numpad2: '2', Digit3: '3', Numpad3: '3' }[e.code] || e.key;
+    if (e.key === 's' || e.key === 'S' || num === '1') { e.preventDefault(); downloadSVG(); }
+    else if (num === '2') { e.preventDefault(); downloadPDF(); }
+    else if (num === '3') { e.preventDefault(); downloadPNG(); }
   });
   bindExportMenu();
 }
@@ -3000,6 +2997,36 @@ function openInstallSection() {
   const how = document.getElementById('install-how');
   if (how && !installPrompt) how.open = true;
   sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+// Brukerveiledningen som PDF (Urtica 25. des.): én fil per språk i assets/guide, lagret i appen for bruk uten nett
+const GUIDE_FILES = { nb: 'veiledning-nb.pdf', da: 'vejledning-da.pdf', en: 'guide-en.pdf' };
+function markGuideLang() {
+  for (const b of document.querySelectorAll('[data-guide]')) b.setAttribute('aria-current', String(b.dataset.guide === getLang()));
+}
+function bindGuide() {
+  const status = document.getElementById('guide-status');
+  for (const b of document.querySelectorAll('[data-guide]')) {
+    b.addEventListener('click', async () => {
+      const file = GUIDE_FILES[b.dataset.guide];
+      const rel = `assets/guide/${file}`;
+      try {
+        if (location.protocol === 'file:') throw new Error('file');
+        const res = await fetch(rel);
+        if (!res.ok) throw new Error(String(res.status));
+        await saveFile(`urtica-openplot-${file}`, await res.blob(), 'application/pdf');
+        if (status) status.textContent = tr('Veiledningen er lastet ned.');
+      } catch {
+        // Offline-filen på egen datamaskin: PDF-ene ligger i mappen «veiledning» i zip-filen, ellers hentes de fra nettadressen
+        if (status) status.textContent = tr('PDF-ene ligger også i mappen «veiledning» i offline-zip-filen.');
+        const a = document.createElement('a');
+        a.href = (PUBLIC_URL || '') + rel;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.click();
+      }
+    });
+  }
+  markGuideLang();
 }
 function bindInstall() {
   const top = document.getElementById('btn-install-top');
@@ -6565,6 +6592,7 @@ function init() {
   bindPanelTop();
   bindTooltipToggle();
   bindInstall();
+  bindGuide();
   if (typeof window.p5 === 'function') p5inst = createSketch(document.getElementById('canvas-holder'));
   recompute();
 }
@@ -6603,6 +6631,7 @@ function applyLanguage(lang) {
   setLang(lang);
   document.documentElement.lang = lang;
   translateDocument();
+  markGuideLang();
 }
 
 init();

@@ -19,6 +19,12 @@ async function getClaudeDownloads() {
   return claudeDownloads;
 }
 
+function isIosStandalone() {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches;
+  return ios && standalone;
+}
+
 /** data: string | Blob */
 export async function saveFile(filename, data, mime = 'application/octet-stream') {
   const dl = await getClaudeDownloads();
@@ -31,13 +37,30 @@ export async function saveFile(filename, data, mime = 'application/octet-stream'
       return false;
     }
   }
-  const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
+  // Installert app på iPad/iPhone: nedlastinger fra blob virker dårlig der (kjente WebKit-feil),
+  // så delingsarket brukes i stedet. Der velges «Arkiver i Filer».
+  if (isIosStandalone() && typeof File === 'function' && navigator.canShare) {
+    try {
+      const file = new File([data], filename, { type: mime });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+        return true;
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') return false;
+      console.warn('[penplotter] Deling feilet, prøver vanlig nedlasting:', err);
+    }
+  }
+  // Alltid application/octet-stream: Safari på iPad og iPhone åpner ellers PDF, SVG og tekst
+  // i en ny fane i stedet for å laste ned, selv med download-attributtet. Filnavnet tar vare på typen.
+  const blob = new Blob([data], { type: 'application/octet-stream' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = filename;
+  a.rel = 'noopener';
   document.body.append(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   return true;
 }

@@ -7,6 +7,8 @@ Vil du ha ikonet på skrivebordet, kjør installasjonsfilen for din maskin:
   Windows: dobbeltklikk installer-windows.bat. Windows kan advare fordi filen er lastet ned:
            velg «Mer informasjon» og «Kjør likevel».
   macOS:   høyreklikk installer-mac.command og velg «Åpne» (første gang må det være høyreklikk).
+           macOS 15 Sequoia og nyere: hvis «Åpne» ikke finnes, gå til Systeminnstillinger >
+           Personvern og sikkerhet og trykk «Åpne likevel» nederst.
   Linux:   åpne en terminal i mappen og skriv:  sh installer-linux.sh
 Installasjonen kopierer bare filer til din egen brukermappe. Den krever ikke administrator,
 sender ingenting på nett og kan fjernes ved å slette mappen «Urtica OpenPlot» og ikonet.
@@ -18,6 +20,8 @@ Vil du have ikonet på skrivebordet, så kør installationsfilen til din maskine
   Windows: dobbeltklik installer-windows.bat. Windows kan advare, fordi filen er hentet fra nettet:
            vælg «Flere oplysninger» og «Kør alligevel».
   macOS:   højreklik installer-mac.command og vælg «Åbn» (første gang skal det være højreklik).
+           macOS 15 Sequoia og nyere: hvis «Åbn» ikke findes, så gå til Systemindstillinger >
+           Anonymitet og sikkerhed og tryk «Åbn alligevel» nederst.
   Linux:   åbn en terminal i mappen og skriv:  sh installer-linux.sh
 Installationen kopierer kun filer til din egen brugermappe. Den kræver ikke administrator,
 sender intet på nettet og kan fjernes ved at slette mappen «Urtica OpenPlot» og ikonet.
@@ -29,9 +33,13 @@ For an icon on the desktop, run the installer for your computer:
   Windows: double-click installer-windows.bat. Windows may warn because the file was downloaded:
            choose "More info" and "Run anyway".
   macOS:   right-click installer-mac.command and choose "Open" (the first time it must be a right-click).
+           macOS 15 Sequoia and newer: if "Open" is not offered, go to System Settings >
+           Privacy & Security and click "Open Anyway" near the bottom.
   Linux:   open a terminal in the folder and type:  sh installer-linux.sh
 The installer only copies files into your own user folder. It needs no administrator rights,
 sends nothing online, and is removed by deleting the "Urtica OpenPlot" folder and the icon.
 Offline, map data, places on maps and the demo image do not work. Everything else works, including your own images.
 
 Ikon og navn: Urtica design. Lisens for programmet: GNU GPL v3.0 (se LICENSE på GitHub).
+Ikon og navn: Urtica design. Licens for programmet: GNU GPL v3.0 (se LICENSE på GitHub).
+Icon and name: Urtica design. Program licence: GNU GPL v3.0 (see LICENSE on GitHub).

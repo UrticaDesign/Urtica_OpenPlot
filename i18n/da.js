@@ -4473,5 +4473,20 @@ export const DA = [
 "Til næste lag",
 "⏹ Færdig",
 "Afslut simuleringen og vis hele tegningen",
-"Afspil plottet: se pennen tegne i den rigtige rækkefølge. Indstillinger under «Simulering af plottet»."
+"Afspil plottet: se pennen tegne i den rigtige rækkefølge. Indstillinger under «Simulering af plottet».",
+"Niveau #",
+"Vejledning (PDF)",
+"Hele brugervejledningen som PDF, til at læse på skærmen eller printe. Den starter med det vigtigste for begyndere og har et eget afsnit om iDraw.",
+"Vejledningen er hentet.",
+"PDF’erne ligger også i mappen «veiledning» i offline-zip-filen.",
+"Trådmodel",
+"Tråd",
+"Bånd #",
+"Terræn og træer",
+"Bølger og floder",
+"Linje # (rød)",
+"Linje # (blå)",
+"Linje # (grøn)",
+"Linje # (orange)",
+"Linje #"
 ];

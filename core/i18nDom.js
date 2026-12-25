@@ -12,6 +12,8 @@ let observer = null;
 let busy = false;
 
 const skip = (el) => !el || !!el.closest('script, style, textarea, svg, canvas, [contenteditable], .no-i18n');
+// Attributter (for eksempel placeholder i et tekstområde) oversettes også der brukeren skriver
+const skipAttr = (el) => !el || !!el.closest('script, style, svg, canvas, .no-i18n');
 
 function doText(node) {
   if (skip(node.parentElement)) return;
@@ -23,7 +25,7 @@ function doText(node) {
 }
 
 function doAttrs(el) {
-  if (skip(el)) return;
+  if (skipAttr(el)) return;
   let recs = attrOrig.get(el);
   for (const a of ATTRS) {
     const v = el.getAttribute(a);

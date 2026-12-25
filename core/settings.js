@@ -407,7 +407,7 @@ export const EXPORT_SECTION = {
     { key: 'focusMarkInFile', label: 'Ta med fokuskrysset i filen (eget lag)', type: 'checkbox', default: false, previewOnly: true, help: 'Det røde krysset vises på skjermen mens et midtpunkt flyttes. Det kommer bare med i filen når dette er krysset av.' },
     { type: 'heading', label: 'Samlet nedlasting: kryss av formatene som skal med' },
     { key: 'bundleSvg', label: 'SVG (som «Eksporter SVG»)', type: 'checkbox', default: true, previewOnly: true },
-    { key: 'bundlePng', label: 'PNG-bilde', type: 'checkbox', default: false, previewOnly: true },
+    { key: 'bundlePng', label: 'PNG-bilde', type: 'checkbox', default: true, previewOnly: true },
     { key: 'bundlePdfSettings', label: 'PDF med innstillinger', type: 'checkbox', default: true, previewOnly: true },
     { key: 'bundlePdf', label: 'PDF, bare tegningen', type: 'checkbox', default: false, previewOnly: true },
     { key: 'bundleSvgLayers', label: 'Én SVG per lag', type: 'checkbox', default: false, previewOnly: true },

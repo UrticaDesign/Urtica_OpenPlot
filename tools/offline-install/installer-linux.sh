@@ -31,4 +31,6 @@ if [ -d "$DESK" ]; then
 fi
 update-desktop-database "$APPS" 2>/dev/null || true
 echo "Ferdig: Urtica OpenPlot ligger i «$DEST», i programmenyen og på skrivebordet."
-echo "GNOME: høyreklikk ikonet på skrivebordet og velg «Tillat oppstart» første gang."
+echo "Færdig: Urtica OpenPlot ligger i «$DEST», i programmenuen og på skrivebordet."
+echo "Done: Urtica OpenPlot is in \"$DEST\", in the applications menu and on the desktop."
+echo "GNOME: høyreklikk ikonet og velg «Tillat oppstart» første gang. / højreklik ikonet og vælg «Tillad opstart». / right-click the icon and choose \"Allow Launching\"."

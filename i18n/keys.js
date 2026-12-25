@@ -4474,5 +4474,20 @@ export const KEYS = [
 "Til neste lag",
 "⏹ Ferdig",
 "Avslutt simuleringen og vis hele tegningen",
-"Spill av plottet: se pennen tegne i riktig rekkefølge. Innstillinger under «Simulering av plottet»."
+"Spill av plottet: se pennen tegne i riktig rekkefølge. Innstillinger under «Simulering av plottet».",
+"Nivå #",
+"Veiledning (PDF)",
+"Hele brukerveiledningen som PDF, til å lese på skjermen eller skrive ut. Den starter med det viktigste for nybegynnere og har et eget avsnitt for iDraw.",
+"Veiledningen er lastet ned.",
+"PDF-ene ligger også i mappen «veiledning» i offline-zip-filen.",
+"Trådmodell",
+"Tråd",
+"Bånd #",
+"Terreng og trær",
+"Bølger og elver",
+"Linje # (rød)",
+"Linje # (blå)",
+"Linje # (grønn)",
+"Linje # (oransje)",
+"Linje #"
 ];

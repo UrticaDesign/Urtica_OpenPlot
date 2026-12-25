@@ -30,3 +30,5 @@ PLIST
 touch "$APP"
 ln -sfn "$APP" "$HOME/Desktop/Urtica OpenPlot"
 echo "Ferdig: Urtica OpenPlot ligger i Programmer (i hjemmemappen) og på skrivebordet."
+echo "Færdig: Urtica OpenPlot ligger i Programmer (i hjemmemappen) og på skrivebordet."
+echo "Done: Urtica OpenPlot is in Applications (in your home folder) and on the desktop."
