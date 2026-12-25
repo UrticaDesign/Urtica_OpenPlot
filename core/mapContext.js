@@ -63,7 +63,17 @@ export function buildMapContext(mapData, g, boundsMm) {
     elevation: mapData?.dem ? demSampler(mapData.dem) : null,
     ways,
     tracks: mapData?.tracks || [],
+    points: mapData?.points || [],
     simplifyMm: tol,
+    /** Punkter (artsfunn o.l.) projisert til mm, bare de synlige. */
+    projectPoints() {
+      const out = [];
+      for (const [lat, lon, name] of mapData?.points || []) {
+        const [x, y] = view.project(lat, lon);
+        if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) out.push([x, y, name]);
+      }
+      return out;
+    },
     /** Veier av gitte typer, projisert til mm, forenklet og grovt utvalgt til det synlige. */
     project(kinds, filter = null) {
       const set = new Set(kinds);

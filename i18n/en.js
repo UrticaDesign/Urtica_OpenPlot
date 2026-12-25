@@ -4364,5 +4364,22 @@ export const EN = [
 "Where the ends meet",
 "Everything connected in one long stroke (redwork)",
 "«Where the ends meet» joins lines whose ends are closer than the limit below. Redwork draws everything connected in one stroke, some parts there and back.",
-"Joining limit (mm)"
+"Joining limit (mm)",
+"Stavanger municipality",
+"Sandnes municipality",
+"Address for feedback:",
+"Protected areas (from file or OSM)",
+"Other lines and areas from the uploaded file",
+"For example hiking trails or boundaries you have exported as GeoJSON from QGIS.",
+"Points from file (for example species records)",
+"Marker for points",
+"Filled dot (small spiral)",
+"Point marker size (mm)",
+"Protected areas",
+"Data from file",
+"Protected areas and data",
+"Points",
+"Found no lines, points or tracks in the file",
+"The coordinates seem to be in metres (for example UTM). Save the file as GeoJSON in WGS# (EPSG:#), for example with «Export» in QGIS.",
+"File: # (# lines, # points)"
 ];

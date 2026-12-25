@@ -4364,5 +4364,22 @@ export const DA = [
 "Hvor enderne mødes",
 "Alt der hænger sammen i én lang streg (redwork)",
 "«Hvor enderne mødes» slår linjer sammen, hvis enderne er tættere end grænsen nedenfor. Redwork tegner alt, der hænger sammen, i én streg, nogle dele frem og tilbage.",
-"Grænse for at samle (mm)"
+"Grænse for at samle (mm)",
+"Stavanger kommune",
+"Sandnes kommune",
+"Adresse til tilbagemeldinger:",
+"Beskyttede områder (fra fil eller OSM)",
+"Andre linjer og flader fra uploadet fil",
+"For eksempel vandrestier eller grænser, du har eksporteret som GeoJSON fra QGIS.",
+"Punkter fra fil (for eksempel artsfund)",
+"Mærke for punkter",
+"Fyldt prik (lille spiral)",
+"Størrelse på punktmærket (mm)",
+"Beskyttede områder",
+"Data fra fil",
+"Beskyttede områder og data",
+"Punkter",
+"Fandt ingen linjer, punkter eller spor i filen",
+"Koordinaterne ser ud til at være i meter (for eksempel UTM). Gem filen som GeoJSON i WGS# (EPSG:#), for eksempel med «Eksportér» i QGIS.",
+"Fil: # (# linjer, # punkter)"
 ];

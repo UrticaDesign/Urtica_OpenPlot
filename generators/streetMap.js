@@ -16,6 +16,11 @@ export const meta = {
     { key: 'includeRailways', label: 'Jernbane og trikk', type: 'checkbox', default: true },
     { key: 'includeWater', label: 'Vann, elver og kyst', type: 'checkbox', default: true },
     { key: 'includeBuildings', label: 'Bygninger', type: 'checkbox', default: false },
+    { key: 'includeProtected', label: 'Verneområder (fra fil eller OSM)', type: 'checkbox', default: true },
+    { key: 'includeOther', label: 'Andre linjer og flater fra opplastet fil', type: 'checkbox', default: true, help: 'For eksempel turstier eller grenser du har eksportert som GeoJSON fra QGIS.' },
+    { key: 'includePoints', label: 'Punkter fra fil (for eksempel artsfunn)', type: 'checkbox', default: true },
+    { key: 'pointMarker', label: 'Merke for punkter', type: 'select', options: ['circle', 'cross', 'dot', 'square'], labels: { circle: 'Liten sirkel', cross: 'Kryss', dot: 'Fylt prikk (liten spiral)', square: 'Lite kvadrat' }, default: 'circle', showIf: { includePoints: true } },
+    { key: 'pointSizeMm', label: 'Størrelse på punktmerket (mm)', type: 'range', min: 0.4, max: 6, step: 0.1, default: 1.5, showIf: { includePoints: true } },
     { key: 'doubleStrokeMajorRoads', label: 'Dobbel strek for store veier', type: 'checkbox', default: false },
     { key: 'roadWidthMm', label: 'Bredde på doble veier (mm)', type: 'range', min: 0.4, max: 3, step: 0.05, default: 0.9, showIf: { doubleStrokeMajorRoads: true } },
     { key: 'layerAssignment', label: 'Lag', type: 'select', options: ['by-type', 'single-layer'], labels: { 'by-type': 'Etter type (egen penn per type)', 'single-layer': 'Alt på ett lag' }, default: 'by-type' },
@@ -49,7 +54,7 @@ export function offsetPolyline(pl, d) {
 }
 
 export function generate({ params: p, mapData: map }) {
-  if (!map?.ways?.length) return [];
+  if (!map?.ways?.length && !map?.points?.length) return [];
   const groups = [
     { on: p.includeMotorways, kinds: ['motorway'], name: 'Hovedveier', idx: 0, major: true },
     { on: p.includePrimaryRoads, kinds: ['primary'], name: 'Riksveier', idx: 0, major: true },
@@ -58,9 +63,11 @@ export function generate({ params: p, mapData: map }) {
     { on: p.includeWater, kinds: ['water', 'waterway', 'coastline'], name: 'Vann', idx: 2, color: '#1c7ed6' },
     { on: p.includeRailways, kinds: ['railway'], name: 'Jernbane', idx: 3 },
     { on: p.includeBuildings, kinds: ['building'], name: 'Bygninger', idx: 3 },
+    { on: p.includeProtected !== false, kinds: ['protected'], name: 'Verneområder', idx: 4 },
+    { on: p.includeOther !== false, kinds: ['other'], name: 'Data fra fil', idx: 4 },
   ];
-  const names = ['Hovedveier', 'Gater og stier', 'Vann', 'Jernbane og bygninger'];
-  const colors = ['#000000', '#000000', '#1c7ed6', '#000000'];
+  const names = ['Hovedveier', 'Gater og stier', 'Vann', 'Jernbane og bygninger', 'Verneområder og data', 'Punkter'];
+  const colors = ['#000000', '#000000', '#1c7ed6', '#000000', '#2b8a3e', '#d6336c'];
   const byIdx = new Map();
   for (const g of groups) {
     if (!g.on) continue;
@@ -70,10 +77,40 @@ export function generate({ params: p, mapData: map }) {
     if (!byIdx.has(idx)) byIdx.set(idx, []);
     byIdx.get(idx).push(...lines);
   }
+  // Punkter (artsfunn, kulturminner …) som små merker på eget lag
+  if (p.includePoints !== false && map.projectPoints) {
+    const pts = map.projectPoints();
+    if (pts.length) {
+      const idx = p.layerAssignment === 'single-layer' ? 0 : 5;
+      if (!byIdx.has(idx)) byIdx.set(idx, []);
+      byIdx.get(idx).push(...pts.flatMap(([x, y]) => pointMarker(p.pointMarker || 'circle', x, y, (p.pointSizeMm ?? 1.5) / 2)));
+    }
+  }
+  if (!byIdx.size) return [];
   return [...byIdx.entries()].map(([idx, polylines]) => ({
     layerIndex: idx,
     color: p.layerAssignment === 'single-layer' ? '#000000' : colors[idx],
     name: p.layerAssignment === 'single-layer' ? 'Kart' : names[idx],
     polylines,
   }));
+}
+
+/** Lite merke for ett punkt på kartet. */
+export function pointMarker(kind, x, y, r) {
+  if (kind === 'cross') return [[[x - r, y - r], [x + r, y + r]], [[x - r, y + r], [x + r, y - r]]];
+  if (kind === 'square') return [[[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r], [x - r, y - r]]];
+  const n = 20;
+  if (kind === 'dot') {
+    // Spiral som fyller prikken, og en hel sirkel ytterst, i ett strøk
+    const turns = Math.max(1, Math.round(r / 0.25));
+    const pts = [];
+    for (let i = 0; i <= turns * n; i++) {
+      const t = i / (turns * n);
+      const a = t * turns * Math.PI * 2;
+      pts.push([x + r * t * Math.cos(a), y + r * t * Math.sin(a)]);
+    }
+    for (let i = 1; i <= n; i++) pts.push([x + r * Math.cos((i / n) * Math.PI * 2), y + r * Math.sin((i / n) * Math.PI * 2)]);
+    return [pts];
+  }
+  return [Array.from({ length: n + 1 }, (_, i) => [x + r * Math.cos((i / n) * Math.PI * 2), y + r * Math.sin((i / n) * Math.PI * 2)])];
 }

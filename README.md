@@ -18,6 +18,7 @@ som tar SVG (AxiDraw, NextDraw, iDraw og lignende). Programmet er på norsk, dan
 - [Kjøre koden lokalt](#kjøre-koden-lokalt)
 - [Plotte med iDraw og Inkscape](#plotte-med-idraw-og-inkscape)
 - [Personvern](#personvern)
+- [Tilbakemelding](#tilbakemelding)
 - [Kilder, kreditering og lisenser](#kilder-kreditering-og-lisenser)
 - [For utviklere](#for-utviklere)
 - [English summary](#english-summary)
@@ -123,6 +124,11 @@ Hurtigtaster: `R` gir ny seed, `S` laster ned SVG.
 Programmet har ingen innlogging, ingen sporing og ingen informasjonskapsler. Bilder, lyd og innstillinger
 behandles bare i nettleseren. Kartsøk sendes til OpenStreetMap sine tjenester (Nominatim og Overpass) bare
 når du selv trykker på søk eller henting. Seksjonen «Personvern og nettvett» i programmet forklarer mer.
+
+## Tilbakemelding
+
+Ros, feil og ønsker kan sendes til **urticaopenplot@gmail.com**, eller via «Tilbakemelding» i programmet
+(Hjelp og program), som fyller ut e-posten med innstillingskoden. Feedback in English or Danish is welcome too.
 
 ## Kilder, kreditering og lisenser
 

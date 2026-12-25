@@ -48,7 +48,7 @@ import { ringsFromImage, ringsFromSvgText } from './core/customShape.js';
 import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './core/imageEraser.js';
 import { MAP_SECTION } from './core/mapContext.js';
 import { MAP_PRESETS, getMapPreset } from './core/mapPresets.js';
-import { lonLatToPixel } from './core/geoProjection.js';
+import { lonLatToPixel, haversineM } from './core/geoProjection.js';
 import { createDemoAudio } from './core/audioSampler.js';
 import { loadAudioFile, startRecording } from './core/audioLoader.js';
 import { parseSTL, parseOBJ } from './core/mesh3d.js';
@@ -742,7 +742,7 @@ async function ensureMapData() {
       ways = ways.concat(mapFile.ways);
       if (!preset && mapFile.name) name = mapFile.name;
     }
-    if (mapKey() === key) mapData = { id: key, name, dem, ways, tracks: mapFile?.tracks || [] };
+    if (mapKey() === key) mapData = { id: key, name, dem, ways, tracks: mapFile?.tracks || [], points: mapFile?.points || [] };
   })();
   mapLoading = { key, promise };
   try {
@@ -771,7 +771,7 @@ function updateMapStatus() {
     msgs.push('Midtpunktet ligger utenfor høydedataene. Trykk «Hent kartdata» eller velg et område.');
     warn = true;
   }
-  if (needs.has('osm') && !d?.ways?.length) {
+  if (needs.has('osm') && !d?.ways?.length && !d?.points?.length) {
     msgs.push('Gatekartene trenger data fra OpenStreetMap: last opp en .osm- eller .geojson-fil for området, eller trykk «Hent kartdata» (virker bare utenfor testsiden).');
     warn = true;
   }
@@ -879,15 +879,21 @@ async function handleMapFile(file) {
   if (!file) return;
   try {
     const f = await readMapFile(file);
-    mapFile = { id: `${file.name}-${Date.now().toString(36)}`, name: f.name, ways: f.ways || [], tracks: f.tracks || [] };
+    mapFile = { id: `${file.name}-${Date.now().toString(36)}`, name: f.name, ways: f.ways || [], tracks: f.tracks || [], points: f.points || [] };
     mapNotice = '';
     liveMap = null;
-    setGlobal('mapPreset', 'custom');
-    setGlobal('mapLat', +f.lat.toFixed(4));
-    setGlobal('mapLon', +f.lon.toFixed(4));
-    setGlobal('radiusKm', Math.round(f.radiusKm * 10) / 10);
-    setGlobal('scaleMode', 'radius');
-    const what = f.kind === 'gpx' ? `${mapFile.tracks.length} spor` : `${mapFile.ways.length} linjer`;
+    // Ligger filen inne i det valgte faste området (for eksempel verneområder i Sandnes), beholdes området
+    // med høydedataene, og filen legges oppå. Ellers flyttes kartet til filen.
+    const pre = getMapPreset(state.globals.mapPreset);
+    const inside = pre && haversineM(pre.lat, pre.lon, f.lat, f.lon) / 1000 < pre.radiusKm * 1.5;
+    if (!inside) {
+      setGlobal('mapPreset', 'custom');
+      setGlobal('mapLat', +f.lat.toFixed(4));
+      setGlobal('mapLon', +f.lon.toFixed(4));
+      setGlobal('radiusKm', Math.round(f.radiusKm * 10) / 10);
+      setGlobal('scaleMode', 'radius');
+    }
+    const what = f.kind === 'gpx' ? `${mapFile.tracks.length} spor` : `${mapFile.ways.length} linjer${mapFile.points.length ? `, ${mapFile.points.length} punkter` : ''}`;
     document.getElementById('map-file-name').textContent = `Fil: ${file.name} (${what})`;
     document.getElementById('map-file-row').hidden = false;
     mapData = null;

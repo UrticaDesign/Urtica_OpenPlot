@@ -5,6 +5,8 @@
 
 /** Hva slags kartelement en OSM-vei er, ut fra taggene. */
 export function classifyTags(t = {}) {
+  // Verneområder: OSM (boundary/leisure), Naturbase (verneform/vernetype) og danske fredninger
+  if (t.boundary === 'protected_area' || t.boundary === 'national_park' || t.leisure === 'nature_reserve' || t.verneform || t.vernetype || t.verneplan || t.fredning || t.fredningstype || t.beskyttelse) return 'protected';
   if (t.building) return 'building';
   if (t.natural === 'coastline') return 'coastline';
   if (t.natural === 'water' || t.water || t.landuse === 'reservoir' || t.landuse === 'basin') return 'water';
@@ -117,14 +119,22 @@ export function parseOverpassJson(obj) {
   return { ways };
 }
 
-/** GeoJSON: LineString, MultiLineString, Polygon og MultiPolygon (lon, lat). */
+/** GeoJSON: LineString, MultiLineString, Polygon, MultiPolygon og punkter (lon, lat). Må være i WGS84. */
 export function parseGeoJson(obj) {
   const ways = [];
+  const points = [];
   const feats = obj.type === 'FeatureCollection' ? obj.features : obj.type === 'Feature' ? [obj] : [{ geometry: obj, properties: {} }];
   for (const f of feats || []) {
     const g = f.geometry;
     if (!g) continue;
     const tags = f.properties || {};
+    // Punkter (for eksempel artsfunn eller kulturminner) blir markører på kartet
+    if (g.type === 'Point' || g.type === 'MultiPoint') {
+      for (const [lon, lat] of g.type === 'Point' ? [g.coordinates] : g.coordinates) {
+        if (Number.isFinite(lat) && Number.isFinite(lon)) points.push([lat, lon, tags.name || tags.navn || tags.species || tags.art || '']);
+      }
+      continue;
+    }
     const lines =
       g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' || g.type === 'Polygon' ? g.coordinates : g.type === 'MultiPolygon' ? g.coordinates.flat() : [];
     for (const l of lines) {
@@ -132,7 +142,7 @@ export function parseGeoJson(obj) {
       if (w) ways.push(w);
     }
   }
-  return { ways };
+  return { ways, points };
 }
 
 /** GPX: spor (trkpt) og ruter (rtept), med høyde hvis den finnes. */

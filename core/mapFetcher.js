@@ -111,7 +111,12 @@ export async function readMapFile(file) {
   const pts = [];
   for (const w of parsed.ways || []) for (const c of w.coords) pts.push(c);
   for (const t of parsed.tracks || []) for (const c of t) pts.push(c);
-  if (!pts.length) throw new Error('Fant ingen linjer eller spor i filen');
+  for (const c of parsed.points || []) pts.push(c);
+  if (!pts.length) throw new Error('Fant ingen linjer, punkter eller spor i filen');
+  // UTM og andre meterbaserte koordinater (vanlig fra Kartverket og danske kilder) må gjøres om først
+  if (pts.some(([a, b]) => Math.abs(a) > 90 || Math.abs(b) > 180)) {
+    throw new Error('Koordinatene ser ut til å være i meter (for eksempel UTM). Lagre filen som GeoJSON i WGS84 (EPSG:4326), for eksempel med «Eksporter» i QGIS.');
+  }
   let s = 90;
   let n = -90;
   let w = 180;
