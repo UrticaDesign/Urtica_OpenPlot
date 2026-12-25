@@ -11,13 +11,14 @@ import { isolines, polygonArea } from '../core/marchingSquares.js';
 import { sampleGrid, detectEdgeLines } from '../core/edgeTrace.js';
 import { gaussianBlur } from '../core/imageFilters.js';
 import { chaikin, simplify, length, isClosed, resample } from '../core/polyline.js';
-import { fillRings, FILL_LABELS } from '../core/fillEngine.js';
+import { fillRings, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
+import { ownFiller } from '../core/ownFill.js';
 import { handStroke, splitIntoStrokes } from '../core/hatching.js';
 import { joinPolylines, redworkRoute } from '../core/optimizer.js';
 import { TONE_PARAMS, makeTone } from '../core/toneControls.js';
 
 // Fyllmønstre som passer i flater fra et bilde (25. des.: flere justeringsverktøy)
-const VEC_PATTERNS = ['wavy', 'zigzag', 'concentric', 'dots', 'stipple', 'circles', 'grain'];
+const VEC_PATTERNS = FILL_PATTERNS.filter((k) => k !== 'parallel' && k !== 'cross');
 
 export const meta = {
   id: 'vectorize',
@@ -133,7 +134,9 @@ function kmeans(samples, k, rng, iterations = 12) {
   return centers;
 }
 
-export function generate({ boundsMm, params: p, rng, noise, imageSampler: img, progress }) {
+export function generate(ctx) {
+  const { boundsMm, params: p, rng, noise, imageSampler: img, progress } = ctx;
+  const own = ownFiller(ctx);
   const res = p.resolutionMm;
   const layers = new Map();
   const add = (idx, name, color, lines) => {
@@ -145,7 +148,7 @@ export function generate({ boundsMm, params: p, rng, noise, imageSampler: img, p
 
   // Fyllet følger de ryddede omrissene (ikke de rå bildepikslene), så det ikke blir uro i flatene,
   // og flekker som er fjernet får heller ikke fyll (Urtica 25. des.)
-  const fillFor = (rings, levelIdx, levelCount) => {
+  const fillFor = (rings, levelIdx, levelCount, name, color) => {
     if (p.fillMode === 'none' || !rings.length) return [];
     const t = levelCount <= 1 ? 1 : levelIdx / (levelCount - 1);
     const spacing = Math.max(0.25, p.darkerIsDenser ? p.hatchSpacingMm * (1.6 - 1.1 * t) : p.hatchSpacingMm);
@@ -153,8 +156,14 @@ export function generate({ boundsMm, params: p, rng, noise, imageSampler: img, p
     const pattern = p.fillMode === 'pattern' ? p.fillPattern || 'wavy' : p.fillMode === 'cross-hatch' ? 'cross' : 'parallel';
     const o = { pattern, angleDeg, spacingMm: spacing, angleCount: pattern === 'cross' ? 2 : 1, crossAngleDeg: 90, insetMm: p.fillInsetMm ?? 0.25, dotSizeMm: Math.min(0.6, spacing * 0.4), phase: rng.random() };
     const minRun = p.fillMinRunMm ?? 0;
-    let runs = fillRings(rings, o, rng).filter((pl) => pl.length >= 2 && (minRun <= 0 || length(pl) >= minRun));
-    return disturbFill(runs);
+    const finish = (runs) => disturbFill(runs.filter((pl) => pl.length >= 2 && (minRun <= 0 || length(pl) >= minRun)));
+    const lines = [];
+    const single = p.layerMode === 'single';
+    own.fill({
+      to: lines, layer: single ? 0 : Math.min(5, levelIdx), name: single ? 'Vektor' : name, color, rings, pattern, spacing, angle: (angleDeg * Math.PI) / 180,
+      extra: { waveAmpMm: undefined, waveLenMm: undefined, insetMm: o.insetMm, dotSizeMm: o.dotSizeMm, phase: o.phase }, post: finish, draw: () => finish(fillRings(rings, o, rng)),
+    });
+    return lines;
   };
   // Uro i fyllet, uavhengig av omrisset (Urtica 25. des.: «endre fyllet med uro og forstyrrelser»)
   const disturbFill = (runs) => {
@@ -218,8 +227,8 @@ export function generate({ boundsMm, params: p, rng, noise, imageSampler: img, p
       const rings = traceMask(R, mask);
       const lines = [];
       if (p.drawOutlines) lines.push(...disturbOutline(rings));
-      lines.push(...fillFor(rings, k - start, centers.length - start));
       const c = centers[k];
+      lines.push(...fillFor(rings, k - start, centers.length - start, `Farge ${k - start + 1}`, toHex(c[0], c[1], c[2])));
       add(k - start, `Farge ${k - start + 1}`, toHex(c[0], c[1], c[2]), lines);
       progress?.(0.4 + (0.6 * (k + 1)) / centers.length);
     }
@@ -251,9 +260,10 @@ export function generate({ boundsMm, params: p, rng, noise, imageSampler: img, p
       const rings = traceMask(grid, mask);
       const lines = [];
       if (p.drawOutlines) lines.push(...disturbOutline(rings));
-      lines.push(...fillFor(rings, k, thresholds.length));
       const g = Math.round(200 - (170 * (k + 1)) / thresholds.length);
-      add(k, `Nivå ${k + 1}`, thresholds.length > 1 ? toHex(g / 255, g / 255, g / 255) : '#000000', lines);
+      const color = thresholds.length > 1 ? toHex(g / 255, g / 255, g / 255) : '#000000';
+      lines.push(...fillFor(rings, k, thresholds.length, `Nivå ${k + 1}`, color));
+      add(k, `Nivå ${k + 1}`, color, lines);
       progress?.(0.3 + (0.7 * (k + 1)) / thresholds.length);
     });
   }
@@ -263,5 +273,5 @@ export function generate({ boundsMm, params: p, rng, noise, imageSampler: img, p
     const tol = p.joinLinesMm ?? 0.4;
     for (const L of out) L.polylines = p.joinLines === 'redwork' ? redworkRoute(L.polylines, tol) : joinPolylines(L.polylines, tol);
   }
-  return out;
+  return out.concat(own.guides);
 }

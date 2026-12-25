@@ -378,6 +378,8 @@ Fyllet får sitt eget lag. Går det tregt, øk [[Minste form som fylles (mm²)]]
 
 I [[gen:celticKnot]] kan du velge [[Inni båndet]], [[Rommene mellom båndene]] eller begge. De viktigste valgene står også i panelet for knuten. Det er samme fyll begge steder, så en endring det ene stedet vises det andre.
 
+Mønstre med eget fyll virker på samme måte, for eksempel [[gen:truchet]], [[gen:mondrian]], [[gen:schotter]], [[gen:voronoi]] og [[gen:lowPoly]]. Slå på fyllet i panelet for mønsteret, og trykk [[Flere valg for fyllet]] for å gi det luft mot kanten, varierende tetthet eller fylle bare noen av feltene. Da står [[Hva fylles]] på [[Mønsterets egne felt (fliser, ruter, celler …)]].
+
 > Avstanden mellom fyllstrekene bør ikke være mindre enn pennens bredde. Ellers kan papiret bli vått og slitt.
 
 ## Ramme, merker, signatur og kopier {#ramme}

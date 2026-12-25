@@ -4901,5 +4901,9 @@ export const KEYS = [
 "Vis færre innstillinger",
 "# seksjon er skjult – vis den",
 "# seksjoner er skjult – vis alle",
-"Vis færre seksjoner"
+"Vis færre seksjoner",
+"Dreier alt fyllet. Hver rute velger fortsatt mellom fire retninger.",
+"Mønsterets egne felt (fliser, ruter, celler …)",
+"Mønsterets eget (valgt i panelet for mønsteret)",
+"Mønstre som har sitt eget fyll, for eksempel Truchet, Schotter, Mondrian, Voronoi, Low poly og sirkelpakking. Mønster, avstand og vinkel er de samme innstillingene som i panelet for mønsteret, og resten av valgene her legges oppå. Hvilket lag fyllet får, velges i panelet for mønsteret."
 ];

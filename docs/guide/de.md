@@ -378,6 +378,8 @@ Die Füllung bekommt eine eigene Ebene. Geht es langsam, erhöhe [[Minste form s
 
 Bei [[gen:celticKnot]] kannst du [[Inni båndet]], [[Rommene mellom båndene]] oder beides wählen. Die wichtigsten Optionen stehen auch im Panel des Knotens. Es ist an beiden Stellen dieselbe Füllung, eine Änderung an einer Stelle erscheint also auch an der anderen.
 
+Muster mit eigener Füllung funktionieren genauso, zum Beispiel [[gen:truchet]], [[gen:mondrian]], [[gen:schotter]], [[gen:voronoi]] und [[gen:lowPoly]]. Schalte die Füllung im Panel des Musters ein und klicke auf [[Flere valg for fyllet]], um Luft zum Rand zu lassen, die Dichte zu variieren oder nur einige Felder zu füllen. [[Hva fylles]] steht dann auf [[Mønsterets egne felt (fliser, ruter, celler …)]].
+
 > Der Abstand zwischen den Füllstrichen sollte nicht kleiner sein als die Breite des Stifts. Sonst kann das Papier nass und abgenutzt werden.
 
 ## Rahmen, Marken, Signatur und Kopien {#ramme}

@@ -4900,5 +4900,9 @@ export const SV = [
 "Visa färre inställningar",
 "# sektion är dold – visa den",
 "# sektioner är dolda – visa alla",
-"Visa färre sektioner"
+"Visa färre sektioner",
+"Vrider all fyllning. Varje ruta väljer fortfarande mellan fyra riktningar.",
+"Mönstrets egna fält (plattor, rutor, celler …)",
+"Mönstrets eget (valt i panelen för mönstret)",
+"Mönster som har sin egen fyllning, till exempel Truchet, Schotter, Mondrian, Voronoi, Low poly och cirkelpackning. Mönster, avstånd och vinkel är samma inställningar som i panelen för mönstret, och resten av valen här läggs ovanpå. Vilket lager fyllningen får väljs i panelen för mönstret."
 ];

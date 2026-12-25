@@ -14,7 +14,8 @@ import { buildSignature } from './signature.js';
 import { distributeLayers } from './layerDistribution.js';
 import { shapeRings, shapeOutline, clipToShape, shapeTester, wallJoin } from './shapes.js';
 import { applyStrokeEffects } from './strokeEffects.js';
-import { applyGlobalFill, fillActive } from './globalFill.js';
+import { applyGlobalFill, applyOwnFill, fillActive } from './globalFill.js';
+import { ownFillExtended } from './ownFill.js';
 import { isKnotSource } from './knotFill.js';
 import { applySymmetry } from './symmetry.js';
 import { applyLayerSpeeds, addPenTestStrokes, resumeFrom, markWetness, addDryTime } from './plotExtras.js';
@@ -126,6 +127,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     return { paper, layers: [], stats: computeStats([]), timing: { generateMs: 0, postMs: 0 }, missingMap: true };
   }
 
+  const ownFill = ownFillExtended(globals);
   const variants = grid.cells.length > 1 && !!globals.multiUpVariants;
   const runs = variants ? grid.cells.length : 1;
   const copies = [];
@@ -143,10 +145,13 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
       inputs,
       mapCtx,
       progress: (f) => report((c + f) / runs),
+      collectOwnFill: ownFill,
       fillGuides: fillActive(globals) && isKnotSource(globals.fillSource),
       shapeWall: shapeWallFor(globals, drawBounds, runSeed),
       shapeOutline: entries.some((e) => e.generator.meta.shapeAware) ? shapeWallFor(globals, drawBounds, runSeed, true) : null,
     });
+    // Mønsterets egne felt, når noe i «Fyll og skravering» er endret (før symmetrien, som fyllet mønstrene tegner selv)
+    if (ownFill) layers = applyOwnFill(layers, globals, drawBounds, runSeed, colors, fillImage ? imageSampler : null);
     // Symmetri: én sektor kopieres rundt midten (speiling, rotasjon eller kalejdoskop)
     layers = applySymmetry(layers, drawBounds, globals);
     // Fyll: lukkede former, formen eller hele området (design, fyll eller begge)
@@ -507,7 +512,7 @@ function needsImage(e) {
 }
 
 /** Kjører alle generatorene i stabelen i ett tegneområde og slår sammen lagene. */
-function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress, shapeWall = null, shapeOutline = null, uiLang = 'nb', fillGuides = false }) {
+function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress, shapeWall = null, shapeOutline = null, uiLang = 'nb', fillGuides = false, collectOwnFill = false }) {
   const rng = createRng(seed);
   const noise = createNoise(hashSeed(seed, 99));
   const byIndex = new Map();
@@ -538,36 +543,40 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       fontData: entry.generator.meta.usesFont ? inputs.fontData ?? null : null,
       uiLang,
       fillGuides,
+      collectOwnFill,
       // Lag med egen formregel (lagstabelen) får ikke veggen
       shapeWall: entry.shapeArea && entry.shapeArea !== 'global' ? null : entry.generator.meta.shapeAware ? shapeOutline : shapeWall,
     });
     let maxIdx = -1;
     const turned = recompute
-      ? clipLayers(rotateDesign(raw || [], eb, ep.designRotateDeg, ep.designRotateFit !== false), boundsMm)
+      ? clipDesign(rotateDesign(raw || [], eb, ep.designRotateDeg, ep.designRotateFit !== false), boundsMm)
       : placeDesign(rotateDesign(raw || [], boundsMm, entry.params.designRotateDeg, entry.params.designRotateFit !== false), boundsMm, entry.params);
     for (const layer of turned) {
+      // Vanligvis høyst 6 lag per algoritme; maling kan ha flere (én farge per lag)
+      const local = Math.max(0, Math.min((entry.generator.meta.maxLayers ?? 6) - 1, layer.layerIndex | 0));
+      const idx = Math.min(MAX_LAYERS - 1, base + local);
+      const target0 = {
+        layerIndex: idx,
+        name: multi && entry.label ? `${entry.label}${layer.name ? ' – ' + layer.name : ''}` : layer.name || (multi ? entry.generator.meta.name : undefined),
+        // Generatorer kan gi egne farger (f.eks. fargeseparasjon); svart betyr «bruk standard»
+        // En farge brukeren har valgt for laget i lagstabelen, går foran
+        color: entry.color || (layer.color && layer.color.toLowerCase() !== '#000000' ? layer.color : colors[idx % colors.length]),
+        shapeArea: entry.shapeArea,
+        stackIndex: k, // hvilket lag i lagstabelen linjene kommer fra
+      };
+      // Felt i mønsteret som «Fyll og skravering» skal fylle
+      if (layer.guide === 'own') {
+        maxIdx = Math.max(maxIdx, local);
+        guides.push({ ...layer, group: k, target: target0, turnDeg: ep.designRotateDeg || 0 });
+        continue;
+      }
       // Hjelpelinjer til fyllet i knuter: følger med gjennom plassering og symmetri, men er ikke et lag i tegningen
       if (layer.guide) {
         guides.push({ ...layer, group: k, fillGapMm: (layer.fillGapMm || 0) * (recompute ? 1 : Math.max(1, scaleK)) });
         continue;
       }
-      // Vanligvis høyst 6 lag per algoritme; maling kan ha flere (én farge per lag)
-      const local = Math.max(0, Math.min((entry.generator.meta.maxLayers ?? 6) - 1, layer.layerIndex | 0));
       maxIdx = Math.max(maxIdx, local);
-      const idx = Math.min(MAX_LAYERS - 1, base + local);
-      if (!byIndex.has(idx)) {
-        const name = layer.name || (multi ? entry.generator.meta.name : undefined);
-        byIndex.set(idx, {
-          layerIndex: idx,
-          name: multi && entry.label ? `${entry.label}${layer.name ? ' – ' + layer.name : ''}` : name,
-          // Generatorer kan gi egne farger (f.eks. fargeseparasjon); svart betyr «bruk standard»
-          // En farge brukeren har valgt for laget i lagstabelen, går foran
-          color: entry.color || (layer.color && layer.color.toLowerCase() !== '#000000' ? layer.color : colors[idx % colors.length]),
-          shapeArea: entry.shapeArea,
-          stackIndex: k, // hvilket lag i lagstabelen linjene kommer fra
-          polylines: [],
-        });
-      }
+      if (!byIndex.has(idx)) byIndex.set(idx, { ...target0, polylines: [] });
       const target = byIndex.get(idx);
       if (layer.fillGapMm) target.fillGapMm = Math.max(target.fillGapMm || 0, layer.fillGapMm);
       if (layer.paintKey) target.paintKey = layer.paintKey;
@@ -583,6 +592,10 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
   });
   return [...byIndex.values()].sort((a, b) => a.layerIndex - b.layerIndex).concat(guides);
 }
+
+// Feltene som skal fylles, klippes ikke: fyllet i dem klippes når det er tegnet
+const isOwn = (l) => l.guide === 'own';
+const clipDesign = (layers, b) => [...clipLayers(layers.filter((l) => !isOwn(l)), b), ...layers.filter(isOwn)];
 
 function countPoints(layers) {
   let n = 0;
@@ -602,8 +615,8 @@ export function rotateDesign(layers, b, deg, fit = true) {
   const out = layers.map((l) => ({ ...l, polylines: l.polylines.map((pl) => pl.map(([x, y]) => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c])) }));
   if (!fit) return out;
   let mx = 0, my = 0, ox = 0, oy = 0;
-  for (const l of layers) for (const pl of l.polylines) for (const [x, y] of pl) { ox = Math.max(ox, Math.abs(x - cx)); oy = Math.max(oy, Math.abs(y - cy)); }
-  for (const l of out) for (const pl of l.polylines) for (const [x, y] of pl) { mx = Math.max(mx, Math.abs(x - cx)); my = Math.max(my, Math.abs(y - cy)); }
+  for (const l of layers) if (!isOwn(l)) for (const pl of l.polylines) for (const [x, y] of pl) { ox = Math.max(ox, Math.abs(x - cx)); oy = Math.max(oy, Math.abs(y - cy)); }
+  for (const l of out) if (!isOwn(l)) for (const pl of l.polylines) for (const [x, y] of pl) { mx = Math.max(mx, Math.abs(x - cx)); my = Math.max(my, Math.abs(y - cy)); }
   // Hold det roterte designet innenfor området, men ikke strammere enn originalen var
   const limX = Math.max(b.w / 2, ox), limY = Math.max(b.h / 2, oy);
   const k = Math.min(1, mx > 0 ? limX / mx : 1, my > 0 ? limY / my : 1);
@@ -626,7 +639,7 @@ export function placeDesign(layers, b, p = {}) {
   if (Math.abs(k - 1) < 1e-6 && !dx && !dy) return layers;
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
   const move = ([x, y]) => [cx + (x - cx) * k + dx, cy + (y - cy) * k + dy];
-  return layers.map((l) => ({ ...l, polylines: l.polylines.flatMap((pl) => clipPolyline(pl.map(move), b)) }));
+  return layers.map((l) => ({ ...l, polylines: isOwn(l) ? l.polylines.map((pl) => pl.map(move)) : l.polylines.flatMap((pl) => clipPolyline(pl.map(move), b)) }));
 }
 
 /** Deler tegneområdet i kolonner × rader med mellomrom. */

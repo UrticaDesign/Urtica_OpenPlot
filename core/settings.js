@@ -28,6 +28,7 @@ const MARK_COLOR_KEYS = Object.keys(MARK_COLORS);
 const MARK_COLOR_LABELS = { green: 'Grønn', red: 'Rød', blue: 'Blå', orange: 'Oransje', purple: 'Lilla', magenta: 'Magenta', cyan: 'Turkis', yellow: 'Gul', black: 'Svart', grey: 'Grå' };
 
 const KNOT_SOURCE_HELP = 'Gjelder bare «Keltiske knuter og flettverk». Andre mønstre får ikke fyll med dette valget.';
+const OWN_SOURCE_HELP = 'Mønstre som har sitt eget fyll, for eksempel Truchet, Schotter, Mondrian, Voronoi, Low poly og sirkelpakking. Mønster, avstand og vinkel er de samme innstillingene som i panelet for mønsteret, og resten av valgene her legges oppå. Hvilket lag fyllet får, velges i panelet for mønsteret.';
 
 export const GLOBAL_SECTIONS = [
   {
@@ -124,18 +125,18 @@ export const GLOBAL_SECTIONS = [
     title: 'Fyll og skravering',
     params: [
       { key: 'fillShow', label: 'Vis', type: 'select', options: ['design', 'both', 'fill'], labels: { design: 'Bare design (ingen fyll)', both: 'Design og fyll', fill: 'Bare fyll' }, default: 'design' },
-      { key: 'fillSource', label: 'Hva fylles', type: 'select', options: ['faces', 'closed', 'shape', 'area', ...KNOT_SOURCES], labels: { faces: 'Rommene mellom strekene', closed: 'Lukkede former i tegningen', shape: 'Formen fra Form-seksjonen', area: 'Hele tegneområdet', band: 'Keltisk knute: inni båndet', holes: 'Keltisk knute: rommene mellom båndene', bandholes: 'Keltisk knute: båndet og rommene mellom' }, default: 'faces', showIf: { fillShow: '!design' }, helpByValue: Object.fromEntries(KNOT_SOURCES.map((k) => [k, KNOT_SOURCE_HELP])) },
-      { key: 'fillLayers', label: 'Fra lag', type: 'select', options: ['all', '1', '2', '3', '4', '5', '6'], labels: { all: 'Alle lag', 1: 'Lag 1', 2: 'Lag 2', 3: 'Lag 3', 4: 'Lag 4', 5: 'Lag 5', 6: 'Lag 6' }, default: 'all', showIf: { fillShow: '!design', fillSource: (v) => !isKnotSource(v) } },
-      { key: 'fillWhich', label: 'Hvilke former', type: 'select', options: ['all', 'alternate', 'random', 'largest', 'smallest'], labels: { all: 'Alle', alternate: 'Annenhver', random: 'Tilfeldig andel', largest: 'De største', smallest: 'De minste' }, default: 'all', showIf: { fillShow: '!design', fillSource: ['faces', 'closed', ...KNOT_SOURCES] } },
-      { key: 'fillSharePct', label: 'Andel (%)', type: 'range', min: 1, max: 100, step: 1, default: 50, showIf: { fillShow: '!design', fillSource: ['faces', 'closed', ...KNOT_SOURCES], fillWhich: ['random', 'largest', 'smallest'] } },
+      { key: 'fillSource', label: 'Hva fylles', type: 'select', options: ['faces', 'closed', 'shape', 'area', 'own', ...KNOT_SOURCES], labels: { faces: 'Rommene mellom strekene', closed: 'Lukkede former i tegningen', shape: 'Formen fra Form-seksjonen', area: 'Hele tegneområdet', own: 'Mønsterets egne felt (fliser, ruter, celler …)', band: 'Keltisk knute: inni båndet', holes: 'Keltisk knute: rommene mellom båndene', bandholes: 'Keltisk knute: båndet og rommene mellom' }, default: 'faces', showIf: { fillShow: '!design' }, helpByValue: { own: OWN_SOURCE_HELP, ...Object.fromEntries(KNOT_SOURCES.map((k) => [k, KNOT_SOURCE_HELP])) } },
+      { key: 'fillLayers', label: 'Fra lag', type: 'select', options: ['all', '1', '2', '3', '4', '5', '6'], labels: { all: 'Alle lag', 1: 'Lag 1', 2: 'Lag 2', 3: 'Lag 3', 4: 'Lag 4', 5: 'Lag 5', 6: 'Lag 6' }, default: 'all', showIf: { fillShow: '!design', fillSource: (v) => v !== 'own' && !isKnotSource(v) } },
+      { key: 'fillWhich', label: 'Hvilke former', type: 'select', options: ['all', 'alternate', 'random', 'largest', 'smallest'], labels: { all: 'Alle', alternate: 'Annenhver', random: 'Tilfeldig andel', largest: 'De største', smallest: 'De minste' }, default: 'all', showIf: { fillShow: '!design', fillSource: ['faces', 'closed', 'own', ...KNOT_SOURCES] } },
+      { key: 'fillSharePct', label: 'Andel (%)', type: 'range', min: 1, max: 100, step: 1, default: 50, showIf: { fillShow: '!design', fillSource: ['faces', 'closed', 'own', ...KNOT_SOURCES], fillWhich: ['random', 'largest', 'smallest'] } },
       { key: 'fillHoles', label: 'Former inni former', type: 'select', options: ['each', 'evenodd'], labels: { each: 'Hver form fylles for seg', evenodd: 'Hull blir tomme (annenhver ring)' }, default: 'each', showIf: { fillShow: '!design', fillSource: 'closed' } },
       { key: 'fillMinAreaMm2', label: 'Minste form som fylles (mm²)', type: 'range', min: 0, max: 400, step: 1, default: 4, showIf: { fillShow: '!design', fillSource: ['faces', 'closed'] } },
       { key: 'fillBackground', label: 'Fyll også rommet rundt alt (bakgrunnen)', type: 'checkbox', default: false, showIf: { fillShow: '!design', fillSource: 'faces' } },
       { key: 'fillFaceResolutionMm', label: 'Nøyaktighet for rommene (grov ← → fin)', reverse: true, type: 'range', min: 0.2, max: 1.5, step: 0.05, default: 0.35, showIf: { fillShow: '!design', fillSource: 'faces' } },
       { type: 'heading', label: 'Mønster', showIf: { fillShow: '!design' } },
-      { key: 'fillPattern', label: 'Fyllmønster', type: 'select', options: FILL_PATTERNS, labels: FILL_LABELS, default: 'parallel', showIf: { fillShow: '!design' } },
+      { key: 'fillPattern', label: 'Fyllmønster', type: 'select', options: [...FILL_PATTERNS, 'own'], labels: { ...FILL_LABELS, own: 'Mønsterets eget (valgt i panelet for mønsteret)' }, default: 'parallel', showIf: { fillShow: '!design' } },
       { key: 'fillSpacingMm', label: 'Avstand (mm)', type: 'range', min: 0.2, max: 15, step: 0.05, default: 1.5, showIf: { fillShow: '!design' } },
-      { key: 'fillAngleDeg', label: 'Vinkel (°)', type: 'range', min: -180, max: 180, step: 1, default: 45, showIf: { fillShow: '!design', fillPattern: ['parallel', 'cross', 'wavy', 'zigzag', 'grain', 'dots', 'circles'] } },
+      { key: 'fillAngleDeg', label: 'Vinkel (°)', type: 'range', min: -180, max: 180, step: 1, default: 45, showIf: { fillShow: '!design', fillPattern: ['parallel', 'cross', 'wavy', 'zigzag', 'grain', 'dots', 'circles', 'own'] } },
       { key: 'fillAngleCount', label: 'Antall retninger', type: 'range', min: 1, max: 4, step: 1, default: 1, showIf: { fillShow: '!design', fillPattern: ['cross', 'parallel', 'wavy', 'zigzag'] } },
       { key: 'fillCrossAngleDeg', label: 'Vinkel mellom retningene (°)', type: 'range', min: 5, max: 175, step: 1, default: 90, showIf: (g) => g.fillShow !== 'design' && (g.fillPattern === 'cross' || (['parallel', 'wavy', 'zigzag'].includes(g.fillPattern) && g.fillAngleCount > 1)) },
       { key: 'fillAngleMode', label: 'Vinkel per form', type: 'select', options: ['fixed', 'alternate', 'jitter', 'random'], labels: { fixed: 'Lik for alle', alternate: 'Annenhver dreid', jitter: 'Litt variasjon', random: 'Helt tilfeldig' }, default: 'fixed', showIf: (g) => g.fillShow !== 'design' && g.fillPattern !== 'concentric' && !TILE_PATTERNS.includes(g.fillPattern) },
@@ -151,7 +152,7 @@ export const GLOBAL_SECTIONS = [
       { key: 'fillDensityVariation', label: 'Tettheten varierer', type: 'select', options: ['none', 'random', 'steps', 'size', 'position', 'center', 'image'], labels: { none: 'Lik overalt', random: 'Tilfeldig per form', steps: 'I trinn (tonetrapp)', size: 'Etter størrelse (små tettest)', position: 'Fra topp til bunn', center: 'Tettest i midten', image: 'Etter et bilde (mørkt = tett)' }, default: 'none', showIf: { fillShow: '!design' }, helpByValue: { image: 'Last opp et bilde i bildeseksjonen som dukker opp. Skraveringen blir tett der bildet er mørkt og borte der det er lyst. Antall trinn styrer hvor mange tonetrinn som brukes.' } },
       { key: 'fillToneSteps', label: 'Antall trinn', type: 'range', min: 2, max: 8, step: 1, default: 4, showIf: { fillShow: '!design', fillDensityVariation: ['steps', 'image'] } },
       { key: 'fillDensityRange', label: 'Hvor mye tettheten varierer', type: 'range', min: 0, max: 0.95, step: 0.01, default: 0.6, showIf: { fillShow: '!design', fillDensityVariation: '!none' } },
-      { key: 'fillLayer', advanced: true, label: 'Fyllets lag', type: 'select', options: ['same', 'own'], labels: { same: 'Samme som designet', own: 'Eget lag (egen penn)' }, default: 'own', showIf: { fillShow: '!design' } },
+      { key: 'fillLayer', advanced: true, label: 'Fyllets lag', type: 'select', options: ['same', 'own'], labels: { same: 'Samme som designet', own: 'Eget lag (egen penn)' }, default: 'own', showIf: { fillShow: '!design', fillSource: '!own' } },
     ],
   },
   {
@@ -483,7 +484,8 @@ export const GLOBAL_PARAMS = GLOBAL_SECTIONS.flatMap((s) => s.params);
 export const KNOT_FILL_CONTROLS = [
   { key: 'knotFillHeading', label: 'Fyll', type: 'heading' },
   { key: 'knotFillArea', label: 'Fyll', type: 'select', options: ['none', ...KNOT_SOURCES, 'other'], labels: { none: 'Ingen fyll', band: 'Inni båndet', holes: 'Rommene mellom båndene', bandholes: 'Båndet og rommene mellom', other: 'Annet område (velges i «Fyll og skravering»)' }, help: 'Det samme fyllet som i «Fyll og skravering» lenger ned, der alle valgene finnes. Inni båndet trenger minst 2 streker i båndet.' },
-  ...['fillPattern', 'fillSpacingMm', 'fillAngleDeg'].map((key) => GLOBAL_PARAMS.find((d) => d.key === key)),
+  { ...GLOBAL_PARAMS.find((d) => d.key === 'fillPattern'), options: FILL_PATTERNS },
+  ...['fillSpacingMm', 'fillAngleDeg'].map((key) => GLOBAL_PARAMS.find((d) => d.key === key)),
 ];
 widen(GLOBAL_PARAMS, WIDER_RANGES.globals);
 
