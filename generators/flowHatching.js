@@ -7,7 +7,7 @@ export const meta = {
   name: 'Konturfølgende skravering',
   category: 'Bilde til plotter',
   usesImage: true,
-  params: shadingParams({ toneLevels: 4, hatchSpacingMinMm: 0.6, hatchSpacingMaxMm: 3, strokeLengthMinMm: 5, strokeLengthMaxMm: 30 }, { follow: true }),
+  params: shadingParams({ toneLevels: 4, hatchSpacingMinMm: 0.6, hatchSpacingMaxMm: 3, strokeLengthMinMm: 5, strokeLengthMaxMm: 30 }, { follow: true, secondary: false, protect: false }),
 };
 
 export function generate(ctx) {

@@ -4840,5 +4840,9 @@ export const DE = [
 "Ruhige Linie (mehr = weniger Schnörkel, etwas langsamer)",
 "# mm zwischen den Linien, wo das Bild am dunkelsten ist.",
 "Teile der Zeichnung verstärken oder dämpfen",
-"Wähle ein Werkzeug und male direkt auf die Zeichnung. Nur der bemalte Bereich ändert sich. Größe, Stärke und weiche Kante stellst du unter der Zeichnung ein."
+"Wähle ein Werkzeug und male direkt auf die Zeichnung. Nur der bemalte Bereich ändert sich. Größe, Stärke und weiche Kante stellst du unter der Zeichnung ein.",
+"Die Einstellungen ergaben keine Linien. Das Bild ist vielleicht zu hell: Versuche ein Bild mit mehr Kontrast oder drücke Rückgängig.",
+"Die Einstellungen ergaben keine Linien. Drücke Rückgängig oder setze den Algorithmus zurück.",
+"Der Browser kann dieses Bild nicht öffnen. Speichere es als JPG oder PNG und versuche es erneut.",
+"Höhendaten für das Gebiet konnten nicht geladen werden. Die Karte braucht Internet, wenn ein Gebiet zum ersten Mal verwendet wird: Verbinde dich und wähle den Algorithmus oder das Gebiet erneut."
 ];

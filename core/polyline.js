@@ -115,3 +115,9 @@ export function endTangent(pl, atEnd, reach = 2) {
   const l = Math.hypot(dx, dy) || 1;
   return [dx / l, dy / l]; // peker utover fra endepunktet
 }
+
+/** Legger alle elementene i `items` til i `list`. push(...items) stopper med «call stack» ved titusenvis av linjer. */
+export function append(list, items) {
+  for (const x of items) list.push(x);
+  return list;
+}

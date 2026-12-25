@@ -7,7 +7,7 @@ export const meta = {
   name: 'Skrible-skisse',
   category: 'Bilde til plotter',
   usesImage: true,
-  params: shadingParams({ toneLevels: 4, hatchSpacingMinMm: 0.7, hatchSpacingMaxMm: 3, handJitterMm: 0.3, wobbleAmplitudeMm: 0.3 }, { angles: false }),
+  params: shadingParams({ toneLevels: 4, hatchSpacingMinMm: 0.7, hatchSpacingMaxMm: 3, handJitterMm: 0.3, wobbleAmplitudeMm: 0.3 }, { angles: false, protect: false, hand: false }),
 };
 
 export function generate(ctx) {

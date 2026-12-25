@@ -6,16 +6,21 @@
 import { crossHatch, contourFlowStrokes, scribbleStrokes, greedyLongLines, handStroke } from './hatching.js';
 import { simplify, length } from './polyline.js';
 
-/** Parameterlisten, med egne standardverdier per generator. */
-export function shadingParams(d, { angles = true, strokeLength = true, follow = false } = {}) {
+/**
+ * Parameterlisten, med egne standardverdier per generator. secondary, protect, hand og spacingMax slås av for teknikker
+ * der de ikke har noen virkning, så panelet bare viser det som faktisk endrer tegningen.
+ */
+export function shadingParams(d, { angles = true, secondary = true, strokeLength = true, follow = false, protect = true, hand = true, spacingMax = true } = {}) {
   const ps = [
     { key: 'toneLevels', label: 'Tonenivåer', type: 'range', min: 2, max: 8, step: 1, default: d.toneLevels ?? 4 },
     { key: 'hatchSpacingMinMm', label: 'Tettest linjeavstand (mm)', type: 'range', min: 0.25, max: 1.5, step: 0.05, default: d.hatchSpacingMinMm ?? 0.6 },
-    { key: 'hatchSpacingMaxMm', label: 'Lysest linjeavstand (mm)', type: 'range', min: 1, max: 6, step: 0.1, default: d.hatchSpacingMaxMm ?? 2.5 },
   ];
+  if (spacingMax) ps.push({ key: 'hatchSpacingMaxMm', label: 'Lysest linjeavstand (mm)', type: 'range', min: 1, max: 6, step: 0.1, default: d.hatchSpacingMaxMm ?? 2.5 });
   if (angles) {
     ps.push(
       { key: 'primaryAngleDeg', label: 'Hovedvinkel (°)', type: 'range', min: -90, max: 90, step: 1, default: d.primaryAngleDeg ?? 45 },
+    );
+    if (secondary) ps.push(
       { key: 'secondaryAngleOffsetDeg', label: 'Vinkel neste lag (°)', type: 'range', min: 15, max: 90, step: 1, default: d.secondaryAngleOffsetDeg ?? 60 },
     );
   }
@@ -26,8 +31,11 @@ export function shadingParams(d, { angles = true, strokeLength = true, follow = 
     );
   }
   if (follow) ps.push({ key: 'followImageContours', label: 'Følg formene i bildet', type: 'range', min: 0, max: 1, step: 0.01, default: d.followImageContours ?? 0.85 });
-  ps.push(
+  // Virker bare når tonegrensen (1 / tonenivåer) ligger under 0,1, altså for teknikker med egen, lavere grense
+  if (protect) ps.push(
     { key: 'enableHighlightProtection', label: 'Beskytt høylys (helt lyse partier får ingen streker)', type: 'checkbox', default: true },
+  );
+  if (hand) ps.push(
     { type: 'heading', label: 'Håndtegnet uttrykk' },
     { key: 'handJitterMm', label: 'Håndskjelving (mm)', type: 'range', min: 0, max: 2, step: 0.05, default: d.handJitterMm ?? 0.1 },
     { key: 'wobbleAmplitudeMm', label: 'Wobble (mm)', type: 'range', min: 0, max: 2, step: 0.05, default: d.wobbleAmplitudeMm ?? 0.15 },

@@ -29,6 +29,7 @@ import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePres
 import { compactPreset, expandPreset, encodeCode, decodeCode, chunkCode } from './core/shareCode.js';
 import { installColorWheel } from './core/colorWheel.js';
 import { parseEdits as parseThreadEdits, formatEdit as formatThreadEdit } from './generators/connectedSketch.js';
+import { canvasToPng } from './core/pngDpi.js';
 import { designHash, peekVersion, registerVersion, listVersions, removeVersion, listDesigns, versionLabel } from './core/designVersions.js';
 import qrcode from './vendor/qrcode.mjs';
 import { FEEDBACK_EMAIL, PUBLIC_URL } from './feedback.config.js';
@@ -69,6 +70,7 @@ const CROP_KEYS = ['cropLeftPct', 'cropRightPct', 'cropTopPct', 'cropBottomPct']
 const state = loadState();
 let result = null; // { paper, layers, stats, timing } – med linjeviskelæret brukt
 let rawResult = null; // det generatoren ga, før linjeviskelæret
+let stageNotice = ''; // beskjed fra kartet (se setStageNotice)
 let p5inst = null;
 let recomputeQueued = false;
 const client = new PlotWorkerClient();
@@ -399,6 +401,7 @@ async function recompute() {
   updateLegend();
   updateFilenamePreview();
   if (needsMap) updateMapStatus();
+  else renderStageNotice();
   if (document.getElementById('stage-tools')) updateStageToolsVisibility();
   saveState();
   if (p5inst) p5inst.redraw();
@@ -514,7 +517,7 @@ async function handleImageFile(file) {
     rememberImage(img);
     if (!autoSuggestForImage()) scheduleRecompute();
   } catch (err) {
-    document.getElementById('image-name').textContent = `Kunne ikke lese bildet: ${err.message}`;
+    document.getElementById('image-name').textContent = err.message;
   }
 }
 
@@ -693,6 +696,7 @@ function buildModelPanel() {
 }
 
 // ---------------------------------------------------------------- kart
+const MAP_OFFLINE = 'Høydedata for området kunne ikke hentes. Kartet trenger nett første gang et område brukes: koble til, og velg algoritmen eller området på nytt.';
 let mapNotice = ''; // siste feilmelding/merknad (vises til neste handling)
 
 function mapStatus(msg, warn = false) {
@@ -729,7 +733,7 @@ function mapKey() {
 /** Sørger for at kartdata for valgt område er lastet (ferdige områder lastes automatisk). */
 async function ensureMapData() {
   const key = mapKey();
-  if (mapData && mapData.id === key) return;
+  if (mapData && mapData.id === key && !mapData.failed) return; // mislykket henting prøves på nytt neste gang
   if (mapLoading?.key === key) return mapLoading.promise;
   const promise = (async () => {
     const g = state.globals;
@@ -737,6 +741,7 @@ async function ensureMapData() {
     let dem = null;
     let ways = [];
     let name = '';
+    let failed = false;
     if (!preset && liveMap) {
       ({ dem, ways, name } = liveMap);
     } else {
@@ -745,8 +750,11 @@ async function ensureMapData() {
         mapStatus(`Laster kartdata for ${base.name} …`);
         try {
           dem = await loadPresetDem(base);
+          if (mapNotice === MAP_OFFLINE) mapNotice = '';
         } catch (err) {
-          mapNotice = err.message;
+          console.warn('[penplotter] Høydedata:', err);
+          mapNotice = MAP_OFFLINE;
+          failed = true;
         }
         ways = await loadPresetOsm(base);
         name = base.name;
@@ -756,7 +764,7 @@ async function ensureMapData() {
       ways = ways.concat(mapFile.ways);
       if (!preset && mapFile.name) name = mapFile.name;
     }
-    if (mapKey() === key) mapData = { id: key, name, dem, ways, tracks: mapFile?.tracks || [], points: mapFile?.points || [] };
+    if (mapKey() === key) mapData = { id: key, name, dem, ways, tracks: mapFile?.tracks || [], points: mapFile?.points || [], failed };
   })();
   mapLoading = { key, promise };
   try {
@@ -805,13 +813,22 @@ function updateMapStatus() {
   let stageMsg = '';
   if (needs.has('gpx') && !d?.tracks?.length) stageMsg = 'Turkartet trenger en GPX-fil med turen din (fra klokke, Strava, Garmin o.l.). Last den opp under «Kart». Uten spor blir det bare bakgrunnskartet.';
   else if (needs.has('osm') && !d?.ways?.length) stageMsg = 'Gatekartet trenger kartdata fra OpenStreetMap. Testsiden kan ikke hente fra nettet: bruk «Hent kartdata» i nettversjonen eller offline-filen, eller last opp en .osm-fil under «Kart» (på openstreetmap.org: Eksporter).';
+  else if (d?.failed && needs.has('dem')) stageMsg = MAP_OFFLINE;
   setStageNotice(stageMsg);
 }
 
 /** Beskjed øverst på tegneflaten (vises ikke i filene). Tom tekst skjuler den. */
 function setStageNotice(text) {
+  stageNotice = text;
+  renderStageNotice();
+}
+
+/** Er arket tomt uten en annen forklaring, sies det fra, så det ikke ser ut som om programmet har stoppet. */
+function renderStageNotice() {
   const el = document.getElementById('stage-notice');
   if (!el) return;
+  const empty = rawResult && !rawResult.missingImage && !rawResult.missingMap && !rawResult.layers.some((l) => l.polylines.length);
+  const text = stageNotice || (empty ? (stackUsesImage() ? 'Innstillingene ga ingen linjer. Bildet kan være for lyst: prøv et bilde med mer kontrast, eller trykk Angre.' : 'Innstillingene ga ingen linjer. Trykk Angre, eller nullstill algoritmen.') : '');
   el.querySelector('span').textContent = text;
   el.hidden = !text;
 }
@@ -4400,7 +4417,7 @@ async function renderPrintPNG(layers, paper, dpi, marks, { crop = null, transpar
       ctx.stroke();
     }
   }
-  const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+  const blob = await canvasToPng(canvas, dpi);
   return new Uint8Array(await blob.arrayBuffer());
 }
 
@@ -5914,7 +5931,7 @@ function downloadPNG() {
       .filter((l) => !hiddenLayers.has(l.layerIndex))
       .map((l) => ({ ...l, color: g.monochromePreview ? (isDarkPaper() ? '#ffffff' : '#111111') : l.color }));
     const canvas = renderLayersCanvas(layers, result.paper, pxPerMm, g.pngTransparent ? null : paperHex(), Number(g.penWidthMm) || 0.4);
-    return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob && save(filename('png'), blob, 'image/png')), 'image/png'));
+    return canvasToPng(canvas, pxPerMm * 25.4).then((blob) => blob && save(filename('png'), blob, 'image/png'));
   }
   if (!p5inst) return;
   const canvas = p5inst.canvas || document.querySelector('#canvas-holder canvas');

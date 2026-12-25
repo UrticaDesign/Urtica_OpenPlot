@@ -537,26 +537,29 @@ function buildEdgeIndex(rings) {
     y0 = Math.min(y0, a[1]); y1 = Math.max(y1, a[1]);
   }
   // Rutenettet tilpasses antall kanter: små former (f.eks. et kvadrat) trenger ikke 48 × 48 ruter
-  const G = Math.max(1, Math.min(48, Math.ceil(Math.sqrt(edges.length) * 2)));
+  const G = Math.max(1, Math.min(edges.length > 6000 ? 200 : 48, Math.ceil(Math.sqrt(edges.length) * 2)));
   const cw = (x1 - x0) / G || 1, ch = (y1 - y0) / G || 1;
   const cells = Array.from({ length: G * G }, () => []);
-  const rows = Array.from({ length: G }, () => []); // kanter per rad, for punkt-i-polygon
+  // Kanter per rad, for punkt-i-polygon: egne, smalere rader, så store tegninger ikke leter i tusenvis av kanter
+  const R = Math.max(G, Math.min(2000, Math.ceil(edges.length / 8)));
+  const rh = (y1 - y0) / R || 1;
+  const rows = Array.from({ length: R }, () => []);
   edges.forEach(([a, b], k) => {
     const ci0 = Math.max(0, Math.min(G - 1, Math.floor((Math.min(a[0], b[0]) - x0) / cw)));
     const ci1 = Math.max(0, Math.min(G - 1, Math.floor((Math.max(a[0], b[0]) - x0) / cw)));
     const cj0 = Math.max(0, Math.min(G - 1, Math.floor((Math.min(a[1], b[1]) - y0) / ch)));
     const cj1 = Math.max(0, Math.min(G - 1, Math.floor((Math.max(a[1], b[1]) - y0) / ch)));
-    for (let j = cj0; j <= cj1; j++) {
-      rows[j].push(k);
-      for (let i = ci0; i <= ci1; i++) cells[j * G + i].push(k);
-    }
+    for (let j = cj0; j <= cj1; j++) for (let i = ci0; i <= ci1; i++) cells[j * G + i].push(k);
+    const r0 = Math.max(0, Math.min(R - 1, Math.floor((Math.min(a[1], b[1]) - y0) / rh)));
+    const r1 = Math.max(0, Math.min(R - 1, Math.floor((Math.max(a[1], b[1]) - y0) / rh)));
+    for (let j = r0; j <= r1; j++) rows[j].push(k);
   });
-  return { edges, x0, y0, x1, y1, cw, ch, G, cells, rows };
+  return { edges, x0, y0, x1, y1, cw, ch, G, cells, rows, R, rh };
 }
 
 function inside(idx, x, y) {
   if (x < idx.x0 || x > idx.x1 || y < idx.y0 || y > idx.y1) return false;
-  const j = Math.max(0, Math.min(idx.G - 1, Math.floor((y - idx.y0) / idx.ch)));
+  const j = Math.max(0, Math.min(idx.R - 1, Math.floor((y - idx.y0) / idx.rh)));
   let c = false;
   for (const k of idx.rows[j]) {
     const [a, b] = idx.edges[k];

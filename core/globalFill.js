@@ -2,6 +2,7 @@
 // Den globale «Fyll»-seksjonen: fyller lukkede former i tegningen, formen fra Form-seksjonen
 // eller hele tegneområdet med fyllmotoren. Vis bare design, bare fyll eller begge.
 
+import { append } from './polyline.js';
 import { createRng, hashSeed } from './prng.js';
 import { createNoise } from './noise.js';
 import { shapeRings } from './shapes.js';
@@ -131,7 +132,7 @@ export function applyGlobalFill(layers, g, b, seed = 1, colors = [], sampler = n
     if (rings) regions.push({ rings, area: b.w * b.h, cx: b.x + b.w / 2, cy: b.y + b.h / 2 });
     else regions.push({ rings: [[[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h], [b.x, b.y]]], area: b.w * b.h, cx: b.x + b.w / 2, cy: b.y + b.h / 2 });
   } else if (source === 'faces') {
-    regions.push(...faceRegions(layers, only, b, g));
+    append(regions, faceRegions(layers, only, b, g));
   } else {
     const closed = [];
     for (const l of layers) {
@@ -148,7 +149,7 @@ export function applyGlobalFill(layers, g, b, seed = 1, colors = [], sampler = n
       return { rings: [pl], area: area(pl), cx: cx / pl.length, cy: cy / pl.length };
     }).filter((r) => r.area >= minA);
     if (g.fillHoles === 'evenodd' && list.length) list = [{ rings: list.map((r) => r.rings[0]), area: list.reduce((s, r) => s + r.area, 0), cx: b.x + b.w / 2, cy: b.y + b.h / 2, many: true }];
-    regions.push(...list);
+    append(regions, list);
   }
   if (!regions.length) return layers;
   // Hvilke av områdene: alle, annenhver, tilfeldig andel, største eller minste
@@ -187,7 +188,7 @@ export function applyGlobalFill(layers, g, b, seed = 1, colors = [], sampler = n
       ? imageToneFill(r.rings, fillOptions(g, { angleDeg: angle }), sampler, steps, strength, rng, noise)
       : fillRings(r.rings, fillOptions(g, { density, angleDeg: angle }), rng, noise);
     budget -= lines.length;
-    fills.push(...lines);
+    append(fills, lines);
   });
   const show = g.fillShow;
   let out = layers;
