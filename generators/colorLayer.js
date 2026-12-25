@@ -18,7 +18,7 @@ export const meta = {
   usesImage: true,
   params: [
     { key: 'colorCount', label: 'Hvor mange farger bildet deles i', type: 'range', min: 1, max: 8, step: 1, default: 4, noRandom: true, stackShared: true, help: 'Gjelder alle fargelagene i stabelen, så de deler bildet mellom seg.' },
-    { key: 'colorIndex', label: 'Fargen i dette laget (1 = lysest)', type: 'range', min: 1, max: 8, step: 1, default: 1, noRandom: true },
+    { key: 'colorIndex', label: 'Fargen i dette laget (1 = lysest)', type: 'range', min: 1, max: 8, step: 1, default: 3, noRandom: true },
     { key: 'skipBackground', label: 'La jevn bakgrunn stå tom', type: 'checkbox', default: true, noRandom: true, stackShared: true },
 
     { type: 'heading', label: 'Fargeleggingen' },
