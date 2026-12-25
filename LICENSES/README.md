@@ -11,7 +11,7 @@
 | opentype.js 1.3.4 (leser skriftfiler: TTF, OTF, WOFF) | vendor/opentype.mjs, core/fontOutline.js | MIT, se opentype.js-MIT.txt (bruker også tiny-inflate, MIT, Devon Govett) | Frederik De Bleser og bidragsytere, https://github.com/opentypejs/opentype.js |
 | Skrifter som brukeren laster opp | lagres bare i nettleseren (localStorage) | Skriftens egen lisens. Brukeren må selv ha lov til å bruke skriften. SIL Open Font License (OFL) tillater bruk i egne tegninger | https://openfontlicense.org/ |
 | Natural Earth (kyst, grenser, innsjøer, elver) | core/worldData.js (laget med tools/prep_world.py) | Public domain, se https://www.naturalearthdata.com/about/terms-of-use/ | «Made with Natural Earth», https://www.naturalearthdata.com |
-| Urtica design-logoen og Urtica OpenPlot-ikonet | assets/urtica-design-logo.png, assets/icon/ | Tilhører Urtica design, omfattes ikke av MIT-lisensen | Urtica design |
+| Urtica design-logoen og Urtica OpenPlot-ikonet | assets/urtica-design-logo.png, assets/icon/ | Tilhører Urtica design, omfattes ikke av GPL-lisensen | Urtica design |
 | Mulberry32 | core/prng.js | CC0 (Tommy Ettinger) | https://gist.github.com/tommyettinger/46a874533244883189143505d203312c |
 
 Alle algoritmer er skrevet på nytt i dette prosjektet. Personene og verkene de bygger på er kreditert,

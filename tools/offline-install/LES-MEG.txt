@@ -34,4 +34,4 @@ The installer only copies files into your own user folder. It needs no administr
 sends nothing online, and is removed by deleting the "Urtica OpenPlot" folder and the icon.
 Offline, map data, places on maps and the demo image do not work. Everything else works, including your own images.
 
-Ikon og navn: Urtica design. Lisens for programmet: MIT (se LICENSE på GitHub).
+Ikon og navn: Urtica design. Lisens for programmet: GNU GPL v3.0 (se LICENSE på GitHub).

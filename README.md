@@ -141,9 +141,10 @@ kreditert med lenker under «Takk og kilder» i programmet og i [`generators/cre
 Data og kode fra andre (p5.js, OpenStreetMap, høydedata, stjernedata, QR-kode og mer) står med lisens i
 [`LICENSES/README.md`](LICENSES/README.md).
 
-**Lisens for dette prosjektet:** [MIT](LICENSE) © 2026 Urtica design. Koden kan brukes, endres og deles
-fritt, også kommersielt, så lenge lisensteksten og opphavsangivelsen følger med. Data og kode fra andre
-har sine egne lisenser, se over. Logoen «Urtica design» og ikonet til Urtica OpenPlot er ikke en del av MIT-lisensen. Tegningene du lager
+**Lisens for dette prosjektet:** [GNU General Public License v3.0](LICENSE) © 2026 Urtica design. Koden kan
+brukes, endres og deles fritt, også kommersielt, men den som deler en endret versjon, må også dele kildekoden
+under samme lisens. Data og kode fra andre
+har sine egne lisenser, se over. Logoen «Urtica design» og ikonet til Urtica OpenPlot er ikke en del av GPL-lisensen. Tegningene du lager
 med programmet, er dine.
 
 ## For utviklere
@@ -206,7 +207,7 @@ The interface is in Norwegian, Danish and English (🌐 menu at the top).
 - **Privacy:** everything runs in your browser; nothing is uploaded.
 - **Credits:** every artist, paper and data source is credited with links in the app and in
   [`LICENSES/README.md`](LICENSES/README.md).
-- **License:** [MIT](LICENSE) © 2026 Urtica design (the Urtica design logo and the Urtica OpenPlot icon are not covered). Third-party data
+- **License:** [GNU GPL v3.0](LICENSE) © 2026 Urtica design (the Urtica design logo and the Urtica OpenPlot icon are not covered). Third-party data
   and code keep their own licenses. The drawings you make are yours.
 
 *Made by Urtica design.*

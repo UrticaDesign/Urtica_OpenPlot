@@ -3804,7 +3804,7 @@ export const DA = [
 "Hvor dette lag tegnes: i forhold til formen, eller i en egen form kun for dette lag",
 "Seed er startnummeret for tilfældighederne. Samme seed og samme indstillinger giver samme tegning.",
 "Hvad er seed?",
-"Algoritmerne er skrevet fra bunden i dette projekt, men bygger på idéer, forskning og kunst fra mange. Tak til alle nedenfor. Data og kode fra andre bruges efter deres licenser. Selve programmet har MIT-licens (© # Urtica design), og de tegninger, du laver, er dine.",
+"Algoritmerne er skrevet fra bunden i dette projekt, men bygger på idéer, forskning og kunst fra mange. Tak til alle nedenfor. Data og kode fra andre bruges efter deres licenser. Selve programmet har licensen GPL-# (© # Urtica design), og de tegninger, du laver, er dine.",
 "Rytme og gentagelse (det gyldne snit og andre regler)",
 "Rytme og gentagelse",
 "Rækker af cirkler, kvadrater eller buer, der vokser efter det gyldne snit, Fibonacci eller et eget forhold.",

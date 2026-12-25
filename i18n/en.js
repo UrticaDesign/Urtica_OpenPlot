@@ -3804,7 +3804,7 @@ export const EN = [
 "Where this layer is drawn: relative to the shape, or in a shape of its own just for this layer",
 "The seed is the starting number for the randomness. The same seed and the same settings give the same drawing.",
 "What is the seed?",
-"The algorithms are written from scratch in this project, but build on ideas, research and art from many people. Thanks to everyone below. Data and code from others are used under their licenses. The program itself is MIT licensed (© # Urtica design), and the drawings you make are yours.",
+"The algorithms are written from scratch in this project, but build on ideas, research and art from many people. Thanks to everyone below. Data and code from others are used under their licenses. The program itself is licensed under GPL-# (© # Urtica design), and the drawings you make are yours.",
 "Rhythm and repetition (golden ratio and other rules)",
 "Rhythm and repetition",
 "Rows of circles, squares or arcs that grow by the golden ratio, Fibonacci or a ratio of your own.",

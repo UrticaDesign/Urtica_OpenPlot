@@ -3805,7 +3805,7 @@ export const KEYS = [
 "Hvor dette laget tegnes: i forhold til formen, eller i en egen form bare for dette laget",
 "Seed er startnummeret for tilfeldighetene. Samme seed og samme innstillinger gir samme tegning.",
 "Hva er seed?",
-"Algoritmene er skrevet fra bunnen av i dette prosjektet, men bygger på ideer, forskning og kunst fra mange. Takk til alle under. Data og kode fra andre brukes etter lisensene deres. Selve programmet har MIT-lisens (© # Urtica design), og tegningene du lager, er dine.",
+"Algoritmene er skrevet fra bunnen av i dette prosjektet, men bygger på ideer, forskning og kunst fra mange. Takk til alle under. Data og kode fra andre brukes etter lisensene deres. Selve programmet har lisensen GPL-# (© # Urtica design), og tegningene du lager, er dine.",
 "Rytme og gjentakelse (gyldne snitt og andre regler)",
 "Rytme og gjentakelse",
 "Rekker av sirkler, kvadrater eller buer som vokser etter gyldne snitt, Fibonacci eller et eget forhold.",
