@@ -4277,8 +4277,8 @@ export const KEYS = [
 "Pels og gress",
 "Mange korte streker oppå hverandre, tettest og lengst der bildet er mørkt, som en blyantskisse.",
 "Mønstre",
-"Natur og flyt",
-"Maling, tekst og verktøy",
+"Flyt, vekst og fysikk",
+"Maling",
 "# streker ut fra arkstørrelse og hvor mørkt bildet er.",
 "Beste bilde: tydelig lys og skygge. Konturfølgende retning passer portretter og dyr; kryss passer flater.",
 "Om prikkekunst",
@@ -4897,5 +4897,15 @@ export const KEYS = [
 "Forklaring",
 "Om algoritmen",
 "Minste kantbrikke når en form er valgt (% av en hel brikke)",
-"Velger du en form i «Form», blir kanten av formen kanten av puslespillet. Biter som er mindre enn dette, slås sammen med nabobrikken."
+"Velger du en form i «Form», blir kanten av formen kanten av puslespillet. Biter som er mindre enn dette, slås sammen med nabobrikken.",
+"‹ Alle områder",
+"Bytt algoritme",
+"Åpner oversikten over alle algoritmene",
+"Favoritt",
+"Sist brukt",
+"Treff",
+"# algoritmer",
+"Gruppe",
+"Annet",
+"Ingen treff. Prøv et kortere ord, eller velg et område."
 ];

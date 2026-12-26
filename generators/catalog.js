@@ -25,13 +25,14 @@ export const GROUPS = [
   ['Eksperimentelt: andre makerspace-maskiner', ['vectorImport']],
 ];
 
-/** Temaer (nivå 1) over gruppene (nivå 2), for knappene over algoritmelisten (Urtica 25. des.). */
+/** Områder (nivå 1) over gruppene (nivå 2), for velgeren i core/algoPicker.js. Hver gruppe må stå i ett område. */
 export const THEMES = [
-  ['Mønstre', ['Matematiske kurver', 'Tegnemaskiner og pendler', 'Geometriske mønstre og fliser', 'Optiske effekter']],
-  ['Natur og flyt', ['Støy, flyt og rygglinjer', 'Vekst og naturprosesser', 'Fysikk og dynamiske systemer', '3D-former']],
+  ['Mønstre', ['Matematiske kurver', 'Tegnemaskiner og pendler', 'Geometriske mønstre og fliser', 'Optiske effekter', '3D-former']],
+  ['Flyt, vekst og fysikk', ['Støy, flyt og rygglinjer', 'Vekst og naturprosesser', 'Fysikk og dynamiske systemer']],
   ['Bilde', ['Bilde: farge og strek i lag', 'Bilde: konturer og skisse', 'Bilde: skravering og korte streker', 'Bilde: prikkekunst og raster', 'Bilde: én sammenhengende linje', 'Bilde: sammenhengende skisse']],
   ['Kart', ['Kart og himmel (ekte data)', 'Fiktive verdener']],
-  ['Maling, tekst og verktøy', ['Pensel og maling', 'Tekst, lyd og verktøy', 'Eksperimentelt: andre makerspace-maskiner']],
+  ['Maling', ['Pensel og maling']],
+  ['Tekst, lyd og verktøy', ['Tekst, lyd og verktøy', 'Eksperimentelt: andre makerspace-maskiner']],
 ];
 
 /** Presise visningsnavn (overstyrer meta.name, så navnene er like i liste, filnavn og veiledning). */

@@ -78,12 +78,16 @@
           <button type="button" id="btn-help-toggle" class="help-toggle" aria-pressed="false" title="Vis alle forklaringene">❔</button>
         </div>
         <div class="algo-box">
-          <input id="generator-search" type="search" placeholder="Søk etter algoritme …" autocomplete="off" aria-label="Søk etter algoritme" />
-          <div id="algo-themes" class="algo-themes" role="group" aria-label="Tema"></div>
+          <button id="btn-algo-open" type="button" class="algo-current" aria-haspopup="dialog" title="Åpner oversikten over alle algoritmene">
+            <span id="algo-current-pic"></span>
+            <span class="algo-current-text"><strong id="algo-current-name"></strong><small id="algo-current-group"></small></span>
+          </button>
           <div class="algo-row">
-            <select id="generator-select" aria-label="Algoritme"></select>
+            <button id="btn-algo-change" type="button" class="algo-change" aria-haspopup="dialog">Bytt algoritme</button>
+            <button id="btn-algo-search" type="button" aria-haspopup="dialog" title="Søk etter algoritme" aria-label="Søk etter algoritme">🔍</button>
             <button id="btn-gen-fav" type="button" class="gen-fav" aria-pressed="false" title="Legg algoritmen til i favoritter (vises øverst i listen)">☆</button>
           </div>
+          <select id="generator-select" aria-label="Algoritme" hidden></select>
         </div>
         <details class="explain"><summary>Om algoritmen</summary><p id="generator-desc" class="muted gen-desc"></p></details>
         <p id="generator-credits" class="muted gen-credits"></p>
@@ -469,6 +473,18 @@
       </div>
       <div id="layer-legend"></div>
     </main>
+
+    <dialog id="algo-dialog" class="algo-dialog" aria-labelledby="algo-dialog-title">
+      <div class="algo-dialog-box">
+        <div class="algo-dialog-head">
+          <button id="btn-algo-back" type="button" hidden>‹ Alle områder</button>
+          <h2 id="algo-dialog-title" tabindex="-1">Velg algoritme</h2>
+          <button id="btn-algo-close" type="button" title="Lukk" aria-label="Lukk">✕</button>
+          <input id="generator-search" type="search" placeholder="Søk etter algoritme …" autocomplete="off" aria-label="Søk etter algoritme" />
+        </div>
+        <div id="algo-view"></div>
+      </div>
+    </dialog>
 
     <div id="hand-modal" class="compare-modal" hidden>
       <div class="compare-box hand-box" role="dialog" aria-modal="true" aria-labelledby="hand-title">

@@ -4276,8 +4276,8 @@ export const DA = [
 "Pels og græs",
 "Mange korte streger oven på hinanden, tættest og længst hvor billedet er mørkt, som en blyantskitse.",
 "Mønstre",
-"Natur og flow",
-"Maling, tekst og værktøj",
+"Flow, vækst og fysik",
+"Maling",
 "# streger ud fra arkstørrelse og hvor mørkt billedet er.",
 "Bedste billede: tydeligt lys og skygge. Konturfølgende retning passer til portrætter og dyr; kryds passer til flader.",
 "Om prikkekunst",
@@ -4896,5 +4896,15 @@ export const DA = [
 "Forklaring",
 "Om algoritmen",
 "Mindste kantbrik når en form er valgt (% af en hel brik)",
-"Vælger du en form i «Form», bliver kanten af formen til kanten af puslespillet. Stykker, der er mindre end dette, slås sammen med nabobrikken."
+"Vælger du en form i «Form», bliver kanten af formen til kanten af puslespillet. Stykker, der er mindre end dette, slås sammen med nabobrikken.",
+"‹ Alle områder",
+"Skift algoritme",
+"Åbner oversigten over alle algoritmerne",
+"Favorit",
+"Senest brugt",
+"Resultater",
+"# algoritmer",
+"Gruppe",
+"Andet",
+"Ingen resultater. Prøv et kortere ord, eller vælg et område."
 ];

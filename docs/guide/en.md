@@ -23,7 +23,7 @@ If you are new, read chapter 1 and make your first drawing. The other chapters c
 
 | No. | Part | What you do there |
 |---|---|---|
-| 1 | Choose algorithm | Search, choose a theme and choose what to draw. ☆ puts the algorithm at the top of the list next time. |
+| 1 | Choose algorithm | Press [[Bytt algoritme]] to choose what to draw. 🔍 goes straight to the search, and ☆ makes the algorithm a favourite. |
 | 2 | Settings | Everything that can be adjusted. Press a heading to open a section. |
 | 3 | The sheet | Shows the drawing as it will be on paper. The dashed line is the margin. |
 | 4 | Tools on the sheet | Zoom, simulation, comparison and eraser. The buttons change with the algorithm you use. |
@@ -44,7 +44,7 @@ The explanations are closed from the start. Press the “?” next to the name o
 
 ### Find the right algorithm {#finn}
 
-The theme buttons [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] and [[Maling, tekst og verktøy]] make the list shorter. You can also search by name or by what the algorithm does. A short description is shown below the list. [All the algorithms](#alle) are shown with example pictures at the back of this guide.
+Press [[Bytt algoritme]] and choose an area: [[Mønstre]], [[Flyt, vekst og fysikk]], [[Bilde]], [[Kart]], [[Maling]] or [[Tekst, lyd og verktøy]]. The algorithms in the area are shown with a picture of each. The buttons at the top show just one group at a time. The search finds algorithms by name or by what they do. Your favourites and the ones you used recently are below the areas. [All the algorithms](#alle) are shown with example pictures at the back of this guide.
 
 | You want | Try |
 |---|---|

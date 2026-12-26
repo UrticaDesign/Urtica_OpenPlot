@@ -4276,8 +4276,8 @@ export const EN = [
 "Fur and grass",
 "Many short strokes on top of each other, densest and longest where the image is dark, like a pencil sketch.",
 "Patterns",
-"Nature and flow",
-"Paint, text and tools",
+"Flow, growth and physics",
+"Painting",
 "# strokes based on sheet size and how dark the image is.",
 "Best image: clear light and shadow. Contour-following direction suits portraits and animals; cross suits flat areas.",
 "About dot art",
@@ -4896,5 +4896,15 @@ export const EN = [
 "Explanation",
 "About the algorithm",
 "Smallest edge piece when a shape is chosen (% of a whole piece)",
-"If you choose a shape in “Shape”, the edge of the shape becomes the edge of the puzzle. Bits smaller than this are joined to the piece next to them."
+"If you choose a shape in “Shape”, the edge of the shape becomes the edge of the puzzle. Bits smaller than this are joined to the piece next to them.",
+"‹ All areas",
+"Change algorithm",
+"Opens the overview of all the algorithms",
+"Favourite",
+"Recently used",
+"Results",
+"# algorithms",
+"Group",
+"Other",
+"No results. Try a shorter word, or choose an area."
 ];

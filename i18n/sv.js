@@ -4276,8 +4276,8 @@ export const SV = [
 "Päls och gräs",
 "Många korta streck ovanpå varandra, tätast och längst där bilden är mörk, som en blyertsskiss.",
 "Mönster",
-"Natur och flöde",
-"Målning, text och verktyg",
+"Flöde, växt och fysik",
+"Målning",
 "# streck utifrån arkstorlek och hur mörk bilden är.",
 "Bästa bild: tydligt ljus och skugga. Konturföljande riktning passar porträtt och djur; kryss passar ytor.",
 "Om prickkonst",
@@ -4896,5 +4896,15 @@ export const SV = [
 "Förklaring",
 "Om algoritmen",
 "Minsta kantbit när en form är vald (% av en hel bit)",
-"Väljer du en form i ”Form” blir formens kant pusslets kant. Delar som är mindre än så här slås ihop med biten bredvid."
+"Väljer du en form i ”Form” blir formens kant pusslets kant. Delar som är mindre än så här slås ihop med biten bredvid.",
+"‹ Alla områden",
+"Byt algoritm",
+"Öppnar översikten över alla algoritmer",
+"Favorit",
+"Senast använda",
+"Träffar",
+"# algoritmer",
+"Grupp",
+"Annat",
+"Inga träffar. Prova ett kortare ord, eller välj ett område."
 ];

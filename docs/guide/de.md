@@ -23,7 +23,7 @@ Wenn du neu bist, lies Kapitel 1 und mach die erste Zeichnung. Die übrigen Kapi
 
 | Nr. | Teil | Was du dort machst |
 |---|---|---|
-| 1 | Algorithmus wählen | Suche, wähle ein Thema und wähle, was gezeichnet werden soll. ☆ setzt den Algorithmus beim nächsten Mal oben in die Liste. |
+| 1 | Algorithmus wählen | Drücke [[Bytt algoritme]], um zu wählen, was gezeichnet wird. 🔍 führt direkt zur Suche, und ☆ macht den Algorithmus zum Favoriten. |
 | 2 | Einstellungen | Alles, was angepasst werden kann. Drücke auf eine Überschrift, um einen Abschnitt zu öffnen. |
 | 3 | Das Blatt | Zeigt die Zeichnung so, wie sie auf dem Papier wird. Die gestrichelte Linie ist der Rand. |
 | 4 | Werkzeuge auf dem Blatt | Zoom, Simulation, Vergleich und Radierer. Die Knöpfe ändern sich je nach Algorithmus. |
@@ -44,7 +44,7 @@ Die Erklärungen sind zu Beginn geschlossen. Drücke auf „?“ neben dem Namen
 
 ### Den richtigen Algorithmus finden {#finn}
 
-Die Themenknöpfe [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] und [[Maling, tekst og verktøy]] machen die Liste kürzer. Du kannst auch nach dem Namen suchen oder nach dem, was der Algorithmus macht. Unter der Liste steht eine kurze Beschreibung. [Alle Algorithmen](#alle) sind hinten in der Anleitung mit Beispielbildern zu sehen.
+Drücke [[Bytt algoritme]] und wähle einen Bereich: [[Mønstre]], [[Flyt, vekst og fysikk]], [[Bilde]], [[Kart]], [[Maling]] oder [[Tekst, lyd og verktøy]]. Dann werden die Algorithmen des Bereichs mit je einem Bild gezeigt. Die Knöpfe oben zeigen nur eine Gruppe auf einmal. Die Suche findet Algorithmen nach dem Namen oder danach, was sie machen. Die Favoriten und die zuletzt verwendeten stehen unter den Bereichen. [Alle Algorithmen](#alle) sind hinten in der Anleitung mit Beispielbildern zu sehen.
 
 | Du möchtest | Probiere |
 |---|---|

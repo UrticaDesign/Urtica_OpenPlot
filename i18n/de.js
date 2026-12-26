@@ -4276,8 +4276,8 @@ export const DE = [
 "Fell und Gras",
 "Viele kurze Striche übereinander, am dichtesten und längsten, wo das Bild dunkel ist, wie eine Bleistiftskizze.",
 "Muster",
-"Natur und Fluss",
-"Malen, Text und Werkzeuge",
+"Fluss, Wachstum und Physik",
+"Malen",
 "# Striche je nach Blattgröße und Dunkelheit des Bildes.",
 "Bestes Bild: deutliches Licht und Schatten. Konturfolgende Richtung eignet sich für Porträts und Tiere; Kreuz eignet sich für Flächen.",
 "Über Punktkunst",
@@ -4896,5 +4896,15 @@ export const DE = [
 "Erklärung",
 "Über den Algorithmus",
 "Kleinstes Randteil, wenn eine Form gewählt ist (% eines ganzen Teils)",
-"Wählst du eine Form unter „Form“, wird der Rand der Form zum Rand des Puzzles. Stücke, die kleiner sind, werden mit dem Nachbarteil verbunden."
+"Wählst du eine Form unter „Form“, wird der Rand der Form zum Rand des Puzzles. Stücke, die kleiner sind, werden mit dem Nachbarteil verbunden.",
+"‹ Alle Bereiche",
+"Algorithmus wechseln",
+"Öffnet die Übersicht über alle Algorithmen",
+"Favorit",
+"Zuletzt verwendet",
+"Treffer",
+"# Algorithmen",
+"Gruppe",
+"Sonstiges",
+"Keine Treffer. Versuche ein kürzeres Wort oder wähle einen Bereich."
 ];

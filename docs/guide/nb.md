@@ -23,7 +23,7 @@ Er du ny, les kapittel 1 og lag den første tegningen. Resten av kapitlene kan l
 
 | Nr. | Del | Hva du gjør der |
 |---|---|---|
-| 1 | Velg algoritme | Søk, velg tema og velg hva som skal tegnes. ☆ legger algoritmen øverst i listen neste gang. |
+| 1 | Velg algoritme | Trykk [[Bytt algoritme]] for å velge hva som skal tegnes. 🔍 går rett til søket, og ☆ gjør algoritmen til favoritt. |
 | 2 | Innstillinger | Alt som kan justeres. Trykk på en overskrift for å åpne en seksjon. |
 | 3 | Arket | Viser tegningen slik den blir på papiret. Den stiplede linjen er margen. |
 | 4 | Verktøy på arket | Zoom, simulering, sammenligning og viskelær. Knappene endrer seg etter hvilken algoritme du bruker. |
@@ -44,7 +44,7 @@ Forklaringene er lukket fra start. Trykk på «?» ved navnet på en innstilling
 
 ### Finn riktig algoritme {#finn}
 
-Temaknappene [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] og [[Maling, tekst og verktøy]] gjør listen kortere. Du kan også søke på navn eller på det algoritmen gjør. Under listen står en kort beskrivelse. [Alle algoritmene](#alle) vises med eksempelbilder bak i veiledningen.
+Trykk [[Bytt algoritme]] og velg et område: [[Mønstre]], [[Flyt, vekst og fysikk]], [[Bilde]], [[Kart]], [[Maling]] eller [[Tekst, lyd og verktøy]]. Da vises algoritmene i området med et bilde av hver. Knappene øverst viser bare én gruppe om gangen. Søket finner algoritmer etter navn eller etter det de gjør. Favorittene og de sist brukte ligger under områdene. [Alle algoritmene](#alle) vises med eksempelbilder bak i veiledningen.
 
 | Du vil ha | Prøv |
 |---|---|

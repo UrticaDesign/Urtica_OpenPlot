@@ -59,7 +59,7 @@ async function thumbs() {
     const view = await browser.newPage({ viewport: { width: 252, height: 324 } });
     while (ids.length) {
       const id = ids.shift();
-      await page.selectOption('#generator-select', id);
+      await page.selectOption('#generator-select', id, { force: true });
       await settled(page);
       const [d] = await Promise.all([page.waitForEvent('download'), page.click('#btn-svg')]);
       const svg = fs.readFileSync(await d.path(), 'utf8').replace(/viewBox="[^"]*"/, 'viewBox="18 18 174 261"');
@@ -94,13 +94,13 @@ async function shots(lang) {
   await shot('overview');
   await mark(page, []);
   // Terningen og menyer skal ikke ha fokus på bildene
-  await page.selectOption('#generator-select', 'crossHatching');
+  await page.selectOption('#generator-select', 'crossHatching', { force: true });
   await settled(page);
   await page.evaluate(() => { document.activeElement?.blur(); document.querySelector('#image-section').scrollIntoView(); });
   await page.waitForTimeout(500);
   await shot('image');
   await page.evaluate(() => document.querySelector('#panel').scrollTo(0, 0));
-  await page.selectOption('#generator-select', 'flowField');
+  await page.selectOption('#generator-select', 'flowField', { force: true });
   await settled(page);
   await page.click('#btn-stage-sim');
   await page.waitForTimeout(4000);

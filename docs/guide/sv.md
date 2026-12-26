@@ -23,7 +23,7 @@ Om du är ny kan du läsa kapitel 1 och göra den första teckningen. Resten av 
 
 | Nr | Del | Vad du gör där |
 |---|---|---|
-| 1 | Välj algoritm | Sök, välj tema och välj vad som ska ritas. ☆ lägger algoritmen överst i listan nästa gång. |
+| 1 | Välj algoritm | Tryck på [[Bytt algoritme]] för att välja vad som ska ritas. 🔍 går direkt till sökningen, och ☆ gör algoritmen till favorit. |
 | 2 | Inställningar | Allt som kan justeras. Tryck på en rubrik för att öppna en sektion. |
 | 3 | Arket | Visar teckningen som den blir på papperet. Den streckade linjen är marginalen. |
 | 4 | Verktyg på arket | Zoom, simulering, jämförelse och suddgummi. Knapparna ändras efter vilken algoritm du använder. |
@@ -44,7 +44,7 @@ Förklaringarna är stängda från start. Tryck på ”?” vid namnet på en in
 
 ### Hitta rätt algoritm {#finn}
 
-Temaknapparna [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] och [[Maling, tekst og verktøy]] gör listan kortare. Du kan också söka på namn eller på det algoritmen gör. Under listan finns en kort beskrivning. [Alla algoritmer](#alle) visas med exempelbilder längst bak i bruksanvisningen.
+Tryck på [[Bytt algoritme]] och välj ett område: [[Mønstre]], [[Flyt, vekst og fysikk]], [[Bilde]], [[Kart]], [[Maling]] eller [[Tekst, lyd og verktøy]]. Då visas algoritmerna i området med en bild av varje. Knapparna överst visar bara en grupp i taget. Sökningen hittar algoritmer efter namn eller efter vad de gör. Favoriterna och de senast använda ligger under områdena. [Alla algoritmer](#alle) visas med exempelbilder längst bak i bruksanvisningen.
 
 | Du vill ha | Prova |
 |---|---|
