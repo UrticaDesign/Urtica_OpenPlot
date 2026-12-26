@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = 'c5cb1b89332b';
+const VERSION = 'd3513626884c';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
@@ -120,6 +120,7 @@ const FILES = ["./",
   "core/version.js",
   "core/waveModulation.js",
   "core/woodDetails.js",
+  "core/woodFiction.js",
   "core/woodGrain.js",
   "core/worker.js",
   "core/workerClient.js",

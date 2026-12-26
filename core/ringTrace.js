@@ -227,6 +227,37 @@ export function findOuter(pith, W, H, mask, n) {
   return smoothRing(med, n / 240);
 }
 
+/**
+ * En stokk som er kuttet av bildekanten: ytterkanten fullføres der den mangler, ut fra retningene på hver side.
+ * Bare når bakgrunnen ble funnet, for ellers vet vi ikke om det er stokken eller bildet som slutter.
+ */
+export function completeOuter(outer, pith, W, H, mask) {
+  if (!mask) return outer;
+  const n = outer.length;
+  const cut = Array.from(outer, (r, k) => {
+    const x = pith[0] + Math.cos((k / n) * TAU) * r;
+    const y = pith[1] + Math.sin((k / n) * TAU) * r;
+    return Math.min(x, y, W - 1 - x, H - 1 - y) < mask.f * 1.5;
+  });
+  const missing = cut.filter(Boolean).length;
+  if (missing < n * 0.02 || missing > n * 0.7) return outer;
+  // Et par grader på hver side av bruddet er også upålitelige
+  const edge = Math.round(n / 90);
+  const bad = cut.map((_, k) => Array.from({ length: edge * 2 + 1 }, (_, i) => cut[(k + i - edge + n) % n]).some(Boolean));
+  const out = Float32Array.from(outer);
+  for (let k = 0; k < n; k++) {
+    if (!bad[k]) continue;
+    let a = 1;
+    while (bad[(k - a + n) % n]) a++;
+    let b = 1;
+    while (bad[(k + b) % n]) b++;
+    const t = a / (a + b);
+    const e = t * t * (3 - 2 * t);
+    out[k] = Math.max(outer[k], outer[(k - a + n) % n] * (1 - e) + outer[(k + b) % n] * e);
+  }
+  return smoothRing(out, n / 180);
+}
+
 /** Ytterkanten trukket gjennom brukerens punkter (piksler). Mellom punktene beholdes formen som ble funnet. */
 export function outerThrough(outer, pith, points) {
   if (!points.length) return outer;
@@ -307,6 +338,11 @@ export function traceRings(lum, W, H, pith, outer, o = {}) {
     const dy = Math.sin((k / A) * TAU);
     for (let i = 0; i < R; i++) {
       const r = ((i + 0.5) / R) * outer[k];
+      // Det som ligger utenfor bildet, er ukjent (en halv stokk)
+      if (pith[0] + dx * r < -1 || pith[1] + dy * r < -1 || pith[0] + dx * r > W + 1 || pith[1] + dy * r > H + 1) {
+        polar[k * R + i] = NaN;
+        continue;
+      }
       const x = clamp(pith[0] + dx * r - 0.5, 0, W - 1.001);
       const y = clamp(pith[1] + dy * r - 0.5, 0, H - 1.001);
       const x0 = x | 0;
@@ -328,8 +364,8 @@ export function traceRings(lum, W, H, pith, outer, o = {}) {
     for (let i = 0; i < R; i += 4)
       for (let k = 0; k < A; k += 3) {
         for (let j = -wide; j <= wide; j++) col[j + wide] = polar[((k + j + A) % A) * R + i];
-        const m = Float32Array.from(col).sort();
-        const lo = m[Math.floor(m.length * 0.25)];
+        const m = Float32Array.from(col).filter((v) => v === v).sort();
+        const lo = m.length ? m[Math.floor(m.length * 0.25)] : 0;
         for (let a = 0; a < 3; a++) for (let b = 0; b < 4 && i + b < R; b++) lowCol[((k + a) % A) * R + i + b] = lo;
       }
     for (let i = 0; i < crack.length; i++) crack[i] = polar[i] < lowCol[i] * 0.62 - 0.02 ? 1 : 0;

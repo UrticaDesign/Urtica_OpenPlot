@@ -52,6 +52,7 @@ export const ALGO_CREDITS = {
     ['Joachim Weickert: «Coherence-Enhancing Diffusion Filtering» (1999). Metodeidé for planke: bildet jevnes ut langs fibrene. Koden er skrevet på nytt.', 'https://www.mia.uni-saarland.de/weickert/Abstracts/ced.html'],
     ['Carsten Steger: «An Unbiased Detector of Curvilinear Structures» (1998). Metodeidé for planke: mørke rygger følges som linjer. Koden er skrevet på nytt.', 'https://doi.org/10.1109/34.659930'],
     ['Bruno Jobard og Wilfrid Lefer: «Creating Evenly-Spaced Streamlines of Arbitrary Density» (1997). Metodeidé for jevne linjer langs fibrene. Koden er skrevet på nytt.', 'https://doi.org/10.1007/978-3-7091-6876-9_5'],
+    ['Inigo Quilez: domenevridning (domain warping)', 'https://iquilezles.org/articles/warp/'],
   ],
   wood: [
     ['Lars Sandved Dalen (NIBIO) i Store norske leksikon: vedanatomi (ringporet og spredtporet ved, margstråler)', 'https://snl.no/vedanatomi'],

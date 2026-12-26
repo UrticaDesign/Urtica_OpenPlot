@@ -273,8 +273,8 @@ export function traceRidges(g, { sensitivity = 0.5, gapPx = 4, jumpPx = 6, minPx
 }
 
 /** Jevnt fordelte linjer langs fibrene. weight(tone) 0–1 kan gjøre dem tettere der veden er mørk. */
-export function flowLines(g, { gapPx = 6, minPx = 20, darkness = 0, outside = null } = {}) {
-  const { w, h, k, tone } = g;
+export function flowLines(g, { gapPx = 6, minPx = 20, darkness = 0, outside = null, tails = [] } = {}) {
+  const { w, h, k, tone, dx, dy } = g;
   const gap = Math.max(1.5, gapPx * k);
   const need = (x, y) => gap * (1 - darkness * 0.65 * clamp(bil(tone, w, h, x, y) * 0.7 + 0.35, 0, 1));
   const near = board(gap);
@@ -313,6 +313,32 @@ export function flowLines(g, { gapPx = 6, minPx = 20, darkness = 0, outside = nu
       queue.push([x - g.dy[p] * l, y + g.dx[p] * l], [x + g.dy[p] * l, y - g.dx[p] * l]);
     }
   };
+  // Linjer som skal fortsette et sted (tails: { from, v }), kommer først
+  for (const { from: [fx, fy], v } of tails) {
+    let x = fx * k - 0.5;
+    let y = fy * k - 0.5;
+    let [vx, vy] = v;
+    const line = [[x, y]];
+    for (let q = 0; q < 6000; q++) {
+      const p = clamp(Math.round(y), 0, h - 1) * w + clamp(Math.round(x), 0, w - 1);
+      const d = dx[p] * vx + dy[p] * vy < 0 ? -1 : 1;
+      const f = Math.min(0.5, 0.12 + q * 0.02);
+      vx = vx * (1 - f) + dx[p] * d * f;
+      vy = vy * (1 - f) + dy[p] * d * f;
+      const l = Math.hypot(vx, vy) || 1;
+      vx /= l;
+      vy /= l;
+      x += vx;
+      y += vy;
+      // De første stegene kan ligge så vidt inne i fotoet
+      if (x < 0 || y < 0 || x > w - 1 || y > h - 1 || !near.free(x, y, need(x, y) * 0.5) || (q > 5 && outside?.((x + 0.5) / k, (y + 0.5) / k))) break;
+      line.push([x, y]);
+    }
+    if (line.length < 4) continue;
+    near.add(line);
+    lines.push(line.map(([px, py]) => [(px + 0.5) / k, (py + 0.5) / k]));
+    from(line);
+  }
   const start = grow(w / 2, h / 2);
   if (start) from(start);
   for (let q = 0; q < queue.length; q++) {

@@ -39,7 +39,7 @@ export const BASIC_FIELDS = {
   cellularAutomaton: F('kind rule start cellMm cellStyle density generations'),
   phyllotaxis: F('style count angleDeg element elementSize sizeMode polygonSides rings spirals'),
   wood: F('species cut detail interpretation view age archLength knots mirrors heartwood bark fillArea woodFill woodFillSpacingMm'),
-  woodPhoto: F('cut method detail sensitivity minGapMm flowSpacingMm channel fineMm barkPct cracks'),
+  woodPhoto: F('cut fiction fantasy photoPct method detail sensitivity minGapMm flowSpacingMm channel'),
   rhythm: F('rule ratio count motif layout gapRatio repeatRows alternate echo rotateStepDeg'),
   jigsaw: F('kind cols rows tabStyle tabSize jitter drawFrame numbers'),
   calendar: F('layout year month lang showTitle weekNumbers grid fontStyle'),

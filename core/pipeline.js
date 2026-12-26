@@ -94,7 +94,8 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   let drawBounds = cell0;
 
   // Bildegeneratorer: tilpass tegneområdet til bildets format (ingenting av bildet kuttes)
-  if (usesImage && inputs.image && globals.fitAreaToImage) {
+  // (meta.wholeSheet: algoritmen legger selv bildet på arket, og bruker resten til noe annet)
+  if (usesImage && inputs.image && globals.fitAreaToImage && !entries.some((e) => e.generator.meta.wholeSheet?.(e.params || {}))) {
     drawBounds = fitBoundsToImage(cell0, inputs.image.width, inputs.image.height, globals);
   }
   if (grid.cells.length === 1) {

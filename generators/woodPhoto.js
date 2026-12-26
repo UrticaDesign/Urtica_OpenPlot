@@ -3,8 +3,12 @@
 // og barken finnes av seg selv, men kan settes ved å trykke på tegningen. I en planke følges årringene langs
 // fiberretningen, eller det legges jevne linjer langs fibrene.
 
-import { findPith, findOuter, outerThrough, smoothRing, traceRings, woodMask } from '../core/ringTrace.js';
+import { completeOuter, findPith, findOuter, outerThrough, smoothRing, traceRings, woodMask } from '../core/ringTrace.js';
 import { flowLines, readGrain, toneContours, traceRidges } from '../core/woodGrain.js';
+import { divide, dream, ease, growGrain, growRings, ringWidths, weld } from '../core/woodFiction.js';
+import { plank } from '../core/plank.js';
+import { createRng } from '../core/prng.js';
+import { createNoise } from '../core/noise.js';
 import { SpatialHash } from '../core/spatialHash.js';
 import { cutAway, outlines } from '../core/woodDetails.js';
 import { gaussianBlur } from '../core/imageFilters.js';
@@ -14,12 +18,17 @@ import { chaikin, simplify, length, resample } from '../core/polyline.js';
 const TAU = Math.PI * 2;
 const ANGLES = 720;
 
+/** Er den fiktive delen slått på? */
+const fictive = (p) => (p.fiction ?? 'none') !== 'none';
+
 export const meta = {
   id: 'woodPhoto',
   name: 'Årringer fra foto',
   category: 'Natur og kultur',
   usesImage: true,
   seedless: true,
+  // En fiktiv del trenger plass utenfor fotoet, så tegneområdet krympes ikke til bildets format
+  wholeSheet: (p) => fictive(p),
   readsRawImage: true, // kontrast og hvitgrense virker ikke her, så «Foreslå innstillinger» vises ikke
   params: [
     { key: 'cut', label: 'Bildet viser', type: 'select', options: ['end', 'plank'], labels: { end: 'Endeved (stokken sett fra enden)', plank: 'Planke (langs fibrene)' }, default: 'end' },
@@ -33,6 +42,26 @@ export const meta = {
       showIf: { cut: 'plank' },
       help: 'Er årringene svake, som i bjørk og lind, gir jevne linjer langs fibrene ofte det peneste resultatet.',
     },
+
+    { type: 'heading', label: 'Kun bilde eller fiktiv del' },
+    {
+      key: 'fiction',
+      label: 'Tegningen viser',
+      type: 'select',
+      options: ['none', 'grow', 'split', 'twin'],
+      labels: { none: 'Kun bilde: bare det fotoet viser', grow: 'Fiktiv del: veden fortsetter utenfor fotoet', split: 'Fiktiv del: foto og fantasi på hver sin side', twin: 'Fiktiv planke, tegnet etter årringene i fotoet (bare endeved)' },
+      default: 'none',
+      help: 'Det som er lest i fotoet, ligger alltid urørt i det første laget. Den fiktive delen får sine egne lag.',
+    },
+    { key: 'fantasy', label: 'Fra virkelighet til fantasi (%)', type: 'range', min: 0, max: 100, step: 1, default: 25, showIf: { fiction: ['grow', 'split'] }, help: '0 gir en naturlig fortsettelse. Høyere verdi lar linjene bølge mer jo lenger de er fra fotoet.' },
+    { key: 'photoPct', label: 'Størrelse på fotoet (%)', type: 'range', min: 15, max: 100, step: 1, default: 60, showIf: { fiction: ['grow', 'split'] } },
+    { key: 'splitShape', label: 'Grensen mellom foto og fantasi', type: 'select', options: ['line', 'circle'], labels: { line: 'En rett linje', circle: 'En sirkel' }, default: 'line', showIf: { fiction: 'split' } },
+    { key: 'splitPct', label: 'Plassering av grensen (%)', type: 'range', min: 0, max: 100, step: 1, default: 50, showIf: { fiction: 'split' } },
+    { key: 'splitDeg', label: 'Vinkel på grensen (°)', type: 'range', min: 0, max: 359, step: 1, default: 0, showIf: { fiction: 'split', splitShape: 'line' } },
+    { key: 'splitSoftMm', label: 'Myk overgang (mm)', type: 'range', min: 0, max: 150, step: 1, default: 40, showIf: { fiction: 'split' }, help: '0 gir et skarpt skille.' },
+    { key: 'splitLine', label: 'Tegn grensen', type: 'checkbox', default: false, showIf: { fiction: 'split' } },
+    { key: 'fictionRays', label: 'Fiktive margstråler (antall)', type: 'range', min: 0, max: 200, step: 1, default: 0, showIf: { cut: 'end', fiction: ['grow', 'split'] } },
+    { key: 'variation', label: 'Variant av den fiktive delen', type: 'range', min: 1, max: 99, step: 1, default: 1, showIf: { fiction: '!none' } },
 
     { type: 'heading', label: 'Årringene' },
     {
@@ -93,6 +122,85 @@ function cropFrame(s, W, H) {
   const w = Math.max(0.01, 1 - l - (s.cropRightPct || 0) / 100);
   const h = Math.max(0.01, 1 - t - (s.cropBottomPct || 0) / 100);
   return { toPx: ([u, v]) => [((u - l) / w) * W, ((v - t) / h) * H], toFraction: ([x, y]) => [l + (x / W) * w, t + (y / H) * h] };
+}
+
+/** Hvor fotoet ligger på arket. Med en fiktiv del er det mindre enn arket, ellers ligger det der bildemotoren la det. */
+function photoPlace(p, b, img) {
+  if (!fictive(p)) return { ...img.placement, toMm: img.pxToMm, perPx: img.mmPerPx };
+  const s = img.settings;
+  const k = Math.min(b.w / img.width, b.h / img.height) * (p.fiction === 'twin' ? 1 : p.photoPct / 100) * (s.zoom ?? 1);
+  const w = img.width * k;
+  const h = img.height * k;
+  const x = b.x + (b.w - w) / 2 + (s.offsetXMm ?? 0);
+  const y = b.y + (b.h - h) / 2 + (s.offsetYMm ?? 0);
+  const flip = !!s.flipHorizontal;
+  return { x, y, w, h, flip, perPx: k, toMm: (px, py) => [x + (flip ? img.width - px : px) * k, y + py * k] };
+}
+const placeInfo = ({ x, y, w, h, flip }) => ({ x, y, w, h, flip });
+const inBox = (b, pad = 0) => (x, y) => x >= b.x - pad && y >= b.y - pad && x <= b.x + b.w + pad && y <= b.y + b.h + pad;
+
+/** Grensen på et delt ark: avstanden (mm) inn i fantasien, negativ på fotoets side. Og grensen som linje. */
+function splitBorder(p, b, center) {
+  if (p.splitShape === 'circle') {
+    const far = Math.max(...[[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]].map(([x, y]) => Math.hypot(x - center[0], y - center[1])));
+    const r = (far * p.splitPct) / 100;
+    return { depth: (x, y) => Math.hypot(x - center[0], y - center[1]) - r, line: Array.from({ length: 181 }, (_, i) => [center[0] + r * Math.cos((i / 180) * TAU), center[1] + r * Math.sin((i / 180) * TAU)]) };
+  }
+  const a = (p.splitDeg * Math.PI) / 180;
+  const [ux, uy] = [Math.cos(a), -Math.sin(a)];
+  const mid = [b.x + b.w / 2, b.y + b.h / 2];
+  const span = (Math.abs(ux) * b.w + Math.abs(uy) * b.h) / 2;
+  const at = (p.splitPct / 50 - 1) * span;
+  const q = [mid[0] + ux * at, mid[1] + uy * at];
+  const l = b.w + b.h;
+  return { depth: (x, y) => (x - mid[0]) * ux + (y - mid[1]) * uy - at, line: [[q[0] - uy * l, q[1] + ux * l], [q[0] + uy * l, q[1] - ux * l]] };
+}
+
+/**
+ * Setter sammen foto og fiktiv del.
+ * photoLines: { main, fine, edge } fra fotoet, grown: linjer som er lagt til, beyond(x, y): avstand (mm) utenfor det fotoet viser.
+ */
+function compose(p, b, photoLines, grown, beyond, center, tools) {
+  const warp = dream(p.fantasy / 100, tools);
+  const border = p.fiction === 'split' ? splitBorder(p, b, center) : null;
+  const reach = Math.min(b.w, b.h) * 0.35;
+  const soft = p.splitSoftMm;
+  const depth = (x, y) => Math.max(ease(beyond(x, y) / reach), border ? (soft > 0 ? ease(border.depth(x, y) / soft) : border.depth(x, y) > 0 ? 1 : 0) : 0);
+  const sheet = inBox(b);
+  const real = border ? (x, y) => border.depth(x, y) <= 0 : () => true;
+  const bend = (list) => list.map((pl) => simplify(resample(pl, 0.7).map(([x, y]) => warp(x, y, depth(x, y))), 0.04));
+  const out = { main: [], fine: [], edge: [], fiction: [], extra: [] };
+  const moved = [];
+  for (const key of ['main', 'fine', 'edge']) {
+    const { yes, no } = divide(photoLines[key], real);
+    out[key] = divide(yes, sheet).yes;
+    moved.push(...no);
+  }
+  const all = bend(weld([...moved, ...grown.lines]));
+  // Ved en skarp grense stopper fantasien i grensen, også når linjene er flyttet. På fotoets side fortsetter veden naturlig.
+  const sharp = border && soft === 0;
+  const mine = sharp ? (x, y) => sheet(x, y) && !real(x, y) : sheet;
+  const calm = sharp ? divide(grown.lines, (x, y) => sheet(x, y) && real(x, y)).yes : [];
+  out.fiction = apart([...divide(all, mine).yes, ...calm], p.minGapMm * 0.5, sharp ? 5 : 2);
+  out.extra = divide(bend(grown.rays ?? []), mine).yes;
+  if (border && p.splitLine) out.extra.push(...divide([border.line], sheet).yes);
+  return out;
+}
+
+const FICTION_LAYERS = (q) => [
+  { layerIndex: 3, name: 'Fiktiv del', color: '#1f6f8b', polylines: q.fiction },
+  { layerIndex: 4, name: 'Fiktive margstråler og grense', color: '#c9822b', polylines: q.extra },
+];
+
+/** Hele treet tegnet som en planke, med årringbreddene som er målt i fotoet. */
+function twinPlank({ boundsMm, progress }, p, widths, tools, photo) {
+  const params = { grainDir: 'up', minGapMm: p.minGapMm, knots: 2, knotMm: 14, archLength: 0.18, pithDist: 0.12, crook: 0.2, waviness: 0.3, sideways: 0.5, flame: 0, heartwood: false, latewoodLines: 1, latewoodShare: 0.35, latewoodWave: 0, pores: false, poreSpacingMm: 2, rays: 0, cracks: 0, crackMm: 1, crackPct: 0, mirrors: 0, mirrorMm: 0, darkFlecks: 0, burl: 0, plankEdge: true };
+  const level = Math.min(3, Number(p.detail));
+  const { main, heart, fine, knots } = plank({ boundsMm, params, widths, level, heartAt: 0, step: Math.round(p.everyRing), rng: tools.rng, noise: tools.noise, progress });
+  return [
+    { layerIndex: 0, name: 'Årringer', polylines: [], photo },
+    { layerIndex: 3, name: 'Fiktiv del', color: '#1f6f8b', polylines: [...main, ...heart, ...fine, ...knots] },
+  ];
 }
 
 /** Sprekkene som lukkede flater i mm, hentet fra det utbrettede bildet. */
@@ -180,14 +288,17 @@ function apart(lines, gap, shortest) {
 }
 
 /** Planke: linjer langs fibrene, lest i bildet. */
-function drawPlank({ params: p, imageSampler: img, progress }) {
-  const { width: W, height: H, mmPerPx: perPx } = img;
+function drawPlank({ params: raw, imageSampler: img, boundsMm: b, progress }) {
+  const p = raw.fiction === 'twin' ? { ...raw, fiction: 'grow' } : raw;
+  const { width: W, height: H } = img;
+  const place = photoPlace(p, b, img);
+  const perPx = place.perPx;
   const level = Number(p.detail);
   const lum = img.grids.raw(p.channel);
   const mask = woodMask(['r', 'g', 'b'].map((c) => img.grids.raw(c)), W, H);
   const outside = mask && ((x, y) => mask.bg[Math.min(mask.h - 1, Math.floor(y / mask.f)) * mask.w + Math.min(mask.w - 1, Math.floor(x / mask.f))]);
   // På arket regnes vinkelen mot klokka, og et speilvendt bilde har speilvendt retning
-  const deg = (img.placement.flip ? p.grainDeg : -p.grainDeg) * (Math.PI / 180);
+  const deg = (place.flip ? p.grainDeg : -p.grainDeg) * (Math.PI / 180);
   const grain = readGrain(p.lightRings ? lum.map((v) => 1 - v) : lum, W, H, {
     finePx: Math.max(1.5, (p.fineMm * [1.5, 1, 0.8, 0.8][level - 1]) / perPx),
     evenLight: p.evenLight,
@@ -199,7 +310,7 @@ function drawPlank({ params: p, imageSampler: img, progress }) {
   const gapMm = p.minGapMm * (level === 1 ? 2 : 1);
   const shortest = p.minLengthMm * (level === 1 ? 2 : 1);
   const toMm = (line) => {
-    let pl = line.map(([x, y]) => img.pxToMm(x, y));
+    let pl = line.map(([x, y]) => place.toMm(x, y));
     // Rutenettet gir små hakk: punktene tynnes ut og hjørnene rundes
     pl = chaikin(resample(pl, Math.max(0.6, p.fineMm * 0.7)), 2);
     return simplify(pl, 0.03);
@@ -230,7 +341,7 @@ function drawPlank({ params: p, imageSampler: img, progress }) {
         run = [];
       };
       for (const q of line) {
-        const [x, y] = img.pxToMm(...q);
+        const [x, y] = place.toMm(...q);
         const at = Math.min(grain.h - 1, Math.floor(q[1] * grain.k)) * grain.w + Math.min(grain.w - 1, Math.floor(q[0] * grain.k));
         if (grain.tone[at] > 0.1 && !near.hasNear(x, y, p.minGapMm * 0.8)) run.push(q);
         else flush();
@@ -244,16 +355,41 @@ function drawPlank({ params: p, imageSampler: img, progress }) {
   if (p.showBark && mask) {
     const data = Float32Array.from(mask.bg, (v) => 1 - v);
     for (const pl of isolines({ cols: mask.w, rows: mask.h, data: gaussianBlur(data, mask.w, mask.h, 1), cellMm: mask.f, x0: 0, y0: 0 }, 0.5)) {
-      const line = simplify(chaikin(pl.map(([x, y]) => img.pxToMm(x, y)), 1), 0.05);
+      const line = simplify(chaikin(pl.map(([x, y]) => place.toMm(x, y)), 1), 0.05);
       if (length(line) > 25) edge.push(line);
     }
   }
-  const photo = { plank: true, rings: main.length, clarity: grain.clarity, background: !!mask, bark: [] };
-  if (!p.partLayers) return [{ layerIndex: 0, name: 'Årringer', polylines: [...main, ...fine, ...edge], photo }];
+  const photo = { plank: true, rings: main.length, clarity: grain.clarity, background: !!mask, bark: [], place: placeInfo(place) };
+  let parts = { main, fine, edge, fiction: [], extra: [] };
+  if (fictive(p)) {
+    const tools = { rng: createRng(p.variation), noise: createNoise(p.variation) };
+    const inPhoto = inBox(place);
+    const known = (x, y) => {
+      if (!inPhoto(x, y)) return null;
+      let px = (x - place.x) / perPx;
+      if (place.flip) px = W - px;
+      const py = (y - place.y) / perPx;
+      if (outside?.(Math.min(W - 1, px), Math.min(H - 1, py))) return null;
+      const at = Math.min(grain.h - 1, Math.floor(py * grain.k)) * grain.w + Math.min(grain.w - 1, Math.floor(px * grain.k));
+      return [grain.dx[at] * (place.flip ? -1 : 1), grain.dy[at]];
+    };
+    // Avstanden mellom linjene er den samme som i fotoet
+    const ink = main.reduce((sum, pl) => sum + length(pl), 0);
+    const share = mask ? mask.bg.reduce((sum, v) => sum + 1 - v, 0) / mask.bg.length : 1;
+    const gap = Math.max(p.minGapMm, Math.min(12, (place.w * place.h * share) / Math.max(ink, 1)));
+    // Forskyvningen kan dra linjene innover, så de vokser litt forbi arkets kant
+    const pad = 2 + p.fantasy * 0.25;
+    const wide = { x: b.x - pad, y: b.y - pad, w: b.w + pad * 2, h: b.h + pad * 2 };
+    const lines = growGrain({ bounds: wide, known, lines: main, angle: place.flip ? Math.PI - grain.angle : grain.angle, gap, minMm: shortest, ...tools }).map((pl) => simplify(chaikin(resample(pl, 1), 1), 0.03));
+    const beyond = (x, y) => Math.hypot(Math.max(place.x - x, 0, x - place.x - place.w), Math.max(place.y - y, 0, y - place.y - place.h));
+    parts = compose(p, b, { main, fine, edge }, { lines }, beyond, [place.x + place.w / 2, place.y + place.h / 2], tools);
+  }
+  if (!p.partLayers) return [{ layerIndex: 0, name: 'Årringer', polylines: Object.values(parts).flat(), photo }];
   return [
-    { layerIndex: 0, name: p.method === 'flow' ? 'Fiberlinjer' : 'Årringer', polylines: main, photo },
-    { layerIndex: 1, name: 'Fibrer', color: '#9c4a1a', polylines: fine },
-    { layerIndex: 2, name: 'Ytterkant', color: '#5b4636', polylines: edge },
+    { layerIndex: 0, name: p.method === 'flow' ? 'Fiberlinjer' : 'Årringer', polylines: parts.main, photo },
+    { layerIndex: 1, name: 'Fibrer', color: '#9c4a1a', polylines: parts.fine },
+    { layerIndex: 2, name: 'Ytterkant', color: '#5b4636', polylines: parts.edge },
+    ...FICTION_LAYERS(parts),
   ].filter((l) => l.photo || l.polylines.length);
 }
 
@@ -261,6 +397,8 @@ export function generate(ctx) {
   const { params: p, imageSampler: img, progress } = ctx;
   if (p.cut === 'plank') return drawPlank(ctx);
   const { width: W, height: H } = img;
+  const b = ctx.boundsMm;
+  const place = photoPlace(p, b, img);
   // Bildet leses slik det er: kontrast og hvitgrense kan klippe bort svake årringer
   const lum = img.grids.raw(p.channel);
   const read = p.lightRings ? lum.map((v) => 1 - v) : lum;
@@ -275,10 +413,10 @@ export function generate(ctx) {
 
   // Ytterkanten: funnet av seg selv (utenpå barken), eller gjennom punktene som er satt innenfor den
   const barkPoints = parsePoints(p.barkPoints).map(frame.toPx);
-  const found = findOuter(pith, W, H, mask, ANGLES);
+  const found = completeOuter(findOuter(pith, W, H, mask, ANGLES), pith, W, H, mask);
   const outer = barkPoints.length ? outerThrough(found, pith, barkPoints) : found.map((v) => v * (1 - p.barkPct / 100));
 
-  const perPx = img.mmPerPx;
+  const perPx = place.perPx;
   const level = Number(p.detail);
   const gapMm = p.minGapMm * (level === 1 ? 2 : 1);
   const sensitivity = level === 1 ? p.sensitivity * 0.3 : Math.min(1, p.sensitivity + (level > 2 ? 0.25 : 0));
@@ -292,7 +430,7 @@ export function generate(ctx) {
 
   const cos = Float64Array.from({ length: ANGLES }, (_, k) => Math.cos((k / ANGLES) * TAU));
   const sin = Float64Array.from({ length: ANGLES }, (_, k) => Math.sin((k / ANGLES) * TAU));
-  const point = (k, r) => img.pxToMm(pith[0] + cos[k] * r, pith[1] + sin[k] * r);
+  const point = (k, r) => place.toMm(pith[0] + cos[k] * r, pith[1] + sin[k] * r);
   const closed = (r) => {
     const pl = Array.from(r, (v, k) => point(k, v));
     pl.push([...pl[0]]);
@@ -301,6 +439,7 @@ export function generate(ctx) {
 
   const turn = ANGLES / 360;
   const radii = traced.rings.map((q) => smoothRing(q.r, p.roundness * turn));
+  const widths = ringWidths(radii);
   const keep = radii.filter((_, i) => i % Math.round(p.everyRing) === 0);
   let main = spaced(keep, p.showBark ? outer : null, (p.minGapMm * 0.5) / perPx).flatMap((q) => (q.on ? pieces(q, point) : [closed(q.r)]));
 
@@ -336,7 +475,7 @@ export function generate(ctx) {
       // Mellom to retninger regnes punktet ut direkte, så omrisset blir jevnt
       const a = (k / ANGLES) * TAU;
       const r = t * outer[Math.floor(k) % ANGLES];
-      return img.pxToMm(pith[0] + Math.cos(a) * r, pith[1] + Math.sin(a) * r);
+      return place.toMm(pith[0] + Math.cos(a) * r, pith[1] + Math.sin(a) * r);
     });
     main = cutAway(main, holes, 1);
     fine = cutAway(fine, holes, 1);
@@ -345,23 +484,58 @@ export function generate(ctx) {
   }
   if (p.showPith) {
     const r = Math.max(0.5, Math.min(1.5, (radii[0] ? Math.min(...radii[0]) * perPx : 3) * 0.3));
-    const [x, y] = img.pxToMm(...pith);
+    const [x, y] = place.toMm(...pith);
     fine.push(Array.from({ length: 25 }, (_, i) => [x + r * Math.cos((i / 24) * TAU), y + r * Math.sin((i / 24) * TAU)]));
   }
 
   // Bare til skjermen: hva som ble lest, og hvor punktene ligger
   const photo = {
-    pith: img.pxToMm(...pith),
+    pith: place.toMm(...pith),
     ownPith: !!ownPith,
-    bark: barkPoints.map((q) => img.pxToMm(...q)),
+    bark: barkPoints.map((q) => place.toMm(...q)),
     rings: traced.rings.length,
     clarity: traced.clarity,
     background: !!mask,
+    place: placeInfo(place),
   };
-  if (!p.partLayers) return [{ layerIndex: 0, name: 'Årringer', polylines: [...main, ...fine, ...edge], photo }];
+  const tools = { rng: createRng(p.variation), noise: createNoise(p.variation) };
+  if (p.fiction === 'twin' && widths.length > 1) return twinPlank(ctx, p, widths, tools, photo);
+
+  // En stokk som er kuttet av bildekanten: det som ligger utenfor bildet, er ikke lest, bare gjettet
+  const inPhoto = inBox(place, 0.01);
+  let guessed = [];
+  for (const [list, set] of [[main, (v) => (main = v)], [fine, (v) => (fine = v)], [edge, (v) => (edge = v)]]) {
+    if (list.every((pl) => pl.every((q) => inPhoto(...q)))) continue;
+    const { yes, no } = divide(list, inPhoto);
+    set(yes);
+    guessed = guessed.concat(no);
+  }
+  let parts = { main, fine, edge, fiction: [], extra: [] };
+  if (fictive(p)) {
+    const [cx, cy] = place.toMm(...pith);
+    const far = Math.max(...[[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]].map(([x, y]) => Math.hypot(x - cx, y - cy))) / perPx;
+    // Forskyvningen kan dra linjene innover, så det vokser litt forbi hjørnene
+    const grownRings = growRings(outer, widths, far * (1 + p.fantasy / 300), { ...tools, minWidth: (p.minGapMm * 1.1) / perPx });
+    const lines = grownRings.filter((_, i) => (i + 1) % Math.round(p.everyRing) === 0).map(closed);
+    const rays = Array.from({ length: Math.round(p.fictionRays) }, () => {
+      const k = tools.rng.int(0, ANGLES - 1);
+      const r0 = outer[k] + tools.rng.range(0, Math.max(1, far - outer[k])) * 0.8;
+      const l = tools.rng.range(6, 40) / perPx;
+      return [point(k, r0), point(k, r0 + l)];
+    });
+    const reachOf = (x, y) => {
+      const dx = (x - cx) * (place.flip ? -1 : 1);
+      const dy = y - cy;
+      const k = Math.floor(((Math.atan2(dy, dx) + TAU) % TAU) / TAU * ANGLES) % ANGLES;
+      return Math.max(Math.hypot(dx, dy) - outer[k] * perPx, place.x - x, x - place.x - place.w, place.y - y, y - place.y - place.h, 0);
+    };
+    parts = compose(p, b, { main, fine, edge }, { lines: [...guessed, ...lines], rays }, reachOf, [cx, cy], tools);
+  }
+  if (!p.partLayers) return [{ layerIndex: 0, name: 'Årringer', polylines: Object.values(parts).flat(), photo }];
   return [
-    { layerIndex: 0, name: 'Årringer', polylines: main, photo },
-    { layerIndex: 1, name: 'Sommerved og marg', color: '#9c4a1a', polylines: fine },
-    { layerIndex: 2, name: 'Ytterkant og sprekker', color: '#5b4636', polylines: edge },
+    { layerIndex: 0, name: 'Årringer', polylines: parts.main, photo },
+    { layerIndex: 1, name: 'Sommerved og marg', color: '#9c4a1a', polylines: parts.fine },
+    { layerIndex: 2, name: 'Ytterkant og sprekker', color: '#5b4636', polylines: parts.edge },
+    ...FICTION_LAYERS(parts),
   ].filter((l) => l.photo || l.polylines.length);
 }

@@ -6348,7 +6348,7 @@ function createSketch(holder) {
       if ((g.showImageUnderlay || imageToolActive()) && imageCanvas && stackUsesImage()) {
         const b = paper.boundsMm;
         const cr = cropRect(imageCanvas.width, imageCanvas.height, g);
-        const pl = computePlacement(cr.w, cr.h, b, g);
+        const pl = woodReading()?.place ?? computePlacement(cr.w, cr.h, b, g);
         ctx.save();
         ctx.beginPath();
         ctx.rect(b.x, b.y, b.w, b.h);
@@ -7376,6 +7376,8 @@ const woodReading = () => (woodPhotoOn() ? (result.layers || []).find((l) => l.p
 function imagePlacement() {
   const g = state.globals;
   const cr = cropRect(currentImage.width, currentImage.height, g);
+  const own = woodReading()?.place; // med en fiktiv del er fotoet mindre enn arket
+  if (own) return { cr, pl: own };
   return { cr, pl: computePlacement(cr.w, cr.h, result.paper.boundsMm, g) };
 }
 /** Punkt på arket (mm) → andel av hele bildet, eller null utenfor bildet. */
