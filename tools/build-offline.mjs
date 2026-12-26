@@ -27,6 +27,9 @@ const worker = (await esbuild.build({ ...common, entryPoints: [path.join(root, '
 const safe = (js) => js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
 const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
 const logo = 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets/urtica-design-logo.png')).toString('base64');
+// Eksempelbildene i velgeren for algoritmer (core/algoPicker.js)
+const thumbDir = path.join(root, 'docs/guide/thumbs');
+const thumbs = Object.fromEntries(fs.readdirSync(thumbDir).sort().map((f) => [f.replace(/\.jpg$/, ''), 'data:image/jpeg;base64,' + fs.readFileSync(path.join(thumbDir, f)).toString('base64')]));
 const version = new Date().toISOString().slice(0, 10);
 
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -39,7 +42,7 @@ swap('<script src="vendor/p5.min.js"></script>', `<script>\n/* p5.js 1.11.13, LG
 swap('src="assets/urtica-design-logo.png"', `src="${logo}"`);
 swap(
   '<script type="module" src="sketch.js"></script>',
-  `<script>\n// Web Workeren lagt inn som tekst, så den virker fra file://\nglobalThis.__PP_OFFLINE__ = ${JSON.stringify(version)};\nglobalThis.__PP_WORKER_URL__ = URL.createObjectURL(new Blob([${safe(JSON.stringify(worker))}], { type: 'text/javascript' }));\n</script>\n<script>\n${safe(app)}\n</script>`
+  `<script>\n// Web Workeren lagt inn som tekst, så den virker fra file://\nglobalThis.__PP_OFFLINE__ = ${JSON.stringify(version)};\nglobalThis.__PP_THUMBS__ = ${JSON.stringify(thumbs)};\nglobalThis.__PP_WORKER_URL__ = URL.createObjectURL(new Blob([${safe(JSON.stringify(worker))}], { type: 'text/javascript' }));\n</script>\n<script>\n${safe(app)}\n</script>`
 );
 // Manifestet hører til nett-appen; offline-filen installeres med zip-filen i stedet
 swap('    <link rel="manifest" href="manifest.webmanifest" />\n', '');

@@ -210,10 +210,11 @@ node tools/build-sw.mjs                                 # til slutt, som ved all
 ### Wikien
 
 Sidene i wikien lages fra `docs/guide/<språk>.md` og startsidene i `docs/wiki`. Endringer gjøres der, ikke i wikien.
+Jobben `.github/workflows/wiki.yml` legger dem ut når de er på `main`. For å se sidene før det:
 
 ```bash
-git clone https://github.com/UrticaDesign/Urtica_OpenPlot.wiki.git ../wiki
-node tools/build-wiki.mjs ../wiki                       # og deretter commit og push i ../wiki
+mkdir ../wiki
+node tools/build-wiki.mjs ../wiki
 ```
 
 ### Bygge offline-filen

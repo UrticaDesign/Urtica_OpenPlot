@@ -4,35 +4,48 @@
 // endre hver generatorfil.
 
 export const GROUPS = [
-  ['Matematiske kurver', ['mathCurves', 'lissajous', 'spirograph', 'epicycles', 'modularCircle', 'spaceFilling', 'fractals', 'torusKnot']],
+  ['Kurver og spiraler', ['mathCurves', 'lissajous', 'spirograph', 'epicycles', 'modularCircle', 'spaceFilling', 'fractals', 'torusKnot']],
   ['Tegnemaskiner og pendler', ['harmonograph', 'pintograph', 'cycloidMachine', 'guilloche', 'chaosPendulum']],
-  ['Geometriske mønstre og fliser', ['schotter', 'truchet', 'tenPrint', 'tessellation', 'celticKnot', 'mondrian', 'voronoi', 'circlePacking', 'maze', 'cellularAutomaton', 'rhythm']],
-  ['Optiske effekter', ['opArt', 'moire']],
-  ['Støy, flyt og rygglinjer', ['flowField', 'joyPlot', 'noiseTopo', 'sandLines']],
-  ['Vekst og naturprosesser', ['differentialGrowth', 'spaceColonization', 'lSystem', 'reactionDiffusion', 'phyllotaxis', 'substrate', 'physarum', 'dla']],
-  ['Fysikk og dynamiske systemer', ['attractors', 'chladni', 'fieldLines', 'boids']],
+  ['Fliser, knuter og labyrinter', ['schotter', 'truchet', 'tenPrint', 'tessellation', 'celticKnot', 'mondrian', 'voronoi', 'circlePacking', 'maze', 'cellularAutomaton', 'rhythm']],
+  ['Optiske illusjoner', ['opArt', 'moire']],
+  ['Bølger, strømmer og åser', ['flowField', 'joyPlot', 'noiseTopo', 'sandLines']],
+  ['Greiner, koraller og krystaller', ['differentialGrowth', 'spaceColonization', 'lSystem', 'reactionDiffusion', 'phyllotaxis', 'substrate', 'physarum', 'dla']],
+  ['Krefter og bevegelse', ['attractors', 'chladni', 'fieldLines', 'boids']],
   ['3D-former', ['wireframe3d', 'meshModel', 'isometric']],
-  ['Bilde: farge og strek i lag', ['preciseLines', 'colorLayer']],
-  ['Bilde: konturer og skisse', ['photoSketch', 'centerline', 'vectorize', 'scribbleSketch', 'greedyLines', 'imageTopography']],
-  ['Bilde: skravering og korte streker', ['crossHatching', 'flowHatching', 'shortStrokes', 'imageFlow', 'lowPoly']],
-  ['Bilde: prikkekunst og raster', ['stippling', 'halftone', 'crossStitch']],
-  ['Bilde: én sammenhengende linje', ['tspArt', 'spiralPortrait', 'squiggleCam', 'concentricRings', 'stringArt']],
-  ['Bilde: sammenhengende skisse', ['connectedSketch']],
-  ['Kart og himmel (ekte data)', ['topoContours', 'terrainJoy', 'coastline', 'streetMap', 'figureGround', 'gpxTrack', 'mapFromImage', 'worldMap', 'orienteeringMap', 'seaChart', 'reliefMap', 'riverMap', 'circleMap', 'starMap']],
-  ['Fiktive verdener', ['landscape', 'fantasyMap', 'skyline', 'metroMap', 'cityMap']],
+  ['Foto: farge og strek i lag', ['preciseLines', 'colorLayer']],
+  ['Foto: konturer og skisser', ['photoSketch', 'centerline', 'vectorize', 'scribbleSketch', 'greedyLines', 'imageTopography']],
+  ['Foto: skravering og korte streker', ['crossHatching', 'flowHatching', 'shortStrokes', 'imageFlow', 'lowPoly']],
+  ['Foto: prikker, raster og korssting', ['stippling', 'halftone', 'crossStitch']],
+  ['Foto: sammenhengende linjer', ['tspArt', 'spiralPortrait', 'squiggleCam', 'concentricRings', 'stringArt', 'connectedSketch']],
+  ['Ekte steder og stjernehimmel', ['topoContours', 'terrainJoy', 'coastline', 'streetMap', 'figureGround', 'gpxTrack', 'mapFromImage', 'worldMap', 'orienteeringMap', 'seaChart', 'reliefMap', 'riverMap', 'circleMap', 'starMap']],
+  ['Fantasiland og byer', ['landscape', 'fantasyMap', 'skyline', 'metroMap', 'cityMap']],
   ['Pensel og maling', ['brushStrokes', 'enso', 'watercolorWash', 'brushDabs', 'paintFromImage', 'paintByNumber']],
-  ['Tekst, lyd og verktøy', ['textFrame', 'calendar', 'jigsaw', 'morseCode', 'audioWave', 'penTest']],
-  ['Eksperimentelt: andre makerspace-maskiner', ['vectorImport']],
+  ['Tekst, kalender og lyd', ['textFrame', 'calendar', 'jigsaw', 'morseCode', 'audioWave', 'penTest']],
+  ['Filer fra andre maskiner (eksperimentelt)', ['vectorImport']],
 ];
 
-/** Temaer (nivå 1) over gruppene (nivå 2), for knappene over algoritmelisten (Urtica 25. des.). */
+/** Områder (nivå 1) over gruppene (nivå 2), for velgeren i core/algoPicker.js. Hver gruppe må stå i ett område. */
 export const THEMES = [
-  ['Mønstre', ['Matematiske kurver', 'Tegnemaskiner og pendler', 'Geometriske mønstre og fliser', 'Optiske effekter']],
-  ['Natur og flyt', ['Støy, flyt og rygglinjer', 'Vekst og naturprosesser', 'Fysikk og dynamiske systemer', '3D-former']],
-  ['Bilde', ['Bilde: farge og strek i lag', 'Bilde: konturer og skisse', 'Bilde: skravering og korte streker', 'Bilde: prikkekunst og raster', 'Bilde: én sammenhengende linje', 'Bilde: sammenhengende skisse']],
-  ['Kart', ['Kart og himmel (ekte data)', 'Fiktive verdener']],
-  ['Maling, tekst og verktøy', ['Pensel og maling', 'Tekst, lyd og verktøy', 'Eksperimentelt: andre makerspace-maskiner']],
+  ['Spiraler, kurver og 3D', ['Kurver og spiraler', 'Tegnemaskiner og pendler', 'Optiske illusjoner', '3D-former']],
+  ['Geometriske mønstre', ['Fliser, knuter og labyrinter']],
+  ['Organiske mønstre', ['Bølger, strømmer og åser', 'Greiner, koraller og krystaller', 'Krefter og bevegelse']],
+  ['Foto til tegning', ['Foto: farge og strek i lag', 'Foto: konturer og skisser', 'Foto: skravering og korte streker', 'Foto: prikker, raster og korssting', 'Foto: sammenhengende linjer']],
+  ['Kart og landskap', ['Ekte steder og stjernehimmel', 'Fantasiland og byer']],
+  ['Pensel og maling', ['Pensel og maling']],
+  ['Tekst, kalender og lyd', ['Tekst, kalender og lyd', 'Filer fra andre maskiner (eksperimentelt)']],
 ];
+
+/** Hva hvert område er, i ord en nybegynner kjenner. Vises på flisene i velgeren. */
+export const THEME_INFO = {
+  'Spiraler, kurver og 3D': 'Rosetter, pendler, op-art og legemer',
+  'Geometriske mønstre': 'Fliser, knuter, sirkler og labyrinter',
+  'Organiske mønstre': 'Bølger, greiner, koraller og flokker',
+  'Natur og kultur': 'Treverk, blader, stein og vann',
+  'Foto til tegning': 'Last opp et bilde og få en strektegning',
+  'Kart og landskap': 'Ekte steder, fantasiland og stjerner',
+  'Pensel og maling': 'Penselstrøk og akvarell',
+  'Tekst, kalender og lyd': 'Også puslespill, morse og pennetest',
+};
 
 /** Presise visningsnavn (overstyrer meta.name, så navnene er like i liste, filnavn og veiledning). */
 export const NAMES = {

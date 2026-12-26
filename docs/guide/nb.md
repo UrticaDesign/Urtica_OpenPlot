@@ -8,9 +8,9 @@ Er du ny, les kapittel 1 og lag den første tegningen. Resten av kapitlene kan l
 
 1. Åpne [urticadesign.github.io/Urtica_OpenPlot](https://urticadesign.github.io/Urtica_OpenPlot/).
 2. Velg språk i menyen 🌐 øverst.
-3. Velg en algoritme i den grønne boksen øverst til venstre. [[gen:mathCurves]] er en fin start.
+3. Første gang spør programmet hva du vil tegne. Trykk på et område, for eksempel [[Geometriske mønstre]], og så på et bilde. Senere kommer du dit med den grønne knappen [[Velg hva du vil tegne]]. [[gen:mathCurves]] er en fin start.
 4. Trykk [[🎲 Tilfeldig design]] noen ganger, til du ser noe du liker.
-5. Dra i to eller tre glidebrytere under [[Innstillinger for algoritmen]] og se hva som skjer på arket.
+5. Dra i to eller tre glidebrytere under [[Juster tegningen]] og se hva som skjer på arket.
 6. Trykk [[▶ Simuler]] under tegningen for å se hvordan plotteren vil tegne den.
 7. Trykk [[Eksporter SVG]]. Filen legger seg blant nedlastingene dine.
 8. Åpne filen i Inkscape og plott den. Fremgangsmåten står i [Plott med iDraw og Inkscape](#plott).
@@ -23,7 +23,7 @@ Er du ny, les kapittel 1 og lag den første tegningen. Resten av kapitlene kan l
 
 | Nr. | Del | Hva du gjør der |
 |---|---|---|
-| 1 | Velg algoritme | Søk, velg tema og velg hva som skal tegnes. ☆ legger algoritmen øverst i listen neste gang. |
+| 1 | Start her | Trykk [[Velg hva du vil tegne]] for å velge hva som skal tegnes. 🔍 går rett til søket, og ☆ gjør algoritmen til favoritt. |
 | 2 | Innstillinger | Alt som kan justeres. Trykk på en overskrift for å åpne en seksjon. |
 | 3 | Arket | Viser tegningen slik den blir på papiret. Den stiplede linjen er margen. |
 | 4 | Verktøy på arket | Zoom, simulering, sammenligning og viskelær. Knappene endrer seg etter hvilken algoritme du bruker. |
@@ -44,7 +44,7 @@ Forklaringene er lukket fra start. Trykk på «?» ved navnet på en innstilling
 
 ### Finn riktig algoritme {#finn}
 
-Temaknappene [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] og [[Maling, tekst og verktøy]] gjør listen kortere. Du kan også søke på navn eller på det algoritmen gjør. Under listen står en kort beskrivelse. [Alle algoritmene](#alle) vises samlet, med eksempelbilder.
+Trykk [[Velg hva du vil tegne]] og velg et område: [[Spiraler, kurver og 3D]], [[Geometriske mønstre]], [[Organiske mønstre]], [[Foto til tegning]], [[Kart og landskap]], [[Pensel og maling]] eller [[Tekst, kalender og lyd]]. Da vises algoritmene i området med et bilde av hver. Knappene øverst viser bare én gruppe om gangen. Søket finner algoritmer etter navn eller etter det de gjør. Favorittene og de sist brukte ligger under områdene. Knappen [[🏠 Hovedside]] øverst over tegningen tar deg alltid tilbake til oversikten. [Alle algoritmene](#alle) vises samlet, med eksempelbilder.
 
 | Du vil ha | Prøv |
 |---|---|
@@ -100,7 +100,7 @@ Hvert lag får sitt eget lagnummer i filen og kan plottes med sin egen penn. Med
 
 {{shot:image}}
 
-1. Velg temaet [[Bilde]] og en algoritme.
+1. Velg området [[Foto til tegning]] og en algoritme.
 2. Trykk på feltet under [[Bilde]] og velg et bilde, eller dra bildet dit. Det siste bildet huskes på enheten din.
 3. Trykk [[✨ Foreslå innstillinger ut fra bildet]]. Programmet leser bildet og setter passende startverdier. Under knappen står det hvorfor, og hvilke andre algoritmer som også passer.
 4. Finjuster med glidebryterne.
@@ -188,7 +188,7 @@ I [[gen:tspArt]] bestemmer [[Finhet (grov ← → fin; mm mellom linjene i det m
 
 ### Lag et kart {#kartlag}
 
-1. Velg temaet [[Kart]] og en kartalgoritme.
+1. Velg området [[Kart og landskap]] og en kartalgoritme.
 2. Velg et sted under [[Område]] i seksjonen [[Kart]]. Til de ferdige områdene følger det med høydedata.
 3. Åpne [[Område, målestokk, form og pynt]] og still inn radius eller målestokk, form og hva som skal skrives på kartet.
 4. Vil du ha et annet sted, søk etter det og trykk [[Hent kartdata]]. Søket dekker Norge, Sverige og Danmark.
@@ -433,7 +433,7 @@ Trykk [[▶ Simuler]]. Prikken viser pennen: rød når den tegner og hvit når d
 | Tast | Knapp | Bruk den til |
 |---|---|---|
 | 1 | [[Eksporter SVG]] | Plotting fra Inkscape. Riktig mål i millimeter og ett lag per penn. |
-| 2 | [[PDF med innstillinger]] | Arkiv. Tegningen, alle innstillingene og en innstillingskode. |
+| 2 | [[PDF med innstillinger]] | Arkiv. Forsiden har «PDF» i stor skrift, så filen er lett å finne blant de små bildene i mappen. Tegningen er på side 2, og deretter kommer alle innstillingene og en innstillingskode. |
 | 3 | [[PNG]] | Vise fram eller dele. |
 
 [[Mer ▾]] har flere formater: PDF med bare tegningen, én SVG per lag, G-code, HPGL, DXF og flere filer samlet i en zip. Innstillingene for dem ligger under [[Eksport til andre formater]].

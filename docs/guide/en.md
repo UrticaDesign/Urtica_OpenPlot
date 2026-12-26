@@ -8,9 +8,9 @@ If you are new, read chapter 1 and make your first drawing. The other chapters c
 
 1. Open [urticadesign.github.io/Urtica_OpenPlot](https://urticadesign.github.io/Urtica_OpenPlot/).
 2. Choose your language in the 🌐 menu at the top.
-3. Choose an algorithm in the green box at the top left. [[gen:mathCurves]] is a good place to start.
+3. The first time, the program asks what you want to draw. Tap an area, for example [[Geometriske mønstre]], and then a picture. Later you get there with the green button [[Velg hva du vil tegne]]. [[gen:mathCurves]] is a good place to start.
 4. Press [[🎲 Tilfeldig design]] a few times until you see something you like.
-5. Drag two or three sliders under [[Innstillinger for algoritmen]] and watch what happens on the sheet.
+5. Drag two or three sliders under [[Juster tegningen]] and watch what happens on the sheet.
 6. Press [[▶ Simuler]] below the drawing to see how the plotter will draw it.
 7. Press [[Eksporter SVG]]. The file is saved with your downloads.
 8. Open the file in Inkscape and plot it. The steps are in [Plot with iDraw and Inkscape](#plott).
@@ -23,7 +23,7 @@ If you are new, read chapter 1 and make your first drawing. The other chapters c
 
 | No. | Part | What you do there |
 |---|---|---|
-| 1 | Choose algorithm | Search, choose a theme and choose what to draw. ☆ puts the algorithm at the top of the list next time. |
+| 1 | Start here | Press [[Velg hva du vil tegne]] to choose what to draw. 🔍 goes straight to the search, and ☆ makes the algorithm a favourite. |
 | 2 | Settings | Everything that can be adjusted. Press a heading to open a section. |
 | 3 | The sheet | Shows the drawing as it will be on paper. The dashed line is the margin. |
 | 4 | Tools on the sheet | Zoom, simulation, comparison and eraser. The buttons change with the algorithm you use. |
@@ -44,7 +44,7 @@ The explanations are closed from the start. Press the “?” next to the name o
 
 ### Find the right algorithm {#finn}
 
-The theme buttons [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] and [[Maling, tekst og verktøy]] make the list shorter. You can also search by name or by what the algorithm does. A short description is shown below the list. [All the algorithms](#alle) are shown together, with example pictures.
+Press [[Velg hva du vil tegne]] and choose an area: [[Spiraler, kurver og 3D]], [[Geometriske mønstre]], [[Organiske mønstre]], [[Foto til tegning]], [[Kart og landskap]], [[Pensel og maling]] or [[Tekst, kalender og lyd]]. The algorithms in the area are shown with a picture of each. The buttons at the top show just one group at a time. The search finds algorithms by name or by what they do. Your favourites and the ones you used recently are below the areas. The button [[🏠 Hovedside]] above the drawing always takes you back to the overview. [All the algorithms](#alle) are shown together, with example pictures.
 
 | You want | Try |
 |---|---|
@@ -100,7 +100,7 @@ Each layer gets its own layer number in the file and can be plotted with its own
 
 {{shot:image}}
 
-1. Choose the theme [[Bilde]] and an algorithm.
+1. Choose the area [[Foto til tegning]] and an algorithm.
 2. Press the field under [[Bilde]] and choose an image, or drag the image there. The latest image is remembered on your device.
 3. Press [[✨ Foreslå innstillinger ut fra bildet]]. The program reads the image and sets suitable starting values. Below the button it says why, and which other algorithms also fit.
 4. Fine-tune with the sliders.
@@ -188,7 +188,7 @@ In [[gen:tspArt]], [[Finhet (grov ← → fin; mm mellom linjene i det mørkeste
 
 ### Make a map {#kartlag}
 
-1. Choose the theme [[Kart]] and a map algorithm.
+1. Choose the area [[Kart og landskap]] and a map algorithm.
 2. Choose a place under [[Område]] in the [[Kart]] section. The ready-made areas come with elevation data.
 3. Open [[Område, målestokk, form og pynt]] and set the radius or scale, the shape and what is written on the map.
 4. If you want another place, search for it and press [[Hent kartdata]]. The search covers Norway, Sweden and Denmark.
@@ -433,7 +433,7 @@ Press [[▶ Simuler]]. The dot shows the pen: red when it is drawing and white w
 | Key | Button | Use it for |
 |---|---|---|
 | 1 | [[Eksporter SVG]] | Plotting from Inkscape. Correct size in millimetres and one layer per pen. |
-| 2 | [[PDF med innstillinger]] | Archive. The drawing, all the settings and a settings code. |
+| 2 | [[PDF med innstillinger]] | Archive. The cover has «PDF» in large letters, so the file is easy to find among the small pictures in the folder. The drawing is on page 2, followed by all the settings and a settings code. |
 | 3 | [[PNG]] | Showing or sharing. |
 
 [[Mer ▾]] has more formats: PDF with only the drawing, one SVG per layer, G-code, HPGL, DXF and several files together in a zip. The settings for these are under [[Eksport til andre formater]].
