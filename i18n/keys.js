@@ -4198,7 +4198,7 @@ export const KEYS = [
 "Kan jeg bruke programmet uten nett?",
 "Ja. Under «Bruk uten nett» kan programmet lastes ned og installeres med ikon på skrivebordet.",
 "Hvordan slår jeg av de små forklaringene?",
-"Under «Utseende» kan du slå av forklaringene som dukker opp når pekeren holdes over. Knappen ❔ øverst skjuler hjelpetekstene under innstillingene.",
+"Under «Utseende» kan du slå av forklaringene som dukker opp når pekeren holdes over. Forklaringene under innstillingene er lukket til du trykker på «?» ved navnet. Knappen ❔ øverst åpner eller lukker alle.",
 "Ja. Trykk «📲 Installer» øverst. Da får programmet eget ikon og virker uten nett. Det finnes også en offline-fil til egen datamaskin.",
 "📲 Installer",
 "Installer Urtica OpenPlot som app, eller last ned offline-versjonen",
@@ -4905,5 +4905,11 @@ export const KEYS = [
 "Dreier alt fyllet. Hver rute velger fortsatt mellom fire retninger.",
 "Mønsterets egne felt (fliser, ruter, celler …)",
 "Mønsterets eget (valgt i panelet for mønsteret)",
-"Mønstre som har sitt eget fyll, for eksempel Truchet, Schotter, Mondrian, Voronoi, Low poly og sirkelpakking. Mønster, avstand og vinkel er de samme innstillingene som i panelet for mønsteret, og resten av valgene her legges oppå. Hvilket lag fyllet får, velges i panelet for mønsteret."
+"Mønstre som har sitt eget fyll, for eksempel Truchet, Schotter, Mondrian, Voronoi, Low poly og sirkelpakking. Mønster, avstand og vinkel er de samme innstillingene som i panelet for mønsteret, og resten av valgene her legges oppå. Hvilket lag fyllet får, velges i panelet for mønsteret.",
+"Vis forklaringen",
+"Skjul forklaringen",
+"Vis alle forklaringene",
+"Skjul alle forklaringene",
+"Forklaring",
+"Om algoritmen",
 ];

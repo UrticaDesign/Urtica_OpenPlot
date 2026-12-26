@@ -75,7 +75,7 @@
         <div class="ui-level" role="group" aria-label="Hvor mange innstillinger som vises">
           <button type="button" data-uilevel="beginner" title="Viser de viktigste innstillingene og forklaringer. Tekniske innstillinger beholder gode standardverdier.">🌱 Enkel</button>
           <button type="button" data-uilevel="expert" title="Viser alle innstillinger">🛠 Alle innstillinger</button>
-          <button type="button" id="btn-help-toggle" class="help-toggle" aria-pressed="true" title="Skjul forklaringene under innstillingene">❔</button>
+          <button type="button" id="btn-help-toggle" class="help-toggle" aria-pressed="false" title="Vis alle forklaringene">❔</button>
         </div>
         <div class="algo-box">
           <input id="generator-search" type="search" placeholder="Søk etter algoritme …" autocomplete="off" aria-label="Søk etter algoritme" />
@@ -85,7 +85,7 @@
             <button id="btn-gen-fav" type="button" class="gen-fav" aria-pressed="false" title="Legg algoritmen til i favoritter (vises øverst i listen)">☆</button>
           </div>
         </div>
-        <p id="generator-desc" class="muted gen-desc"></p>
+        <details class="explain"><summary>Om algoritmen</summary><p id="generator-desc" class="muted gen-desc"></p></details>
         <p id="generator-credits" class="muted gen-credits"></p>
         <div class="design-name-box" id="design-name-box">
           <label class="design-name-label" for="design-name">Designnavn</label>
@@ -105,7 +105,7 @@
         <div id="stack">
           <ol id="stack-list"></ol>
           <button id="btn-stack-add" type="button" class="link" title="Legg et nytt lag oppå, med egen generator og egne innstillinger">+ Legg til lag oppå</button>
-          <p class="muted stack-hint">Hvert lag har egen generator og egne innstillinger. Trykk på et lag for å redigere det.</p>
+          <details class="explain stack-hint"><summary>Forklaring</summary><p class="muted">Hvert lag har egen generator og egne innstillinger. Trykk på et lag for å redigere det.</p></details>
         </div>
 
       </section>
@@ -122,7 +122,7 @@
         <button id="btn-demo-image" type="button" class="link">Bruk demobilde (ammonitt)</button>
         <div class="layer-recipe" id="layer-recipe">
           <strong>Farge og strek i flere lag</strong>
-          <p class="muted">Løse fargelag nederst og en presis strektegning øverst. Hvert lag kan endres for seg, både innstillinger og farge.</p>
+          <details class="explain"><summary>Forklaring</summary><p class="muted">Løse fargelag nederst og en presis strektegning øverst. Hvert lag kan endres for seg, både innstillinger og farge.</p></details>
           <label class="field" for="recipe-colors"><span>Antall fargelag</span>
             <select id="recipe-colors"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
           </label>
@@ -153,7 +153,7 @@
           <button id="btn-seed-next" type="button" title="Neste seed">+</button>
           <button id="btn-seed-random" type="button" title="Tilfeldig seed (R)">🎲</button>
         </div>
-        <details class="seed-help beginner-only"><summary>Hva er seed?</summary><p class="muted">Seed er startnummeret for tilfeldighetene. Samme seed og samme innstillinger gir alltid nøyaktig samme tegning. Trykk 🎲 for en ny variant, og noter nummeret hvis du vil finne den igjen.</p></details>
+        <details class="seed-help"><summary>Hva er seed?</summary><p class="muted">Seed er startnummeret for tilfeldighetene. Samme seed og samme innstillinger gir alltid nøyaktig samme tegning. Trykk 🎲 for en ny variant, og noter nummeret hvis du vil finne den igjen.</p></details>
         <p id="seed-note" class="muted seed-note" hidden>Denne algoritmen er ren matematikk eller følger bildet, så seed endrer ingenting. Endre innstillingene for å få nye varianter.</p>
         <button id="btn-reset-params" type="button" class="link">↺ Nullstill algoritmen (også låser og egne endringer)</button>
       </details>
@@ -167,7 +167,7 @@
           <input id="model-input" type="file" accept=".stl,.obj,model/stl,application/sla" />
         </label>
         <p id="model-status" class="muted status"></p>
-        <p class="muted">Gratis modeller: Tinkercad (lag selv) og Printables. Sjekk lisensen før salg.</p>
+        <details class="explain"><summary>Forklaring</summary><p class="muted">Gratis modeller: Tinkercad (lag selv) og Printables. Sjekk lisensen før salg.</p></details>
       </section>
 
       <section class="group" id="vector-section" hidden>
@@ -178,12 +178,12 @@
           <input id="vector-input" type="file" accept=".svg,.dxf,.gcode,.nc,.ngc,.gco,.g,.tap,.cnc,.plt,.hpgl,.dst,.exp,.pes,image/svg+xml" />
         </label>
         <p id="vector-status" class="muted status"></p>
-        <p class="muted">Eksperimentelt. Filen leses bare i nettleseren og sendes ikke noe sted. PNG fra et kutterprogram kan brukes som bilde (seksjonen Bilde) eller som egen form (Form → Egen form).</p>
+        <details class="explain"><summary>Forklaring</summary><p class="muted">Eksperimentelt. Filen leses bare i nettleseren og sendes ikke noe sted. PNG fra et kutterprogram kan brukes som bilde (seksjonen Bilde) eller som egen form (Form → Egen form).</p></details>
       </section>
 
       <section class="group" id="font-section" hidden>
         <h2>Skrift og håndskrift</h2>
-        <p class="muted">Velg «Skrift fra fil» eller «Egen håndskrift» under Skrift i algoritmen. Begge lagres bare i denne nettleseren.</p>
+        <details class="explain"><summary>Forklaring</summary><p class="muted">Velg «Skrift fra fil» eller «Egen håndskrift» under Skrift i algoritmen. Begge lagres bare i denne nettleseren.</p></details>
         <h3 class="sub">Skrift fra fil</h3>
         <label class="drop" id="font-drop">
           <span id="font-name">Ingen skriftfil lastet</span>
@@ -192,7 +192,7 @@
         </label>
         <div class="row" id="font-saved-row"><select id="font-saved" aria-label="Lagrede skrifter"></select><button id="btn-font-delete" type="button" class="link">Slett</button></div>
         <p id="font-status" class="muted status"></p>
-        <p class="muted">Bruk bare skrifter du har lov til å bruke. Skrifter med SIL Open Font License (for eksempel fra Google Fonts) kan brukes fritt i egne tegninger. Skriften får en kant rundt bokstavene, og fyll kan velges i algoritmen. Til tynne penner gir énstreksskriftene (Enkel, Dobbel, Løkkeskrift, Bredpenn) penest resultat.</p>
+        <details class="explain"><summary>Forklaring</summary><p class="muted">Bruk bare skrifter du har lov til å bruke. Skrifter med SIL Open Font License (for eksempel fra Google Fonts) kan brukes fritt i egne tegninger. Skriften får en kant rundt bokstavene, og fyll kan velges i algoritmen. Til tynne penner gir énstreksskriftene (Enkel, Dobbel, Løkkeskrift, Bredpenn) penest resultat.</p></details>
         <h3 class="sub">Egen håndskrift</h3>
         <p id="hand-status" class="muted">Ingen bokstaver tegnet ennå.</p>
         <div class="row">
@@ -254,7 +254,7 @@
         </div>
         <p id="guide-status" class="muted status"></p>
       </details>
-      <details class="group beginner-only" id="faq-section">
+      <details class="group" id="faq-section">
         <summary>Ofte stilte spørsmål</summary>
         <details class="sub faq"><summary>Hvordan kommer jeg i gang?</summary><p class="muted">Velg en algoritme i den grønne boksen øverst. Endre noen få glidebrytere under «Innstillinger for algoritmen» og se tegningen endre seg. Trykk «Eksporter SVG» øverst til høyre, og åpne filen i Inkscape for å plotte.</p></details>
         <details class="sub faq"><summary>Hva er seed og terningen?</summary><p class="muted">Seed er startnummeret for tilfeldighetene: samme seed og samme innstillinger gir alltid samme tegning. 🎲 ved seed gir en ny variant av den samme tegningen. Terningen øverst i algoritmen stiller innstillingene tilfeldig; innstillinger med 🔒 endres ikke.</p></details>
@@ -266,7 +266,7 @@
         <details class="sub faq"><summary>Hvorfor åpnes PDF-en i en ny fane i Firefox?</summary><p class="muted">Firefox lagrer PDF-en i Nedlastinger og åpner den i tillegg i en ny fane. Det er Firefox sin egen standard for PDF, og en nettside kan ikke slå den av. Filen er lagret uansett. Vil du at PDF-er bare skal lagres: Innstillinger › Generelt › Programmer › PDF › «Lagre fil». SVG, PNG og de andre formatene lastes ned direkte.</p></details>
         <details class="sub faq"><summary>Blir bildene mine sendt noe sted?</summary><p class="muted">Nei. Bilder, lyd og filer blir i nettleseren. Se «Personvern og nettvett».</p></details>
         <details class="sub faq"><summary>Kan jeg bruke programmet uten nett?</summary><p class="muted">Ja. Trykk «📲 Installer» øverst. Da får programmet eget ikon og virker uten nett. Det finnes også en offline-fil til egen datamaskin.</p></details>
-        <details class="sub faq"><summary>Hvordan slår jeg av de små forklaringene?</summary><p class="muted">Under «Utseende» kan du slå av forklaringene som dukker opp når pekeren holdes over. Knappen ❔ øverst skjuler hjelpetekstene under innstillingene.</p></details>
+        <details class="sub faq"><summary>Hvordan slår jeg av de små forklaringene?</summary><p class="muted">Under «Utseende» kan du slå av forklaringene som dukker opp når pekeren holdes over. Forklaringene under innstillingene er lukket til du trykker på «?» ved navnet. Knappen ❔ øverst åpner eller lukker alle.</p></details>
       </details>
       <details class="group" id="theme-section">
         <summary>Utseende (farger i programmet)</summary>
@@ -278,7 +278,7 @@
           <label class="color-field"><input type="color" data-k="accent" /><span>Uthevingsfarge</span></label>
         </div>
         <label class="field checkbox"><input id="tooltips-toggle" type="checkbox" checked /><span>Vis små forklaringer når pekeren holdes over knapper og felt</span></label>
-        <p class="muted">Gjelder bare programmet, ikke tegningen. Velg «Egne farger» for å bygge videre på temaet du har.</p>
+        <details class="explain"><summary>Forklaring</summary><p class="muted">Gjelder bare programmet, ikke tegningen. Velg «Egne farger» for å bygge videre på temaet du har.</p></details>
       </details>
       <details class="group" id="privacy-section">
         <summary>Personvern og nettvett</summary>
@@ -295,7 +295,7 @@
       </details>
       <details class="group" id="feedback-section">
         <summary>Tilbakemelding</summary>
-        <p class="muted">Ros, feil eller ønsker? Skriv her, så åpnes e-postprogrammet ditt med alt ferdig utfylt. Innstillingskoden legges ved, så designet kan lages på nytt.</p>
+        <details class="explain"><summary>Forklaring</summary><p class="muted">Ros, feil eller ønsker? Skriv her, så åpnes e-postprogrammet ditt med alt ferdig utfylt. Innstillingskoden legges ved, så designet kan lages på nytt.</p></details>
         <label class="field"><span>Overskrift</span><input id="fb-title" type="text" placeholder="Kort om hva det gjelder" /></label>
         <label class="field"><span>Melding</span><textarea id="fb-text" class="param-text" rows="4" placeholder="Hva skjedde, og hva ventet du?"></textarea></label>
         <div class="preset-row">

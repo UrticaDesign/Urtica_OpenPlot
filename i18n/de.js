@@ -4197,7 +4197,7 @@ export const DE = [
 "Kann ich das Programm ohne Internet verwenden?",
 "Ja. Unter „Ohne Internet verwenden“ kann das Programm heruntergeladen und mit einem Symbol auf dem Desktop installiert werden.",
 "Wie schalte ich die kleinen Erklärungen aus?",
-"Unter „Aussehen“ kannst du die Erklärungen ausschalten, die erscheinen, wenn der Mauszeiger auf etwas ruht. Der Knopf ❔ oben blendet die Hilfetexte unter den Einstellungen aus.",
+"Unter „Aussehen“ kannst du die Erklärungen ausschalten, die erscheinen, wenn der Mauszeiger auf etwas ruht. Die Erklärungen unter den Einstellungen sind geschlossen, bis du auf „?“ neben dem Namen drückst. Der Knopf ❔ oben öffnet oder schließt alle.",
 "Ja. Drücke oben „📲 Installieren“. Dann bekommt das Programm ein eigenes Symbol und funktioniert ohne Internet. Es gibt auch eine Offline-Datei für deinen eigenen Computer.",
 "📲 Installieren",
 "Urtica OpenPlot als App installieren oder die Offline-Version herunterladen",
@@ -4904,5 +4904,11 @@ export const DE = [
 "Dreht die gesamte Füllung. Jedes Feld wählt weiterhin eine von vier Richtungen.",
 "Eigene Felder des Musters (Kacheln, Rechtecke, Zellen …)",
 "Das eigene des Musters (im Panel des Musters gewählt)",
-"Muster mit eigener Füllung, zum Beispiel Truchet, Schotter, Mondrian, Voronoi, Low Poly und Kreispackung. Muster, Abstand und Winkel sind dieselben Einstellungen wie im Panel des Musters, und die übrigen Optionen hier kommen obendrauf. Welche Ebene die Füllung bekommt, wählst du im Panel des Musters."
+"Muster mit eigener Füllung, zum Beispiel Truchet, Schotter, Mondrian, Voronoi, Low Poly und Kreispackung. Muster, Abstand und Winkel sind dieselben Einstellungen wie im Panel des Musters, und die übrigen Optionen hier kommen obendrauf. Welche Ebene die Füllung bekommt, wählst du im Panel des Musters.",
+"Erklärung zeigen",
+"Erklärung ausblenden",
+"Alle Erklärungen zeigen",
+"Alle Erklärungen ausblenden",
+"Erklärung",
+"Über den Algorithmus",
 ];
