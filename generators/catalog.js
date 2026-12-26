@@ -239,7 +239,7 @@ export const DESCRIPTIONS = {
   morseCode: 'Tekst som morsekode i rader, ringer eller spiral; teksten kan snakkes inn.',
   penTest: 'Testark for nye penner og papir.',
   jigsaw: 'Puslespillbrikker med knotter, til å tegne på et bilde eller skjære med laser eller kniv.',
-  calendar: 'Årskalender eller månedskalender med ukenummer, på norsk, dansk, svensk, tysk eller engelsk.',
+  calendar: 'Års-, måneds- og ukekalender i ni oppsett, med kanter og plass til et eget design. På norsk, dansk, svensk, tysk eller engelsk.',
 };
 
 /** Gruppen en algoritme hører til (faller tilbake til meta.category). */

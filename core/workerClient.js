@@ -31,6 +31,7 @@ export class PlotWorkerClient {
       this.workerModelId = undefined;
       this.workerVectorId = undefined;
       this.workerFontId = undefined;
+      this.workerDesignId = undefined;
       this.worker.onmessage = (e) => this.handleMessage(e.data);
       this.worker.onerror = (e) => {
         // Typisk når siden åpnes via file:// – bruk hovedtråden i stedet
@@ -59,6 +60,7 @@ export class PlotWorkerClient {
     this.workerModelId = undefined;
     this.workerVectorId = undefined;
     this.workerFontId = undefined;
+    this.workerDesignId = undefined;
   }
 
   handleMessage(msg) {
@@ -135,6 +137,11 @@ export class PlotWorkerClient {
         msg.fontData = request.fontData || null;
         this.workerFontId = fontId;
       }
+      const designId = request.designData ? request.designData.id : null;
+      if (this.workerDesignId !== designId) {
+        msg.designData = request.designData || null;
+        this.workerDesignId = designId;
+      }
       this.worker.postMessage(msg);
     });
   }
@@ -147,7 +154,8 @@ export class PlotWorkerClient {
       params: request.params,
       stack: request.stack ? request.stack.map((e) => ({ generator: getGenerator(e.generatorId), params: e.params, label: e.label })) : null,
       globals: request.globals,
-      inputs: { image: request.image, mapData: request.mapData, audioData: request.audioData, modelData: request.modelData, vectorData: request.vectorData, fontData: request.fontData },
+      inputs: { image: request.image, mapData: request.mapData, audioData: request.audioData, modelData: request.modelData, vectorData: request.vectorData, fontData: request.fontData, designData: request.designData },
+      getGenerator,
     });
   }
 }

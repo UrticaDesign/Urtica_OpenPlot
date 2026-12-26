@@ -5,6 +5,7 @@
 const DB = 'penplotter-generator';
 const STORE = 'images';
 const KEY = 'last';
+const DESIGN_KEY = 'calendar-design'; // designet som er lastet inn i kalenderen
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -52,5 +53,22 @@ export async function clearLastImage() {
     await tx('readwrite', (s) => s.delete(KEY));
   } catch {
     /* ignorer */
+  }
+}
+
+export async function saveCalendarDesign(design) {
+  try {
+    await tx('readwrite', (s) => (design ? s.put(design, DESIGN_KEY) : s.delete(DESIGN_KEY)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function loadCalendarDesign() {
+  try {
+    return (await tx('readonly', (s) => s.get(DESIGN_KEY))) || null;
+  } catch {
+    return null;
   }
 }
