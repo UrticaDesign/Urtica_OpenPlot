@@ -25,7 +25,7 @@ som tar SVG (AxiDraw, NextDraw, iDraw og vinylkuttere som Silhoette Cameo 1-5, C
 
 ## Hva programmet gjør
 
-- **113 algoritmer i 19 grupper og 8 områder:** matematiske kurver, tegnemaskiner og pendler, geometriske mønstre og
+- **117 algoritmer i 20 grupper og 8 områder:** matematiske kurver, tegnemaskiner og pendler, geometriske mønstre og
   fliser (blant annet Schotter, Truchet, keltiske knuter og labyrinter), optiske effekter, støy og flyt,
   vekst og naturprosesser, naturmønstre (treverk, blader, skjell, stein, vann og mer), fysikk, 3D-former, bilde til strek (konturer, skravering, punkter, én
   sammenhengende linje, sammenhengende skisse der hver farge er én linje), kart og stjernehimmel fra ekte data (blant annet verdenskart, orienteringskart,
@@ -227,7 +227,7 @@ ESBUILD_MODULE=node_modules/esbuild/lib/main.js node tools/build-offline.mjs
 ## English summary
 
 **Urtica OpenPlot** is a browser app that makes plot-ready SVG files for pen plotters in real
-millimetres. It has 113 algorithms in 19 groups and 8 areas (mathematical curves, drawing machines, tiles and Celtic
+millimetres. It has 117 algorithms in 20 groups and 8 areas (mathematical curves, drawing machines, tiles and Celtic
 knots, op art, flow fields, growth, 3D, image to line art (including a connected sketch where each colour is one line), maps from real data (world, orienteering, sea charts, relief, rivers, city in a circle) and star maps, calendars and jigsaw puzzles, brush and
 paint, text and sound) and shared tools for shapes, fills, stroke effects, frames, proportions and colour.
 The interface is in Norwegian, Danish and English (🌐 menu at the top).

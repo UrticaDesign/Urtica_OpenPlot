@@ -61,7 +61,7 @@ export const fillFields = (key, { share = false, when = () => true } = {}) => {
  * @param {object} o
  *   parts: lagene i tegningen, [[nøkkel, navn, farge], …]. Det første er hovedlaget.
  *   make(p, b, { size, alone }): tegner i rammen b og gir { [nøkkel]: polylines, cells }. alone: ett motiv som fyller rammen.
- *   Med feltene fra lightFields gir make også solids: legemene som skyggelegges (core/shade.js).
+ *   Med feltene fra lightFields gir make også solids: legemene som skyggelegges (core/shade.js), og eventuelt shadow: ferdige skyggestreker.
  *   photoRelief: valg til relief() for feltene som er lest i et foto, så de også kan skyggelegges.
  *   kind: navnet på det som leses, til info-boksen. fillKey, seedKey: navnene på parametrene. minCell: minste felt i fotoet (mm). joined: se subjectMask
  */
@@ -82,7 +82,7 @@ export function naturePattern({ parts, make, kind, fillKey, seedKey, minCell = 2
       const q = make(p, b, { size: null, alone: false });
       lists = parts.map(([key]) => q[key] ?? []);
       cells = q.cells;
-      if (isLit(p)) shade = shadeLines(p, q.solids ?? [], { seed });
+      if (isLit(p)) shade = [...(q.shadow ?? []), ...shadeLines(p, q.solids ?? [], { seed })];
     } else {
       const got = readSurface(p, b, ctx.imageSampler, { kind, gap: 0.4, minSize: minCell, cells: p[fillKey] !== 'none' || (photoRelief && isLit(p)), joined, progress: ctx.progress });
       info = got.info;
