@@ -11,7 +11,7 @@ const W = 60, H = 80;
 const data = new Uint8ClampedArray(W * H * 4);
 for (let i = 0; i < W * H; i++) data.set([...(Math.hypot((i % W) - 30, Math.floor(i / W) - 40) < 20 ? [40, 36, 30] : i % W < 20 ? [120, 108, 84] : [230, 207, 160]), 255], i * 4);
 const inputs = { image: { id: 'own', data, width: W, height: H } };
-const small = { truchet: { tileSizeMm: 20 }, schotter: { cols: 6, rows: 8 }, voronoi: { pointCount: 60 }, circlePacking: { maxCircles: 80 }, lowPoly: { pointCount: 80 } };
+const small = { truchet: { tileSizeMm: 20 }, schotter: { cols: 6, rows: 8 }, voronoi: { pointCount: 60 }, circlePacking: { maxCircles: 80 }, lowPoly: { pointCount: 80 }, wood: { fillArea: 'bands' } };
 const DRAWN = Object.keys(OWN_FILLS).filter((id) => id !== 'figureGround' && id !== 'textFrame'); // de to trenger kart eller skrift
 const setup = (id, more = {}) => {
   const p = { ...defaultParams(getGenerator(id)), ...(small[id] || {}), ...more };

@@ -44,13 +44,14 @@ Der Knopf ❔ blendet die Erklärungen unter den Einstellungen aus oder ein. Suc
 
 ### Den richtigen Algorithmus finden {#finn}
 
-Die Themenknöpfe [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] und [[Maling, tekst og verktøy]] machen die Liste kürzer. Du kannst auch nach dem Namen suchen oder nach dem, was der Algorithmus macht. Unter der Liste steht eine kurze Beschreibung. [Alle Algorithmen](#alle) sind hinten in der Anleitung mit Beispielbildern zu sehen.
+Die Themenknöpfe [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]], [[Kart]] und [[Maling, tekst og verktøy]] machen die Liste kürzer. Du kannst auch nach dem Namen suchen oder nach dem, was der Algorithmus macht. Unter der Liste steht eine kurze Beschreibung. [Alle Algorithmen](#alle) sind hinten in der Anleitung mit Beispielbildern zu sehen.
 
 | Du möchtest | Probiere |
 |---|---|
 | Eine ruhige, mathematische Figur | [[gen:mathCurves]], [[gen:harmonograph]], [[gen:spirograph]] |
 | Ein Muster, das das Blatt füllt | [[gen:truchet]], [[gen:celticKnot]], [[gen:voronoi]] |
 | Etwas Organisches | [[gen:flowField]], [[gen:differentialGrowth]], [[gen:phyllotaxis]] |
+| Jahresringe in einem Baumstamm | [[gen:wood]] |
 | Ein Foto als Zeichnung | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | Eine Karte von einem Ort, den du kennst | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Text, Brief oder Karte | [[gen:textFrame]] |
@@ -90,6 +91,7 @@ Jede Ebene bekommt in der Datei eine eigene Ebenennummer und kann mit einem eige
 
 - **[[gen:celticKnot]]:** Wähle zuerst einen [[Stil]]. Drücke unter der Zeichnung auf [[✂ Endre knuten]] und dann auf eine Kreuzung, um sie in eine Kehre zu verwandeln. Drücke noch einmal, um es rückgängig zu machen.
 - **[[gen:spaceFilling]]:** Beginne mit wenigen Stufen. Jede Stufe macht die Linie viel länger.
+- **[[gen:wood]]:** Wähle zuerst [[Treslag]] und [[Detaljgrad]]. Mit [[Kreativt: fyll valgte deler med mønster]] kannst du zum Beispiel nur das Kernholz füllen. Erhöhe [[Minste avstand mellom linjene (mm)]], wenn die Tinte ineinanderläuft.
 - **[[gen:harmonograph]]:** Kleine Änderungen an der Stimmung ergeben ganz neue Figuren.
 - **[[gen:landscape]] und die anderen erfundenen Welten:** Wechsle den Seed, bis dir der Ort gefällt. Danach passt du die Details an.
 - **[[gen:physarum]] und [[gen:reactionDiffusion]]:** Rechnen lange. Finde den Ausdruck mit wenig Details, und erhöhe die Details zum Schluss.

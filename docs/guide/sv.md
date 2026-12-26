@@ -44,13 +44,14 @@ Knappen ❔ döljer eller visar förklaringarna under inställningarna. Letar du
 
 ### Hitta rätt algoritm {#finn}
 
-Temaknapparna [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] och [[Maling, tekst og verktøy]] gör listan kortare. Du kan också söka på namn eller på det algoritmen gör. Under listan finns en kort beskrivning. [Alla algoritmer](#alle) visas med exempelbilder längst bak i bruksanvisningen.
+Temaknapparna [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]], [[Kart]] och [[Maling, tekst og verktøy]] gör listan kortare. Du kan också söka på namn eller på det algoritmen gör. Under listan finns en kort beskrivning. [Alla algoritmer](#alle) visas med exempelbilder längst bak i bruksanvisningen.
 
 | Du vill ha | Prova |
 |---|---|
 | En lugn, matematisk figur | [[gen:mathCurves]], [[gen:harmonograph]], [[gen:spirograph]] |
 | Ett mönster som fyller arket | [[gen:truchet]], [[gen:celticKnot]], [[gen:voronoi]] |
 | Något organiskt | [[gen:flowField]], [[gen:differentialGrowth]], [[gen:phyllotaxis]] |
+| Årsringar i en trädstam | [[gen:wood]] |
 | Ett foto som teckning | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | En karta över en plats du känner till | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Text, brev eller kort | [[gen:textFrame]] |
@@ -90,6 +91,7 @@ Varje lager får ett eget lagernummer i filen och kan plottas med en egen penna.
 
 - **[[gen:celticKnot]]:** Välj en [[Stil]] först. Tryck på [[✂ Endre knuten]] under teckningen, och tryck på en korsning för att göra den till en vändning. Tryck en gång till för att ångra.
 - **[[gen:spaceFilling]]:** Börja med få nivåer. Varje nivå gör linjen mycket längre.
+- **[[gen:wood]]:** Välj [[Treslag]] och [[Detaljgrad]] först. Med [[Kreativt: fyll valgte deler med mønster]] kan du till exempel fylla bara kärnveden. Öka [[Minste avstand mellom linjene (mm)]] om bläcket flyter ihop.
 - **[[gen:harmonograph]]:** Små ändringar i stämningen ger helt nya figurer.
 - **[[gen:landscape]] och de andra påhittade världarna:** Byt seed tills du gillar platsen. Justera sedan detaljerna.
 - **[[gen:physarum]] och [[gen:reactionDiffusion]]:** Tar tid att beräkna. Hitta uttrycket med låg detalj, och öka detaljen till sist.

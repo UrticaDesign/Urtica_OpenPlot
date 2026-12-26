@@ -38,6 +38,7 @@ export const BASIC_FIELDS = {
   maze: F('shape cellMm straightness showSolution wallStyle'),
   cellularAutomaton: F('kind rule start cellMm cellStyle density generations'),
   phyllotaxis: F('style count angleDeg element elementSize sizeMode polygonSides rings spirals'),
+  wood: F('species detail interpretation view age eccentric heartwood bark fillArea woodFill woodFillSpacingMm'),
   rhythm: F('rule ratio count motif layout gapRatio repeatRows alternate echo rotateStepDeg'),
   jigsaw: F('kind cols rows tabStyle tabSize jitter drawFrame numbers'),
   calendar: F('layout year month lang showTitle weekNumbers grid fontStyle'),

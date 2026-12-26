@@ -44,13 +44,14 @@ The ❔ button hides or shows the explanations below the settings. If you are lo
 
 ### Find the right algorithm {#finn}
 
-The theme buttons [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] and [[Maling, tekst og verktøy]] make the list shorter. You can also search by name or by what the algorithm does. A short description is shown below the list. [All the algorithms](#alle) are shown with example pictures at the back of this guide.
+The theme buttons [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]], [[Kart]] and [[Maling, tekst og verktøy]] make the list shorter. You can also search by name or by what the algorithm does. A short description is shown below the list. [All the algorithms](#alle) are shown with example pictures at the back of this guide.
 
 | You want | Try |
 |---|---|
 | A calm, mathematical figure | [[gen:mathCurves]], [[gen:harmonograph]], [[gen:spirograph]] |
 | A pattern that fills the sheet | [[gen:truchet]], [[gen:celticKnot]], [[gen:voronoi]] |
 | Something organic | [[gen:flowField]], [[gen:differentialGrowth]], [[gen:phyllotaxis]] |
+| Growth rings in a tree trunk | [[gen:wood]] |
 | A photo as a drawing | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | A map of a place you know | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Text, a letter or a card | [[gen:textFrame]] |
@@ -90,6 +91,7 @@ Each layer gets its own layer number in the file and can be plotted with its own
 
 - **[[gen:celticKnot]]:** Choose a [[Stil]] first. Press [[✂ Endre knuten]] below the drawing, and press a crossing to turn it into a bend. Press once more to undo it.
 - **[[gen:spaceFilling]]:** Start with few levels. Each level makes the line much longer.
+- **[[gen:wood]]:** Choose [[Treslag]] and [[Detaljgrad]] first. With [[Kreativt: fyll valgte deler med mønster]] you can fill only the heartwood, for example. Increase [[Minste avstand mellom linjene (mm)]] if the ink runs together.
 - **[[gen:harmonograph]]:** Small changes in the tuning give completely new figures.
 - **[[gen:landscape]] and the other fictional worlds:** Change the seed until you like the place. Then adjust the details.
 - **[[gen:physarum]] and [[gen:reactionDiffusion]]:** These take a while to calculate. Find the look with low detail, and increase the detail at the end.

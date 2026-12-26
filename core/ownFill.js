@@ -69,6 +69,16 @@ export const OWN_FILLS = {
     angle: (p) => p.hatchAngleDeg,
     setAngle: (v) => ({ hatchAngleDeg: v }),
   },
+  wood: {
+    on: (p) => p.interpretation === 'creative',
+    turnOn: () => ({ interpretation: 'creative' }),
+    turnOff: () => ({ interpretation: 'natural' }),
+    pattern: (p) => p.woodFill,
+    setPattern: (v) => ({ woodFill: v }),
+    spacing: 'woodFillSpacingMm',
+    angle: (p) => p.woodFillAngleDeg,
+    setAngle: (v) => ({ woodFillAngleDeg: v }),
+  },
   mapFromImage: plain('fillDefault', 'fillSpacingMm', 'fillAngleDeg', { special: set('auto') }),
 };
 

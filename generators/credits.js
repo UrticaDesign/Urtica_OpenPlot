@@ -46,6 +46,13 @@ export const ALGO_CREDITS = {
   differentialGrowth: [['Anders Hoff (inconvergent): «Differential Line»', 'https://inconvergent.net/generative/differential-line/'], ['Jason Webb: eksperimenter med differensiell vekst', 'https://github.com/jasonwebb/2d-differential-growth-experiments']],
   spaceColonization: [['Runions, Lane og Prusinkiewicz: «Modeling Trees with a Space Colonization Algorithm» (2007)', 'http://algorithmicbotany.org/papers/colonization.egwnp2007.html'], ['Jason Webb: eksperimenter med romkolonisering', 'https://github.com/jasonwebb/2d-space-colonization-experiments']],
   lSystem: [['Aristid Lindenmayer (1968) og boka «The Algorithmic Beauty of Plants» (Prusinkiewicz og Lindenmayer, 1990)', 'http://algorithmicbotany.org/papers/#abop'], ['L-system', W('L-system')]],
+  wood: [
+    ['Lars Sandved Dalen (NIBIO) i Store norske leksikon: vedanatomi (ringporet og spredtporet ved, margstråler)', 'https://snl.no/vedanatomi'],
+    ['Store norske leksikon: yteved (synlig kjerneved i furu og eik, ikke i gran og bjørk)', 'https://snl.no/yteved'],
+    ['Schoch, Heller, Schweingruber og Kienast (WSL): «Wood anatomy of central European Species» (2004)', 'https://static.wsl.ch/land/products/dendro/key.pdf'],
+    ['Marco Carrer med flere: skjev vekst og smale årringer i einer (Ecology, 2025)', 'https://doi.org/10.1002/ecy.4514'],
+    PERLIN,
+  ],
   phyllotaxis: [['Helmut Vogel: «A better way to construct the sunflower head» (1979)', 'https://doi.org/10.1016/0025-5564(79)90080-4'], ['Fyllotaksis og Fibonacci-spiraler', W('Phyllotaxis')], ['Prusinkiewicz og Lindenmayer: «The Algorithmic Beauty of Plants», kap. 4 (1990)', 'http://algorithmicbotany.org/papers/#abop']],
   substrate: [['Jared Tarbell: «Substrate» (2003)', 'http://www.complexification.net/gallery/machines/substrate/']],
   physarum: [['Jeff Jones: «Characteristics of pattern formation and evolution in approximations of Physarum transport networks» (2010)', 'https://doi.org/10.1162/artl.2010.16.2.16202'], ['Sage Jenson: «physarum»', 'https://cargocollective.com/sagejenson/physarum'], MARCHING],
