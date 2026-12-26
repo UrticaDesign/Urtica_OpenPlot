@@ -1,5 +1,5 @@
 // core/naturalDemo.js
-// Testbilder av stein, vann, barkbillespor, lav, skjell og fjær, regnet ut av programmet selv (ingen foto, ingen kilder å klarere). Fasiten følger med.
+// Testbilder av stein, vann, barkbillespor, lav, skjell, fjær og skjeletter, regnet ut av programmet selv (ingen foto, ingen kilder å klarere). Fasiten følger med.
 
 import { beetleTracks } from './beetleTracks.js';
 import { paint, strokes } from './cutDemo.js';
@@ -10,7 +10,9 @@ import { createNoise } from './noise.js';
 import { createRng } from './prng.js';
 import { layered, marble, pebbles } from './rock.js';
 import { placeShell, shell } from './shells.js';
+import { skeleton } from './skeletons.js';
 import { drops, reflection } from './water.js';
+import { cutAway } from './woodDetails.js';
 
 export const NATURAL_DEMOS = {
   gneiss: { seed: 7, light: [206, 198, 186], dark: [78, 74, 74], grain: 12, draw: (b, o) => layered(b, { band: 11, angle: 0.25, fold: 0.7, level: 2, ...o }), shapes: 'dark' },
@@ -26,6 +28,8 @@ export const NATURAL_DEMOS = {
   snail: { seed: 5, light: [58, 66, 58], dark: [222, 206, 170], ink: [110, 78, 50], inkW: 2.2, grain: 5, draw: (b, o) => oneShell(b, 'snail', o), shapes: 'sets' },
   owlFeather: { seed: 4, light: [70, 92, 84], dark: [226, 212, 186], ink: [92, 64, 42], inkW: 2, grain: 5, draw: (b, o) => oneFeather(b, 'tawnyowl', o), shapes: 'sets' },
   peacockFeather: { seed: 3, light: [226, 222, 212], dark: [132, 160, 126], ink: [30, 62, 54], inkW: 2.4, grain: 5, draw: (b, o) => oneFeather(b, 'peacock', o), shapes: 'sets' },
+  dinoSkull: { seed: 5, light: [104, 88, 70], dark: [226, 210, 178], ink: [70, 50, 34], inkW: 2.2, grain: 8, draw: (b) => bones(b, 'trex', 'skull'), shapes: 'sets' },
+  frogBones: { seed: 6, light: [64, 72, 76], dark: [230, 220, 196], ink: [70, 56, 44], inkW: 1.4, grain: 4, draw: (b) => bones(b, 'frog', 'whole'), shapes: 'sets' },
 };
 
 function tracks(b, kind, o) {
@@ -48,6 +52,22 @@ function oneFeather(b, kind, o) {
   const loose = kind === 'peacock';
   const q = placeFeather(feather(kind, { size: b.h * 0.86, level: 2, barbMm: loose ? 3.2 : 1.1, natural: 0.4, ...o }), { x: b.x + b.w / 2, y: b.y + b.h / 2, a: 0.25 });
   return { main: [...q.main, ...q.dark, ...q.gleam], veins: loose ? q.barbs : q.down, sets: [[q.ring]] };
+}
+
+function bones(b, kind, part) {
+  const list = skeleton(kind, { part }).filter((q) => q.ring);
+  const all = list.flatMap((q) => q.ring);
+  const [xs, ys] = [0, 1].map((i) => all.map((q) => q[i]));
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const k = Math.min(b.w / (x1 - x0), b.h / (y1 - y0)) * 0.86;
+  const go = (l) => l.map(([x, y]) => [b.x + b.w / 2 + (x - (x0 + x1) / 2) * k, b.y + b.h / 2 + (y - (y0 + y1) / 2) * k]);
+  const front = [];
+  const main = [];
+  for (const q of list) {
+    main.push(...cutAway([q.ring, ...q.holes].map(go), front, 0.3));
+    front.push({ ring: go(q.ring) });
+  }
+  return { main, sets: list.map((q) => [q.ring, ...q.holes].map(go)) };
 }
 
 /** Testbilde: { data, width, height, truth: { lines, rings } }, der tallene er piksler. */

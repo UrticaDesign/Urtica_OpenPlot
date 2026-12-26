@@ -70,6 +70,7 @@ The theme buttons [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]
 | Shells, snails and nautilus | [[gen:shells]] |
 | Ink on water in rings, as in suminagashi | [[gen:suminagashi]] |
 | Feathers from birds and feathered dinosaurs | [[gen:feathers]] |
+| Skeletons, skulls and fossils | [[gen:skeletons]] |
 | A photo as a drawing | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | A map of a place you know | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Text, a letter or a card | [[gen:textFrame]] |
@@ -126,6 +127,7 @@ Each layer gets its own layer number in the file and can be plotted with its own
 - **[[gen:shells]]:** Choose [[Slags skjell]], or different shells on the same sheet. [[Plassering]] puts them in rows or scattered as on a beach. [[Antall vekstlinjer]] gives a light or dark tone. Your own photos work best with one shell against a calm background.
 - **[[gen:suminagashi]]:** Choose the number of [[Steder det dryppes blekk]] and [[Blekkringer på hvert sted]]. [[Pust over vannet (%)]] bends the rings, and [[Drag gjennom ringene]] pulls them out as with a hair or a fan. The rings never cross each other. Choose the photo under [[Ringene viser]] to get more lines where the picture is dark.
 - **[[gen:feathers]]:** Choose [[Art]], from jay and tawny owl to peacock and Microraptor. [[Plassering]] places several feathers in rows, in a fan, in a wreath or scattered. [[Slitasje og glipper i fanen (%)]] makes the feather look more used. Under [[Slags fantasi]], the ends can curl into spirals, or the vane can get peacock eyes.
+- **[[gen:skeletons]]:** Choose [[Art]], from cod and cat to Tyrannosaurus, and the whole skeleton or a part under [[Vis]]. [[Lyset kommer fra (°)]] moves the shadow. Under [[Alle innstillinger]] the bones can be scattered and set in a stone slab, like a find. With [[Slags fantasi]] the animal gets wings, several heads or spikes.
 - **[[gen:harmonograph]]:** Small changes in the tuning give completely new figures.
 - **[[gen:landscape]] and the other fictional worlds:** Change the seed until you like the place. Then adjust the details.
 - **[[gen:physarum]] and [[gen:reactionDiffusion]]:** These take a while to calculate. Find the look with low detail, and increase the detail at the end.

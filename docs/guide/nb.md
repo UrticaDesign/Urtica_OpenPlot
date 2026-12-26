@@ -70,6 +70,7 @@ Temaknappene [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]], [[
 | Skjell, snegler og nautil | [[gen:shells]] |
 | Blekk på vann i ringer, som suminagashi | [[gen:suminagashi]] |
 | Fjær fra fugler og fjærkledde dinosaurer | [[gen:feathers]] |
+| Skjeletter, hodeskaller og fossiler | [[gen:skeletons]] |
 | Et foto som tegning | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | Et kart over et sted du kjenner | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Tekst, brev eller kort | [[gen:textFrame]] |
@@ -126,6 +127,7 @@ Hvert lag får sitt eget lagnummer i filen og kan plottes med sin egen penn. Med
 - **[[gen:shells]]:** Velg [[Slags skjell]], eller ulike skjell på samme ark. [[Plassering]] legger dem på rekke eller strødd utover som på en strand. [[Antall vekstlinjer]] gir lys eller mørk tone. Egne foto virker best med ett skjell mot rolig bakgrunn.
 - **[[gen:suminagashi]]:** Velg hvor mange [[Steder det dryppes blekk]] og [[Blekkringer på hvert sted]]. [[Pust over vannet (%)]] bøyer ringene, og [[Drag gjennom ringene]] trekker dem ut som med et hårstrå eller en vifte. Ringene krysser aldri hverandre. Velg foto under [[Ringene viser]], så blir det flere streker der bildet er mørkt.
 - **[[gen:feathers]]:** Velg [[Art]], fra nøtteskrike og kattugle til påfugl og Microraptor. [[Plassering]] legger flere fjær på rekke, i vifte, i krans eller strødd utover. [[Slitasje og glipper i fanen (%)]] gjør fjæren mer brukt. Under [[Slags fantasi]] kan endene rulle seg til spiraler, eller fanen få påfugløyne.
+- **[[gen:skeletons]]:** Velg [[Art]], fra torsk og katt til Tyrannosaurus, og hele skjelettet eller en del under [[Vis]]. [[Lyset kommer fra (°)]] flytter skyggen. Under [[Alle innstillinger]] kan knoklene spres og legges i en steinplate, som et funn. Med [[Slags fantasi]] får dyret vinger, flere hoder eller pigger.
 - **[[gen:harmonograph]]:** Små endringer i avstemmingen gir helt nye figurer.
 - **[[gen:landscape]] og de andre fiktive verdenene:** Bytt seed til du liker stedet. Etterpå justerer du detaljene.
 - **[[gen:physarum]] og [[gen:reactionDiffusion]]:** Regner lenge. Finn uttrykket med lite detalj, og øk detaljen til slutt.
