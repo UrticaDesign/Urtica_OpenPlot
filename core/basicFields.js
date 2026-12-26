@@ -40,6 +40,7 @@ export const BASIC_FIELDS = {
   phyllotaxis: F('style count angleDeg element elementSize sizeMode polygonSides rings spirals'),
   wood: F('species cut detail interpretation view age archLength knots mirrors heartwood bark fillArea woodFill woodFillSpacingMm'),
   woodPhoto: F('cut fiction fantasy photoPct method detail sensitivity minGapMm flowSpacingMm channel'),
+  spiderWeb: F('source species detail count webVariation fantasy sensitivity finePx fiction dew'),
   treeCrown: F('style detail trunk minAreaMm2 treeFill treeFillSpacingMm threshold fiction fantasy'),
   rhythm: F('rule ratio count motif layout gapRatio repeatRows alternate echo rotateStepDeg'),
   jigsaw: F('kind cols rows tabStyle tabSize jitter drawFrame numbers'),

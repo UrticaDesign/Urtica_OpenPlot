@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = 'a0ab7911e6da';
+const VERSION = '4f4cd24b723f';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
@@ -101,6 +101,7 @@ const FILES = ["./",
   "core/shareCode.js",
   "core/signature.js",
   "core/spatialHash.js",
+  "core/spiderWeb.js",
   "core/splitPlot.js",
   "core/starCatalog.js",
   "core/starData.js",
@@ -122,6 +123,8 @@ const FILES = ["./",
   "core/vectorImport.js",
   "core/version.js",
   "core/waveModulation.js",
+  "core/webDemo.js",
+  "core/webPhoto.js",
   "core/woodDetails.js",
   "core/woodFiction.js",
   "core/woodGrain.js",
@@ -210,6 +213,7 @@ const FILES = ["./",
   "generators/skyline.js",
   "generators/spaceColonization.js",
   "generators/spaceFilling.js",
+  "generators/spiderWeb.js",
   "generators/spiralPortrait.js",
   "generators/spirograph.js",
   "generators/squiggleCam.js",

@@ -54,6 +54,15 @@ export const ALGO_CREDITS = {
     ['Bruno Jobard og Wilfrid Lefer: «Creating Evenly-Spaced Streamlines of Arbitrary Density» (1997). Metodeidé for jevne linjer langs fibrene. Koden er skrevet på nytt.', 'https://doi.org/10.1007/978-3-7091-6876-9_5'],
     ['Inigo Quilez: domenevridning (domain warping)', 'https://iquilezles.org/articles/warp/'],
   ],
+  spiderWeb: [
+    ['Alun ap Rhisiart og Fritz Vollrath: «Design features of the orb web of the spider, Araneus diadematus» (Behavioral Ecology, 1994). Fakta: antall eiker og fangtråder i hver retning.', 'https://scispace.com/pdf/design-features-of-the-orb-web-of-the-spider-araneus-3417kx4v4v.pdf'],
+    ['Samuel Zschokke: «Form and function of the orb-web» (2002). Fakta: nettet er størst under navet.', 'https://conservation.unibas.ch/team/zschokke/pdf/zschokke2002ea.pdf'],
+    ['Natural History Museum: sektoredderkopp (åpen sektor og signaltråd)', 'https://www.nhm.ac.uk/take-part/identify-nature/spiders-in-your-home/missing-sector-orb-web-spider.html'],
+    ['Anders Endrestøl og Jon Kristian Skei i Store norske leksikon: vepseedderkopp (sikksakkbånd)', 'https://snl.no/vepseedderkopp'],
+    ['Jon Kristian Skei i Store norske leksikon: spindelvev (typer nett)', 'https://snl.no/spindelvev'],
+    ['Geoff Oxford og Helen Smith (British Arachnological Society): «Spider webs» (mattenett og traktnett)', 'https://britishspiders.org.uk/sites/default/files/2020-08/Spider_web_online.pdf'],
+    ['Watson og Dallwitz: «The spider families of Britain and Ireland» (åpent nav hos høstedderkopper)', 'https://www.delta-intkey.com/britsp/www/metidae.htm'],
+  ],
   treeCrown: [
     ['Glatthorn og Beckschäfer: «Standardizing the Protocol for Hemispherical Photographs» (PLoS ONE, 2014). Fakta: himmel og trekrone skilles best i den blå kanalen.', 'https://doi.org/10.1371/journal.pone.0111924'],
     ['Zhang og Suen: «A Fast Parallel Algorithm for Thinning Digital Patterns» (1984). Metodeidé: midtlinjen i hver grein. Koden er skrevet på nytt.', 'https://doi.org/10.1145/357994.358023'],
