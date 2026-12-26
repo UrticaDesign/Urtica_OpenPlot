@@ -65,6 +65,9 @@ Die Themenknöpfe [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]
 | Pflastersteine in Bögen und Fächern | [[gen:cobbles]] |
 | Stein: Gneis, Marmor und Granit | [[gen:stone]] |
 | Ringe, Wellen und Spiegelung im Wasser | [[gen:water]] |
+| Gänge von Borkenkäfern | [[gen:beetleTracks]] |
+| Flechten auf Stein | [[gen:lichen]] |
+| Muscheln, Schnecken und Nautilus | [[gen:shells]] |
 | Ein Foto als Zeichnung | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | Eine Karte von einem Ort, den du kennst | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Text, Brief oder Karte | [[gen:textFrame]] |
@@ -116,6 +119,9 @@ Jede Ebene bekommt in der Datei eine eigene Ebenennummer und kann mit einem eige
 - **[[gen:cobbles]]:** Wähle [[Leggemønster]] und [[Bredde på steinene (mm)]]. [[Slitte hjørner (%)]] lässt die Steine alt aussehen, und [[Gress i fugene (%)]] setzt kleine Büschel in eine eigene Ebene. Ziehe an [[Fra virkelighet til fantasi (%)]], damit sich die Steine nach oben hin auflösen. Eigene Fotos gerade von oben bei flachem Seitenlicht aufnehmen.
 - **[[gen:stone]]:** Unter [[Slags stein]] wählst du Gneis, Quarzadern, glatten Fels, Marmor, Granit oder Kieselsteine. Im Gneis steuert [[Folder (%)]], wie stark sich die Lagen biegen, und [[Antall øyne av feltspat]] fügt große Kristalle ein. [[Fyll]] gibt den dunklen Lagen Ton. In eigenen Fotos von gebändertem Stein werden die Grenzen zwischen Hell und Dunkel gelesen; für Marmor wählst du Adern unter [[Tegn det som er lest, som]].
 - **[[gen:water]]:** Unter [[Vannet viser]] wählst du Ringe von Tropfen, Kräuselwellen, eine Spiegelung oder das Lichtmuster am Grund. Wo sich Ringe treffen, addieren sich die Wellen. In der Spiegelung löst [[Uro i vannet (%)]] die Stämme stärker auf. [[Fyll]] schraffiert die Wellenberge. Eigene Fotos wirken am besten, wenn das Wasser deutliche helle und dunkle Felder hat.
+- **[[gen:beetleTracks]]:** Unter [[Slags barkbille]] wird die Art gewählt. Jede hat ihr eigenes Muster: Stern, Spazierstock, Möwe oder Fächer. [[Lengde på larvegangene (%)]] und [[Antall larver (%)]] machen das Muster dichter. Stufe 4 zeichnet auch die Holzfasern, auf einer eigenen Ebene. Eigene Fotos gerade auf die Rinde und in flachem Seitenlicht aufnehmen.
+- **[[gen:lichen]]:** Unter [[Slags lav]] stehen Landkartenflechte, Ringflechte und Blattflechte zur Wahl. [[Hvor mye av steinen som er dekket (%)]] bestimmt, ob die Flecken zu einer Karte zusammenwachsen. [[Bredde på den svarte kanten (mm)]] macht die Grenzen dicker. Geschlossene Flecken lassen sich mit [[Fyll]] füllen.
+- **[[gen:shells]]:** Unter [[Slags skjell]] wird die Art gewählt, oder verschiedene Muscheln auf einem Blatt. [[Plassering]] legt sie in Reihen oder verstreut wie am Strand. [[Antall vekstlinjer]] ergibt einen hellen oder dunklen Ton. Eigene Fotos gelingen am besten mit einer Muschel vor ruhigem Hintergrund.
 - **[[gen:harmonograph]]:** Kleine Änderungen an der Stimmung ergeben ganz neue Figuren.
 - **[[gen:landscape]] und die anderen erfundenen Welten:** Wechsle den Seed, bis dir der Ort gefällt. Danach passt du die Details an.
 - **[[gen:physarum]] und [[gen:reactionDiffusion]]:** Rechnen lange. Finde den Ausdruck mit wenig Details, und erhöhe die Details zum Schluss.

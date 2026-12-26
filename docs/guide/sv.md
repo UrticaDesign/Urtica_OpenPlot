@@ -65,6 +65,9 @@ Temaknapparna [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]], [
 | Gatsten i bågar och solfjädrar | [[gen:cobbles]] |
 | Sten: gnejs, marmor och granit | [[gen:stone]] |
 | Ringar, vågor och spegling i vatten | [[gen:water]] |
+| Gångar efter barkborrar | [[gen:beetleTracks]] |
+| Lav på sten | [[gen:lichen]] |
+| Musslor, snäckor och nautilus | [[gen:shells]] |
 | Ett foto som teckning | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | En karta över en plats du känner till | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Text, brev eller kort | [[gen:textFrame]] |
@@ -116,6 +119,9 @@ Varje lager får ett eget lagernummer i filen och kan plottas med en egen penna.
 - **[[gen:cobbles]]:** Välj [[Leggemønster]] och [[Bredde på steinene (mm)]]. [[Slitte hjørner (%)]] gör stenarna gamla, och [[Gress i fugene (%)]] ger små tuvor i ett eget lager. Dra i [[Fra virkelighet til fantasi (%)]] för att låta stenarna lösas upp mot toppen. Egna foton tas rakt ovanifrån i lågt ljus från sidan.
 - **[[gen:stone]]:** Under [[Slags stein]] väljer du gnejs, kvartsådror, berghäll, marmor, granit eller rullsten. I gnejs styr [[Folder (%)]] hur mycket lagren böjer sig, och [[Antall øyne av feltspat]] lägger in stora kristaller. Med [[Fyll]] får de mörka lagren ton. I egna foton av bandad sten läses gränserna mellan ljust och mörkt; för marmor väljer du ådror under [[Tegn det som er lest, som]].
 - **[[gen:water]]:** Under [[Vannet viser]] väljer du ringar efter droppar, krusningar, spegling eller ljusmönster på botten. Där ringar möts läggs vågorna ihop. I speglingen gör [[Uro i vannet (%)]] stammarna mer upplösta. Med [[Fyll]] skrafferas vågtopparna. Egna foton fungerar bäst när vattnet har tydliga ljusa och mörka fält.
+- **[[gen:beetleTracks]]:** Välj [[Slags barkbille]]. Varje art har sitt eget mönster: stjärna, promenadkäpp, mås eller solfjäder. [[Lengde på larvegangene (%)]] och [[Antall larver (%)]] gör mönstret tätare. Med nivå 4 ritas även fibrerna i veden, i ett eget lager. Egna foton tas rakt mot barken i lågt ljus från sidan.
+- **[[gen:lichen]]:** Under [[Slags lav]] väljer du kartlav, ringlav eller bladlav. [[Hvor mye av steinen som er dekket (%)]] avgör om fläckarna växer ihop till en karta. [[Bredde på den svarte kanten (mm)]] gör gränserna tjockare. Slutna fläckar kan fyllas med [[Fyll]].
+- **[[gen:shells]]:** Välj [[Slags skjell]], eller olika skal på samma ark. [[Plassering]] lägger dem på rad eller utspridda som på en strand. [[Antall vekstlinjer]] ger ljus eller mörk ton. Egna foton fungerar bäst med ett skal mot lugn bakgrund.
 - **[[gen:harmonograph]]:** Små ändringar i stämningen ger helt nya figurer.
 - **[[gen:landscape]] och de andra påhittade världarna:** Byt seed tills du gillar platsen. Justera sedan detaljerna.
 - **[[gen:physarum]] och [[gen:reactionDiffusion]]:** Tar tid att beräkna. Hitta uttrycket med låg detalj, och öka detaljen till sist.

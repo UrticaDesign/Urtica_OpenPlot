@@ -1,11 +1,14 @@
 // core/naturalDemo.js
-// Testbilder av stein og vann, regnet ut av programmet selv (ingen foto, ingen kilder å klarere). Fasiten følger med.
+// Testbilder av stein, vann, barkbillespor, lav og skjell, regnet ut av programmet selv (ingen foto, ingen kilder å klarere). Fasiten følger med.
 
+import { beetleTracks } from './beetleTracks.js';
 import { paint, strokes } from './cutDemo.js';
 import { fillMask } from './leafDemo.js';
+import { lichens } from './lichens.js';
 import { createNoise } from './noise.js';
 import { createRng } from './prng.js';
 import { layered, marble, pebbles } from './rock.js';
+import { placeShell, shell } from './shells.js';
 import { drops, reflection } from './water.js';
 
 export const NATURAL_DEMOS = {
@@ -14,7 +17,29 @@ export const NATURAL_DEMOS = {
   pebbles: { seed: 5, light: [72, 66, 60], dark: [168, 162, 152], grain: 9, draw: (b, o) => pebbles(b, { size: 34, marked: 0, level: 2, ...o }), shapes: 'light' },
   drops: { seed: 9, light: [96, 122, 138], dark: [186, 204, 212], grain: 5, draw: (b, o) => drops(b, { count: 3, wave: 13, level: 2, ...o }), shapes: 'rings' },
   posts: { seed: 5, light: [178, 194, 202], dark: [54, 58, 60], grain: 6, draw: (b, o) => reflection(b, { what: 'trees', wave: 16, rough: 0.25, level: 2, ...o }), shapes: 'rings' },
+  tracks: { seed: 4, light: [204, 172, 128], dark: [104, 70, 42], grain: 10, draw: (b, o) => tracks(b, 'spruce', o), shapes: 'sets' },
+  starTracks: { seed: 6, light: [198, 180, 150], dark: [92, 66, 46], grain: 9, draw: (b, o) => tracks(b, 'star', o), shapes: 'sets' },
+  mapLichen: { seed: 8, light: [44, 42, 40], dark: [186, 194, 92], grain: 9, draw: (b, o) => lichen(b, { kind: 'map', size: 46, cover: 0.95, ...o }), shapes: 'sets' },
+  leafLichen: { seed: 3, light: [92, 90, 88], dark: [214, 164, 60], ink: [104, 74, 24], inkW: 1.5, grain: 8, draw: (b, o) => lichen(b, { kind: 'leafy', size: 70, cover: 0.9, ...o }), shapes: 'sets' },
+  scallop: { seed: 2, light: [66, 78, 84], dark: [228, 200, 172], ink: [142, 92, 66], inkW: 2.2, grain: 5, draw: (b, o) => oneShell(b, 'scallop', o), shapes: 'sets' },
+  snail: { seed: 5, light: [58, 66, 58], dark: [222, 206, 170], ink: [110, 78, 50], inkW: 2.2, grain: 5, draw: (b, o) => oneShell(b, 'snail', o), shapes: 'sets' },
 };
+
+function tracks(b, kind, o) {
+  const q = beetleTracks([{ kind, x: b.x + b.w / 2, y: b.y + b.h / 2, size: kind === 'star' ? 82 : 84, angle: 0, arms: kind === 'star' ? 6 : 3 }], { level: 2, density: 0.55, ...o });
+  return { main: [...q.mothers, ...q.larvae], sets: q.rings.map((r) => [r]) };
+}
+function lichen(b, o) {
+  const q = lichens(b, { areole: 13, edge: 3.4, fruits: 0, lobe: 13, uneven: 0.4, fantasy: 0, ...o, level: o.kind === 'map' ? 1 : 2 });
+  return { main: [...q.main, ...(o.kind === 'map' ? [] : q.parts)], sets: q.cells.length ? q.cells.map((r) => [r]) : q.main.map((r) => [r]) };
+}
+function oneShell(b, kind, o) {
+  const s = shell(kind, { ribs: 0, lines: 7, level: 2, wobble: 0.4, fantasy: 0, ...o });
+  const q = placeShell(s, { x: b.x + b.w / 2, y: b.y + b.h / 2, h: Math.min(b.h, b.w / s.width) * 0.84 });
+  // Sneglehuset er fylt omgang for omgang, for omrisset er en spiral
+  const body = kind === 'snail' ? q.cells.map(([r]) => [r]) : q.rim.map((r) => [r]);
+  return { main: q.rim, veins: [...q.ribs, ...q.growth], sets: body };
+}
 
 /** Testbilde: { data, width, height, truth: { lines, rings } }, der tallene er piksler. */
 export function naturalDemo(kind = 'gneiss', width = 840, height = 840) {
@@ -34,9 +59,13 @@ export function naturalDemo(kind = 'gneiss', width = 840, height = 840) {
     own.forEach((v, i) => { if (v) on[i] = 1; });
   }
   const thin = kind === 'marble' ? strokes(big([...got.main, ...got.fine]), W, H, 1.1 * (W / 840)) : null;
+  const ink = o.ink ? strokes(lines, W, H, o.inkW * (W / 840)) : null;
   return paint(`natural-${kind}`, o, W, H, (p, x, y) => {
     const v = Math.max(on[p], thin ? thin[p] * 0.75 : 0);
     const shade = 1 + 0.08 * noise.simplex2(x / 200, y / 200) + (o.cloud ?? 0.03) * noise.simplex2(x / 12, y / 12);
-    return o.light.map((c, i) => (c * (1 - v) + o.dark[i] * v) * shade);
+    return o.light.map((c, i) => {
+      const base = c * (1 - v) + o.dark[i] * v;
+      return (ink ? base * (1 - ink[p]) + o.ink[i] * ink[p] : base) * shade;
+    });
   }, { lines, rings: sets });
 }

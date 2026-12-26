@@ -76,6 +76,9 @@ export const OWN_FILLS = {
   cobbles: plain('stoneFill', 'stoneFillSpacingMm', 'stoneFillAngleDeg'),
   stone: plain('rockFill', 'rockFillSpacingMm', 'rockFillAngleDeg'),
   water: plain('waterFill', 'waterFillSpacingMm', 'waterFillAngleDeg'),
+  beetleTracks: plain('trackFill', 'trackFillSpacingMm', 'trackFillAngleDeg'),
+  lichen: plain('lichenFill', 'lichenFillSpacingMm', 'lichenFillAngleDeg'),
+  shells: plain('shellFill', 'shellFillSpacingMm', 'shellFillAngleDeg'),
   cones: plain('coneFill', 'coneFillSpacingMm', 'coneFillAngleDeg'),
   seedHeads: plain('seedFill', 'seedFillSpacingMm', 'seedFillAngleDeg'),
   wood: {

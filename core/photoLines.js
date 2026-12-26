@@ -8,13 +8,13 @@ import { photoPlace } from './photoPlace.js';
 import { length, simplify } from './polyline.js';
 import { readVeins } from './veinPhoto.js';
 
-/** share: hvor stor del av arket fotoet får (null = vanlig plassering). kind: hva som leses, til info-boksen. solid: se readVeins. */
-export function readLines(p, b, img, { share = null, kind, solid = false, progress }) {
+/** share: hvor stor del av arket fotoet får (null = vanlig plassering). kind: hva som leses, til info-boksen. solid, joined: se readVeins. */
+export function readLines(p, b, img, { share = null, kind, solid = false, joined = false, progress }) {
   const { width: W, height: H } = img;
   const level = Number(p.detail);
   const place = photoPlace(img, b, share);
   const { perPx } = place;
-  const got = readVeins(['r', 'g', 'b'].map((c) => img.grids.raw(c)), img.grids.raw('grey'), W, H, { sensitivity: p.sensitivity, finePx: p.finePx, tone: p.tone, area: p.area, solid, minPx: Math.max(4, p.minLengthMm / perPx) });
+  const got = readVeins(['r', 'g', 'b'].map((c) => img.grids.raw(c)), img.grids.raw('grey'), W, H, { sensitivity: p.sensitivity, finePx: p.finePx, tone: p.tone, area: p.area, solid, joined, minPx: Math.max(4, p.minLengthMm / perPx) });
   progress?.(0.7);
   const toLine = (pts) => simplify(pts.map((q) => place.toMm(...q)), 0.04);
   const pick = (lo, hi) => got.lines.filter((l) => l.strength > lo && l.strength <= hi).map((l) => toLine(l.pts));

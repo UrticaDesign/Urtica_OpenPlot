@@ -81,6 +81,27 @@ export const ALGO_CREDITS = {
     ['Joseph A. Shaw (NOAA): «Glittering Light on Water» (1999). Fakta: hver bølge speiler lyset i sin egen retning, så lyset strekkes ut når sola står lavt.', 'https://psl.noaa.gov/outreach/education/science/glitter'],
     ['Atmospheric Optics: lysmønstre på havbunnen. Fakta: bølgene virker som linser, og lyslinjene ligger der strålene begynner å krysse hverandre.', 'https://atoptics.co.uk/fz776.htm'],
   ],
+  beetleTracks: [
+    ['Paal Krokene og Bjørn Økland i Nibio: granbarkbillen (2018). Fakta: hannen parer seg med to eller tre hunner, og hver hunn gnager sin egen morgang.', 'https://nibio.no/tema/skog/skoghelse/granbarkbillen'],
+    ['Anne Sverdrup-Thygeson i Store norske leksikon: barkbiller (larvegangene blir bredere når larvene vokser)', 'https://snl.no/barkbiller'],
+    ['Alf Bakke i Store norske leksikon: margborere (gang som en spaserstokk, og gang som en måke i flukt)', 'https://snl.no/margborere'],
+    ['A. Kolk og J. R. Starzyk: «The Atlas of Forest Insect Pests» (1996). Fakta: sekstannet barkbille har tre til åtte ganger som en stjerne.', 'https://wiki.bugwood.org/Archive:Atlas/Pityogenes_chalcographus'],
+    ['Universitetet i Ljubljana, Scolytinae: bjørkesplintborer (én gang på langs med runde lufthull, og lange larveganger)', 'https://scolytinae.bf.uni-lj.si/en/32-07-scolytus-ratzeburgii-e-w-janson-1856/'],
+    ['UWM Field Station, Bug of the Week: European elm bark beetle (rett gang langs fibrene, med ett egg i hvert hakk)', 'https://uwm.edu/field-station/bug-of-the-week/european-elm-bark-beetle/'],
+  ],
+  lichen: [
+    ['Wikipedia: Rhizocarpon geographicum (kartlav). Fakta: små kantete ruter, svart kant rundt hver flekk og små svarte frukter.', 'https://en.wikipedia.org/wiki/Rhizocarpon_geographicum'],
+    ['Alberta Lichens (Open Education Alberta): Arctoparmelia (ringlav med smale fliker i ringer utenfor hverandre)', 'https://pressbooks.openeducationalberta.ca/albertalichens/?p=480'],
+    ['Heather Paul og Sue Knight i British Lichen Society: Xanthoria parietina (messinglav, med brede fliker og flest skåler mot midten)', 'https://britishlichensociety.org.uk/resources/species-accounts/xanthoria-parietina'],
+  ],
+  shells: [
+    ['Johnson, Fogel og Lambert: «Growth and morphogenesis of the gastropod shell» (PNAS, 2019). Fakta: Raups tre mål for hvordan et sneglehus vokser.', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6452709'],
+    ['Lauritz S. Sømme i Store norske leksikon: stort kamskjell (15 til 17 brede folder med fine ribber)', 'https://snl.no/stort_kamskjell'],
+    ['Lauritz S. Sømme i Store norske leksikon: hjerteskjell (kraftige ribber ut fra toppen)', 'https://snl.no/hjerteskjell'],
+    ['Olwen Ager i MarLIN: Buccinum undatum (kongsnegl, 7–8 omganger, den siste er størst)', 'https://www.marlin.ac.uk/species/detail/1560'],
+    ['Angus Jackson i MarLIN: Littorina littorea (strandsnegl, 5–6 omganger og spiss topp)', 'https://www.marlin.ac.uk/species/detail/1328'],
+    ['Cybele Tamulonis i Science Friday: nautilskall og det gylne snitt. Fakta: målte skall passer ikke med det gylne snitt.', 'https://www.sciencefriday.com/educational-resources/nautilus-shell-golden-ratio/'],
+  ],
   cones: [
     ['Veronika Fierz: «Aberrant phyllotactic patterns in cones of some conifers: a quantitative study» (Acta Societatis Botanicorum Poloniae, 2015). Fakta: 8 og 13 spiraler hos svartfuru, 5 og 8 hos lerk.', 'https://agro.icm.edu.pl/agro/element/bwmeta1.element.agro-4d7b7f2a-dafe-4381-afd5-b51fc33de3f4/c/4689-11788-1-PB_261_265.pdf'],
     ['Dawson, Vincent og Rocca: «How pine cones open» (Nature, 1997). Fakta: skjellene åpner seg i tørt vær og lukker seg når det er fuktig.', 'https://link.springer.com/article/10.1038/37745'],

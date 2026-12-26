@@ -12,9 +12,9 @@ import { divide } from './woodFiction.js';
 
 export const surfaceGrows = (p) => p.source === 'photo' && (p.fiction ?? 'none') !== 'none';
 
-/** gap: bredden på sprekken eller fugen (mm), til de lukkede feltene. minSize: minste felt (mm). */
-export function readSurface(p, b, img, { kind, gap, minSize, cells: wantCells, progress }) {
-  const got = readLines(p, b, img, { share: surfaceGrows(p) ? p.photoPct / 100 : null, kind, solid: true, progress });
+/** gap: bredden på sprekken eller fugen (mm), til de lukkede feltene. minSize: minste felt (mm). joined: se subjectMask. */
+export function readSurface(p, b, img, { kind, gap, minSize, cells: wantCells, joined = false, progress }) {
+  const got = readLines(p, b, img, { share: surfaceGrows(p) ? p.photoPct / 100 : null, kind, solid: true, joined, progress });
   const { place } = got;
   if (got.rims.length) for (const k of ['main', 'side', 'fine']) got[k] = awayFrom(got[k], got.rims, place.perPx * 9);
   got.fine = dropEchoes(got.fine, [...got.main, ...got.side], place.perPx * 9);

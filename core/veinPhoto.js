@@ -11,9 +11,10 @@ import { divide } from './woodFiction.js';
 
 /**
  * Motivet mot en jevn bakgrunn. Fyller motivet nesten hele kanten av bildet, regnes hele bildet som motiv.
+ * joined: deler som bare er skilt av en smal, mørk linje, hører til samme motiv (omgangene i et sneglehus).
  * @returns {{mask: Uint8Array, whole: boolean}}
  */
-export function subjectMask(channels, W, H, area = 'auto') {
+export function subjectMask(channels, W, H, area = 'auto', joined = false) {
   const all = { mask: new Uint8Array(W * H).fill(1), whole: true };
   if (area === 'whole') return all;
   const edge = [];
@@ -36,7 +37,14 @@ export function subjectMask(channels, W, H, area = 'auto') {
   // Er kanten av bildet ujevn, er den ikke bakgrunn
   const spread = edge.map((i) => d[i]).sort((a, b) => a - b)[Math.floor(edge.length * 0.7)];
   if (area === 'auto' && (spread > 0.09 || share < 0.06 || share > 0.97 || rim > 0.35 || top < 0.06)) return all;
-  const { label, sizes } = regions(mask, W, H, 1);
+  let body = mask;
+  if (joined) {
+    const parts = regions(mask, W, H, 1);
+    const least = Math.max(...parts.sizes) * 0.003;
+    const away = distanceTo((i) => mask[i] === 1 && parts.sizes[parts.label[i]] > least, W, H);
+    body = Uint8Array.from(away, (q) => (q <= Math.min(W, H) * 0.008 ? 1 : 0));
+  }
+  const { label, sizes } = regions(body, W, H, 1);
   const main = sizes.indexOf(sizes.reduce((m, v) => Math.max(m, v), 0));
   if (main < 0) return all;
   mask = Uint8Array.from(label, (l, i) => (mask[i] && l === main ? 1 : 0));
@@ -93,11 +101,11 @@ export function closeMask(mask, W, H, share = 0.025) {
 /**
  * @param {object} o  sensitivity 0–1, finePx (tykkelsen på de fineste linjene), tone 'auto' | 'dark' | 'light',
  *   area ('auto', 'subject' = motiv mot bakgrunn, 'whole' = hele bildet), minPx (korteste linje),
- *   solid (motivet er helt: sprekker inn fra kanten og hull tettes)
+ *   solid (motivet er helt: sprekker inn fra kanten og hull tettes), joined (se subjectMask)
  * @returns {{mask, whole, dark, clarity, lines: Array<{pts, strength}>}}  strength 0–1, der 1 er den kraftigste
  */
-export function readVeins(channels, lum, W, H, { sensitivity = 0.5, finePx = 2, tone = 'auto', area = 'auto', minPx = 8, solid = false } = {}) {
-  const { mask: found, whole } = subjectMask(channels, W, H, area);
+export function readVeins(channels, lum, W, H, { sensitivity = 0.5, finePx = 2, tone = 'auto', area = 'auto', minPx = 8, solid = false, joined = false } = {}) {
+  const { mask: found, whole } = subjectMask(channels, W, H, area, joined);
   const mask = solid && !whole ? closeMask(found, W, H) : found;
   const flat = levelOut(lum, mask, W, H);
   // Er nervene lysere eller mørkere enn bladet? De smale stripene i den ene retningen er tydeligst.
