@@ -44,7 +44,7 @@ The explanations are closed from the start. Press the “?” next to the name o
 
 ### Find the right algorithm {#finn}
 
-The theme buttons [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] and [[Maling, tekst og verktøy]] make the list shorter. You can also search by name or by what the algorithm does. A short description is shown below the list. [All the algorithms](#alle) are shown with example pictures at the back of this guide.
+The theme buttons [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] and [[Maling, tekst og verktøy]] make the list shorter. You can also search by name or by what the algorithm does. A short description is shown below the list. [All the algorithms](#alle) are shown together, with example pictures.
 
 | You want | Try |
 |---|---|

@@ -207,6 +207,15 @@ node tools/build-guide.mjs                              # PDF-ene i assets/guide
 node tools/build-sw.mjs                                 # til slutt, som ved alle endringer
 ```
 
+### Wikien
+
+Sidene i wikien lages fra `docs/guide/<språk>.md` og startsidene i `docs/wiki`. Endringer gjøres der, ikke i wikien.
+
+```bash
+git clone https://github.com/UrticaDesign/Urtica_OpenPlot.wiki.git ../wiki
+node tools/build-wiki.mjs ../wiki                       # og deretter commit og push i ../wiki
+```
+
 ### Bygge offline-filen
 
 ```bash

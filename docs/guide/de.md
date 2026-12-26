@@ -44,7 +44,7 @@ Die Erklärungen sind zu Beginn geschlossen. Drücke auf „?“ neben dem Namen
 
 ### Den richtigen Algorithmus finden {#finn}
 
-Die Themenknöpfe [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] und [[Maling, tekst og verktøy]] machen die Liste kürzer. Du kannst auch nach dem Namen suchen oder nach dem, was der Algorithmus macht. Unter der Liste steht eine kurze Beschreibung. [Alle Algorithmen](#alle) sind hinten in der Anleitung mit Beispielbildern zu sehen.
+Die Themenknöpfe [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] und [[Maling, tekst og verktøy]] machen die Liste kürzer. Du kannst auch nach dem Namen suchen oder nach dem, was der Algorithmus macht. Unter der Liste steht eine kurze Beschreibung. [Alle Algorithmen](#alle) sind zusammen mit Beispielbildern zu sehen.
 
 | Du möchtest | Probiere |
 |---|---|

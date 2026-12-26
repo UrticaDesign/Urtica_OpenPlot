@@ -44,7 +44,7 @@ Forklaringerne er lukket fra start. Tryk på »?« ved navnet på en indstilling
 
 ### Find den rigtige algoritme {#finn}
 
-Temaknapperne [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] og [[Maling, tekst og verktøy]] gør listen kortere. Du kan også søge på navn eller på det, algoritmen gør. Under listen står en kort beskrivelse. [Alle algoritmerne](#alle) vises med eksempelbilleder bagest i vejledningen.
+Temaknapperne [[Mønstre]], [[Natur og flyt]], [[Bilde]], [[Kart]] og [[Maling, tekst og verktøy]] gør listen kortere. Du kan også søge på navn eller på det, algoritmen gør. Under listen står en kort beskrivelse. [Alle algoritmerne](#alle) vises samlet, med eksempelbilleder.
 
 | Du vil have | Prøv |
 |---|---|
