@@ -59,6 +59,8 @@ The theme buttons [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]
 | A spider web, with or without dew | [[gen:spiderWeb]] |
 | A leaf with all its veins | [[gen:leafVeins]] |
 | Dry plants, umbels and seed capsules | [[gen:seedHeads]] |
+| Slices of onion and red cabbage | [[gen:bulbCut]] |
+| Cones with spirals | [[gen:cones]] |
 | A photo as a drawing | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | A map of a place you know | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Text, a letter or a card | [[gen:textFrame]] |
@@ -104,6 +106,8 @@ Each layer gets its own layer number in the file and can be plotted with its own
 - **[[gen:spiderWeb]]:** Choose [[Art]], and the web is drawn the way that spider builds it. [[Duggdråper]] puts dew on the threads in its own layer, and [[Vind og slitasje]] makes holes. [[Fra virkelighet til fantasi (%)]] turns the web into arcs, a flower, a star or a swirl. With [[Nettet kommer fra]] set to a photo, spokes, capture thread and drops are read from your own picture. Take it straight from the front against a dark background.
 - **[[gen:leafVeins]]:** [[Detaljnivå]] decides whether only the main vein is drawn, or also the side veins, the cross veins and the fine net. Several leaves can lie in rows, scattered, in a wreath or on a twig. With [[Bladet kommer fra]] set to a photo, the veins are read from your own leaf. Hold the leaf against the light when you take the picture.
 - **[[gen:seedHeads]]:** Choose [[Art]] and [[Antall planter]], and let [[Vind]] bend them. The stems are single lines, while seeds and capsules are closed shapes that can be filled. [[Dråper]] puts dew or rime on the ends. Your own photos work best against a bright sky or snow.
+- **[[gen:bulbCut]]:** Choose [[Snitt]]: red cabbage, onion or leek, cut lengthwise or crosswise. [[Folder (%)]] controls how much the leaves crinkle, and [[Vekstpunkter i løken]] gives several shoots with rings around each. If the ink runs together, raise [[Minste avstand mellom linjene (mm)]]. With [[Snittet kommer fra]] set to a photo, the layers are read from your own cut. Wipe off the moisture and take the picture straight from above.
+- **[[gen:cones]]:** Choose [[Art]] and drag [[Hvor åpen kongla er (%)]]. With 90° in [[Se kongla fra (0° = siden, 90° = stilken)]] you see the scales as a rosette. [[Tegn spiralene]] shows the crossing spirals, for example 8 one way and 13 the other. [[Fyll i skjellene]] can fill every other spiral. Your own photos work best with one cone against a calm background.
 - **[[gen:harmonograph]]:** Small changes in the tuning give completely new figures.
 - **[[gen:landscape]] and the other fictional worlds:** Change the seed until you like the place. Then adjust the details.
 - **[[gen:physarum]] and [[gen:reactionDiffusion]]:** These take a while to calculate. Find the look with low detail, and increase the detail at the end.

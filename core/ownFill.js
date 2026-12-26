@@ -71,6 +71,8 @@ export const OWN_FILLS = {
   },
   treeCrown: plain('treeFill', 'treeFillSpacingMm', 'treeFillAngleDeg'),
   leafVeins: plain('leafFill', 'leafFillSpacingMm', 'leafFillAngleDeg'),
+  bulbCut: plain('cutFill', 'cutFillSpacingMm', 'cutFillAngleDeg'),
+  cones: plain('coneFill', 'coneFillSpacingMm', 'coneFillAngleDeg'),
   seedHeads: plain('seedFill', 'seedFillSpacingMm', 'seedFillAngleDeg'),
   wood: {
     on: (p) => p.interpretation === 'creative',

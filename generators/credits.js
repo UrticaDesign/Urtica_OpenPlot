@@ -54,6 +54,14 @@ export const ALGO_CREDITS = {
     ['Bruno Jobard og Wilfrid Lefer: «Creating Evenly-Spaced Streamlines of Arbitrary Density» (1997). Metodeidé for jevne linjer langs fibrene. Koden er skrevet på nytt.', 'https://doi.org/10.1007/978-3-7091-6876-9_5'],
     ['Inigo Quilez: domenevridning (domain warping)', 'https://iquilezles.org/articles/warp/'],
   ],
+  bulbCut: [
+    ['Universitetet i Oslo, Institutt for biovitenskap: løk (løkskive, saftige skjell, tørre ytterskjell og knopper)', 'https://www.mn.uio.no/ibv/tjenester/kunnskap/plantefys/leksikon/l/loek.html'],
+    ['Liu, Alemán-Báez, Visser og Bonnema i «Plants» (2024): hvordan kålhoder dannes. Fakta: bladene legger seg over hverandre rundt skuddet og har bred midtnerve.', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10934306'],
+  ],
+  cones: [
+    ['Veronika Fierz: «Aberrant phyllotactic patterns in cones of some conifers: a quantitative study» (Acta Societatis Botanicorum Poloniae, 2015). Fakta: 8 og 13 spiraler hos svartfuru, 5 og 8 hos lerk.', 'https://agro.icm.edu.pl/agro/element/bwmeta1.element.agro-4d7b7f2a-dafe-4381-afd5-b51fc33de3f4/c/4689-11788-1-PB_261_265.pdf'],
+    ['Dawson, Vincent og Rocca: «How pine cones open» (Nature, 1997). Fakta: skjellene åpner seg i tørt vær og lukker seg når det er fuktig.', 'https://link.springer.com/article/10.1038/37745'],
+  ],
   leafVeins: [
     ['Beatrice Helgheim i Store norske leksikon: bladnerver (fjærnervet, håndnervet og buenervet)', 'https://snl.no/bladnerver'],
     ['Adam Runions med flere: «Modeling and visualization of leaf venation patterns» (2005). Fakta: åpne og lukkede nettverk av nerver.', 'https://www.algorithmicbotany.org/papers/venation.sig2005.html'],

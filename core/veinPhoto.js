@@ -65,13 +65,40 @@ function levelOut(lum, mask, W, H) {
   return out;
 }
 
+/** Tetter hull og smale åpninger i motivet, så lyse partier nær kanten ikke regnes som bakgrunn. */
+export function closeMask(mask, W, H, share = 0.025) {
+  const r = Math.min(W, H) * share;
+  const wide = distanceTo((i) => mask[i] === 1, W, H);
+  const back = distanceTo((i) => wide[i] > r, W, H);
+  const out = Uint8Array.from(back, (v) => (v > r ? 1 : 0));
+  // Bakgrunnen er bare det som henger sammen med kanten av bildet
+  const seen = new Uint8Array(W * H);
+  const stack = [];
+  const go = (i) => {
+    if (!seen[i] && !out[i]) (seen[i] = 1), stack.push(i);
+  };
+  for (let x = 0; x < W; x++) go(x), go((H - 1) * W + x);
+  for (let y = 0; y < H; y++) go(y * W), go(y * W + W - 1);
+  while (stack.length) {
+    const i = stack.pop();
+    const x = i % W;
+    if (x > 0) go(i - 1);
+    if (x < W - 1) go(i + 1);
+    if (i >= W) go(i - W);
+    if (i < W * (H - 1)) go(i + W);
+  }
+  return seen.map((v) => 1 - v);
+}
+
 /**
  * @param {object} o  sensitivity 0–1, finePx (tykkelsen på de fineste linjene), tone 'auto' | 'dark' | 'light',
- *   area ('auto', 'subject' = motiv mot bakgrunn, 'whole' = hele bildet), minPx (korteste linje)
+ *   area ('auto', 'subject' = motiv mot bakgrunn, 'whole' = hele bildet), minPx (korteste linje),
+ *   solid (motivet er helt: sprekker inn fra kanten og hull tettes)
  * @returns {{mask, whole, dark, clarity, lines: Array<{pts, strength}>}}  strength 0–1, der 1 er den kraftigste
  */
-export function readVeins(channels, lum, W, H, { sensitivity = 0.5, finePx = 2, tone = 'auto', area = 'auto', minPx = 8 } = {}) {
-  const { mask, whole } = subjectMask(channels, W, H, area);
+export function readVeins(channels, lum, W, H, { sensitivity = 0.5, finePx = 2, tone = 'auto', area = 'auto', minPx = 8, solid = false } = {}) {
+  const { mask: found, whole } = subjectMask(channels, W, H, area);
+  const mask = solid && !whole ? closeMask(found, W, H) : found;
   const flat = levelOut(lum, mask, W, H);
   // Er nervene lysere eller mørkere enn bladet? De smale stripene i den ene retningen er tydeligst.
   const wide = gaussianBlur(flat, W, H, finePx * 5);

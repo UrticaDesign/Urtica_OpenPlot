@@ -59,6 +59,8 @@ Die Themenknöpfe [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]
 | Ein Spinnennetz, mit oder ohne Tau | [[gen:spiderWeb]] |
 | Ein Blatt mit allen Adern | [[gen:leafVeins]] |
 | Trockene Pflanzen, Dolden und Samenkapseln | [[gen:seedHeads]] |
+| Scheiben von Zwiebel und Rotkohl | [[gen:bulbCut]] |
+| Zapfen mit Spiralen | [[gen:cones]] |
 | Ein Foto als Zeichnung | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | Eine Karte von einem Ort, den du kennst | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Text, Brief oder Karte | [[gen:textFrame]] |
@@ -104,6 +106,8 @@ Jede Ebene bekommt in der Datei eine eigene Ebenennummer und kann mit einem eige
 - **[[gen:spiderWeb]]:** Wähle [[Art]], dann wird das Netz so gezeichnet, wie diese Spinne es baut. [[Duggdråper]] setzt Tau in einer eigenen Ebene auf die Fäden, und [[Vind og slitasje]] macht Löcher. [[Fra virkelighet til fantasi (%)]] macht aus dem Netz Bögen, eine Blume, einen Stern oder einen Wirbel. Steht [[Nettet kommer fra]] auf Foto, werden Speichen, Fangfaden und Tropfen aus deinem eigenen Bild gelesen. Fotografiere direkt von vorn vor dunklem Hintergrund.
 - **[[gen:leafVeins]]:** [[Detaljnivå]] bestimmt, ob nur die Hauptader gezeichnet wird oder auch die Seitenadern, die Queradern und das feine Netz. Mehrere Blätter können in Reihen, verstreut, in einem Kranz oder an einem Zweig liegen. Steht [[Bladet kommer fra]] auf Foto, werden die Adern deines eigenen Blattes gelesen. Halte das Blatt beim Fotografieren gegen das Licht.
 - **[[gen:seedHeads]]:** Wähle [[Art]] und [[Antall planter]], und lass sie vom [[Vind]] biegen. Die Stängel sind einfache Linien, Samen und Kapseln sind geschlossene Formen, die gefüllt werden können. [[Dråper]] setzt Tau oder Raureif auf die Enden. Eigene Fotos funktionieren am besten vor hellem Himmel oder Schnee.
+- **[[gen:bulbCut]]:** Wähle [[Snitt]]: Rotkohl, Zwiebel oder Lauch, längs oder quer geschnitten. [[Folder (%)]] steuert, wie stark sich die Blätter kräuseln, und [[Vekstpunkter i løken]] gibt mehrere Triebe mit Ringen um jeden. Läuft die Tinte zusammen, erhöhe [[Minste avstand mellom linjene (mm)]]. Kommt der Schnitt aus einem Foto ([[Snittet kommer fra]]), werden die Schichten deines eigenen Schnitts gelesen. Wische die Feuchtigkeit ab und fotografiere gerade von oben.
+- **[[gen:cones]]:** Wähle [[Art]] und ziehe an [[Hvor åpen kongla er (%)]]. Mit 90° bei [[Se kongla fra (0° = siden, 90° = stilken)]] siehst du die Schuppen als Rosette. [[Tegn spiralene]] zeigt die kreuzenden Spiralen, zum Beispiel 8 in die eine und 13 in die andere Richtung. [[Fyll i skjellene]] kann jede zweite Spirale füllen. Eigene Fotos gelingen am besten mit einem Zapfen vor ruhigem Hintergrund.
 - **[[gen:harmonograph]]:** Kleine Änderungen an der Stimmung ergeben ganz neue Figuren.
 - **[[gen:landscape]] und die anderen erfundenen Welten:** Wechsle den Seed, bis dir der Ort gefällt. Danach passt du die Details an.
 - **[[gen:physarum]] und [[gen:reactionDiffusion]]:** Rechnen lange. Finde den Ausdruck mit wenig Details, und erhöhe die Details zum Schluss.
