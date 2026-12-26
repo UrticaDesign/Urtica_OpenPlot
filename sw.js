@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = '4a42a4f8f600';
+const VERSION = '5c1fae1d123e';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
@@ -43,6 +43,7 @@ const FILES = ["./",
   "core/endgrainDemo.js",
   "core/exhibit.js",
   "core/exporters.js",
+  "core/feathers.js",
   "core/fillEngine.js",
   "core/fold.js",
   "core/fontOutline.js",
@@ -207,6 +208,7 @@ const FILES = ["./",
   "generators/enso.js",
   "generators/epicycles.js",
   "generators/fantasyMap.js",
+  "generators/feathers.js",
   "generators/fieldLines.js",
   "generators/figureGround.js",
   "generators/flowField.js",

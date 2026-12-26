@@ -448,6 +448,7 @@ export const IMAGE_NEEDS = {
   beetleTracks: 'Beste bilde: innsiden av barken eller veden under, tatt rett mot flaten i lavt lys fra siden.',
   lichen: 'Beste bilde: stein med lav, tatt rett mot flaten i jevnt lys. Tørr lav skiller seg best fra steinen.',
   shells: 'Beste bilde: ett skjell mot en rolig bakgrunn, i lavt lys fra siden, så ribbene kaster skygge.',
+  feathers: 'Beste bilde: én fjær mot en rolig bakgrunn med en annen farge, tatt rett ovenfra i jevnt lys.',
   cones: 'Beste bilde: én kongle mot en rolig bakgrunn, i jevnt lys, tatt rett fra siden eller rett på stilken.',
   leafVeins: 'Beste bilde: ett blad holdt mot lyset, rett forfra, eller lagt på et lysbord eller hvitt papir.',
   seedHeads: 'Beste bilde: tørre planter mot lys himmel eller snø, skarpt og uten rot bak.',

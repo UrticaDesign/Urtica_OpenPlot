@@ -1,8 +1,9 @@
 // core/naturalDemo.js
-// Testbilder av stein, vann, barkbillespor, lav og skjell, regnet ut av programmet selv (ingen foto, ingen kilder å klarere). Fasiten følger med.
+// Testbilder av stein, vann, barkbillespor, lav, skjell og fjær, regnet ut av programmet selv (ingen foto, ingen kilder å klarere). Fasiten følger med.
 
 import { beetleTracks } from './beetleTracks.js';
 import { paint, strokes } from './cutDemo.js';
+import { feather, placeFeather } from './feathers.js';
 import { fillMask } from './leafDemo.js';
 import { lichens } from './lichens.js';
 import { createNoise } from './noise.js';
@@ -23,6 +24,8 @@ export const NATURAL_DEMOS = {
   leafLichen: { seed: 3, light: [92, 90, 88], dark: [214, 164, 60], ink: [104, 74, 24], inkW: 1.5, grain: 8, draw: (b, o) => lichen(b, { kind: 'leafy', size: 70, cover: 0.9, ...o }), shapes: 'sets' },
   scallop: { seed: 2, light: [66, 78, 84], dark: [228, 200, 172], ink: [142, 92, 66], inkW: 2.2, grain: 5, draw: (b, o) => oneShell(b, 'scallop', o), shapes: 'sets' },
   snail: { seed: 5, light: [58, 66, 58], dark: [222, 206, 170], ink: [110, 78, 50], inkW: 2.2, grain: 5, draw: (b, o) => oneShell(b, 'snail', o), shapes: 'sets' },
+  owlFeather: { seed: 4, light: [70, 92, 84], dark: [226, 212, 186], ink: [92, 64, 42], inkW: 2, grain: 5, draw: (b, o) => oneFeather(b, 'tawnyowl', o), shapes: 'sets' },
+  peacockFeather: { seed: 3, light: [226, 222, 212], dark: [132, 160, 126], ink: [30, 62, 54], inkW: 2.4, grain: 5, draw: (b, o) => oneFeather(b, 'peacock', o), shapes: 'sets' },
 };
 
 function tracks(b, kind, o) {
@@ -39,6 +42,12 @@ function oneShell(b, kind, o) {
   // Sneglehuset er fylt omgang for omgang, for omrisset er en spiral
   const body = kind === 'snail' ? q.cells.map(([r]) => [r]) : q.rim.map((r) => [r]);
   return { main: q.rim, veins: [...q.ribs, ...q.growth], sets: body };
+}
+
+function oneFeather(b, kind, o) {
+  const loose = kind === 'peacock';
+  const q = placeFeather(feather(kind, { size: b.h * 0.86, level: 2, barbMm: loose ? 3.2 : 1.1, natural: 0.4, ...o }), { x: b.x + b.w / 2, y: b.y + b.h / 2, a: 0.25 });
+  return { main: [...q.main, ...q.dark, ...q.gleam], veins: loose ? q.barbs : q.down, sets: [[q.ring]] };
 }
 
 /** Testbilde: { data, width, height, truth: { lines, rings } }, der tallene er piksler. */

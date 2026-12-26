@@ -80,6 +80,7 @@ export const OWN_FILLS = {
   lichen: plain('lichenFill', 'lichenFillSpacingMm', 'lichenFillAngleDeg'),
   shells: plain('shellFill', 'shellFillSpacingMm', 'shellFillAngleDeg'),
   suminagashi: plain('inkFill', 'inkFillSpacingMm', 'inkFillAngleDeg', { avail: (p) => p.source !== 'motif' }),
+  feathers: plain('featherFill', 'featherFillSpacingMm', 'featherFillAngleDeg'),
   cones: plain('coneFill', 'coneFillSpacingMm', 'coneFillAngleDeg'),
   seedHeads: plain('seedFill', 'seedFillSpacingMm', 'seedFillAngleDeg'),
   wood: {
