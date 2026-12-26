@@ -48,7 +48,7 @@ export const BASIC_FIELDS = {
   lichen: F('source kind detail patchMm coverPct lichenVariation fantasy fiction photoPct sensitivity lichenFill'),
   shells: F('source species detail count arrange shellVariation fantasy fantasyForm shade fiction photoPct sensitivity shellFill'),
   cones: F('source species detail count openPct tiltDeg naturalPct fantasy fiction photoPct sensitivity'),
-  leafVeins: F('source species detail count layout leafVariation fantasy fiction photoPct sensitivity leafFill dew'),
+  leafVeins: F('source species detail count layout leafVariation natural unfold fantasy fantasyForm fiction photoPct sensitivity leafFill'),
   seedHeads: F('source species detail count seedVariation fantasy fiction photoPct threshold thickMm seedFill dew'),
   spiderWeb: F('source species detail count webVariation damage fantasy fantasyForm sensitivity fiction dew'),
   treeCrown: F('source species style detail count treeVariation fantasy fantasyForm addOn threshold fiction leafMm'),

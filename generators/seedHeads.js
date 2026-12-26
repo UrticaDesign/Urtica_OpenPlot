@@ -92,14 +92,30 @@ export const meta = {
   ],
 };
 
-/** Tar bort kapsler og frø som nesten er dekket, sammen med det som er tegnet inni dem og den korte stilken. */
+/** Hvor mange av hodene på en plante som er for mye dekket. Et skjult hovedhode teller mest. */
+const lostHeads = (p, q, covers) => q.units.reduce((sum, u) => sum + (u.shapes.some((i) => tooHidden(p, q.shapes[i], covers)) ? (u.whole ? 10 : 1) : 0), 0);
+
+/** Tar bort kapsler og frø som er for mye dekket, sammen med alt som hører til dem. Gir false når hele planten går. */
 function dropHidden(p, q, covers) {
-  const gone = q.shapes.filter((ring) => tooHidden(p, ring, covers));
-  if (!gone.length) return;
+  const hidden = q.shapes.map((ring) => tooHidden(p, ring, covers));
+  if (!hidden.includes(true)) return true;
+  // Et hode med lokk, striper og stilk er én enhet
+  const [noShape, noLine, inUnit] = [new Set(), new Set(), new Set()];
+  for (const u of q.units) {
+    u.shapes.forEach((i) => inUnit.add(i));
+    if (!u.shapes.some((i) => hidden[i])) continue;
+    if (u.whole) return false;
+    u.shapes.forEach((i) => noShape.add(i));
+    u.lines.forEach((i) => noLine.add(i));
+  }
+  const gone = q.shapes.filter((_, i) => hidden[i] && !inUnit.has(i));
   const within = (pl) => gone.some((ring) => pl.every((pt) => insideRings([ring], pt[0], pt[1])));
-  const holds = (pl) => gone.some((ring) => Math.hypot(pl.at(-1)[0] - ring[0][0], pl.at(-1)[1] - ring[0][1]) < 0.01 && length(pl) < length(ring) * 0.5);
-  q.shapes = q.shapes.filter((ring) => !gone.includes(ring) && !within(ring));
-  q.lines = q.lines.filter((pl) => !within(pl) && !holds(pl));
+  // Stilker og snerp som bare hører til en kapsel som er borte. Hos skjermplanter deler flere frø samme stilk.
+  const meets = (pt) => gone.some((ring) => Math.hypot(pt[0] - ring[0][0], pt[1] - ring[0][1]) < 0.01 || (q.kind !== 'umbel' && (insideRings([ring], ...pt) || ring.some((c) => Math.hypot(pt[0] - c[0], pt[1] - c[1]) < 0.01))));
+  const holds = (pl) => (q.kind === 'umbel' ? gone.some((ring) => Math.hypot(pl.at(-1)[0] - ring[0][0], pl.at(-1)[1] - ring[0][1]) < 0.01 && length(pl) < length(ring) * 0.5) : meets(pl[0]) || meets(pl.at(-1)));
+  q.lines = q.lines.filter((pl, i) => !noLine.has(i) && (q.trunk.includes(i) || (!within(pl) && !holds(pl))));
+  q.shapes = q.shapes.filter((ring, i) => !noShape.has(i) && !gone.includes(ring) && !within(ring));
+  return true;
 }
 
 function drawPlants(p, b) {
@@ -117,7 +133,24 @@ function drawPlants(p, b) {
   // De høyeste står bakerst
   plants.sort((q, r) => q.height - r.height);
   const small = 1 / Math.max(1, n * 0.11) ** 0.45;
-  const grown = plants.map((q, i) => ({ ...q, ...seedHead(q.kind, { at: [b.x + b.w / 2 + q.u * spread, b.y + b.h], height: q.height, lean: p.wind * 0.55 + q.u * 0.35, level: Number(p.detail), head: Math.min(1, (b.w * 1.1) / q.height) * small * (p.headPct / 100) * (1 + fantasy * 0.35), curl: fantasy, rng: createRng(seed + i * 31) }) }));
+  const grow = (q, i) => ({ ...q, ...seedHead(q.kind, { at: [b.x + b.w / 2 + q.u * spread, b.y + b.h], height: q.height, lean: p.wind * 0.55 + q.u * 0.35, level: Number(p.detail), head: Math.min(1, (b.w * 1.1) / q.height) * small * (p.headPct / 100) * (1 + fantasy * 0.35), curl: fantasy, rng: createRng(seed + i * 31) }) });
+  // Store hoder som ville blitt skjult av en plante foran, får en ny plass i nærheten
+  const taken = [];
+  const feet = [];
+  const grown = plants.map((q, i) => {
+    let best = grow(q, i);
+    const cost = (g) => lostHeads(p, g, taken) + (feet.some((u) => Math.abs(u - g.u) * spread < 2.5) ? 0.5 : 0);
+    let lost = best.units.length && p.overlap === 'clean' ? cost(best) : 0;
+    for (let t = 1; lost && t <= 140; t++) {
+      const far = Math.ceil(t / 2) / 70;
+      const next = grow({ ...q, u: Math.max(-0.54, Math.min(0.54, q.u + (t % 2 ? 1 : -1) * far)), height: q.height * (1 - 0.38 * ((t * 0.618) % 1) * Math.min(1, far * 4)) }, i);
+      const n = cost(next);
+      if (n < lost) [best, lost] = [next, n];
+    }
+    feet.push(best.u);
+    if (lost < 10) taken.push(...[...best.shapes, ...best.fans].map((ring) => ({ ring })));
+    return best;
+  });
   // Hele gruppen skal være med på arket: flytt den sidelengs, og gjør den mindre om det trengs
   let [x0, x1, y0] = [Infinity, -Infinity, Infinity];
   for (const q of grown) for (const pl of [...q.lines, ...q.shapes]) for (const [x, y] of pl) [x0, x1, y0] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y)];
@@ -129,13 +162,14 @@ function drawPlants(p, b) {
     q.lines = q.lines.map((pl) => pl.map(put));
     q.shapes = q.shapes.map((pl) => pl.map(put));
     q.tips = q.tips.map(put);
+    q.fans = q.fans.map((pl) => pl.map(put));
   }
   const out = { lines: [], shapes: [], tips: [] };
   const covers = [];
   for (const q of grown) {
-    dropHidden(p, q, covers);
+    if (!dropHidden(p, q, covers)) continue;
     // Kapsler og frø dekker det som er bak
-    const front = q.shapes.flatMap((ring) => coverOf(p, ring));
+    const front = [...q.shapes, ...q.fans].flatMap((ring) => coverOf(p, ring));
     out.lines.push(...cutAway(q.lines, [...covers, ...(q.kind === 'thistle' || q.kind === 'poppy' || q.kind === 'honesty' || q.kind === 'tansy' ? [] : q.shapes.map((ring) => ({ ring })))], 0.3));
     out.shapes.push(...cutAway(q.shapes, covers, 0.3));
     out.tips.push(...q.tips.filter(([x, y]) => !covers.some((c) => insideRings([c.ring], x, y))));

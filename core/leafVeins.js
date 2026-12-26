@@ -5,8 +5,9 @@
 import { delaunay } from './delaunay.js';
 import { insideRings } from './fillEngine.js';
 import { stitch } from './marchingSquares.js';
-import { length } from './polyline.js';
-import { ribbon } from './woodDetails.js';
+import { length, resample } from './polyline.js';
+import { divide } from './woodFiction.js';
+import { cutAway, ribbon } from './woodDetails.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -34,6 +35,9 @@ export const LEAVES = {
     // Halve bladet: spiss, dal, spiss, dal … fra toppen og ned til stilken
     half: [[0, 1], [0.055, 0.84], [0.17, 0.83], [0.11, 0.56], [0.3, 0.78], [0.33, 0.66], [0.6, 0.72], [0.48, 0.53], [0.66, 0.46], [0.36, 0.33], [0.56, 0.34], [0.5, 0.24], [0.68, 0.16], [0.46, 0.1], [0.45, -0.03], [0.22, 0.01], [0.17, -0.09], [0, 0]],
   },
+  aspen: { width: 0.5, form: bump(0.42, 0.72), pairs: 4, lean: 0.75, curve: 0.5, edge: 'wavy', teeth: 8, tooth: 0.022, stalk: 0.85, base: [1.2] },
+  // Skjev grunn: den ene halvdelen av bladet går lenger ned enn den andre
+  elm: { width: 0.33, form: bump(0.55, 0.72), pairs: 13, lean: 0.8, curve: 0.3, edge: 'double', teeth: 15, tooth: 0.024, stalk: 0.06, heart: 0.13, oneSided: true, base: [1.15] },
   lily: { width: 0.22, form: bump(0.45, 0.95), arcs: 5, edge: 'none', stalk: 0.3 },
 };
 
@@ -44,11 +48,11 @@ function pinnateRim(o, wobble) {
     const pts = [];
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      let w = o.width * o.form(t) * (1 + wobble(t, s) * Math.min(1, t * 4, (1 - t) * 4));
+      let w = o.width * o.form(o.shift ? t ** (1 + s * o.shift * 0.4 + o.shift) : t) * (1 + s * (o.uneven ?? 0)) * (1 + wobble(t, s) * Math.min(1, t * 4, (1 - t) * 4));
       if (o.edge === 'lobed') w *= 1 - o.tooth * (0.5 + 0.5 * Math.cos(TAU * (o.teeth * t ** 0.9 - 0.12 - s * 0.09))) * Math.min(1, (1 - t) * 5) * Math.min(1, t * 6);
       if (o.edge === 'wavy') w += o.tooth * Math.sin(TAU * o.teeth * t) * Math.min(1, t * 6, (1 - t) * 6);
       // Hjerteformet grunn: bladkanten går under festet av stilken
-      const y = t - (o.heart ? o.heart * Math.sin(Math.PI * clamp(t / 0.3, 0, 1)) * (1 - t) : 0);
+      const y = t - (o.heart && (s > 0 || !o.oneSided) ? o.heart * Math.sin(Math.PI * clamp(t / 0.3, 0, 1)) * (1 - t) : 0);
       pts.push([s * w, y]);
     }
     if (o.notch) for (const p of pts) p[1] -= o.notch * Math.max(0, 1 - Math.abs(p[0]) / 0.09) * Math.max(0, (p[1] - 0.7) / 0.3);
@@ -56,7 +60,8 @@ function pinnateRim(o, wobble) {
     // Sagtenner som peker mot spissen: kanten går gradvis ut, og rett inn igjen
     const out = [];
     const saw = (t, k) => (t * k) % 1;
-    const m = o.teeth * 12;
+    let k0 = 1;
+    const m = Math.round(o.teeth * 12);
     for (let i = 0; i <= m; i++) {
       const t = i / m;
       const at = Math.min(n - 1, Math.floor(t * n));
@@ -65,8 +70,9 @@ function pinnateRim(o, wobble) {
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const [nx, ny] = [(s * (b[1] - a[1])) / l, (-s * (b[0] - a[0])) / l];
       const big = saw(t, o.teeth);
-      let d = o.tooth * big;
-      if (o.edge === 'double') d = o.tooth * (big * 0.75 + saw(t, o.teeth * 3) * 0.35);
+      if (o.ragged) k0 = 1 + o.ragged(s, t);
+      let d = o.tooth * k0 * big;
+      if (o.edge === 'double') d = o.tooth * k0 * (big * 0.75 + saw(t, o.teeth * 3) * 0.35);
       d *= Math.min(1, t * 8, (1 - t) * 10);
       // Tannen lener seg framover
       out.push([mix(a[0], b[0], u) + nx * d, mix(a[1], b[1], u) + ny * d + d * 0.6]);
@@ -171,15 +177,35 @@ function areoles(rim, cell, rng) {
  *   gap (minste avstand mellom tverrnerver), teeth (faktor), fantasy 0–1, rng, noise
  * @returns {{rim, stalk, main, side, fine, net, fields}}  alt i bladets mål
  */
-export function makeLeaf({ species, level = 3, sides = 1, cell = 0.03, gap = 0.03, teeth = 1, fantasy = 0, rng, noise }) {
+export function makeLeaf({ species, level = 3, sides = 1, cell = 0.03, gap = 0.03, teeth = 1, fantasy = 0, form = 'curl', natural = 0, rng, noise }) {
   const o = { ...LEAVES[species] };
   o.tooth = (o.tooth ?? 0) * teeth;
   const seed = rng.range(0, 900);
-  const wobble = (t, s) => o.arcs ? 0 : 0.09 * noise.simplex2(seed + s * 7, t * 2.4) + 0.03 * noise.simplex2(seed + 40 + s * 7, t * 9);
-  const rim = o.palm ? palmRim(o, wobble) : pinnateRim(o, wobble);
+  const wobble = (t, s) => (o.arcs ? 0 : 0.09 * noise.simplex2(seed + s * 7, t * 2.4) + 0.03 * noise.simplex2(seed + 40 + s * 7, t * 9)) * (1 + natural * 0.9);
+  // Naturlige ulikheter: to blader av samme art er aldri like
+  const own = (k) => natural * noise.simplex2(seed + 60 + k * 11, 3.7);
+  if (natural > 0) {
+    if (o.width) o.width *= 1 + 0.32 * own(1);
+    o.shift = 0.28 * own(2);
+    o.uneven = 0.14 * own(3);
+    o.lean *= 1 + 0.2 * own(4);
+    o.stalk *= 1 + 0.45 * own(5);
+    if (o.teeth) o.teeth = o.edge === 'lobed' ? o.teeth : Math.max(3, o.teeth * (1 + 0.25 * own(6)));
+    if (o.pairs && o.edge !== 'lobed') o.pairs = Math.max(2, Math.round(o.pairs * (1 + 0.3 * own(7))));
+    o.ragged = (s, t) => natural * 0.8 * noise.simplex2(seed + 90 + s * 5, t * 7);
+    if (o.half) {
+      // Flikene får ulik lengde
+      const base = o.half;
+      const reach = [1, 2, 3].map((k) => 1 + 0.16 * own(10 + k));
+      o.half = base.map(([x, y], i) => { const k = reach[i < 4 ? 0 : i < 9 ? 1 : 2]; return i === 0 || i > 12 ? [x, y] : [x * k, y * k]; });
+    }
+  }
+  let rim = o.palm ? palmRim(o, wobble) : pinnateRim(o, wobble);
+  if (fantasy > 0 && form !== 'curl') rim = strangeRim(rim, form, fantasy * (o.palm || o.edge === 'lobed' ? 0.6 : 1), seed);
+  const roll = form === 'curl' ? fantasy : 0;
   const ring = [rim];
   const inside = (x, y) => insideRings(ring, x, y);
-  const sway = (t) => 0.018 * Math.sin(t * 5 + seed) * t;
+  const sway = (t) => 0.018 * (1 + natural * 2.2) * Math.sin(t * 5 + seed) * t;
 
   // Hovednervene
   const reach = (a) => {
@@ -200,6 +226,13 @@ export function makeLeaf({ species, level = 3, sides = 1, cell = 0.03, gap = 0.0
     const top = o.notch ? 1 - o.notch * 1.4 : 0.99;
     main = [Array.from({ length: 41 }, (_, i) => [sway(i / 40), (i / 40) * top])];
   }
+
+  // En fantasikant kan ligge innenfor enden av hovednerven
+  if (roll !== fantasy) main = main.map((pl) => {
+    let end = pl.length - 1;
+    while (end > 4 && !inside(...pl[end])) end--;
+    return pl.slice(0, end + 1);
+  });
 
   const side = [];
   const fine = [];
@@ -241,7 +274,7 @@ export function makeLeaf({ species, level = 3, sides = 1, cell = 0.03, gap = 0.0
             hit = [s * o.width * o.form(top) * 0.93, top];
           }
           const { at, dir } = along(axis, t);
-          let a = hit ? Math.atan2(hit[1] - at[1], hit[0] - at[0]) - s * 0.1 : dir - s * (lean ?? o.lean * (1.12 - 0.3 * t)) * rng.range(0.95, 1.05);
+          let a = hit ? Math.atan2(hit[1] - at[1], hit[0] - at[0]) - s * 0.1 : dir - s * (lean ?? o.lean * (1.12 - 0.3 * t)) * rng.range(0.95, 1.05) * (1 + natural * 0.16 * noise.simplex2(seed + 120 + s * 9, t * 3 + m));
           const step = 0.008;
           const pl = [at];
           let [x, y] = at;
@@ -260,16 +293,16 @@ export function makeLeaf({ species, level = 3, sides = 1, cell = 0.03, gap = 0.0
           row.push({ t, pl });
         }
         const air = row.length > 1 ? (own * 0.84) / row.length : half;
-        if (fantasy > 0) for (const v of row) {
+        if (roll > 0) for (const v of row) {
           // Fra virkelighet til fantasi: enden av sidenerven ruller seg sammen
-          const keep = Math.max(4, Math.round(v.pl.length * (1 - 0.42 * fantasy)));
+          const keep = Math.max(4, Math.round(v.pl.length * (1 - 0.42 * roll)));
           const l = length(v.pl);
           v.pl = v.pl.slice(0, keep);
           const [p, q] = [v.pl.at(-2), v.pl.at(-1)];
           let a = Math.atan2(q[1] - p[1], q[0] - p[0]);
-          let r = Math.min(air * 0.42, l * 0.2) * (0.6 + 0.4 * fantasy);
+          let r = Math.min(air * 0.42, l * 0.2) * (0.6 + 0.4 * roll);
           let [x, y] = q;
-          const turns = 1 + fantasy * 1.2;
+          const turns = 1 + roll * 1.2;
           const n = Math.round(turns * 22);
           const shrink = (0.12) ** (1 / n);
           for (let i = 0; i < n; i++) {
@@ -284,11 +317,11 @@ export function makeLeaf({ species, level = 3, sides = 1, cell = 0.03, gap = 0.0
         if (level > 1) side.push(...row.map((v) => v.pl));
         for (let k = 0; k + 1 < row.length; k++) {
           const [a, b] = [row[k], row[k + 1]];
-          if (fantasy < 0.02) fields.push({ side: s, k, m, ring: [...Array.from({ length: 9 }, (_, i) => along(axis, mix(a.t, b.t, i / 8)).at), ...b.pl, ...rimBetween(rim, b.pl.at(-1), a.pl.at(-1)), ...[...a.pl].reverse()] });
-          if (level < 3 || fantasy > 0.6) continue;
+          if (roll < 0.02) fields.push({ side: s, k, m, ring: [...Array.from({ length: 9 }, (_, i) => along(axis, mix(a.t, b.t, i / 8)).at), ...b.pl, ...rimBetween(rim, b.pl.at(-1), a.pl.at(-1)), ...[...a.pl].reverse()] });
+          if (level < 3 || roll > 0.6) continue;
           // Tverrnerver som sprosser i en stige mellom to sidenerver
           const [la, lb] = [length(a.pl), length(b.pl)];
-          const far = la * (1 - fantasy * 0.6) * 0.97;
+          const far = la * (1 - roll * 0.6) * 0.97;
           const shift = Math.min(own * (b.t - a.t) * Math.cos(o.lean) * 0.8, 0.12);
           for (let d = gap * rng.range(0.5, 1.2); d < far; d += gap * rng.range(0.75, 1.3)) {
             const p = along(a.pl, d / la).at;
@@ -308,8 +341,9 @@ export function makeLeaf({ species, level = 3, sides = 1, cell = 0.03, gap = 0.0
       }
     });
   }
-  // Hos blader med fliker kan tverrnervene krysse en bukt i kanten
-  if (o.edge === 'lobed') {
+  // Hos blader med fliker eller fantasikant kan nervene krysse en bukt i kanten
+  if (o.arcs && roll !== fantasy) side.splice(0, side.length, ...divide(side, inside, 0.004).yes);
+  if (o.edge === 'lobed' || roll !== fantasy || natural) {
     const kept = fine.filter((pl) => pl.every((q) => inside(...q)));
     fine.length = 0;
     fine.push(...kept);
@@ -319,7 +353,50 @@ export function makeLeaf({ species, level = 3, sides = 1, cell = 0.03, gap = 0.0
     const t = i / 12;
     return [Math.sin(t * 2) * o.stalk * 0.12 * Math.sin(seed), -t * o.stalk];
   }).reverse();
-  return { rim, stalk, main, side, fine, net, fields };
+  return { rim, rims: [rim], rimLines: [rim], parts: [{ ring: rim, veins: [...main, ...side] }], stalk, main, side, fine, net, spores: [], fields };
+}
+
+/** Fantasikant: pigger, krusninger eller dype fliker lagt på omrisset av et vanlig blad. */
+function strangeRim(rim, form, amount, seed) {
+  const all = length(rim);
+  const count = { spikes: 24, frill: 34, lobes: 13 }[form];
+  const deep = { spikes: 0.1, frill: 0.05, lobes: 0.13 }[form] * amount;
+  const pts = resample(rim, all / 900);
+  let run = 0;
+  return unloop(pts.map((q, i) => {
+    const [a, b] = [pts[Math.max(0, i - 7)], pts[Math.min(pts.length - 1, i + 7)]];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    if (i) run += Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]);
+    const u = (run / all) * count;
+    const c = 0.5 + 0.5 * Math.cos(TAU * u);
+    const w = form === 'spikes' ? c ** 5 * (0.7 + 0.3 * Math.sin(Math.floor(u + 0.5) * 2.7 + seed)) : form === 'frill' ? 0.5 * Math.sin(TAU * u) + 0.35 * Math.sin(TAU * u * 0.37 + seed) : -((1 - c) ** 2.5) * 0.8;
+    // Rolig ved stilken, og aldri helt inn til hovednerven
+    const calm = Math.min(1, (run / all) * 30, (1 - run / all) * 30) * (w < 0 ? Math.min(1, Math.abs(q[0]) / 0.16) : 1);
+    // Høyre side går oppover, så utover er til høyre for retningen
+    return [q[0] + ((b[1] - a[1]) / l) * w * deep * calm, q[1] - ((b[0] - a[0]) / l) * w * deep * calm];
+  }));
+}
+
+/** Tar bort små løkker der en linje krysser seg selv. */
+function unloop(pts, reach = 90) {
+  const out = [pts[0]];
+  const side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [a, b] = [out.at(-1), pts[i + 1]];
+    let to = 0;
+    for (let j = Math.min(pts.length - 2, i + reach); j > i + 1; j--) {
+      const [c, d] = [pts[j], pts[j + 1]];
+      const [s1, s2, s3, s4] = [side(a, b, c), side(a, b, d), side(c, d, a), side(c, d, b)];
+      if (s1 * s2 >= 0 || s3 * s4 >= 0) continue;
+      const u = s3 / (s3 - s4);
+      out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]);
+      to = j;
+      break;
+    }
+    if (to) i = to - 1;
+    else out.push(b);
+  }
+  return out;
 }
 
 /** Legger bladet på arket. at: festet av stilken, dir: retningen mot spissen, size: lengden i mm, bend: bøy sidelengs. */
@@ -333,7 +410,7 @@ export function placeLeaf(leaf, { at, dir, size, bend = 0, mainMm = 0 }) {
     return [at[0] + (u * c - v * s) * size, at[1] + (u * s + v * c) * size];
   };
   const all = (list) => list.map((pl) => pl.map(put));
-  const [rim, stalk, main, side, fine, net] = [[leaf.rim], [leaf.stalk], leaf.main, leaf.side, leaf.fine, leaf.net].map(all);
+  const [rims, rimLines, stalk, main, side, fine, net, spores] = [leaf.rims, leaf.rimLines, [leaf.stalk], leaf.main, leaf.side, leaf.fine, leaf.net, leaf.spores].map(all);
   const axis = [...stalk[0], ...main[0].slice(1)];
   let thick = [axis, ...main.slice(1)];
   if (mainMm > 0) {
@@ -341,5 +418,65 @@ export function placeLeaf(leaf, { at, dir, size, bend = 0, mainMm = 0 }) {
     const foot = length(stalk[0]) / length(axis);
     thick = [ribbon(axis, (t) => mainMm * (t < foot ? 1 : 1 - (0.93 * (t - foot)) / (1 - foot))).ring, ...main.slice(1).map((pl) => ribbon(pl, (t) => mainMm * 0.7 * (1 - 0.92 * t)).ring)];
   }
-  return { rim: rim[0], main: thick, side, fine, net, fields: leaf.fields.map((f) => ({ ...f, ring: f.ring.map(put) })) };
+  return { rim: rims[0], rims, rimLines, parts: leaf.parts.map((q, i) => ({ ring: rims[i], veins: all(q.veins) })), main: thick, side, fine, net, spores, fields: leaf.fields.map((f) => ({ ...f, ring: f.ring.map(put) })) };
+}
+
+/** Gnag og hull i et blad: biter tatt fra kanten og hull mellom nervene. Gir lukkede ringer i bladets mål. */
+export function bites(rims, amount, { rng, noise }) {
+  const big = rims.reduce((m, q) => (length(q) > length(m) ? q : m), rims[0]);
+  const xs = big.map((q) => q[0]);
+  const ys = big.map((q) => q[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const out = [];
+  const want = Math.round(2 + amount * 20);
+  for (let tries = 0; out.length < want && tries < want * 12; tries++) {
+    const onEdge = rng.random() < 0.45;
+    const q = onEdge ? big[Math.floor(rng.random() * big.length)] : [rng.range(x0, x1), rng.range(y0, y1)];
+    const r = (x1 - x0 + y1 - y0) * rng.range(0.008, 0.02 + 0.03 * amount) * (onEdge ? 1.5 : 1);
+    if (out.some((o) => Math.hypot(o.q[0] - q[0], o.q[1] - q[1]) < (o.r + r) * 1.5)) continue;
+    if (!onEdge && ![0, 1, 2, 3, 4, 5, 6, 7].every((k) => insideRings([big], q[0] + Math.cos(k * 0.785) * r * 1.6, q[1] + Math.sin(k * 0.785) * r * 1.6))) continue;
+    const s = rng.range(0, 99);
+    const n = 40;
+    const ring = Array.from({ length: n + 1 }, (_, i) => {
+      const a = ((i % n) / n) * TAU;
+      const d = r * (1 + 0.35 * noise.simplex2(s + Math.cos(a) * 0.9, Math.sin(a) * 0.9) + 0.08 * Math.sin(a * 7));
+      return [q[0] + Math.cos(a) * d, q[1] + Math.sin(a) * d];
+    });
+    out.push({ q, r, ring });
+  }
+  return out.map((o) => o.ring);
+}
+
+/** Trekker hullene fra en lukket form. Gir lukkede ringer, der hull inne i formen er egne ringer. */
+export function subtract(ring, holes) {
+  if (!holes.length) return [ring];
+  const step = length(ring) / 500;
+  const loose = [...cutAway([ring], holes.map((h) => ({ ring: h }))), ...divide(holes, (x, y) => insideRings([ring], x, y), step).yes];
+  const out = [];
+  const shut = (pl) => Math.hypot(pl[0][0] - pl.at(-1)[0], pl[0][1] - pl.at(-1)[1]) < step;
+  const open = [];
+  for (const pl of loose) {
+    if (!shut(pl)) open.push([...pl]);
+    else if (length(pl) > step * 4) out.push([...pl]); // små smuler tas ikke med
+  }
+  while (open.length) {
+    const run = open.shift();
+    for (;;) {
+      const e = run.at(-1);
+      let best = { d: Math.hypot(run[0][0] - e[0], run[0][1] - e[1]), i: -1 };
+      open.forEach((pl, i) => {
+        for (const back of [false, true]) {
+          const q = back ? pl.at(-1) : pl[0];
+          const d = Math.hypot(q[0] - e[0], q[1] - e[1]);
+          if (d < best.d) best = { d, i, back };
+        }
+      });
+      if (best.i < 0) break;
+      const [next] = open.splice(best.i, 1);
+      run.push(...(best.back ? next.reverse() : next));
+    }
+    run.push(run[0]);
+    if (run.length > 4) out.push(run);
+  }
+  return out;
 }
