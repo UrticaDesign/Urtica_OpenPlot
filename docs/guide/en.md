@@ -567,7 +567,16 @@ This part is experimental. Always test in the air or on a scrap piece first. Cho
 | Stickers (print and cut) | Zip with print and cut line | Enough margin for the corner marks. |
 | Silhouette Cameo | DXF or SVG | The free version of Silhouette Studio reads DXF. |
 | CNC router | G-code or DXF | Each layer can have its own depth. |
-| Embroidery machine | PES, DST or EXP | Simple line drawings work best. |
+| Embroidery machine | PES, DST or EXP. JEF is made from PES, see below the table | Simple line drawings work best. |
+
+**Embroidery machine from Janome or Elna:** These machines use JEF (`.jef`). Urtica OpenPlot does not make JEF itself, but a PES file can be converted for free:
+
+1. Download the drawing as PES.
+2. Install [Ink/Stitch](https://inkstitch.org/), a free extension for Inkscape.
+3. Open the PES file in Inkscape and choose to save a copy.
+4. Choose JEF as the file type. The steps are also described [by Ink/Stitch](https://inkstitch.org/docs/import-export).
+
+Check that the drawing fits the embroidery hoop, and sew a sample first.
 
 To go the other way, [[gen:vectorImport]] opens a file from another machine or a drawing program and draws it with a pen. Convert text to paths first. If you control the plotter without Inkscape, there is G-code for GRBL, Marlin and Klipper under [[Eksport til andre formater]].
 
