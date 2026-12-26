@@ -2,10 +2,11 @@
 // Vinterstander: tørre stengler og frøstander, regnet ut etter art eller lest fra et foto mot lys bakgrunn.
 // Stenglene er enkeltstreker. Frø og kapsler er lukkede former, klare for fyll.
 
-import { FILL_LABELS, FILL_PATTERNS, fillRings } from '../core/fillEngine.js';
-import { isClosed } from '../core/polyline.js';
+import { FILL_LABELS, FILL_PATTERNS, fillRings, insideRings } from '../core/fillEngine.js';
+import { isClosed, length } from '../core/polyline.js';
 import { createNoise } from '../core/noise.js';
 import { ownFiller } from '../core/ownFill.js';
+import { coverOf, overlapFields, tooHidden } from '../core/overlap.js';
 import { createRng } from '../core/prng.js';
 import { HEADS, seedHead } from '../core/seedHeads.js';
 import { cutDiscs, dewDrops } from '../core/spiderWeb.js';
@@ -77,8 +78,7 @@ export const meta = {
     { key: 'seedFillAngleDeg', label: 'Vinkel på fyllet (°)', type: 'range', min: -90, max: 90, step: 1, default: 45, showIf: { seedFill: '!none' } },
 
     { type: 'heading', label: 'Dugg og rim' },
-    { key: 'overlap', label: 'Når en plante går foran en annen', type: 'select', options: ['hide', 'gap', 'show'], labels: { hide: 'Det som er bak, skjules', gap: 'Det som er bak, skjules, med luft rundt det som er foran', show: 'Alt vises, linjene krysser hverandre' }, default: 'hide', showIf: (p) => drawn(p) && p.count > 1 },
-    { key: 'overlapGapMm', label: 'Luft rundt det som er foran (mm)', type: 'range', min: 0.2, max: 6, step: 0.1, default: 1.2, showIf: (p) => drawn(p) && p.count > 1 && p.overlap === 'gap' },
+    ...overlapFields({ shown: (p) => drawn(p) && p.count > 1, min: 100 }),
     { key: 'dew', label: 'Dråper', type: 'select', options: ['none', 'tips', 'stems'], labels: { none: 'Ingen', tips: 'På frøene og endene', stems: 'Langs stenglene' }, default: 'none' },
     { key: 'dewSpacingMm', label: 'Avstand mellom dråpene (mm)', type: 'range', min: 0.6, max: 15, step: 0.1, default: 3, showIf: { dew: 'stems' } },
     { key: 'dewSizeMm', label: 'Største dråpe (mm)', type: 'range', min: 0.3, max: 8, step: 0.1, default: 1.4, showIf: { dew: '!none' } },
@@ -86,15 +86,14 @@ export const meta = {
   ],
 };
 
-/** En lukket form som er gjort større, med like mye luft hele veien rundt. */
-function grow(ring, mm) {
-  const pts = ring.slice(0, -1);
-  const [cx, cy] = [0, 1].map((k) => pts.reduce((s, q) => s + q[k], 0) / pts.length);
-  const out = pts.map(([x, y]) => {
-    const r = Math.hypot(x - cx, y - cy) || 1;
-    return [x + ((x - cx) / r) * mm, y + ((y - cy) / r) * mm];
-  });
-  return [...out, out[0]];
+/** Tar bort kapsler og frø som nesten er dekket, sammen med det som er tegnet inni dem og den korte stilken. */
+function dropHidden(p, q, covers) {
+  const gone = q.shapes.filter((ring) => tooHidden(p, ring, covers));
+  if (!gone.length) return;
+  const within = (pl) => gone.some((ring) => pl.every((pt) => insideRings([ring], pt[0], pt[1])));
+  const holds = (pl) => gone.some((ring) => Math.hypot(pl.at(-1)[0] - ring[0][0], pl.at(-1)[1] - ring[0][1]) < 0.01 && length(pl) < length(ring) * 0.5);
+  q.shapes = q.shapes.filter((ring) => !gone.includes(ring) && !within(ring));
+  q.lines = q.lines.filter((pl) => !within(pl) && !holds(pl));
 }
 
 function drawPlants(p, b) {
@@ -127,15 +126,14 @@ function drawPlants(p, b) {
   }
   const out = { lines: [], shapes: [], tips: [] };
   const covers = [];
-  const air = p.overlap === 'gap' ? p.overlapGapMm : 0;
   for (const q of grown) {
+    dropHidden(p, q, covers);
     // Kapsler og frø dekker det som er bak
-    const front = q.shapes.map((ring) => ({ ring }));
-    out.lines.push(...cutAway(q.lines, [...covers, ...(q.kind === 'thistle' || q.kind === 'poppy' || q.kind === 'honesty' || q.kind === 'tansy' ? [] : front)], 0.3));
+    const front = q.shapes.flatMap((ring) => coverOf(p, ring));
+    out.lines.push(...cutAway(q.lines, [...covers, ...(q.kind === 'thistle' || q.kind === 'poppy' || q.kind === 'honesty' || q.kind === 'tansy' ? [] : q.shapes.map((ring) => ({ ring })))], 0.3));
     out.shapes.push(...cutAway(q.shapes, covers, 0.3));
-    out.tips.push(...q.tips);
-    // «Luft» dekker litt mer enn selve formen, så det ikke blir smale striper igjen langs kanten
-    if (p.overlap !== 'show') covers.push(...(air ? q.shapes.map((ring) => ({ ring: grow(ring, air) })) : front));
+    out.tips.push(...q.tips.filter(([x, y]) => !covers.some((c) => insideRings([c.ring], x, y))));
+    covers.push(...front);
   }
   return out;
 }

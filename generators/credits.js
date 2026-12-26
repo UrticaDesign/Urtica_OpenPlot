@@ -105,6 +105,8 @@ export const ALGO_CREDITS = {
   cones: [
     ['Veronika Fierz: «Aberrant phyllotactic patterns in cones of some conifers: a quantitative study» (Acta Societatis Botanicorum Poloniae, 2015). Fakta: 8 og 13 spiraler hos svartfuru, 5 og 8 hos lerk.', 'https://agro.icm.edu.pl/agro/element/bwmeta1.element.agro-4d7b7f2a-dafe-4381-afd5-b51fc33de3f4/c/4689-11788-1-PB_261_265.pdf'],
     ['Dawson, Vincent og Rocca: «How pine cones open» (Nature, 1997). Fakta: skjellene åpner seg i tørt vær og lukker seg når det er fuktig.', 'https://link.springer.com/article/10.1038/37745'],
+    ['Herbert L. Edlin: «Conifers» (Forestry Commission, 3. utgave 1985). Fakta: skjev kongle hos korsikansk furu, krøllete kant hos sitkagran, utoverbøyde skjell hos japansk lerk, dekkblad hos douglasgran og nobeledelgran, tønneformet kongle hos seder.', 'https://cdn.forestresearch.gov.uk/1985/03/fcbk015_3ed.pdf'],
+    ['BBC Countryfile: «How to identify conifer cones». Fakta: lengder, pigger hos vrifuru og opptil 25 skjell hos hemlokk.', 'https://www.countryfile.com/wildlife/trees-plants/how-to-identify-conifer-cones'],
   ],
   leafVeins: [
     ['Beatrice Helgheim i Store norske leksikon: bladnerver (fjærnervet, håndnervet og buenervet)', 'https://snl.no/bladnerver'],

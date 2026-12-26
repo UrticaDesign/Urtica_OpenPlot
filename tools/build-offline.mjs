@@ -5,18 +5,17 @@
 // Kart og demobildet hentes fra GitHub når maskinen er på nett.
 //
 // Bruk:  npm install esbuild  (et sted utenfor prosjektet)
-//        ESBUILD_MODULE=/sti/til/node_modules/esbuild/lib/main.js P5_FILE=/sti/til/p5.min.js node tools/build-offline.mjs
+//        ESBUILD_MODULE=/sti/til/node_modules/esbuild/lib/main.js node tools/build-offline.mjs
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GUIDES } from './build-guide.mjs';
+import { withCsp } from './csp.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const esbuild = await import(process.env.ESBUILD_MODULE || 'esbuild');
-const p5File = process.env.P5_FILE;
-if (!p5File || !fs.existsSync(p5File)) throw new Error('P5_FILE må peke på p5.min.js (versjon 1.11.13)');
-const p5src = fs.readFileSync(p5File, 'utf8');
+const p5src = fs.readFileSync(path.join(root, 'vendor/p5.min.js'), 'utf8');
 if (!p5src.startsWith('/*! p5.js v1.11.13')) throw new Error('Feil p5-versjon: ' + p5src.slice(0, 40));
 
 // Filer som appen henter med relative stier (kart, demobilde), hentes fra GitHub
@@ -36,7 +35,7 @@ const swap = (from, to) => {
   html = html.split(from).join(to);
 };
 swap('<link rel="stylesheet" href="style.css" />', `<style>\n${css.replace(/<\/style/gi, '<\\/style')}\n</style>`);
-swap('<script src="https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js"></script>', `<script>\n/* p5.js 1.11.13, LGPL-2.1, https://p5js.org */\n${safe(p5src)}\n</script>`);
+swap('<script src="vendor/p5.min.js"></script>', `<script>\n/* p5.js 1.11.13, LGPL-2.1, https://p5js.org */\n${safe(p5src)}\n</script>`);
 swap('src="assets/urtica-design-logo.png"', `src="${logo}"`);
 swap(
   '<script type="module" src="sketch.js"></script>',
@@ -48,6 +47,8 @@ swap('<title>Urtica OpenPlot</title>', `<title>Urtica OpenPlot (offline ${versio
 const icon = (f) => 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets/icon', f)).toString('base64');
 swap('href="assets/icon/urtica-openplot-32.png"', `href="${icon('urtica-openplot-32.png')}"`);
 swap('href="assets/icon/urtica-openplot-180.png"', `href="${icon('urtica-openplot-180.png')}"`);
+// Innholdsregelen må ha hashene til skriptene slik de står i den ferdige filen
+html = withCsp(html.replace(/\r\n?/g, '\n'), { offline: true });
 fs.mkdirSync(path.join(root, 'offline'), { recursive: true });
 const out = path.join(root, 'offline/urtica-openplot.html');
 fs.writeFileSync(out, html);

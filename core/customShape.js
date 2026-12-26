@@ -4,6 +4,7 @@
 // Resultatet er { name, source, rings } der ringene er normalisert til omtrent [-1, 1],
 // og brukes av core/shapes.js som formen «custom». Hull følger partallsregelen.
 
+import { safeSvgElement } from './safeSvg.js';
 import { isolines, polygonArea } from './marchingSquares.js';
 import { simplify, chaikin } from './polyline.js';
 
@@ -85,7 +86,9 @@ export function ringsFromImage(image, { threshold = 0.5, invert = false, smooth 
 export function ringsFromSvgText(text, doc = globalThis.document, { raw = false } = {}) {
   const host = doc.createElement('div');
   host.style.cssText = 'position:absolute;left:-10000px;top:0;width:1000px;height:1000px;overflow:hidden;visibility:hidden';
-  host.innerHTML = text.replace(/<\?xml[^>]*>/i, '').replace(/<!DOCTYPE[^>]*>/i, '').replace(/<script[\s\S]*?<\/script>/gi, '');
+  // Filen kan komme fra andre: bare geometrien tas med (core/safeSvg.js)
+  const clean = safeSvgElement(text, doc);
+  if (clean) host.append(clean);
   doc.body.append(host);
   try {
     const svg = host.querySelector('svg');

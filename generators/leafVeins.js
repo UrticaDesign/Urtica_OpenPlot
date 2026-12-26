@@ -7,6 +7,7 @@ import { FILL_LABELS, FILL_PATTERNS, fillRings, insideRings } from '../core/fill
 import { LEAVES, makeLeaf, placeLeaf } from '../core/leafVeins.js';
 import { createNoise } from '../core/noise.js';
 import { ownFiller } from '../core/ownFill.js';
+import { coverOf, overlapFields, tooHidden } from '../core/overlap.js';
 import { readLines } from '../core/photoLines.js';
 import { cellAt } from '../core/photoPlace.js';
 import { length, simplify } from '../core/polyline.js';
@@ -66,6 +67,7 @@ export const meta = {
     { key: 'bend', label: 'Bøy på bladet', type: 'range', min: -1, max: 1, step: 0.01, default: 0.12, showIf: drawn },
     { key: 'turnDeg', label: 'Drei hvert blad (°)', type: 'range', min: -180, max: 180, step: 1, default: 0, showIf: drawn },
     { key: 'airPct', label: 'Luft mellom bladene (%)', type: 'range', min: -30, max: 60, step: 1, default: 6, showIf: many },
+    ...overlapFields({ shown: (p) => many(p) && p.layout !== 'plate', min: 35 }),
 
     { type: 'heading', label: 'Lese bladet i fotoet' },
     { key: 'sensitivity', label: 'Følsomhet for svake nerver', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5, showIf: photo },
@@ -174,14 +176,18 @@ function drawLeaves(p, b) {
   const all = Object.keys(LEAVES);
   const kinds = Array.from({ length: n }, (_, i) => (p.species === 'mixed' ? all[(i + Math.round(p.leafVariation) - 1) % all.length] : p.species));
   const { spots, twig } = arrange(p, b, kinds, rng);
-  const placed = spots.map((q, i) => {
+  let placed = spots.map((q, i) => {
     const one = makeLeaf({ species: kinds[i], level, sides: p.sidePct / 100, teeth: p.toothPct / 100, fantasy: p.fantasy / 100, cell: Math.max(0.016, p.netMm / q.size), gap: Math.max(0.012, (p.netMm * 0.9) / q.size), rng: createRng(seed + i * 17), noise: createNoise(seed + i * 17) });
     return placeLeaf(one, { ...q, bend: p.bend * (p.layout === 'twig' && n > 1 && i % 2 ? -1 : 1), mainMm: Math.min(p.mainMm, q.size * 0.03) });
   });
+  // Blader som nesten er dekket, tas bort. Det fremste bladet avgjøres først.
+  const kept = [];
+  for (const l of [...placed].reverse()) if (!tooHidden(p, l.rim, kept.map((q) => ({ ring: q.rim })))) kept.unshift(l);
+  placed = kept;
   const out = { main: [], side: [], fine: [], rims: [], fields: [], shapes: placed.map((l) => l.rim) };
   // Blader som ligger foran, dekker dem bak
   placed.forEach((l, i) => {
-    const front = placed.slice(i + 1).map((q) => ({ ring: q.rim }));
+    const front = placed.slice(i + 1).flatMap((q) => coverOf(p, q.rim));
     const cut = (list) => (front.length ? cutAway(list, front, 0.4) : list);
     out.rims.push(...cut([l.rim]));
     out.main.push(...cut(l.main));
@@ -189,7 +195,7 @@ function drawLeaves(p, b) {
     out.fine.push(...cut([...l.fine, ...l.net]));
     out.fields.push({ rim: l.rim, front, list: l.fields });
   });
-  if (twig) out.main.push(...cutAway([twig], placed.map((q) => ({ ring: q.rim })), 0.4));
+  if (twig) out.main.push(...cutAway([twig], placed.flatMap((q) => coverOf(p, q.rim)), 0.4));
   return out;
 }
 
