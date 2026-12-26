@@ -45,7 +45,7 @@ export const meta = {
     { name: 'Eget foto av sprekker', params: { source: 'photo' } },
   ],
   params: [
-    { key: 'source', label: 'Sprekkene kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut', photo: 'Leses fra et foto' }, default: 'drawn' },
+    { key: 'source', label: 'Sprekkene kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut', photo: 'Leses fra et foto' }, default: 'drawn', noRandom: true },
     { key: 'kind', label: 'Slags', type: 'select', options: ['mud', 'ice', 'frost'], labels: { mud: 'Tørr leire', ice: 'Is med lange sprekker', frost: 'Rim på vindu' }, default: 'mud', showIf: shaped, help: 'Størrelser og antall er anslag, ikke målinger.' },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],

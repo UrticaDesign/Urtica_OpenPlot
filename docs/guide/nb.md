@@ -54,8 +54,8 @@ Temaknappene [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]], [[
 | Et mønster som fyller arket | [[gen:truchet]], [[gen:celticKnot]], [[gen:voronoi]] |
 | Noe organisk | [[gen:flowField]], [[gen:differentialGrowth]], [[gen:phyllotaxis]] |
 | Årringer i en trestamme eller en planke | [[gen:wood]] |
-| Årringene i en stokk eller planke du har tatt bilde av | [[gen:woodPhoto]] |
-| Et tre fotografert mot himmelen | [[gen:treeCrown]] |
+| Årringene i en stokk eller planke du har tatt bilde av | [[gen:wood]] |
+| Et tre etter art, eller et tre fotografert mot himmelen | [[gen:treeCrown]] |
 | Et edderkoppnett, med eller uten dugg | [[gen:spiderWeb]] |
 | Et blad med alle nervene | [[gen:leafVeins]] |
 | Tørre planter, skjermer og frøkapsler | [[gen:seedHeads]] |
@@ -110,8 +110,8 @@ Hvert lag får sitt eget lagnummer i filen og kan plottes med sin egen penn. Med
 - **[[gen:celticKnot]]:** Velg en [[Stil]] først. Trykk [[✂ Endre knuten]] under tegningen, og trykk på et kryss for å gjøre det til en vending. Trykk en gang til for å angre.
 - **[[gen:spaceFilling]]:** Start med få nivåer. Hvert nivå gjør linjen mye lengre.
 - **[[gen:wood]]:** Velg [[Treslag]] og [[Detaljgrad]] først. Med [[Kreativt: fyll valgte deler med mønster]] kan du fylle for eksempel bare kjerneveden. Øk [[Minste avstand mellom linjene (mm)]] hvis blekket flyter sammen. Med [[Snitt]] velger du endeved eller planke. I en planke styrer [[Lengde på buene]] og [[Avstand fra margen]] katedralmønsteret, og årringene bøyer seg rundt kvistene. [[Stående årringer (skåret gjennom margen)]] gir rette linjer, og i eik og bøk vises speil. Under [[Tørkesprekker]] kan du la årringene brytes, og [[Etikett med latinsk navn og antall årringer]] skriver navnet nederst på arket.
-- **[[gen:woodPhoto]]:** Last opp et foto av endeved, tatt rett ovenfra i jevnt lys. Programmet finner margen, barken og årringene, og skriver hvor tydelige de er. Sitter margen feil, trykker du [[◎ Marg]] på tegningen og trykker midt i den. Med [[◌ Bark]] setter du punkter rett innenfor barken. Dra [[Foto / tegning]] for å se bildet mot tegningen. Velg [[Les årringene i]] blå kanal hvis de er svake. Er bildet av en planke, velger du det under [[Bildet viser]]. Da følges årringene langs fibrene, også rundt kvister. Med [[Jevne linjer langs fibrene]] blir også svake treslag pene. Under [[Tegningen viser]] velger du om bare fotoet skal tegnes, eller om veden skal fortsette i en fiktiv del. Den fiktive delen bruker årringbreddene fra fotoet og ligger i egne lag. Dra i [[Fra virkelighet til fantasi (%)]] for å gjøre den villere.
-- **[[gen:treeCrown]]:** Last opp et foto av et tre mot lys himmel. [[Tegn treet som]] greinverk gir én strek per grein og kontur på stammen, og passer trær uten blader. Silhuett gir et lukket omriss med lysåpninger, og passer trær med blader og skjæremaskin. Fyll silhuetten med [[Fyll i treet]]. [[Detaljnivå]] går fra bare hovedformen til alle kvister. Under [[Tegningen viser]] kan kvistene vokse videre, eller treet kan få blader, røtter eller ringer i egne lag.
+- **[[gen:wood]] fra foto:** Velg [[Leses fra et foto]] under [[Årringene kommer fra]], og last opp et foto av endeved, tatt rett ovenfra i jevnt lys. Programmet finner margen, barken og årringene, og skriver hvor tydelige de er. Sitter margen feil, trykker du [[◎ Marg]] på tegningen og trykker midt i den. Med [[◌ Bark]] setter du punkter rett innenfor barken. Dra [[Foto / tegning]] for å se bildet mot tegningen. Velg [[Les årringene i]] blå kanal hvis de er svake. Er bildet av en planke, velger du det under [[Bildet viser]]. Da følges årringene langs fibrene, også rundt kvister. Med [[Jevne linjer langs fibrene]] blir også svake treslag pene. Under [[Tegningen viser]] velger du om bare fotoet skal tegnes, eller om veden skal fortsette i en fiktiv del. Den fiktive delen bruker årringbreddene fra fotoet og ligger i egne lag. Dra i [[Fra virkelighet til fantasi (%)]] for å gjøre den villere.
+- **[[gen:treeCrown]]:** Velg [[Art]], så vokser det fram et tre med den kroneformen og de greinene arten har. [[Variant av trærne]] gir et nytt tre av samme art, og [[Fra virkelighet til fantasi (%)]] gir krøller, kanter eller en stamme som skrur seg. Med [[Legg til]] får treet blader, røtter eller ringer i eget lag. Velg [[Leses fra et foto]] under [[Treet kommer fra]] for å bruke ditt eget bilde av et tre mot lys himmel. [[Tegn treet som]] greinverk gir én strek per grein og kontur på stammen, og passer trær uten blader. Silhuett gir et lukket omriss med lysåpninger, og passer trær med blader og skjæremaskin. Fyll silhuetten med [[Fyll i treet]]. [[Detaljnivå]] går fra bare hovedformen til alle kvister. Under [[Tegningen viser]] kan kvistene vokse videre, eller treet kan få blader, røtter eller ringer i egne lag.
 - **[[gen:spiderWeb]]:** Velg [[Art]], så tegnes nettet slik den edderkoppen bygger det. [[Duggdråper]] legger dugg på trådene i et eget lag, og [[Vind og slitasje]] lager hull. [[Fra virkelighet til fantasi (%)]] gjør nettet om til buer, blomst, stjerne eller virvel. Med [[Nettet kommer fra]] et foto leses eiker, fangtråd og dråper fra ditt eget bilde. Ta det rett forfra mot mørk bakgrunn.
 - **[[gen:leafVeins]]:** [[Detaljnivå]] bestemmer om bare hovednerven tegnes, eller også sidenervene, tverrnervene og det fine nettet. Flere blader kan ligge i rader, spredt, i en krans eller på en kvist. Med [[Bladet kommer fra]] et foto leses nervene i ditt eget blad. Hold bladet mot lyset når du tar bildet.
 - **[[gen:seedHeads]]:** Velg [[Art]] og [[Antall planter]], og la [[Vind]] bøye dem. Stenglene er enkle streker, mens frø og kapsler er lukkede former som kan fylles. [[Når noe går foran noe annet]] bestemmer om det som er bak, skjules eller vises. [[Dråper]] legger dugg eller rim på endene. Egne foto virker best mot lys himmel eller snø.
@@ -501,9 +501,11 @@ På iPad og iPhone finner du filene i appen Filer. Har du installert programmet,
 
 ### Gi designet et navn {#navn}
 
-Skriv et navn i feltet [[Designnavn]] under algoritmevalget. Kaller du det «Fugl i skog», heter filene `Fugl-i-skog_v01.svg`, `.pdf` og `.png`. Når du endrer designet, får neste nedlasting `v02`. Under [[Versjoner]] kan du hente fram en tidligere versjon. Bildet lagres ikke i versjonen og må lastes inn på nytt.
+Skriv et navn i feltet [[Designnavn]] under algoritmevalget. Tegner du en keltisk flette og kaller den «Fugl i skog», heter filene `Fugl-i-skog_keltiske-knuter-og-flettverk_enkel-flette_v01.svg`, `.pdf` og `.png`. Når du endrer designet, får neste nedlasting `v02`. Under [[Versjoner]] kan du hente fram en tidligere versjon. Bildet lagres ikke i versjonen og må lastes inn på nytt.
 
-Uten designnavn brukes algoritme, format, seed, dato og tid. Du kan lage din egen mal under [[Filnavn]].
+Algoritmen er alltid med i filnavnet, og arten eller typen når den er valgt. Blir navnet langt, forkortes alt annet først. Lim inn et filnavn i [[Søk etter algoritme]] for å finne algoritmen igjen.
+
+Uten designnavn brukes algoritme, type, format, seed, dato og tid. Du kan lage din egen mal under [[Filnavn]].
 
 ## Plott med iDraw og Inkscape {#plott}
 

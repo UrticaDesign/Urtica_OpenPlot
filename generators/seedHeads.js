@@ -37,7 +37,7 @@ export const meta = {
     { name: 'Eget foto av en vinterstander', params: { source: 'photo' } },
   ],
   params: [
-    { key: 'source', label: 'Plantene kommer fra', type: 'select', options: ['species', 'photo'], labels: { species: 'Regnes ut etter art', photo: 'Leses fra et foto' }, default: 'species' },
+    { key: 'source', label: 'Plantene kommer fra', type: 'select', options: ['species', 'photo'], labels: { species: 'Regnes ut etter art', photo: 'Leses fra et foto' }, default: 'species', noRandom: true },
     {
       key: 'species', label: 'Art', type: 'select', options: [...HEADS, 'mixed'],
       labels: { umbel: 'Hundekjeks: skjermer med småskjermer', dandelion: 'Løvetann: kule med fnokk', poppy: 'Valmue: kapsel med lokk', oat: 'Havre: hengende småaks', wheat: 'Hvete: aks med snerp', tansy: 'Reinfann: flat klynge med knapper', honesty: 'Judaspenger: flate, runde skulper', thistle: 'Tistel: taggete kurver', mixed: 'En eng med alle slagene' },
@@ -159,7 +159,7 @@ export function generate(ctx) {
   } else {
     // Samme avlesning som for trær: tykke deler blir lukkede former, resten én strek
     const tree = Object.fromEntries(treeCrown.meta.params.filter((d) => d.key).map((d) => [d.key, d.default]));
-    const got = treeCrown.generate({ ...ctx, collectOwnFill: false, params: { ...tree, style: 'branches', detail: p.detail, trunk: 'outline', thickMm: p.thickMm, minTwigMm: p.minTwigMm, threshold: p.threshold, lightTree: p.light, onlyMain: p.onlyMain, fiction: p.fiction, photoPct: p.photoPct, echoMm: p.echoMm, echoCount: p.echoCount, fantasy: p.fantasy, minAreaMm2: 0.6, variation: seed } });
+    const got = treeCrown.generate({ ...ctx, collectOwnFill: false, params: { ...tree, source: 'photo', style: 'branches', detail: p.detail, trunk: 'outline', thickMm: p.thickMm, minTwigMm: p.minTwigMm, threshold: p.threshold, lightTree: p.light, onlyMain: p.onlyMain, fiction: p.fiction, photoPct: p.photoPct, echoMm: p.echoMm, echoCount: p.echoCount, fantasy: p.fantasy, minAreaMm2: 0.6, variation: seed } });
     const at = (i) => got.find((l) => l.layerIndex === i)?.polylines ?? [];
     [lines, shapes, fiction] = [at(0), at(1), at(3)];
     info = { ...got.find((l) => l.photo).photo, tree: false, seeds: true, shapes: shapes.length };

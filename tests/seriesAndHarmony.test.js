@@ -55,7 +55,7 @@ test('alle algoritmene i «Natur og kultur» har trinn i serien', () => {
       const [before, step] = [1, 2].map((k) => seriesStep({ series: mode }, entries, k, 6));
       // Uten et eget valg får kopien et nytt frø
       if (!step.newSeed) assert.notDeepEqual(step.entries[0].params, before.entries[0].params, `${generator.meta.id} ${mode}`);
-      else if (generator.meta.seedless) assert.fail(`${generator.meta.id} ${mode}: alle kopiene blir like`);
+      else if (typeof generator.meta.seedless === 'function' ? generator.meta.seedless(entries[0].params) : generator.meta.seedless) assert.fail(`${generator.meta.id} ${mode}: alle kopiene blir like`);
     }
   }
 });

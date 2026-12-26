@@ -46,7 +46,7 @@ export const meta = {
     { name: 'Eget foto av et blad', params: { source: 'photo' } },
   ],
   params: [
-    { key: 'source', label: 'Bladet kommer fra', type: 'select', options: ['species', 'photo'], labels: { species: 'Regnes ut etter art', photo: 'Leses fra et foto' }, default: 'species' },
+    { key: 'source', label: 'Bladet kommer fra', type: 'select', options: ['species', 'photo'], labels: { species: 'Regnes ut etter art', photo: 'Leses fra et foto' }, default: 'species', noRandom: true },
     { key: 'species', label: 'Art', type: 'select', options: [...Object.keys(LEAVES), 'mixed'], labels: LABELS, default: 'birch', onPick: { mixed: { count: { min: 9 } } }, showIf: drawn, help: 'Formen på bladet og antall nerver er anslag ut fra beskrivelser, ikke målinger.' },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],

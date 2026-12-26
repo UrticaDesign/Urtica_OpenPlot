@@ -84,6 +84,7 @@ export const OWN_FILLS = {
   cones: plain('coneFill', 'coneFillSpacingMm', 'coneFillAngleDeg'),
   seedHeads: plain('seedFill', 'seedFillSpacingMm', 'seedFillAngleDeg'),
   wood: {
+    avail: (p) => p.source !== 'photo',
     on: (p) => p.interpretation === 'creative',
     turnOn: () => ({ interpretation: 'creative' }),
     turnOff: () => ({ interpretation: 'natural' }),

@@ -38,7 +38,7 @@ export const meta = {
     { name: 'Eget foto av vann', params: { source: 'photo' } },
   ],
   params: [
-    { key: 'source', label: 'Mønsteret kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut', photo: 'Leses fra et foto' }, default: 'drawn' },
+    { key: 'source', label: 'Mønsteret kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut', photo: 'Leses fra et foto' }, default: 'drawn', noRandom: true },
     { key: 'kind', label: 'Vannet viser', type: 'select', options: ['drops', 'wind', 'mirror', 'light'], labels: { drops: 'Ringer etter dråper', wind: 'Krusninger i vind', mirror: 'Speiling i urolig vann', light: 'Lysmønster på bunnen' }, default: 'drops', showIf: shaped, help: 'Størrelser og antall er anslag, ikke målinger.' },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],

@@ -25,7 +25,7 @@ som tar SVG (AxiDraw, NextDraw, iDraw og vinylkuttere som Silhoette Cameo 1-5, C
 
 ## Hva programmet gjør
 
-- **116 algoritmer i 21 grupper og 6 temaer:** matematiske kurver, tegnemaskiner og pendler, geometriske mønstre og
+- **115 algoritmer i 21 grupper og 6 temaer:** matematiske kurver, tegnemaskiner og pendler, geometriske mønstre og
   fliser (blant annet Schotter, Truchet, keltiske knuter og labyrinter), optiske effekter, støy og flyt,
   vekst og naturprosesser, treverk og årringer, fysikk, 3D-former, bilde til strek (konturer, skravering, punkter, én
   sammenhengende linje, sammenhengende skisse der hver farge er én linje), kart og stjernehimmel fra ekte data (blant annet verdenskart, orienteringskart,
@@ -50,7 +50,7 @@ som tar SVG (AxiDraw, NextDraw, iDraw og vinylkuttere som Silhoette Cameo 1-5, C
   færre noder.
 - **Eksport:** SVG med Inkscape-lag, PDF med innstillinger, PNG, og filer for laserkutter, vinylkutter
   (også Silhouette Cameo), CNC og brodermaskin.
-- **Designnavn og versjoner:** navnet du gir designet, brukes i alle filnavn, med automatisk versjonsnummer
+- **Designnavn og versjoner:** navnet du gir designet, brukes i alle filnavn, sammen med algoritmen og et automatisk versjonsnummer
   (v01, v02 …). Innstillingene for hver versjon kan hentes fram igjen.
 - **Deling:** en kort innstillingskode, delingslenke og QR-kode gjenskaper et design.
 - **Terning og seed:** tilfeldige, men harmoniske varianter som kan gjenskapes.
@@ -121,7 +121,7 @@ VS Code-utvidelsen Live Server virker også.
 
 ## Plotte med iDraw og Inkscape
 
-1. Trykk **Eksporter SVG**. Filnavnet følger malen under Eksport (algoritme, format, seed, dato og mer).
+1. Trykk **Eksporter SVG**. Filnavnet følger malen under Eksport (algoritme, type, format, seed, dato og mer). Algoritmen er alltid med, og et filnavn limt inn i søket over listen finner den igjen.
 2. Åpne filen i Inkscape. Dokumentet har riktig størrelse i mm, og strekene er allerede klippet mot margen.
 3. Hvert pennelag er et eget Inkscape-lag med et nummer først i navnet (`1 Lag 1`, `2 Lag 2` …). I
    iDraw-utvidelsen velges plotting per lag: skriv inn nummeret, bytt penn og plott neste lag på samme ark.
@@ -217,7 +217,7 @@ ESBUILD_MODULE=node_modules/esbuild/lib/main.js node tools/build-offline.mjs
 ## English summary
 
 **Urtica OpenPlot** is a browser app that makes plot-ready SVG files for pen plotters in real
-millimetres. It has 116 algorithms in 21 groups and 6 themes (mathematical curves, drawing machines, tiles and Celtic
+millimetres. It has 115 algorithms in 21 groups and 6 themes (mathematical curves, drawing machines, tiles and Celtic
 knots, op art, flow fields, growth, 3D, image to line art (including a connected sketch where each colour is one line), maps from real data (world, orienteering, sea charts, relief, rivers, city in a circle) and star maps, calendars and jigsaw puzzles, brush and
 paint, text and sound) and shared tools for shapes, fills, stroke effects, frames, proportions and colour.
 The interface is in Norwegian, Danish and English (🌐 menu at the top).

@@ -437,7 +437,7 @@ export const IMAGE_NEEDS = {
   preciseLines: 'Beste bilde: skarpt foto med tydelige detaljer og rolig bakgrunn.',
   colorLayer: 'Beste bilde: tydelige farger og jevn bakgrunn.',
   photoSketch: 'Beste bilde: tydelige kanter og rolig bakgrunn. Uskarpe foto gir rotete streker.',
-  woodPhoto: 'Beste bilde: endeved eller planke fotografert rett ovenfra i jevnt lys. For endeved bør hele stokken være synlig, på en rolig bakgrunn. En pusset eller fuktet flate viser årringene best.',
+  wood: 'Beste bilde: endeved eller planke fotografert rett ovenfra i jevnt lys. For endeved bør hele stokken være synlig, på en rolig bakgrunn. En pusset eller fuktet flate viser årringene best.',
   treeCrown: 'Beste bilde: ett tre mot en jevn, lys himmel, helst overskyet og uten vind. Unngå andre trær og hus rett bak kronen.',
   spiderWeb: 'Beste bilde: ett nett rett forfra mot mørk, rolig bakgrunn, gjerne med dugg og lys fra siden.',
   bulbCut: 'Beste bilde: et ferskt snitt tatt rett ovenfra i jevnt lys, mot en rolig bakgrunn. Tørk av fukten først.',

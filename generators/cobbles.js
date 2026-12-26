@@ -37,7 +37,7 @@ export const meta = {
     { name: 'Eget foto av brostein', params: { source: 'photo' } },
   ],
   params: [
-    { key: 'source', label: 'Steinene kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut etter leggemønster', photo: 'Leses fra et foto' }, default: 'drawn' },
+    { key: 'source', label: 'Steinene kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut etter leggemønster', photo: 'Leses fra et foto' }, default: 'drawn', noRandom: true },
     { key: 'laying', label: 'Leggemønster', type: 'select', options: LAYINGS, labels: LABELS, default: 'arches', showIf: shaped },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],

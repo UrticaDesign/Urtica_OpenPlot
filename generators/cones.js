@@ -42,7 +42,7 @@ export const meta = {
     { name: 'Eget foto av en kongle', params: { source: 'photo' } },
   ],
   params: [
-    { key: 'source', label: 'Kongla kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut etter art', photo: 'Leses fra et foto' }, default: 'drawn' },
+    { key: 'source', label: 'Kongla kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut etter art', photo: 'Leses fra et foto' }, default: 'drawn', noRandom: true },
     { key: 'species', label: 'Art', type: 'select', options: [...Object.keys(CONES), 'mixed'], labels: LABELS, default: 'pine', onPick: { mixed: { count: { min: 11 } } }, showIf: shaped, help: 'Spiralene er målt i kilden for svartfuru (8 og 13) og lerk (5 og 8). Resten av formen er anslag.' },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],

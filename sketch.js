@@ -34,6 +34,8 @@ import { cleanFix, straighten } from './core/straighten.js';
 import { installColorWheel } from './core/colorWheel.js';
 import { parseEdits as parseThreadEdits, formatEdit as formatThreadEdit } from './generators/connectedSketch.js';
 import { canvasToPng } from './core/pngDpi.js';
+import { variantSlug } from './core/moduleName.js';
+import { moduleNamesFor, modulesInFilename } from './generators/moduleIndex.js';
 import { designHash, peekVersion, registerVersion, listVersions, removeVersion, listDesigns, versionLabel } from './core/designVersions.js';
 import qrcode from './vendor/qrcode.mjs';
 import { FEEDBACK_EMAIL, PUBLIC_URL } from './feedback.config.js';
@@ -714,10 +716,10 @@ function forgetLastImage() {
   }
 }
 
-// «Årringer fra foto» trenger et bilde av treverk. Er det bare demobildet (ammonitten) som ligger inne, byttes det
+// Årringer lest fra foto trenger et bilde av treverk. Er det bare demobildet (ammonitten) som ligger inne, byttes det
 // til et testbilde programmet har regnet ut, og tilbake igjen når en annen algoritme velges.
 // Arket snus etter bildet bare når brukeren bytter algoritme, ikke når siden lastes på nytt (da finnes ikke noe resultat ennå).
-const PHOTO_READERS = ['woodPhoto', 'treeCrown', 'spiderWeb', 'leafVeins', 'seedHeads', 'bulbCut', 'cones', 'cracks', 'cobbles', 'stone', 'water', 'beetleTracks', 'lichen', 'shells', 'feathers']; // leser et foto av naturen, og viser hva som ble funnet
+const PHOTO_READERS = ['wood', 'treeCrown', 'spiderWeb', 'leafVeins', 'seedHeads', 'bulbCut', 'cones', 'cracks', 'cobbles', 'stone', 'water', 'beetleTracks', 'lichen', 'shells', 'feathers']; // leser et foto av naturen, og viser hva som ble funnet
 const WOOD_TESTS = [
   { cut: 'end', name: 'Testbilde av furu', make: () => endgrainDemo('pine') },
   { cut: 'end', name: 'Testbilde av bjørk', make: () => endgrainDemo('birch') },
@@ -761,7 +763,7 @@ const WOOD_TESTS = [
 ];
 /** Hva bildet skal vise i algoritmene med egne testbilder: endeved, planke, tre, edderkoppnett, blad, vinterstander, snitt, kongle, sprekker, brostein, stein, vann, barkbillespor, lav, skjell eller fjær. */
 const PHOTO_KINDS = { treeCrown: 'tree', spiderWeb: 'web', leafVeins: 'leaf', seedHeads: 'seeds', bulbCut: 'cut', cones: 'cone', cracks: 'cracks', cobbles: 'cobbles', stone: 'stone', water: 'water', beetleTracks: 'beetle', lichen: 'lichen', shells: 'shell', feathers: 'feather' };
-const photoKind = (id, params) => (PHOTO_KINDS[id] ? PHOTO_KINDS[id] : params?.cut === 'plank' ? 'plank' : 'end');
+const photoKind = (id, params) => (PHOTO_KINDS[id] ? PHOTO_KINDS[id] : params?.photoCut === 'plank' ? 'plank' : 'end');
 let woodDemoAuto = false;
 async function matchDemoImage() {
   if (!currentImage) return;
@@ -1527,7 +1529,12 @@ function buildGlobalPanel() {
       const prev = document.createElement('p');
       prev.id = 'filename-preview';
       prev.className = 'filename-preview';
-      det.insertBefore(explainBox(help), rs);
+      const mod = document.createElement('p');
+      mod.className = 'muted';
+      mod.textContent = 'Algoritmen er alltid med i filnavnet, og arten eller typen når den er valgt. Blir navnet langt, forkortes alt annet først. Lim inn et filnavn i «Søk etter algoritme» for å finne algoritmen igjen.';
+      const text = document.createElement('div');
+      text.append(mod, help);
+      det.insertBefore(explainBox(text), rs);
       det.insertBefore(prev, rs);
       det.addEventListener('toggle', updateFilenamePreview);
     }
@@ -2608,6 +2615,8 @@ function fillGeneratorOptions(filter = '') {
   const sel = document.getElementById('generator-select');
   sel.innerHTML = '';
   const q = fold(filter.trim());
+  // Et helt filnavn eller en forkortelse fra et filnavn finner delmodulen, uansett språk
+  const fromFile = q ? modulesInFilename(filter) : new Set();
   const byGroup = new Map(GROUPS.map(([name]) => [name, []]));
   const order = new Map(GROUPS.flatMap(([, ids]) => ids).map((id, i) => [id, i]));
   const gens = [...GENERATORS].sort((a, b) => (order.get(a.meta.id) ?? 999) - (order.get(b.meta.id) ?? 999));
@@ -2616,9 +2625,9 @@ function fillGeneratorOptions(filter = '') {
   for (const g of gens) {
     const group = groupOf(g.meta);
     // Tema (nivå 1): bare gruppene i valgt tema, men den valgte algoritmen står alltid i listen
-    if (themeGroups && !themeGroups.has(group) && g.meta.id !== state.generatorId) continue;
+    if (themeGroups && !themeGroups.has(group) && !fromFile.has(g.meta.id) && g.meta.id !== state.generatorId) continue;
     const hay = fold(`${g.meta.name} ${tr(g.meta.name)} ${DESCRIPTIONS[g.meta.id] || ''} ${tr(DESCRIPTIONS[g.meta.id] || '')} ${group} ${tr(group)} ${g.meta.id}`);
-    const match = !q || q.split(/\s+/).every((w) => hay.includes(w));
+    const match = !q || fromFile.has(g.meta.id) || q.split(/\s+/).every((w) => hay.includes(w));
     if (!match && g.meta.id !== state.generatorId) continue;
     if (!byGroup.has(group)) byGroup.set(group, []);
     byGroup.get(group).push(g);
@@ -4545,11 +4554,12 @@ function exportMeta() {
 
 function filenameFields() {
   const entries = state.stack.length > 1 ? state.stack.filter((e) => e.enabled !== false) : [{ generatorId: state.generatorId }];
-  const names = entries.map((e) => tr(getGenerator(e.generatorId).meta.name));
+  const all = moduleNamesFor(getLang());
+  const names = (entries.length ? entries : [{ generatorId: state.generatorId }]).map((e) => all.get(e.generatorId) || getGenerator(e.generatorId).meta.name);
+  // Arten eller typen gjelder én delmodul, så med flere ulike i samme tegning utelates den
   const gen = currentGenerator();
-  const styleDef = gen.meta.params.find((d) => d.preset);
-  const styleVal = styleDef ? currentParams()[styleDef.key] : '';
-  const style = styleVal && styleVal !== 'custom' ? tr(styleDef.labels?.[styleVal] || styleVal) : '';
+  const single = entries.every((e) => e.generatorId === state.generatorId);
+  const style = single ? variantSlug(gen.meta, { ...defaultParams(gen), ...currentParams() }, tr) : '';
   const used = result?.layers ? result.layers.filter((l) => l.polylines?.length).length : 0;
   const g = state.globals;
   return {
@@ -7561,7 +7571,7 @@ function updateThreadBox() {
   box.append(ul, explainBox(note));
 }
 
-// ---------------------------------------------------------------- «Årringer fra foto»: marg, bark og før/etter
+// ---------------------------------------------------------------- årringer fra foto: marg, bark og før/etter
 let woodSplit = 0; // så stor del av tegningen som viser bildet i stedet (0–1), bare på skjermen
 let woodDrag = null; // { mm, i } mens et punkt dras (i = -1 for margen)
 const woodPhotoOn = () => PHOTO_READERS.includes(currentGenerator().meta.id) && needsImage(currentGenerator(), currentParams()) && !!result && !!currentImage;
@@ -7586,15 +7596,15 @@ function mmToImageFraction([x, y]) {
 }
 function setWoodPoints(key, list) {
   currentParams()[key] = formatPoints(list);
-  setKey(state.userSet, 'woodPhoto', key, true);
+  setKey(state.userSet, 'wood', key, true);
   recordNow();
   scheduleRecompute();
   updateWoodTools();
 }
 /** Punktene hører til ett bilde. */
 function clearWoodPoints() {
-  const params = state.paramsByGenerator.woodPhoto;
-  if (params) Object.assign(params, { pithPoint: '', barkPoints: '' });
+  const params = state.paramsByGenerator.wood;
+  if (params) Object.assign(params, { photoPithPoint: '', photoBarkPoints: '' });
 }
 /** Punktet som ligger under fingeren: -1 for margen, 0… for barken, null for ingen. */
 function woodPointAt(mm, tolMm) {
@@ -7608,21 +7618,21 @@ function woodPointAt(mm, tolMm) {
 function woodTap(mm, hit) {
   const at = mmToImageFraction(mm);
   if (tool === 'pith') {
-    if (at) setWoodPoints('pithPoint', [at]);
+    if (at) setWoodPoints('photoPithPoint', [at]);
     return;
   }
-  const list = parsePoints(currentParams().barkPoints);
+  const list = parsePoints(currentParams().photoBarkPoints);
   if (hit != null) list.splice(hit, 1); // trykk på et punkt tar det bort
   else if (at) list.push(at);
-  setWoodPoints('barkPoints', list);
+  setWoodPoints('photoBarkPoints', list);
 }
 function woodMove(mm, i) {
   const at = mmToImageFraction(mm);
   if (!at) return;
-  if (i < 0) return setWoodPoints('pithPoint', [at]);
-  const list = parsePoints(currentParams().barkPoints);
+  if (i < 0) return setWoodPoints('photoPithPoint', [at]);
+  const list = parsePoints(currentParams().photoBarkPoints);
   list[i] = at;
-  setWoodPoints('barkPoints', list);
+  setWoodPoints('photoBarkPoints', list);
 }
 
 /** Bildet foran tegningen (før/etter), og punktene mens de settes. */
@@ -7674,7 +7684,7 @@ function drawWoodPhoto(ctx, s) {
 function updateWoodTools() {
   const params = currentParams();
   const reset = document.getElementById('btn-wood-reset');
-  if (reset) reset.disabled = !params.pithPoint && !params.barkPoints;
+  if (reset) reset.disabled = !params.photoPithPoint && !params.photoBarkPoints;
   const info = document.getElementById('wood-info');
   if (!info) return;
   info.textContent = tool === 'pith'
@@ -7830,7 +7840,7 @@ function updateStageToolsVisibility() {
   if (thr) updateThreadTools();
   const wood = woodPhotoOn();
   el.classList.toggle('has-wood', wood);
-  const plank = currentParams().cut === 'plank' || !!PHOTO_KINDS[currentGenerator().meta.id];
+  const plank = currentParams().photoCut === 'plank' || !!PHOTO_KINDS[currentGenerator().meta.id];
   el.classList.toggle('has-plank', wood && plank);
   if ((!wood || plank) && (tool === 'pith' || tool === 'bark')) setTool('view');
   if (wood) updateWoodTools();
