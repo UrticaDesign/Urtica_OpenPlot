@@ -736,6 +736,7 @@ const WOOD_TESTS = [
   { cut: 'leaf', name: 'Testbilde av grønt blad', make: () => leafDemo('green') },
   { cut: 'leaf', name: 'Testbilde av høstblad', make: () => leafDemo('autumn') },
   { cut: 'leaf', name: 'Testbilde av blad på nært hold', make: () => leafDemo('close') },
+  { cut: 'leaf', name: 'Testbilde av bregne', make: () => leafDemo('fern') },
   { cut: 'seeds', name: 'Testbilde av hundekjeks', make: () => seedDemo('umbel') },
   { cut: 'seeds', name: 'Testbilde av valmuekapsler', make: () => seedDemo('poppy') },
   { cut: 'seeds', name: 'Testbilde av tistel og havre i dis', make: () => seedDemo('mist') },

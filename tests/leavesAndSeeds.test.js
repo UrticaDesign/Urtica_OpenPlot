@@ -1,7 +1,8 @@
 // Blader og vinterstander (core/leafVeins.js, core/veinPhoto.js, core/seedHeads.js), målt mot testbilder med fasit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LEAVES, makeLeaf } from '../core/leafVeins.js';
+import { LEAVES, bites, makeLeaf, subtract } from '../core/leafVeins.js';
+import { FERNS, FERN_KINDS, makeFern } from '../core/ferns.js';
 import { leafDemo } from '../core/leafDemo.js';
 import { seedDemo } from '../core/seedDemo.js';
 import { HEADS } from '../core/seedHeads.js';
@@ -94,5 +95,57 @@ test('foto: fiktiv del ligger i eget lag og endrer ikke det som er lest', () => 
     }
     const blank = { id: 'x', width: 60, height: 60, data: new Uint8ClampedArray(14400).fill(120) };
     assert.ok(draw(id, { source: 'photo', fiction: 'grow' }, blank).layers);
+  }
+});
+
+test('bregner: hver art har sine egne kjennetegn', () => {
+  const make = (species, o = {}) => makeFern({ species, level: 3, mm: 230, rng: createRng(3), noise: createNoise(3), ...o });
+  for (const species of Object.keys(FERNS)) {
+    const f = make(species, { level: 4, natural: 0.5 });
+    assert.ok(f.rims.every((q) => isClosed(q)), species);
+    assert.ok([...f.rims, ...f.side, ...f.fine, ...f.net].every((pl) => pl.every((q) => q.every(Number.isFinite))), species);
+  }
+  const reach = (f, a, b) => Math.max(...f.parts.filter((q) => q.k >= a && q.k < b).flatMap((q) => q.ring.map((r) => Math.abs(r[0]))));
+  // Strutseving smalner mot grunnen, einstape er bredest nederst
+  assert.ok(reach(make('ostrichFern'), 0, 4) < reach(make('ostrichFern'), 18, 24) * 0.4);
+  assert.ok(reach(make('bracken'), 0, 2) > reach(make('bracken'), 7, 9) * 1.4);
+  assert.equal(make('hartsTongue').rims.length, 1);
+  for (const species of FERN_KINDS) assert.ok(make(species, { sori: true }).spores.length > 10, species);
+});
+
+test('bregner: utrulling, slitasje og fantasi endrer bladet, og alt blir på arket', () => {
+  const top = (unfold) => Math.max(...makeFern({ species: 'maleFern', mm: 230, unfold, rng: createRng(3), noise: createNoise(3) }).main[0].map((q) => q[1]));
+  assert.ok(top(0.3) < top(0.7) && top(0.7) < top(1));
+  for (const species of [...FERN_KINDS, 'rowan', 'ash', 'mixedFerns']) for (const o of [{ unfold: 40, fantasy: 70 }, { count: 7, layout: 'rosette', damage: 60, detail: '2' }]) onSheet(draw('leafVeins', { species, ...o }), species);
+  for (const species of Object.keys(LEAVES)) for (const fantasyForm of ['curl', 'spikes', 'frill', 'lobes']) onSheet(draw('leafVeins', { species, fantasy: 100, fantasyForm, natural: 100, damage: 50, leafFill: 'parallel' }), `${species} ${fantasyForm}`);
+});
+
+test('blader: gnag og hull gir lukkede ringer, og ulikheter gir ulike blader', () => {
+  const own = (k) => ({ rng: createRng(k), noise: createNoise(k) });
+  for (const species of Object.keys(LEAVES)) {
+    const leaf = makeLeaf({ species, natural: 0.8, ...own(4) });
+    const holes = bites(leaf.rims, 0.6, own(5));
+    const rings = subtract(leaf.rim, holes);
+    assert.ok(rings.length > 1 && rings.every((q) => isClosed(q)), species);
+    const inHole = holes.filter((h) => insideRings(rings, h.reduce((s, q) => s + q[0] / h.length, 0), h.reduce((s, q) => s + q[1] / h.length, 0)));
+    assert.equal(inHole.length, 0, species);
+  }
+  const width = (seed, natural) => { const xs = makeLeaf({ species: 'beech', natural, ...own(seed) }).rim.map((q) => q[0]); return Math.max(...xs) - Math.min(...xs); };
+  const range = (natural) => { const w = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => width(k, natural)); return Math.max(...w) - Math.min(...w); };
+  assert.ok(range(1) > range(0) * 1.5);
+});
+
+test('vinterstander: en skjult kapsel går helt bort, uten lokk eller stilk igjen', () => {
+  for (const count of [5, 9, 14, 20]) for (const seedVariation of [1, 2, 3, 4, 5, 6]) for (const wind of [0, 0.6]) {
+    const r = draw('seedHeads', { species: 'poppy', count, seedVariation, wind });
+    const name = `${count} ${seedVariation} ${wind}`;
+    // Kropp og lokk følges ad, og hver stengel ender i en kapsel
+    const shapes = lines(r, 1);
+    assert.ok(shapes.every((q) => isClosed(q, 0.05)), name);
+    assert.equal(shapes.length % 2, 0, name);
+    const foot = Math.max(...lines(r, 0).flat().map((q) => q[1]));
+    const stems = lines(r, 0).filter((pl) => [pl[0], pl.at(-1)].some((q) => Math.abs(q[1] - foot) < 0.5));
+    if (count < 20) assert.equal(stems.length, shapes.length / 2, name);
+    if (count < 10) assert.equal(shapes.length, count * 2, name);
   }
 });

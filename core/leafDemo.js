@@ -2,6 +2,7 @@
 // Testbilder av gjennomlyste blader, regnet ut av programmet selv (ingen foto, ingen kilder å klarere).
 // Fasiten følger med: omrisset og nervene.
 
+import { makeFern } from './ferns.js';
 import { makeLeaf, placeLeaf } from './leafVeins.js';
 import { createNoise } from './noise.js';
 import { createRng } from './prng.js';
@@ -13,6 +14,8 @@ export const LEAF_DEMOS = {
   autumn: { seed: 11, species: 'maple', blade: [226, 158, 58], vein: [120, 62, 28], back: [244, 240, 232], grain: 6, cell: 0.06 },
   // Nærbilde: bladet fyller hele bildet
   close: { seed: 3, species: 'lime', blade: [96, 140, 58], vein: [182, 204, 120], back: [96, 140, 58], grain: 7, cell: 0.03, zoom: 2.3 },
+  // Bregne lagt på hvitt papir
+  fern: { seed: 5, fern: 'polypody', blade: [92, 140, 66], vein: [186, 208, 138], back: [240, 240, 236], grain: 5 },
 };
 
 /** Pikslene innenfor en lukket ring, rad for rad. */
@@ -37,8 +40,8 @@ export function leafDemo(kind = 'green', width = 800, height = 1000) {
   const noise = createNoise(o.seed);
   const k = width / 800;
   const zoom = o.zoom ?? 1;
-  const base = makeLeaf({ species: o.species, level: 4, cell: o.cell, gap: 0.05, rng, noise });
-  const size = W * (o.species === 'maple' ? 0.68 : 0.95) * zoom;
+  const base = o.fern ? makeFern({ species: o.fern, level: 3, mm: 150, natural: 0.4, rng, noise }) : makeLeaf({ species: o.species, level: 4, cell: o.cell, gap: 0.05, rng, noise });
+  const size = W * (o.fern ? 0.78 : o.species === 'maple' ? 0.68 : 0.95) * zoom;
   const leaf = placeLeaf(base, { at: [W * 0.5, H * 0.88 + (zoom - 1) * H * 0.35], dir: -Math.PI / 2 + 0.05, size });
   const light = new Float32Array(W * H);
   const draw = (lines, r0, r1, v) => {
@@ -63,6 +66,8 @@ export function leafDemo(kind = 'green', width = 800, height = 1000) {
   draw(leaf.main, 3.6, 1.2, 1);
   const data = new Uint8ClampedArray(W * H * 4);
   const blade = fillMask(leaf.rim, W, H);
+  for (const ring of leaf.rims.slice(1)) fillMask(ring, W, H).forEach((on, i) => { if (on) blade[i] = 1; });
+  if (o.fern) light.forEach((v, i) => { if (v > 0.5) blade[i] = 1; });
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const p = y * W + x;

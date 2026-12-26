@@ -45,6 +45,12 @@ export function seedHead(kind, { at, height, lean = 0, level = 3, head = 1, curl
   const stem = arc(at, UP + lean * 0.3, h * (kind === 'wheat' || kind === 'oat' ? 0.78 : 0.86), lean + wander, 24);
   const top = stem.at(-1);
   const dir = endDir(stem);
+  // Deler som hører sammen: skjules ett hode, må lokk, striper og stilk bort samtidig. whole: da går hele planten
+  const [units, trunk, fans] = [[], [stem], []]; // fans: bustene på en tistel dekker også det som er bak
+  const unit = (s0, l0, whole, side) => {
+    const span = (a, b) => Array.from({ length: b - a }, (_, i) => a + i);
+    units.push({ whole, shapes: span(s0, shapes.length), lines: [...span(l0, lines.length), ...(side === undefined ? [] : [side])] });
+  };
   const some = (n) => Math.max(3, Math.round(n * [0.55, 0.75, 1, 1.35][level - 1]));
   const seed = (q, d, l, w = 0.26) => {
     if (level > 1) shapes.push(pod(q, d, l, oval(w), level > 2 ? 10 : 7));
@@ -97,6 +103,7 @@ export function seedHead(kind, { at, height, lean = 0, level = 3, head = 1, curl
     const r = h * 0.17 * head;
     const c = [top[0] + Math.cos(dir) * r * 0.16, top[1] + Math.sin(dir) * r * 0.16];
     shapes.push(pod([top[0], top[1]], dir, r * 0.32, oval(0.45)));
+    unit(0, 0, true);
     const n = some(44);
     for (let i = 0; i < n; i++) {
       // Kula sett fra siden: frøene midt foran ser kortere ut
@@ -126,11 +133,13 @@ export function seedHead(kind, { at, height, lean = 0, level = 3, head = 1, curl
     }));
     if (level > 2) for (let i = 0; i < 12; i++) lines.push([put(1.06, 0), put(1.06 + 0.055 * Math.sin((i / 12) * TAU), 0.38 * Math.cos((i / 12) * TAU))]);
     tips.push(put(1.12, 0));
+    unit(0, 0, true);
   } else if (kind === 'oat') {
     // Topp: stilkete småaks som henger
     const n = some(13);
     const axis = arc(top, dir, h * 0.22, lean * 0.5 + 0.1, 14);
     lines.push(axis);
+    trunk.push(axis);
     for (let i = 0; i < n; i++) {
       const t = i / n;
       const s = i % 2 ? 1 : -1;
@@ -151,6 +160,7 @@ export function seedHead(kind, { at, height, lean = 0, level = 3, head = 1, curl
     const n = some(11);
     const axis = arc(top, dir, h * 0.2 * head, lean * 0.8 + 0.25, 14);
     lines.push(axis);
+    trunk.push(axis);
     for (let i = 0; i < n; i++) {
       const q = axis[Math.round((i / n) * 14)];
       for (const s of [-1, 1]) {
@@ -208,9 +218,10 @@ export function seedHead(kind, { at, height, lean = 0, level = 3, head = 1, curl
     const heads = level > 1 ? [[top, dir, 1], ...[[0.55, 1], [0.7, -1]].map(([t, s]) => {
       const side = arc(stem[Math.round(t * 24)], dir + s * 0.7, h * 0.2, -s * 0.45);
       lines.push(side);
-      return [side.at(-1), endDir(side), 0.7];
+      return [side.at(-1), endDir(side), 0.7, lines.length - 1];
     })] : [[top, dir, 1]];
-    for (const [q, d, k] of heads) {
+    for (const [q, d, k, side] of heads) {
+      const from = [shapes.length, lines.length];
       const l = h * 0.11 * head * k;
       const w = (t) => 0.42 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.8)) ** 0.8;
       shapes.push(pod(q, d, l, w, 20));
@@ -223,12 +234,16 @@ export function seedHead(kind, { at, height, lean = 0, level = 3, head = 1, curl
         if (Math.abs(v) > w(t)) continue;
         lines.push([put(t - 0.05, v - 0.05), put(t + 0.05, v), put(t - 0.05, v + 0.05)]);
       }
+      const fan = [];
       for (let i = 0; i < some(13); i++) {
         const u = (i / (some(13) - 1)) * 2 - 1;
         lines.push(stalk(put(0.98, u * w(0.98) * 0.95), d + u * 0.75, l * rng.range(0.45, 0.62), u * 0.3));
+        fan.push(lines.at(-1).at(-1));
       }
       tips.push(put(1.3, 0));
+      unit(...from, k === 1, side);
+      fans.push([put(0.98, -w(0.98)), ...fan, put(0.98, w(0.98)), put(0.98, -w(0.98))]);
     }
   }
-  return { lines, shapes, tips };
+  return { lines, shapes, tips, units, fans, trunk: trunk.map((pl) => lines.indexOf(pl)) };
 }

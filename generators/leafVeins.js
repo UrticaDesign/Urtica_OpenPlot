@@ -1,13 +1,13 @@
 // generators/leafVeins.js
-// Blader og bladnerver: tegnet etter bladform og nervetype, eller lest fra et foto av et gjennomlyst blad.
+// Blader og bregner: tegnet etter bladform og nervetype, eller lest fra et foto av et gjennomlyst blad.
 // Hovednerver, sidenerver og det fine nettet får hvert sitt lag.
 
 import { echoRings } from '../core/echoRings.js';
 import { FILL_LABELS, FILL_PATTERNS, fillRings, insideRings } from '../core/fillEngine.js';
-import { LEAVES, makeLeaf, placeLeaf } from '../core/leafVeins.js';
+import { LEAVES, bites, makeLeaf, placeLeaf, subtract } from '../core/leafVeins.js';
 import { createNoise } from '../core/noise.js';
 import { ownFiller } from '../core/ownFill.js';
-import { coverOf, overlapFields, tooHidden } from '../core/overlap.js';
+import { coverOf, overlapFields } from '../core/overlap.js';
 import { readLines } from '../core/photoLines.js';
 import { cellAt } from '../core/photoPlace.js';
 import { length, simplify } from '../core/polyline.js';
@@ -17,11 +17,13 @@ import { growTwigs } from '../core/treeFiction.js';
 import { distanceTo } from '../core/treePhoto.js';
 import { divide } from '../core/woodFiction.js';
 import { cutAway } from '../core/woodDetails.js';
+import { FERNS, FERN_KINDS, fernHeight, isFern, makeFern } from '../core/ferns.js';
 import { lightFields } from '../core/light.js';
 import { relief } from '../core/relief.js';
 import { shadeLayer } from '../core/shade.js';
 
 const TAU = Math.PI * 2;
+const KINDS = { ...LEAVES, ...FERNS };
 const photo = (p) => p.source === 'photo';
 const drawn = (p) => p.source !== 'photo';
 const many = (p) => drawn(p) && p.count > 1;
@@ -29,13 +31,18 @@ const grows = (p) => photo(p) && (p.fiction ?? 'none') !== 'none';
 const LABELS = {
   birch: 'Hengebjørk: spisst blad med doble tenner', beech: 'Bøk: ovalt blad med bølget kant', oak: 'Sommereik: blad med runde fliker', hazel: 'Hassel: bredt blad med spiss',
   alder: 'Svartor: rundt blad med hakk i toppen', lime: 'Lind: hjerteformet blad', maple: 'Spisslønn: håndnervet blad med fliker', willow: 'Pil: smalt blad', lily: 'Liljekonvall: buenervet blad', mixed: 'Ulike blader på samme ark',
+  aspen: 'Osp: nesten rundt blad med buet kant', elm: 'Alm: tannet blad med skjev grunn', rowan: 'Rogn: blad delt i småblader', ash: 'Ask: blad delt i store småblader',
+  bracken: 'Einstape: stor, trekantet bregne', maleFern: 'Ormetelg: smal bregne med butte småfinner', ladyFern: 'Skogburkne: fint delt bregne med spisse småfinner', ostrichFern: 'Strutseving: bregne som er bredest øverst', oakFern: 'Fugletelg: liten bregne i tre deler',
+  polypody: 'Sisselrot: bregne med hele fliker', hardFern: 'Bjønnkam: smal bregne som en kam', spleenwort: 'Svartburkne: liten bregne med runde småblader', hartsTongue: 'Hjortetunge: hel bregne uten finner', mixedFerns: 'Ulike bregner på samme ark',
 };
+const ORDER = ['birch', 'beech', 'oak', 'hazel', 'alder', 'lime', 'maple', 'willow', 'aspen', 'elm', 'rowan', 'ash', 'lily', 'mixed', ...FERN_KINDS, 'mixedFerns'];
+const fernLike = (p) => drawn(p) && (p.species === 'mixedFerns' || FERN_KINDS.includes(p.species));
 
 export const meta = {
   id: 'leafVeins',
-  name: 'Blader og bladnerver',
+  name: 'Blader og bregner',
   category: 'Natur og kultur',
-  maxLayers: 7, // også «Lys og skygge»
+  maxLayers: 8, // også «Lys og skygge»
   seedless: true, // «Variant av bladet» bestemmer i stedet
   usesImage: photo,
   wholeSheet: grows,
@@ -43,25 +50,30 @@ export const meta = {
   // «Kom i gang»-knappene (core/starts.js)
   starts: [
     { name: 'Bjørkeblad', params: {} },
+    { name: 'Bregne med rull i spissen', params: { species: 'maleFern', unfold: 55 } },
+    { name: 'Rosett av strutseving', params: { species: 'ostrichFern', count: 7, layout: 'rosette' } },
     { name: 'Lønneblad med fint nett', params: { species: 'maple', detail: '4' } },
-    { name: 'Blad i skrått lys', params: { detail: '2', shade: 'form' } },
     { name: 'Krans av blader', params: { species: 'mixed', count: 12, layout: 'wreath', detail: '2' } },
-    { name: 'Kvist med bøkeblader', params: { species: 'beech', count: 9, layout: 'twig' } },
     { name: 'Blad med ornamenter', params: { species: 'lime', detail: '2', fantasy: 100 } },
     { name: 'Eget foto av et blad', params: { source: 'photo' } },
   ],
   params: [
     { key: 'source', label: 'Bladet kommer fra', type: 'select', options: ['species', 'photo'], labels: { species: 'Regnes ut etter art', photo: 'Leses fra et foto' }, default: 'species', noRandom: true },
-    { key: 'species', label: 'Art', type: 'select', options: [...Object.keys(LEAVES), 'mixed'], labels: LABELS, default: 'birch', onPick: { mixed: { count: { min: 9 } } }, showIf: drawn, help: 'Formen på bladet og antall nerver er anslag ut fra beskrivelser, ikke målinger.' },
+    { key: 'species', label: 'Art', type: 'select', options: ORDER, labels: LABELS, default: 'birch', onPick: { mixed: { count: { min: 9 } }, mixedFerns: { count: { min: 9 } } }, showIf: drawn, help: 'Formen på bladet og antall nerver er anslag ut fra beskrivelser, ikke målinger.' },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],
       labels: { 1: 'Nivå 1: omriss og hovednerve', 2: 'Nivå 2: også sidenervene', 3: 'Nivå 3: også tverrnervene', 4: 'Nivå 4: også det fine nettet' }, default: '3', noRandom: true,
       help: 'Nivå 1 passer til tykk tusj og kutting. Nivå 4 passer til en tynn penn og store blader.',
     },
     { key: 'count', label: 'Antall blader', type: 'range', min: 1, max: 24, step: 1, default: 1, showIf: drawn },
-    { key: 'layout', label: 'Bladene ligger', type: 'select', options: ['plate', 'scatter', 'wreath', 'twig'], labels: { plate: 'I rader', scatter: 'Spredt over arket', wreath: 'I en krans', twig: 'På en kvist' }, default: 'plate', showIf: many },
+    { key: 'layout', label: 'Bladene ligger', type: 'select', options: ['plate', 'scatter', 'wreath', 'twig', 'rosette'], labels: { rosette: 'I en rosett fra samme rot', plate: 'I rader', scatter: 'Spredt over arket', wreath: 'I en krans', twig: 'På en kvist' }, default: 'plate', showIf: many },
     { key: 'leafVariation', label: 'Variant av bladet', type: 'range', min: 1, max: 99, step: 1, default: 1, showIf: (p) => drawn(p) || p.fiction === 'grow' },
-    { key: 'fantasy', label: 'Fra virkelighet til fantasi (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, showIf: (p) => drawn(p) || p.fiction === 'grow', help: 'Sidenervene ruller seg sammen til ornamenter.' },
+    { key: 'fantasy', label: 'Fra virkelighet til fantasi (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, showIf: (p) => drawn(p) || p.fiction === 'grow', help: 'Fantasien kommer gradvis, og velges under.' },
+    { key: 'fantasyForm', label: 'Fantasien går mot', type: 'select', options: ['curl', 'spikes', 'frill', 'lobes'], labels: { curl: 'Ruller: nerver og finner blir spiraler', spikes: 'Pigger rundt kanten', frill: 'Krusete kant', lobes: 'Dype fliker, og finner som deler seg en gang til' }, default: 'curl', showIf: (p) => drawn(p) && p.fantasy > 0 },
+    { key: 'natural', label: 'Naturlige ulikheter (%)', type: 'range', min: 0, max: 100, step: 1, default: 40, showIf: drawn, help: 'To blader av samme art er aldri like. Bredde, kant, nerver, stilk, størrelse og retning varierer.' },
+    { key: 'damage', label: 'Gnag og hull (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, showIf: drawn, help: 'Biter fra kanten og hull i bladet. Bregner mister finner i stedet.' },
+    { key: 'unfold', label: 'Hvor utrullet bregna er (%)', type: 'range', min: 5, max: 100, step: 1, default: 100, showIf: fernLike, help: 'Unge bregner er rullet sammen i spissen.' },
+    { key: 'sori', label: 'Vis undersiden med sporehoper', type: 'checkbox', default: false, showIf: fernLike, help: 'Sporehopene har ulik form og plass hos hver art. Strutseving har dem på egne, smale blader.' },
 
     { type: 'heading', label: 'Form og nerver' },
     { key: 'rim', label: 'Tegn omrisset', type: 'checkbox', default: true, help: 'Uten omriss blir det et bladskjelett.' },
@@ -108,15 +120,15 @@ function arrange(p, b, kinds, rng) {
   const n = Math.round(p.count);
   const air = 1 - p.airPct / 100;
   const turn = (p.turnDeg * Math.PI) / 180;
-  const tall = (k) => 1 + LEAVES[k].stalk;
-  const wide = (k) => (LEAVES[k].palm ? 1.5 : Math.max(0.35, LEAVES[k].width * 2.2));
+  const tall = (k) => (isFern(k) ? fernHeight(p.unfold / 100) : 1) + KINDS[k].stalk;
+  const wide = (k) => (KINDS[k].palm ? 1.5 : Math.max(isFern(k) ? 0.2 : 0.35, KINDS[k].width * 2.2));
   const [cx, cy] = [b.x + b.w / 2, b.y + b.h / 2];
   const inCell = (x, y, w, h, k, dir) => {
     // Størst mulig i ruten når bladet er dreid
     const [c, s] = [Math.abs(Math.cos(dir)), Math.abs(Math.sin(dir))];
     const [a, o] = [tall(k), wide(k)];
     const size = Math.min(w / (a * c + o * s), h / (a * s + o * c));
-    const mid = (tall(k) / 2 - LEAVES[k].stalk) * size;
+    const mid = (tall(k) / 2 - KINDS[k].stalk) * size;
     return { at: [x - Math.cos(dir) * mid, y - Math.sin(dir) * mid], dir, size };
   };
   const up = -Math.PI / 2;
@@ -130,6 +142,21 @@ function arrange(p, b, kinds, rng) {
       return { at: [cx + Math.cos(a) * R * 0.5, cy + Math.sin(a) * R * 0.5], dir: a + 0.75 + turn + rng.range(-0.12, 0.12), size: l };
     }), twig: null };
   }
+  if (p.layout === 'rosette') {
+    // Alle bladene kommer opp fra samme rot, og de ytterste bøyer seg utover
+    const foot = [cx, b.y + b.h * 0.985];
+    const open = 0.72 * Math.min(1, (b.w / b.h) * 0.95); // smal rosett på et høyt ark
+    const l = Math.min(b.h * 0.93, (b.w * 0.5) / Math.sin(open)) * air;
+    const spots = kinds.map((k, i) => {
+      const u = n > 1 ? (i / (n - 1)) * 2 - 1 : 0;
+      const size = (l / tall(k)) * (1 - 0.16 * Math.abs(u));
+      const dir = up + u * open + turn;
+      const st = KINDS[k].stalk * size;
+      return { at: [foot[0] + Math.cos(dir) * st, foot[1] + Math.sin(dir) * st], dir, size, bend: u * (0.45 + Math.abs(p.bend)), u };
+    });
+    // De midterste ligger bakerst
+    return { spots: spots.sort((q, r) => Math.abs(q.u) - Math.abs(r.u)), twig: null };
+  }
   if (p.layout === 'twig') {
     const size = Math.min(b.w * 0.44, ((b.h * 0.9) / (n / 2 + 1)) * 1.5) * air;
     const path = Array.from({ length: 60 }, (_, i) => {
@@ -142,7 +169,7 @@ function arrange(p, b, kinds, rng) {
       const last = i === n - 1;
       const l = (size * (0.75 + 0.25 * t)) / Math.max(1, tall(k) * 0.85, wide(k));
       const dir = up + (last ? 0 : (i % 2 ? 1 : -1) * (0.95 - 0.25 * t)) + turn;
-      const st = LEAVES[k].stalk * l;
+      const st = KINDS[k].stalk * l;
       return { at: [at[0] + Math.cos(dir) * st, at[1] + Math.sin(dir) * st], dir, size: l };
     }), twig: path };
   }
@@ -180,30 +207,69 @@ function drawLeaves(p, b) {
   const n = Math.round(p.count);
   const seed = Math.round(p.leafVariation) * 211;
   const rng = createRng(seed);
-  const all = Object.keys(LEAVES);
-  const kinds = Array.from({ length: n }, (_, i) => (p.species === 'mixed' ? all[(i + Math.round(p.leafVariation) - 1) % all.length] : p.species));
+  const all = p.species === 'mixedFerns' ? FERN_KINDS : Object.keys(LEAVES);
+  const kinds = Array.from({ length: n }, (_, i) => (p.species in KINDS ? p.species : all[(i + Math.round(p.leafVariation) - 1) % all.length]));
   const { spots, twig } = arrange(p, b, kinds, rng);
+  const natural = p.natural / 100;
   let placed = spots.map((q, i) => {
-    const one = makeLeaf({ species: kinds[i], level, sides: p.sidePct / 100, teeth: p.toothPct / 100, fantasy: p.fantasy / 100, cell: Math.max(0.016, p.netMm / q.size), gap: Math.max(0.012, (p.netMm * 0.9) / q.size), rng: createRng(seed + i * 17), noise: createNoise(seed + i * 17) });
-    return placeLeaf(one, { ...q, bend: p.bend * (p.layout === 'twig' && n > 1 && i % 2 ? -1 : 1), mainMm: Math.min(p.mainMm, q.size * 0.03) });
+    const own = { rng: createRng(seed + i * 17), noise: createNoise(seed + i * 17) };
+    const same = { species: kinds[i], level, sides: p.sidePct / 100, teeth: p.toothPct / 100, fantasy: p.fantasy / 100, form: p.fantasyForm, natural, ...own };
+    const fern = isFern(kinds[i]);
+    const one = fern
+      ? makeFern({ ...same, mm: q.size, damage: p.damage / 100, unfold: p.unfold / 100, sori: p.sori })
+      : makeLeaf({ ...same, cell: Math.max(0.016, p.netMm / q.size), gap: Math.max(0.012, (p.netMm * 0.9) / q.size) });
+    // Også størrelsen, retningen og bøyen varierer når det er flere blader
+    const vary = (k) => (n > 1 ? natural * own.noise.simplex2(seed * 0.13 + i * 5.3 + k * 9, 1.9) : 0);
+    const turned = q.bend !== undefined ? q.bend : p.bend * (p.layout === 'twig' && n > 1 && i % 2 ? -1 : 1);
+    const l = placeLeaf(one, { at: q.at, dir: q.dir + 0.22 * vary(1), size: q.size * (1 - 0.22 * Math.abs(vary(2))), bend: turned + 0.3 * vary(3), mainMm: Math.min(p.mainMm, q.size * 0.03) });
+    if (fern || !p.damage) return l;
+    // Gnag og hull tas ut av alt som er tegnet på bladet
+    const holes = bites(l.rims, p.damage / 100, own);
+    const cuts = holes.map((ring) => ({ ring }));
+    l.rims = subtract(l.rim, holes);
+    l.rimLines = l.rims;
+    for (const k of ['main', 'side', 'fine', 'net']) l[k] = cutAway(l[k], cuts, 0.4);
+    if (p.leafFill !== 'none' && p.leafFillArea === 'fields') l.fields = l.fields.map((f) => ({ ...f, rings: subtract(f.ring, holes) }));
+    return l;
   });
+  // Ett enkelt blad og en rosett får fylle arket, også når de er bøyd eller rullet inn
+  if (n > 1 ? p.layout === 'rosette' : isFern(kinds[0]) || (p.fantasy > 0 && p.fantasyForm !== 'curl')) placed = fit(placed, b);
   // Blader som nesten er dekket, tas bort. Det fremste bladet avgjøres først.
   const kept = [];
-  for (const l of [...placed].reverse()) if (!tooHidden(p, l.rim, kept.map((q) => ({ ring: q.rim })))) kept.unshift(l);
+  const seen = (l) => {
+    const front = kept.flatMap((q) => q.rims.flatMap((g) => coverOf(p, g)));
+    if (p.overlap !== 'clean' || !front.length) return true;
+    const long = (list) => list.reduce((s, pl) => s + length(pl), 0);
+    return long(cutAway(l.rims, front)) >= long(l.rims) * (p.overlapMinPct / 100 - 1e-6);
+  };
+  for (const l of [...placed].reverse()) if (seen(l)) kept.unshift(l);
   placed = kept;
-  const out = { main: [], side: [], fine: [], rims: [], fields: [], shapes: placed.map((l) => l.rim) };
+  const out = { main: [], side: [], fine: [], spores: [], rims: [], fields: [], shapes: placed.flatMap((l) => l.rims) };
   // Blader som ligger foran, dekker dem bak
   placed.forEach((l, i) => {
-    const front = placed.slice(i + 1).flatMap((q) => coverOf(p, q.rim));
+    const front = placed.slice(i + 1).flatMap((q) => q.rims.flatMap((g) => coverOf(p, g)));
     const cut = (list) => (front.length ? cutAway(list, front, 0.4) : list);
-    out.rims.push(...cut([l.rim]));
+    out.rims.push(...cut(l.rimLines));
     out.main.push(...cut(l.main));
     out.side.push(...cut(l.side));
     out.fine.push(...cut([...l.fine, ...l.net]));
-    out.fields.push({ rim: l.rim, veins: [...l.main, ...l.side], front, list: l.fields });
+    out.spores.push(...cut(l.spores));
+    out.fields.push({ rims: l.rims, parts: l.parts, main: l.main, front, list: l.fields });
   });
-  if (twig) out.main.push(...cutAway([twig], placed.flatMap((q) => coverOf(p, q.rim)), 0.4));
+  if (twig) out.main.push(...cutAway([twig], placed.flatMap((q) => q.rims.flatMap((g) => coverOf(p, g))), 0.4));
   return out;
+}
+
+/** Flytter og skalerer bladene samlet så de fyller arket. */
+function fit(list, b) {
+  const [x0, x1, y0, y1] = list.flatMap((l) => [...l.rims, ...l.main]).flat().reduce((m, [x, y]) => [Math.min(m[0], x), Math.max(m[1], x), Math.min(m[2], y), Math.max(m[3], y)], [Infinity, -Infinity, Infinity, -Infinity]);
+  const k = Math.min((b.w * 0.98) / (x1 - x0), (b.h * 0.98) / (y1 - y0), 1.6);
+  const put = ([x, y]) => [b.x + b.w / 2 + (x - (x0 + x1) / 2) * k, b.y + b.h / 2 + (y - (y0 + y1) / 2) * k];
+  const all = (lines) => lines.map((pl) => pl.map(put));
+  return list.map((l) => {
+    const rims = all(l.rims);
+    return { ...l, rims, rim: rims[0], rimLines: all(l.rimLines), main: all(l.main), side: all(l.side), fine: all(l.fine), net: all(l.net), spores: all(l.spores), parts: l.parts.map((q, i) => ({ ring: rims[i], veins: all(q.veins) })), fields: l.fields.map((f) => ({ ...f, ring: f.ring.map(put), ...(f.rings && { rings: all(f.rings) }) })) };
+  });
 }
 
 export function generate(ctx) {
@@ -259,9 +325,10 @@ export function generate(ctx) {
     if (photo(p)) {
       if (part.rims.length) add(part.rims);
     } else for (const f of part.fields) {
-      const rings = p.leafFillArea === 'fields' && f.list.length ? f.list.filter((q) => (q.k + (q.side > 0 ? 1 : 0)) % 2 === 0).map((q) => q.ring) : [f.rim];
+      const every = p.leafFillArea === 'fields' && f.list.length > 1;
+      const sets = every ? f.list.filter((q) => (q.k + (q.side > 0 ? 1 : 0)) % 2 === 0).map((q) => q.rings ?? [q.ring]) : f.parts.length > 1 ? f.rims.map((q) => [q]) : [f.rims];
       // Et blad som dekkes av et annet, fylles bare der det synes
-      for (const r of rings) if (!f.front.some((h) => insideRings([h.ring], ...r[0]))) add([r]);
+      for (const r of sets) if (r.length && !f.front.some((h) => insideRings([h.ring], ...r[0][0]))) add(r);
     }
   }
   ctx.progress?.(0.9);
@@ -284,7 +351,8 @@ export function generate(ctx) {
     { layerIndex: 4, name: 'Duggdråper', color: '#2a86bd', polylines: discs },
     { layerIndex: 5, name: 'Fiktiv del', color: '#1f6f8b', polylines: fiction },
     // Nervene ligger som furer, og feltene mellom dem buer opp
-    ...shadeLayer(p, () => relief(photo(p) ? (part.rims.length ? [{ rings: part.rims, furrows: [...part.main, ...part.side] }] : []) : part.fields.map((f) => ({ rings: [f.rim], furrows: f.veins })), { body: 0.25 }), { layerIndex: 6, seed, clip }),
+    ...shadeLayer(p, () => relief(photo(p) ? (part.rims.length ? [{ rings: part.rims, furrows: [...part.main, ...part.side] }] : []) : part.fields.flatMap((f) => (f.parts.length > 1 ? f.parts.map((q) => ({ rings: [q.ring], furrows: q.veins })) : [{ rings: f.rims, furrows: [...f.main, ...f.parts[0].veins] }])), { body: 0.25 }), { layerIndex: 6, seed, clip }),
+    { layerIndex: 7, name: 'Sporehoper', color: '#a5642c', polylines: clip(part.spores ?? []) },
   ];
   if (!p.partLayers) return [{ ...layers[0], polylines: layers.flatMap((l) => l.polylines) }, ...own.guides];
   return [...layers.filter((l) => l.photo || l.polylines.length), ...own.guides];
