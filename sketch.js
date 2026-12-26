@@ -52,6 +52,7 @@ import { webDemo } from './core/webDemo.js';
 import { leafDemo } from './core/leafDemo.js';
 import { coneDemo, cutDemo } from './core/cutDemo.js';
 import { naturalDemo } from './core/naturalDemo.js';
+import { thinDemo } from './core/thinDemo.js';
 import { surfaceDemo } from './core/surfaceDemo.js';
 import { seedDemo } from './core/seedDemo.js';
 import { parsePoints, formatPoints } from './generators/woodPhoto.js';
@@ -752,6 +753,7 @@ const WOOD_TESTS = [
   { cut: 'stone', name: 'Testbilde av gneis', make: () => naturalDemo('gneiss') },
   { cut: 'stone', name: 'Testbilde av marmor', make: () => naturalDemo('marble') },
   { cut: 'stone', name: 'Testbilde av rullestein', make: () => naturalDemo('pebbles') },
+  { cut: 'stone', name: 'Testbilde av tynnslip', make: () => thinDemo('gabbro') },
   { cut: 'water', name: 'Testbilde av ringer i vann', make: () => naturalDemo('drops') },
   { cut: 'water', name: 'Testbilde av trær som speiler seg', make: () => naturalDemo('posts') },
   { cut: 'beetle', name: 'Testbilde av spor etter granbarkbille', make: () => naturalDemo('tracks') },
@@ -7797,6 +7799,13 @@ function updateWoodBox() {
     }
   }
   const clear = `Tydelighet: ${Math.round(read.clarity * 100)} %`;
+  if (read.thin) {
+    box.querySelector('.wood-found').textContent = `Fant ${read.grains} korn.`;
+    const note = box.querySelector('.wood-help');
+    note.classList.remove('warn');
+    note.textContent = 'Er korn slått sammen, økes følsomheten. Er det for mange, senkes den, eller «Minste korn» økes.';
+    return;
+  }
   if (read.leaf || read.seeds || read.cut || read.cone || read.cracks || read.cobbles || read.stone || read.water || read.beetle || read.lichen || read.shell) {
     box.querySelector('.wood-found').textContent = read.leaf ? `Fant ${read.veins} kraftige nerver. ${clear}` : read.cut || read.cone || read.cracks || read.cobbles || read.stone || read.water || read.beetle || read.lichen || read.shell ? `Fant ${read.veins} tydelige linjer. ${clear}` : `Fant ${read.branches} stilker og ${read.shapes} frø eller kapsler. ${clear}`;
     const note = box.querySelector('.wood-help');

@@ -235,7 +235,7 @@ export const DESCRIPTIONS = {
   bulbCut: 'Løk, purre og rødkål skåret over, med lag på lag og folder, tegnet eller lest fra et foto.',
   cracks: 'Tørr leire, blank is og rim på vinduet, med sprekker og flak, tegnet eller lest fra et foto.',
   cobbles: 'Brostein i buer, rader, fiskebein, vifter og ringer, eller rund kuppelstein, tegnet eller lest fra et foto.',
-  stone: 'Gneis, kvartsårer, svaberg, marmor, granitt og rullestein, tegnet eller lest fra et foto.',
+  stone: 'Gneis, marmor, granitt og rullestein, eller mineraler i mikroskop. Tegnet eller lest fra et foto.',
   water: 'Ringer etter dråper, krusninger, speiling og lys på bunnen, tegnet eller lest fra et foto.',
   beetleTracks: 'Gangene som barkbiller og larvene deres gnager under barken, tegnet eller lest fra et foto.',
   lichen: 'Kartlav, ringlav og bladlav som vokser over en stein, tegnet eller lest fra et foto.',

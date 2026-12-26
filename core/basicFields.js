@@ -42,7 +42,7 @@ export const BASIC_FIELDS = {
   bulbCut: F('source kind detail count cutVariation fantasy fiction photoPct sensitivity cutFill'),
   cracks: F('source kind detail sizeMm cycles crackCount frostFrom crackVariation fantasy fiction photoPct sensitivity cellsFromPhoto flakeFill'),
   cobbles: F('source laying detail stoneMm stoneVariation fantasy shade fiction photoPct sensitivity cellsFromPhoto stoneFill'),
-  stone: F('source kind detail bandMm foldPct veinGapMm veinMm grainMm darkPct pebbleMm markedPct stoneVariation fantasy fiction photoPct sensitivity readAs rockFill'),
+  stone: F('source look thinRock thinGrainMm thinColour thinTurnDeg mixQuartz mixPlagioclase mixMicrocline mixBiotite mixMuscovite mixHornblende mixAugite mixOlivine mixGarnet mixCalcite mixOpaque kind detail bandMm veinGapMm veinMm grainMm darkPct pebbleMm markedPct stoneVariation fantasy fiction photoPct sensitivity readAs rockFill'),
   water: F('source kind detail dropCount ringMm waveMm windDeg mirrored roughPct lightMm depthPct waterVariation fantasy fiction photoPct sensitivity readAs waterFill'),
   beetleTracks: F('source species detail count reachPct trackVariation fantasy fiction photoPct sensitivity trackFill'),
   lichen: F('source kind detail patchMm coverPct lichenVariation fantasy fiction photoPct sensitivity lichenFill'),

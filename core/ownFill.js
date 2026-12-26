@@ -74,7 +74,7 @@ export const OWN_FILLS = {
   bulbCut: plain('cutFill', 'cutFillSpacingMm', 'cutFillAngleDeg'),
   cracks: plain('flakeFill', 'flakeFillSpacingMm', 'flakeFillAngleDeg'),
   cobbles: plain('stoneFill', 'stoneFillSpacingMm', 'stoneFillAngleDeg'),
-  stone: plain('rockFill', 'rockFillSpacingMm', 'rockFillAngleDeg'),
+  stone: plain('rockFill', 'rockFillSpacingMm', 'rockFillAngleDeg', { avail: (p) => p.look !== 'thin' }),
   water: plain('waterFill', 'waterFillSpacingMm', 'waterFillAngleDeg'),
   beetleTracks: plain('trackFill', 'trackFillSpacingMm', 'trackFillAngleDeg'),
   lichen: plain('lichenFill', 'lichenFillSpacingMm', 'lichenFillAngleDeg'),
