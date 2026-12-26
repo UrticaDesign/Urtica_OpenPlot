@@ -4,7 +4,7 @@
 import { boneSolid } from '../core/boneShade.js';
 import { FEATHERS, FEATHER_FANTASIES, FEATHER_KINDS, feather, moveFeather, placeFeather } from '../core/feathers.js';
 import { gridSpots } from '../core/gridSpots.js';
-import { fillFields, isDrawn, isPhoto, isShaped, naturePattern, photoFields } from '../core/naturePattern.js';
+import { fillFields, isPhoto, isShaped, naturePattern, photoFields } from '../core/naturePattern.js';
 import { isLit, lightFields } from '../core/light.js';
 import { createNoise } from '../core/noise.js';
 import { surfaceGrows } from '../core/photoSurface.js';
@@ -64,7 +64,7 @@ export const meta = {
     { key: 'fantasy', label: 'Fra virkelighet til fantasi (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, showIf: isShaped },
     { key: 'fantasyForm', label: 'Slags fantasi', type: 'select', options: FEATHER_FANTASIES, labels: FORMS, default: 'curl', showIf: (p) => isShaped(p) && p.fantasy > 0 },
 
-    ...lightFields(isDrawn),
+    ...lightFields(),
 
     { type: 'heading', label: 'Form på fjæren' },
     { key: 'naturalPct', label: 'Naturlig variasjon (%)', type: 'range', min: 0, max: 200, step: 5, default: 60, showIf: isShaped, help: 'Hvor ulike fjærene er i bredde, bøy og mønster.' },
@@ -193,4 +193,4 @@ const partsOf = (p) => [
   ['down', 'Dun', '#a7a096'],
 ];
 
-export const generate = (ctx) => naturePattern({ parts: partsOf(ctx.params), make, kind: 'feather', fillKey: 'featherFill', seedKey: 'featherVariation', minCell: 1.5, joined: true })(ctx);
+export const generate = (ctx) => naturePattern({ parts: partsOf(ctx.params), make, kind: 'feather', fillKey: 'featherFill', seedKey: 'featherVariation', minCell: 1.5, joined: true, photoRelief: { body: 0.3 } })(ctx);

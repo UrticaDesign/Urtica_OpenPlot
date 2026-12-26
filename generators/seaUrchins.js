@@ -5,7 +5,7 @@
 import { boneSolid, edgeShade } from '../core/boneShade.js';
 import { gridSpots } from '../core/gridSpots.js';
 import { isLit, lightFields, lightFrom } from '../core/light.js';
-import { fillFields, isDrawn, isPhoto, isShaped, naturePattern, photoFields } from '../core/naturePattern.js';
+import { fillFields, isPhoto, isShaped, naturePattern, photoFields } from '../core/naturePattern.js';
 import { createNoise } from '../core/noise.js';
 import { surfaceGrows } from '../core/photoSurface.js';
 import { createRng } from '../core/prng.js';
@@ -62,7 +62,7 @@ export const meta = {
     { key: 'fantasy', label: 'Fra virkelighet til fantasi (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, showIf: isShaped },
     { key: 'fantasyForm', label: 'Slags fantasi', type: 'select', options: SEA_FANTASIES, labels: FORMS, default: 'rays', showIf: (p) => isShaped(p) && p.fantasy > 0 },
 
-    ...lightFields(isDrawn),
+    ...lightFields(),
 
     { type: 'heading', label: 'Form på dyret' },
     { key: 'view', label: 'Skallet sees', type: 'select', options: URCHIN_VIEWS, labels: { species: 'Slik arten kjennes best igjen', top: 'Rett ovenfra', side: 'Fra siden', under: 'Fra undersiden, med munnen', tilted: 'På skrå' }, default: 'species', showIf: hasTest },
@@ -177,5 +177,5 @@ const liftOf = (z, k) => Math.max(0, Math.min(0.9, z > 1 ? z - 2 + 0.7 : 0.05)) 
 
 export const generate = naturePattern({
   parts: [['main', 'Omriss og plater'], ['knobs', 'Små knuter', '#8a6a3c'], ['spines', 'Pigger og finner', '#4a5a78'], ['fine', 'Fine detaljer', '#8a7d6c'], ['stone', 'Stein', '#a08a6c']],
-  make, kind: 'urchin', fillKey: 'seaFill', seedKey: 'seaVariation', minCell: 1.5, joined: true,
+  make, kind: 'urchin', fillKey: 'seaFill', seedKey: 'seaVariation', minCell: 1.5, joined: true, photoRelief: { body: 0.8 },
 });

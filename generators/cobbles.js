@@ -12,6 +12,9 @@ import { resample, simplify } from '../core/polyline.js';
 import { createRng } from '../core/prng.js';
 import { roundRing } from '../core/shapes.js';
 import { divide } from '../core/woodFiction.js';
+import { isLit, lightFields } from '../core/light.js';
+import { relief } from '../core/relief.js';
+import { shadeLayer } from '../core/shade.js';
 
 const photo = (p) => p.source === 'photo';
 const drawn = (p) => p.source !== 'photo';
@@ -22,6 +25,7 @@ export const meta = {
   id: 'cobbles',
   name: 'Brostein',
   category: 'Natur og kultur',
+  maxLayers: 7, // også «Lys og skygge»
   seedless: true, // «Variant av steinene» bestemmer i stedet
   usesImage: photo,
   wholeSheet: surfaceGrows,
@@ -29,7 +33,7 @@ export const meta = {
   // «Kom i gang»-knappene (core/starts.js)
   starts: [
     { name: 'Buer', params: {} },
-    { name: 'Gammel gate med kuppelstein', params: { laying: 'boulders', stoneMm: 13 } },
+    { name: 'Gammel gate med kuppelstein', params: { laying: 'boulders', stoneMm: 13, detail: '2', shade: 'form' } },
     { name: 'Vifter', params: { laying: 'fans', stoneMm: 6 } },
     { name: 'Fiskebein med fyll', params: { laying: 'herringbone', stoneMm: 9, detail: '2', stoneFill: 'parallel' } },
     { name: 'Torg med ringer', params: { laying: 'rings', stoneMm: 8 } },
@@ -69,6 +73,8 @@ export const meta = {
     { type: 'heading', label: 'Kun bilde eller fiktiv del' },
     { key: 'fiction', label: 'Tegningen viser', type: 'select', options: ['none', 'grow', 'split'], labels: { none: 'Kun bilde: bare det fotoet viser', grow: 'Fiktiv del: mønsteret fortsetter utenfor fotoet', split: 'Fiktiv del: foto og fantasi på hver sin side' }, default: 'none', showIf: photo, help: 'Det som er lest i fotoet, ligger alltid urørt i det første laget. Den fiktive delen får sine egne lag.' },
     { key: 'photoPct', label: 'Størrelse på fotoet (%)', type: 'range', min: 15, max: 100, step: 1, default: 65, showIf: surfaceGrows },
+
+    ...lightFields(),
 
     { type: 'heading', label: 'Fyll' },
     { key: 'stoneFill', label: 'Fyll i steinene', type: 'select', options: ['none', ...FILL_PATTERNS], labels: { none: 'Ingen', ...FILL_LABELS }, default: 'none' },
@@ -111,7 +117,8 @@ function pave(p, b, size) {
     if (ring.length < 4) continue;
     out.main.push(ring);
     out.rings.push({ ring, row });
-    if (level > 2) for (let k = 1; k <= (level > 3 ? 2 : 1); k++) {
+    // Med egen lyskilde (core/shade.js) trengs ikke denne faste skyggen
+    if (level > 2 && !isLit(p)) for (let k = 1; k <= (level > 3 ? 2 : 1); k++) {
       // Skyggen ligger nederst til høyre på hver stein
       const low = inset(q, size * 0.09 * k);
       if (low.length < 3) break;
@@ -160,7 +167,7 @@ export function generate(ctx) {
   if (drawn(p)) part = pave(p, b, p.stoneMm);
   else {
     const asCells = p.cellsFromPhoto === 'cells';
-    const got = readSurface(p, b, ctx.imageSampler, { kind: 'cobbles', gap: p.jointMm, minSize: 2, cells: asCells || p.stoneFill !== 'none', progress: ctx.progress });
+    const got = readSurface(p, b, ctx.imageSampler, { kind: 'cobbles', gap: p.jointMm, minSize: 2, cells: asCells || isLit(p) || p.stoneFill !== 'none', progress: ctx.progress });
     info = got.info;
     const lists = asCells ? [got.cells, [], []] : [[...got.rims, ...got.main], got.side, got.fine];
     const all = (box) => {
@@ -187,6 +194,7 @@ export function generate(ctx) {
     { layerIndex: 3, name: 'Fyll', color: '#9a8f80', polylines: clip(fills) },
     { layerIndex: 4, name: 'Gress', color: '#4f7a3a', polylines: clip(part.grass) },
     { layerIndex: 5, name: 'Fiktiv del', color: '#1f6f8b', polylines: clip(fiction) },
+    ...shadeLayer(p, () => relief(part.rings.map(({ ring }) => ({ rings: [ring] })), { round: p.laying === 'boulders' ? Infinity : p.stoneMm * 0.42 }), { layerIndex: 6, seed, clip }),
   ];
   if (!p.partLayers) return [{ ...layers[0], polylines: layers.flatMap((l) => l.polylines) }, ...own.guides];
   return [...layers.filter((l) => l.photo || l.polylines.length), ...own.guides];

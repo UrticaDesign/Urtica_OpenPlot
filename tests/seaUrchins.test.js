@@ -76,12 +76,12 @@ test('det som er bak en pigg, er skjult', () => {
 
 test('lyset flytter skyggen, og hullene i sanddollaren er tomme', () => {
   const middle = (p) => {
-    const s = named(draw({ species: 'edible', spines: 'bare', shade: 'form', ...p }), 'Skygge').flat();
+    const s = named(draw({ species: 'edible', spines: 'bare', shade: 'form', ...p }), 'Lys og skygge').flat();
     return s.reduce((m, q) => m + q[0], 0) / s.length;
   };
   assert.ok(middle({ lightDeg: 270 }) > middle({ lightDeg: 90 }) + 10, 'lys fra venstre gir skygge til høyre');
-  for (const shade of ['form', 'straight', 'cross', 'dots']) for (const species of ['slate', 'asterias', 'encrinus']) assert.ok(named(draw({ species, shade }), 'Skygge').length > 50, `${species} ${shade}`);
-  assert.equal(named(draw(), 'Skygge').length, 0);
+  for (const shade of ['form', 'straight', 'cross', 'dots']) for (const species of ['slate', 'asterias', 'encrinus']) assert.ok(named(draw({ species, shade }), 'Lys og skygge').length > 50, `${species} ${shade}`);
+  assert.equal(named(draw(), 'Lys og skygge').length, 0);
 });
 
 test('variant, naturlig variasjon, lengde, mangler og fantasi endrer dyret, og samme valg gir samme tegning', () => {

@@ -6,6 +6,8 @@ import { fillFields, isPhoto, isShaped, naturePattern, photoFields } from '../co
 import { createNoise } from '../core/noise.js';
 import { surfaceGrows } from '../core/photoSurface.js';
 import { createRng } from '../core/prng.js';
+import { isLit, lightFields } from '../core/light.js';
+import { relief } from '../core/relief.js';
 
 const is = (...kinds) => (p) => isShaped(p) && kinds.includes(p.kind);
 
@@ -13,6 +15,7 @@ export const meta = {
   id: 'lichen',
   name: 'Lav på stein',
   category: 'Natur og kultur',
+  maxLayers: 7, // også «Lys og skygge»
   seedless: true, // «Variant av laven» bestemmer i stedet
   usesImage: isPhoto,
   wholeSheet: surfaceGrows,
@@ -48,6 +51,7 @@ export const meta = {
     { key: 'unevenPct', label: 'Ulik størrelse (%)', type: 'range', min: 0, max: 100, step: 1, default: 60, showIf: isShaped },
 
     ...photoFields({ heading: 'Lese laven i fotoet', grow: 'Fiktiv del: laven vokser videre utenfor fotoet' }),
+    ...lightFields(),
     ...fillFields('lichenFill', { share: true }),
   ],
 };
@@ -64,7 +68,7 @@ export const generate = naturePattern({
   parts: [['main', 'Omriss'], ['parts', 'Ruter og fliker', '#7d8a2e'], ['dark', 'Svart kant og frukter', '#2b2b2b'], ['fine', 'Fine detaljer', '#8a8f80']],
   make: (p, b) => {
     const q = make(p, b);
-    return { ...q, cells: q.cells.map((r) => [r]) };
+    return { ...q, cells: q.cells.map((r) => [r]), solids: isLit(p) ? relief(q.cells.map((r) => ({ rings: [r] }))) : [] };
   },
-  kind: 'lichen', fillKey: 'lichenFill', seedKey: 'lichenVariation',
+  kind: 'lichen', photoRelief: {}, fillKey: 'lichenFill', seedKey: 'lichenVariation',
 });

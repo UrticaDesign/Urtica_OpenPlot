@@ -2,7 +2,7 @@
 // Skjeletter av navngitte arter, satt sammen av knokler fra core/skeletonBones.js. Antall virvler, fingre og tenner
 // følger kildene i generators/credits.js der de er oppgitt. Formene er tegnet for programmet og er anslag. DOM-fri.
 
-import { add, blade, curve, digit, len, longBone, mix, profile, sleeve, spike, spool, sub, teeth, thinBone, walker } from './skeletonBones.js';
+import { add, blade, curve, digit, flex, follow, len, longBone, mix, profile, roundOff, sleeve, spike, spool, sub, teeth, thinBone, walker } from './skeletonBones.js';
 
 const RAD = Math.PI / 180;
 const circle = (x, y, r, k = 1) => Array.from({ length: 12 }, (_, i) => [x + r * Math.cos((i / 6) * Math.PI), y + r * k * Math.sin((i / 6) * Math.PI)]);
@@ -482,10 +482,17 @@ function spineBones(r, z, tops, topView) {
   return out;
 }
 
-function limbBones(q) {
+function limbBones(q, supple = 0) {
   const out = [];
   const put = (o, z = 0) => out.push({ z: q.z + z, part: q.part, far: q.far, ...o });
-  const J = q.joints;
+  // Mykere holdning: kne og albue bøyes mer, mens hofte og fot står der de står
+  const J = q.joints.map((p, i) => {
+    if (!i || i === q.joints.length - 1 || !supple) return p;
+    const [a, c] = [q.joints[i - 1], q.joints[i + 1]];
+    const d = sub(c, a);
+    const t = (sub(p, a)[0] * d[0] + sub(p, a)[1] * d[1]) / (d[0] ** 2 + d[1] ** 2 || 1);
+    return add(p, sub(p, add(a, d, t)), 0.28 * supple);
+  });
   for (let i = 0; i < J.length - 1; i++) {
     const w = q.w[i];
     if (i === 1 && q.two) {
@@ -561,17 +568,24 @@ function finBones(q) {
 /**
  * Alle knoklene til ett skjelett, sortert med de fremste først.
  * @param {object} o  part: 'whole' eller en del. fantasy 0–1, form, rng. pose: tall fra −1 til 1 for hode og hale.
+ *   supple 0–1.5: hvor mye nakke, rygg, hale og bein er bøyd. round 0–1: avrundede knokler.
  *   axis: midtlinjen i en virvel. pitch og step: avstanden til neste i rekken og nummeret, så små tegninger kan forenkles.
  * @returns {{ ring?, line?, axis?, pitch?, step?, holes?, lines?, z, part, sharp?, small?, big?, far? }[]}  punktene har y nedover
  */
-export function skeleton(kind, { part = 'whole', fantasy = 0, form = 'wings', rng, pose = [0, 0] } = {}) {
+export function skeleton(kind, { part = 'whole', fantasy = 0, form = 'wings', rng, pose = [0, 0], supple = 0, round = 0 } = {}) {
   const spec = SKELETONS[kind];
   const strange = fantasy > 0;
   const tops = [];
   const out = [];
   const mirrored = (q, bones) => (q.mirror ? bones.map((b) => ({ ...b, ring: b.ring.map(([x, y]) => [-x, y]) })) : bones);
-  const neck = spec.regions.find((r) => r.part === 'neck');
-  const pivot = neck ? neck.pts.at(-1) : spec.skull.at;
+  const swims = Boolean(spec.fins || spec.paddles);
+  // Nakken bøyes som en S fra skuldrene og ut, og hodet følger med uten å dreie
+  const base = spec.regions.find((r) => r.part === 'neck');
+  const long = base ? clampUnit((walker(base.pts).total / spec.length) * 5) : 0;
+  const swan = base && supple && !spec.topView ? flex([...base.pts].reverse(), (u) => -supple * (0.3 + 0.35 * long) * Math.sin(Math.PI * u ** 1.2) * (1 + 0.3 * pose[0]), 24).reverse() : null;
+  const neck = swan ? { ...base, pts: swan } : base;
+  const skullAt = swan ? swan[0] : spec.skull.at;
+  const pivot = neck ? neck.pts.at(-1) : skullAt;
   let skullKind = kind;
   let grow = 1;
   if (strange && form === 'swap') {
@@ -585,10 +599,10 @@ export function skeleton(kind, { part = 'whole', fantasy = 0, form = 'wings', rn
     const lean = (p) => {
       if (!neck) return turn(p, pivot, a);
       // Nakken bøyer seg mer jo nærmere hodet
-      const k = clampUnit(len(sub(p, pivot)) / Math.max(1, len(sub(spec.skull.at, pivot))));
+      const k = clampUnit(len(sub(p, pivot)) / Math.max(1, len(sub(skullAt, pivot))));
       return turn(p, pivot, a * (0.45 + 0.55 * k));
     };
-    const s = { ...spec.skull, at: lean(spec.skull.at), len: spec.skull.len * grow, ang: spec.skull.ang - (a / RAD) * (neck ? 0.6 : 1) };
+    const s = { ...spec.skull, at: lean(skullAt), len: spec.skull.len * grow, ang: spec.skull.ang - (a / RAD) * (neck ? 0.6 : 1) };
     out.push(...skullBones(skullKind, s, 100 + z));
     if (neck) out.push(...spineBones({ ...neck, pts: neck.pts.map(lean) }, z, z ? [] : tops, spec.topView));
   };
@@ -597,15 +611,19 @@ export function skeleton(kind, { part = 'whole', fantasy = 0, form = 'wings', rn
     const n = 1 + Math.round(fantasy * 3);
     for (let i = 0; i < n; i++) head((i % 2 ? -1 : 1) * (0.32 + 0.3 * Math.floor(i / 2)) * (neck ? 1.15 : spec.topView ? 2 : 1.4) + pose[0] * 0.1, -140 * (i + 1));
   }
-  const rest = spec.regions.filter((r) => r !== neck);
+  const rest = spec.regions.filter((r) => r !== base);
   const tail0 = rest.find((r) => r.part === 'tail');
+  const tailPts = tail0?.pts;
+  // Halen svinger opp og så ned igjen
+  const wave = tail0 && supple && !swims && !spec.topView ? flex(tailPts, (u) => supple * 0.75 * Math.sin(4.3 * u + 0.5 * pose[1]) * u ** 0.6) : null;
+  const along = wave ? follow(tailPts, wave) : (p) => p;
   const bend = (p) => (tail0 && !spec.fins ? turn(p, tail0.pts[0], pose[1] * 0.13 * clampUnit(len(sub(p, tail0.pts[0])) / (spec.length * 0.3))) : p);
-  for (const r of rest) out.push(...spineBones(r.part === 'tail' ? { ...r, pts: r.pts.map(bend) } : r, 0, tops, spec.topView));
+  for (const r of rest) out.push(...spineBones(r.part === 'tail' ? { ...r, pts: (r === tail0 && wave ? wave : r.pts).map(bend) } : r, 0, tops, spec.topView));
   for (const q of spec.plates ?? []) {
     const ring = q.pts ? curve(q.pts, { closed: true, steps: 5 }) : thinBone(q.bone, q.w, q.w * 0.7);
     out.push(...mirrored(q, [{ ring, holes: (q.holes ?? []).map((h) => curve(h, { closed: true, steps: 5 })), lines: (q.lines ?? []).map((l) => curve(l)), z: q.z, part: q.part, big: Boolean(q.pts) }]));
   }
-  for (const q of spec.limbs ?? []) out.push(...mirrored(q, limbBones(q)));
+  for (const q of spec.limbs ?? []) out.push(...mirrored(q, limbBones(q, supple)));
   for (const q of spec.paddles ?? []) out.push(...paddleBones(q));
   for (const q of spec.fins ?? []) out.push(...finBones(q));
   if (spec.scutes) {
@@ -627,7 +645,7 @@ export function skeleton(kind, { part = 'whole', fantasy = 0, form = 'wings', rn
       // Annenhver plate står bak den andre
       out.push({ ring: curve([at(-0.24, -0.06), at(-0.5, 0.36), at(-0.36, 0.72), at(0.08, 1.14), at(0.44, 0.62), at(0.46, 0.3), at(0.24, -0.06)], { closed: true, steps: 5 }), lines: [[-0.26, 0.5], [-0.08, 0.72], [0.14, 0.7], [0.3, 0.44]].map(([x, y]) => curve([at(x * 0.35, 0.08), at(x * 0.8, y * 0.6), at(x, y)])), z: i % 2 ? -20 : 25, part: q.part === 'neck' ? 'neck' : q.part, big: true });
     }
-    spikes.forEach((p, i) => [0, 1].forEach((k) => out.push({ ring: spike(bend(p), [0.75 + k * 0.25, 0.9 - k * 0.4], l * (1 - 0.1 * i), 1.3, -0.08), z: k ? -21 : 26 - i, part: 'tail', sharp: true })));
+    spikes.forEach((p, i) => [0, 1].forEach((k) => out.push({ ring: spike(bend(along(p)), [0.75 + k * 0.25, 0.9 - k * 0.4], l * (1 - 0.1 * i), 1.3, -0.08), z: k ? -21 : 26 - i, part: 'tail', sharp: true })));
   }
   if (strange && form === 'wings') out.push(...wingBones(spec, fantasy));
   if (strange && form === 'spikes') {
@@ -642,12 +660,19 @@ export function skeleton(kind, { part = 'whole', fantasy = 0, form = 'wings', rn
     });
   }
 
-  let list = out;
+  const sway = supple ? bodyBend(spec, { supple, pose, swims, base }) : null;
+  const shape = (q) => {
+    const go = (l) => (sway && q.part !== 'skull' && q.part !== 'neck' ? l.map((v) => sway(v, q.part)) : l);
+    const soft = (l) => (q.sharp ? l : roundOff(l, round));
+    const whole = (l) => (sway && swims ? l.map((v) => sway(v)) : go(l));
+    return { ...q, ...(q.ring && { ring: soft(whole(q.ring)) }), ...(q.line && { line: whole(q.line) }), ...(q.axis && { axis: whole(q.axis) }), holes: (q.holes ?? []).map((h) => soft(whole(h))), lines: (q.lines ?? []).map(whole) };
+  };
+  let list = supple || round ? out.map(shape) : out;
   if (part !== 'whole') {
     const has = (k) => out.some((q) => q.part === k && !q.far);
     // Arter uten bein eller hale viser den delen som ligger nærmest
     const wanted = has(part) ? part : part === 'tail' ? 'hind' : 'chest';
-    list = out.filter((q) => q.part === (has(wanted) ? wanted : 'chest') && !q.far && (!spec.topView || part === 'skull' || part === 'chest' || !q.ring || q.ring.some(([x]) => x > 0) || spec.fins));
+    list = list.filter((q) => q.part === (has(wanted) ? wanted : 'chest') && !q.far && (!spec.topView || part === 'skull' || part === 'chest' || !q.ring || q.ring.some(([x]) => x > 0) || spec.fins));
   }
   return list.sort((a, b) => b.z - a.z).map((q) => {
     const flip = (l) => l.map(([x, y]) => [x, -y]);
@@ -655,6 +680,29 @@ export function skeleton(kind, { part = 'whole', fantasy = 0, form = 'wings', rn
   });
 }
 const clampUnit = (v) => Math.max(0, Math.min(1, v));
+
+/** Bøyen i hele kroppen: fisk og fiskeøgler svømmer i en bølge som øker mot halen, og andre dyr krummer ryggen. */
+function bodyBend(spec, { supple, pose, swims, base }) {
+  if (swims || spec.fins) {
+    const [x0, x1] = [spec.skull.at[0] - spec.skull.len, spec.length];
+    const y = spec.skull.at[1];
+    const line = [[x0, y], [(x0 + x1) / 2, y], [x1, y]];
+    const path = walker(flex(line, (u) => supple * 0.75 * u ** 0.8 * Math.sin(2 * Math.PI * 0.85 * u + 2.6 + 0.6 * pose[1]), 60));
+    return ([px, py]) => {
+      const u = (px - x0) / (x1 - x0);
+      const { p, d } = path(u);
+      const out = u > 1 ? px - x1 : u < 0 ? px - x0 : 0;
+      return add(add(p, d, out), [-d[1], d[0]], py - y);
+    };
+  }
+  if (spec.topView) return null;
+  const from = base ? base.pts.at(-1) : spec.skull.at;
+  const tail = spec.regions.find((r) => r.part === 'tail')?.pts[0] ?? spec.regions.at(-1).pts.at(-1);
+  const span = tail[0] - from[0];
+  const high = Math.min(from[1], tail[1]);
+  // Føttene står på bakken, og ryggen løfter seg på midten
+  return ([x, y], part) => (part === 'tail' ? [x, y] : [x, y + supple * 0.11 * span * Math.sin(Math.PI * clampUnit((x - from[0]) / span)) * clampUnit((y / high - 0.25) / 0.6)]);
+}
 
 /** Fantasi: vinger som hos en drage, med lange fingre. */
 function wingBones(spec, fantasy) {

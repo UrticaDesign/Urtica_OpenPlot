@@ -7581,7 +7581,8 @@ function updateThreadBox() {
 /** Feltet for skyggelegging, når algoritmen har det og det kan brukes nå (core/light.js). */
 function lightDef() {
   if (!result) return null;
-  const def = currentGenerator().meta.params.find((d) => d.key === 'shade');
+  const { params } = currentGenerator().meta;
+  const def = params.some((d) => d.key === 'lightHeightDeg') && params.find((d) => d.key === 'shade');
   return def && (typeof def.showIf !== 'function' || def.showIf(currentParams())) ? def : null;
 }
 /** Midten av arket er rett mot arket. Jo lenger ut, jo lavere står lyset. */

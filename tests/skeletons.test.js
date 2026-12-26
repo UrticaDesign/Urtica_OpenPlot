@@ -53,14 +53,14 @@ test('knokler som ligger bak andre, er skjult', () => {
 test('lyset flytter skyggen, og alle måtene å skyggelegge på virker', () => {
   const skull = { species: 'trex', part: 'skull' };
   const middle = (r) => {
-    const s = named(r, 'Skygge').flat();
+    const s = named(r, 'Lys og skygge').flat();
     return s.reduce((m, q) => m + q[1], 0) / s.length;
   };
   assert.ok(middle(draw({ ...skull, lightDeg: 0 })) > middle(draw({ ...skull, lightDeg: 180 })) + 5, 'lys ovenfra gir skygge nederst');
-  assert.equal(named(draw({ ...skull, shade: 'none' }), 'Skygge').length, 0);
-  for (const shade of ['form', 'straight', 'cross', 'dots']) assert.ok(named(draw({ ...skull, shade, lightDeg: 90 }), 'Skygge').length > 50, shade);
-  assert.ok(total(named(draw({ ...skull, shadePct: 180 }), 'Skygge')) > total(named(draw({ ...skull, shadePct: 40 }), 'Skygge')) * 1.4);
-  assert.ok(named(draw({ ...skull, castShadow: true }), 'Skygge').length > named(draw(skull), 'Skygge').length);
+  assert.equal(named(draw({ ...skull, shade: 'none' }), 'Lys og skygge').length, 0);
+  for (const shade of ['form', 'straight', 'cross', 'dots']) assert.ok(named(draw({ ...skull, shade, lightDeg: 90 }), 'Lys og skygge').length > 50, shade);
+  assert.ok(total(named(draw({ ...skull, shadePct: 180 }), 'Lys og skygge')) > total(named(draw({ ...skull, shadePct: 40 }), 'Lys og skygge')) * 1.4);
+  assert.ok(named(draw({ ...skull, castShadow: true }), 'Lys og skygge').length > named(draw(skull), 'Lys og skygge').length);
 });
 
 test('flaten på en knokkel heller ut mot kanten, og hullene er tomme', () => {
@@ -100,4 +100,25 @@ test('skallen leses fra et foto, og flere skjeletter kan vokse rundt', () => {
   onSheet(r, 'foto');
   assert.ok(total(named(r, 'Knokler')) > 200);
   onSheet(draw({ source: 'photo', fiction: 'grow' }, image), 'foto med fiktiv del');
+});
+
+test('myk holdning og avrundede knokler: beina står på samme sted, hodet henger på nakken og knoklene beholder størrelsen', () => {
+  const area = (r) => Math.abs(r.reduce((s, [x, y], i) => s + x * r[(i + 1) % r.length][1] - y * r[(i + 1) % r.length][0], 0) / 2);
+  const sharpest = (r) => Math.max(...r.slice(1, -1).map((q, i) => {
+    const [a, c] = [r[i], r[i + 2]];
+    const t = Math.abs(Math.atan2(c[1] - q[1], c[0] - q[0]) - Math.atan2(q[1] - a[1], q[0] - a[0]));
+    return Math.min(t, 2 * Math.PI - t);
+  }));
+  for (const kind of SKELETON_KINDS) {
+    const [stiff, soft, round] = [bones(kind), bones(kind, { supple: 1 }), bones(kind, { round: 1 })];
+    assert.equal(stiff.length, soft.length, kind);
+    assert.equal(stiff.length, round.length, kind);
+    if (kind !== 'adder') assert.notDeepEqual(stiff, soft, kind);
+    stiff.forEach((q, i) => q.ring && assert.ok(Math.abs(area(round[i].ring) / area(q.ring) - 1) < 0.12, `${kind} ${i}: ${area(round[i].ring) / area(q.ring)}`));
+    const low = (l) => Math.max(...l.filter((q) => q.ring && q.part === 'hind').flatMap((q) => q.ring.map((v) => v[1])));
+    if (!['cod', 'herring', 'ichthyosaur', 'adder'].includes(kind)) assert.ok(Math.abs(low(stiff) - low(soft)) < 0.3, `${kind} føtter`);
+  }
+  const thigh = (r) => bones('cat', { round: r }).filter((q) => q.part === 'hind' && q.ring && !q.sharp && !q.big && !q.small);
+  const mean = (l) => l.reduce((s, q) => s + sharpest(q.ring), 0) / l.length;
+  assert.ok(mean(thigh(1)) < mean(thigh(0)) * 0.6, `${mean(thigh(1))} ${mean(thigh(0))}`);
 });

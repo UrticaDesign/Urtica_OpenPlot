@@ -11,6 +11,9 @@ import { joinSurface, readSurface, surfaceGrows, usualGap } from '../core/photoS
 import { createRng } from '../core/prng.js';
 import { granite, layered, marble, pebbles } from '../core/rock.js';
 import { divide } from '../core/woodFiction.js';
+import { lightFields } from '../core/light.js';
+import { relief } from '../core/relief.js';
+import { shadeLayer } from '../core/shade.js';
 
 const photo = (p) => p.source === 'photo';
 const drawn = (p) => p.source !== 'photo';
@@ -38,7 +41,7 @@ export const meta = {
     { name: 'Kvartsårer', params: { kind: 'quartz' } },
     { name: 'Marmor', params: { kind: 'marble' } },
     { name: 'Granitt', params: { kind: 'granite' } },
-    { name: 'Rullestein', params: { kind: 'pebbles' } },
+    { name: 'Rullestein', params: { kind: 'pebbles', shade: 'form' } },
     { name: 'Eget foto av stein', params: { source: 'photo' } },
   ],
   params: [
@@ -83,6 +86,8 @@ export const meta = {
     { type: 'heading', label: 'Kun bilde eller fiktiv del' },
     { key: 'fiction', label: 'Tegningen viser', type: 'select', options: ['none', 'grow', 'split'], labels: { none: 'Kun bilde: bare det fotoet viser', grow: 'Fiktiv del: mønsteret fortsetter utenfor fotoet', split: 'Fiktiv del: foto og fantasi på hver sin side' }, default: 'none', showIf: photo, help: 'Det som er lest i fotoet, ligger alltid urørt i det første laget. Den fiktive delen får sine egne lag.' },
     { key: 'photoPct', label: 'Størrelse på fotoet (%)', type: 'range', min: 15, max: 100, step: 1, default: 65, showIf: surfaceGrows },
+
+    ...lightFields((p) => (photo(p) ? p.readAs === 'cells' : p.kind === 'pebbles')),
 
     { type: 'heading', label: 'Fyll' },
     { key: 'rockFill', label: 'Fyll', type: 'select', options: ['none', ...FILL_PATTERNS], labels: { none: 'Ingen', ...FILL_LABELS }, default: 'none', showIf: fillable },
@@ -134,12 +139,14 @@ export function generate(ctx) {
   const clip = (list) => (ctx.tile || list.every((pl) => pl.every((q) => sheet(...q))) ? list : divide(list, sheet, 0.6).yes);
   let lists;
   let regions;
+  let round = []; // steiner som kan skyggelegges
   let fiction = [];
   let info;
   if (drawn(p)) {
     const q = make(p, b, null, ctx.tile);
     lists = [q.main, q.veins, q.fine];
     regions = areas(q, p.rockFillArea);
+    if (p.kind === 'pebbles') round = [...q.light, ...q.dark];
   } else {
     const lined = p.readAs === 'veins' || p.readAs === 'cells';
     const grows = surfaceGrows(p);
@@ -149,6 +156,7 @@ export function generate(ctx) {
     info = got.info;
     lists = p.readAs === 'cells' ? [got.cells, [], []] : [[...got.rims, ...got.main], got.side, got.fine];
     regions = p.fiction === 'split' ? [] : lined ? got.cells.map((r) => [r]) : got.rings;
+    if (p.readAs === 'cells') round = regions;
     if (grows) {
       const size = p.sizeFromPhoto ? (got.size ?? got.gap ?? usualGap(got)) : null;
       const joined = joinSurface(p, b, got, lists, (box) => {
@@ -172,6 +180,7 @@ export function generate(ctx) {
     { layerIndex: 2, name: 'Fine detaljer', color: '#6f7d88', polylines: clip(lists[2]) },
     { layerIndex: 3, name: 'Fyll', color: '#9a8f80', polylines: clip(fills) },
     { layerIndex: 4, name: 'Fiktiv del', color: '#1f6f8b', polylines: clip(fiction) },
+    ...shadeLayer(p, () => relief(round.map((rings) => ({ rings }))), { layerIndex: 5, seed, clip }),
   ];
   if (!p.partLayers) return [{ ...layers[0], polylines: layers.flatMap((l) => l.polylines) }, ...own.guides];
   return [...layers.filter((l) => l.photo || l.polylines.length), ...own.guides];

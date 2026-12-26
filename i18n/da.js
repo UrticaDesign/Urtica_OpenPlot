@@ -6170,6 +6170,9 @@ export const DA = [
 "Wikipedia: Turritella communis (tårnsnegl, # til # vindinger med lister på langs)",
 "BBC Countryfile: guide til britiske strandskaller (østers, albueskæl og knivmusling)",
 "Fowler, Meinhardt og Prusinkiewicz: «Modeling seashells» (SIGGRAPH, #). Metoden: en åbning, der vokser langs en spiral. Koden er egen.",
+"Valmuekapsler i skråt lys",
+"Løg i skråt lys",
+"Blad i skråt lys",
 "Suminagashi (blæk på vand)",
 "Japansk marmorering: ringe af blæk på vand, formet af pust og træk. Ringene kan også tegne et foto.",
 "Håndværksmønstre",
@@ -6453,4 +6456,8 @@ export const DA = [
 "Testbillede af en søpindsvineskal",
 "Testbillede af en sanddollar",
 "Bedste billede: ét dyr lige ovenfra mod en rolig baggrund i en anden tone. Skaller uden pigge læses bedst, i skråt lys.",
+"Blød kropsholdning (%)",
+"Hvor meget nakke, ryg, hale og ben er bøjet. Nul giver en ret og stiv stilling.",
+"Afrundede knogler (%)",
+"Høje værdier giver bløde, runde former. Tænder, kløer og horn er altid spidse.",
 ];

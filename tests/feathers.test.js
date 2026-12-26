@@ -104,9 +104,9 @@ test('foto: fjæren leses, fyll og fiktiv del virker, og et tomt bilde gir ingen
 });
 
 test('lyset kan flyttes, og er av fra start', () => {
-  assert.equal(named(draw(), 'Skygge').length, 0);
+  assert.equal(named(draw(), 'Lys og skygge').length, 0);
   const middle = (p) => {
-    const s = named(draw({ shade: 'form', ...p }), 'Skygge').flat();
+    const s = named(draw({ shade: 'form', ...p }), 'Lys og skygge').flat();
     return s.reduce((m, q) => m + q[0], 0) / s.length;
   };
   assert.ok(middle({ lightDeg: 270 }) > middle({ lightDeg: 90 }) + 5, 'lys fra venstre gir skygge til høyre');

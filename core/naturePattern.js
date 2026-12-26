@@ -10,6 +10,7 @@ import { coverFill, ownFiller } from './ownFill.js';
 import { joinSurface, readSurface, surfaceGrows } from './photoSurface.js';
 import { subjectBox } from './splitPhoto.js';
 import { createRng } from './prng.js';
+import { relief } from './relief.js';
 import { shadeLines } from './shade.js';
 import { cutAway } from './woodDetails.js';
 import { divide } from './woodFiction.js';
@@ -61,9 +62,10 @@ export const fillFields = (key, { share = false, when = () => true } = {}) => {
  *   parts: lagene i tegningen, [[nøkkel, navn, farge], …]. Det første er hovedlaget.
  *   make(p, b, { size, alone }): tegner i rammen b og gir { [nøkkel]: polylines, cells }. alone: ett motiv som fyller rammen.
  *   Med feltene fra lightFields gir make også solids: legemene som skyggelegges (core/shade.js), og eventuelt shadow: ferdige skyggestreker.
+ *   photoRelief: valg til relief() for feltene som er lest i et foto, så de også kan skyggelegges.
  *   kind: navnet på det som leses, til info-boksen. fillKey, seedKey: navnene på parametrene. minCell: minste felt i fotoet (mm). joined: se subjectMask
  */
-export function naturePattern({ parts, make, kind, fillKey, seedKey, minCell = 2.5, joined = false }) {
+export function naturePattern({ parts, make, kind, fillKey, seedKey, minCell = 2.5, joined = false, photoRelief = null }) {
   return function generate(ctx) {
     const p = ctx.params;
     const b = ctx.boundsMm;
@@ -82,10 +84,11 @@ export function naturePattern({ parts, make, kind, fillKey, seedKey, minCell = 2
       cells = q.cells;
       if (isLit(p)) shade = [...(q.shadow ?? []), ...shadeLines(p, q.solids ?? [], { seed })];
     } else {
-      const got = readSurface(p, b, ctx.imageSampler, { kind, gap: 0.4, minSize: minCell, cells: p[fillKey] !== 'none', joined, progress: ctx.progress });
+      const got = readSurface(p, b, ctx.imageSampler, { kind, gap: 0.4, minSize: minCell, cells: p[fillKey] !== 'none' || (photoRelief && isLit(p)), joined, progress: ctx.progress });
       info = got.info;
       lists = [[...got.rims, ...got.main], got.side, got.fine];
       if (p.fiction !== 'split') cells = withHoles(got.cells);
+      if (photoRelief && isLit(p)) shade = shadeLines(p, relief(cells.map((rings) => ({ rings })), photoRelief), { seed });
       if (surfaceGrows(p)) ({ lists, fiction } = joinSurface(p, b, got, lists, (box) => {
         // Den fiktive halvdelen legges over motivet i fotoet, så de to sidene møtes
         const split = p.fiction === 'split';
@@ -115,7 +118,7 @@ export function naturePattern({ parts, make, kind, fillKey, seedKey, minCell = 2
       ...parts.map(([, name, color], i) => ({ layerIndex: i, name: isPhoto(p) && i ? weak[i - 1] : name, color, polylines: clip(lists[i] ?? []), ...(info && i === 0 && { photo: info }) })),
       { layerIndex: n, name: 'Fyll', color: '#9a8f80', polylines: clip(fills) },
       { layerIndex: n + 1, name: 'Fiktiv del', color: '#1f6f8b', polylines: clip(fiction) },
-      { layerIndex: n + 2, name: 'Skygge', color: '#4a4f57', polylines: clip(shade) },
+      { layerIndex: n + 2, name: 'Lys og skygge', color: '#4a4f57', polylines: clip(shade) },
     ];
     if (!p.partLayers) return [{ ...layers[0], polylines: layers.flatMap((l) => l.polylines) }, ...own.guides];
     return [...layers.filter((l) => l.photo || l.polylines.length), ...own.guides];

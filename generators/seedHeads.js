@@ -13,6 +13,9 @@ import { cutDiscs, dewDrops } from '../core/spiderWeb.js';
 import { divide } from '../core/woodFiction.js';
 import { cutAway } from '../core/woodDetails.js';
 import * as treeCrown from './treeCrown.js';
+import { lightFields } from '../core/light.js';
+import { relief } from '../core/relief.js';
+import { shadeLayer } from '../core/shade.js';
 
 const TAU = Math.PI * 2;
 const photo = (p) => p.source === 'photo';
@@ -33,6 +36,7 @@ export const meta = {
     { name: 'Én løvetann', params: { species: 'dandelion', count: 1 } },
     { name: 'Vintereng', params: { species: 'mixed', count: 13 } },
     { name: 'Valmuekapsler med fyll', params: { species: 'poppy', count: 5, seedFill: 'parallel' } },
+    { name: 'Valmuekapsler i skrått lys', params: { species: 'poppy', count: 3, headPct: 170, shade: 'form' } },
     { name: 'Rim på havren', params: { species: 'oat', count: 5, dew: 'tips' } },
     { name: 'Eget foto av en vinterstander', params: { source: 'photo' } },
   ],
@@ -71,6 +75,8 @@ export const meta = {
     { key: 'photoPct', label: 'Størrelse på fotoet (%)', type: 'range', min: 15, max: 100, step: 1, default: 75, showIf: grows },
     { key: 'echoMm', label: 'Avstand mellom ringene (mm)', type: 'range', min: 0.8, max: 20, step: 0.1, default: 3, showIf: (p) => photo(p) && p.fiction === 'echo' },
     { key: 'echoCount', label: 'Antall ringer', type: 'range', min: 1, max: 80, step: 1, default: 12, showIf: (p) => photo(p) && p.fiction === 'echo' },
+
+    ...lightFields(),
 
     { type: 'heading', label: 'Fyll' },
     { key: 'seedFill', label: 'Fyll i frø og kapsler', type: 'select', options: ['none', ...FILL_PATTERNS], labels: { none: 'Ingen', ...FILL_LABELS }, default: 'none' },
@@ -193,6 +199,7 @@ export function generate(ctx) {
     { layerIndex: 2, name: 'Fyll', color: '#b08a4a', polylines: fills },
     { layerIndex: 3, name: 'Dråper', color: '#2a86bd', polylines: discs },
     { layerIndex: 4, name: 'Fiktiv del', color: '#1f6f8b', polylines: fiction },
+    ...shadeLayer(p, () => relief(solid.map((ring) => ({ rings: [ring] }))), { layerIndex: 5, seed, clip, stems: lines }),
   ];
   if (!p.partLayers) return [{ ...layers[0], polylines: layers.flatMap((l) => l.polylines) }, ...own.guides];
   return [...layers.filter((l) => l.photo || l.polylines.length), ...own.guides];

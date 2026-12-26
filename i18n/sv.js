@@ -6170,6 +6170,9 @@ export const SV = [
 "Wikipedia: Turritella communis (tornsnäcka, # till # vindlingar med lister längs)",
 "BBC Countryfile: guide till brittiska strandskal (ostron, skålsnäcka och knivmussla)",
 "Fowler, Meinhardt och Prusinkiewicz: ”Modeling seashells” (SIGGRAPH, #). Metoden: en öppning som växer längs en spiral. Koden är egen.",
+"Vallmokapslar i snett ljus",
+"Lök i snett ljus",
+"Blad i snett ljus",
 "Suminagashi (bläck på vatten)",
 "Japansk marmorering: ringar av bläck på vatten, formade av pust och drag. Ringarna kan också teckna ett foto.",
 "Hantverksmönster",
@@ -6453,4 +6456,8 @@ export const SV = [
 "Testbild av ett sjöborreskal",
 "Testbild av en sanddollar",
 "Bästa bilden: ett djur rakt uppifrån mot en lugn bakgrund i en annan ton. Skal utan taggar läses bäst, i snett ljus.",
+"Mjuk kroppshållning (%)",
+"Hur mycket nacke, rygg, svans och ben är böjda. Noll ger en rak och stel ställning.",
+"Rundade ben (%)",
+"Höga värden ger mjuka, runda former. Tänder, klor och horn är alltid spetsiga.",
 ];

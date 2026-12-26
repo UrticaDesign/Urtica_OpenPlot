@@ -17,6 +17,9 @@ import { growTwigs } from '../core/treeFiction.js';
 import { distanceTo } from '../core/treePhoto.js';
 import { divide } from '../core/woodFiction.js';
 import { cutAway } from '../core/woodDetails.js';
+import { lightFields } from '../core/light.js';
+import { relief } from '../core/relief.js';
+import { shadeLayer } from '../core/shade.js';
 
 const TAU = Math.PI * 2;
 const photo = (p) => p.source === 'photo';
@@ -32,6 +35,7 @@ export const meta = {
   id: 'leafVeins',
   name: 'Blader og bladnerver',
   category: 'Natur og kultur',
+  maxLayers: 7, // også «Lys og skygge»
   seedless: true, // «Variant av bladet» bestemmer i stedet
   usesImage: photo,
   wholeSheet: grows,
@@ -40,6 +44,7 @@ export const meta = {
   starts: [
     { name: 'Bjørkeblad', params: {} },
     { name: 'Lønneblad med fint nett', params: { species: 'maple', detail: '4' } },
+    { name: 'Blad i skrått lys', params: { detail: '2', shade: 'form' } },
     { name: 'Krans av blader', params: { species: 'mixed', count: 12, layout: 'wreath', detail: '2' } },
     { name: 'Kvist med bøkeblader', params: { species: 'beech', count: 9, layout: 'twig' } },
     { name: 'Blad med ornamenter', params: { species: 'lime', detail: '2', fantasy: 100 } },
@@ -81,6 +86,8 @@ export const meta = {
     { key: 'photoPct', label: 'Størrelse på fotoet (%)', type: 'range', min: 15, max: 100, step: 1, default: 65, showIf: grows },
     { key: 'echoMm', label: 'Avstand mellom ringene (mm)', type: 'range', min: 0.8, max: 20, step: 0.1, default: 3, showIf: (p) => photo(p) && p.fiction === 'echo' },
     { key: 'echoCount', label: 'Antall ringer', type: 'range', min: 1, max: 80, step: 1, default: 14, showIf: (p) => photo(p) && p.fiction === 'echo' },
+
+    ...lightFields(),
 
     { type: 'heading', label: 'Fyll' },
     { key: 'leafFill', label: 'Fyll i bladet', type: 'select', options: ['none', ...FILL_PATTERNS], labels: { none: 'Ingen', ...FILL_LABELS }, default: 'none' },
@@ -193,7 +200,7 @@ function drawLeaves(p, b) {
     out.main.push(...cut(l.main));
     out.side.push(...cut(l.side));
     out.fine.push(...cut([...l.fine, ...l.net]));
-    out.fields.push({ rim: l.rim, front, list: l.fields });
+    out.fields.push({ rim: l.rim, veins: [...l.main, ...l.side], front, list: l.fields });
   });
   if (twig) out.main.push(...cutAway([twig], placed.flatMap((q) => coverOf(p, q.rim)), 0.4));
   return out;
@@ -276,6 +283,8 @@ export function generate(ctx) {
     { layerIndex: 3, name: 'Fyll', color: '#8a9a5c', polylines: fills },
     { layerIndex: 4, name: 'Duggdråper', color: '#2a86bd', polylines: discs },
     { layerIndex: 5, name: 'Fiktiv del', color: '#1f6f8b', polylines: fiction },
+    // Nervene ligger som furer, og feltene mellom dem buer opp
+    ...shadeLayer(p, () => relief(photo(p) ? (part.rims.length ? [{ rings: part.rims, furrows: [...part.main, ...part.side] }] : []) : part.fields.map((f) => ({ rings: [f.rim], furrows: f.veins })), { body: 0.25 }), { layerIndex: 6, seed, clip }),
   ];
   if (!p.partLayers) return [{ ...layers[0], polylines: layers.flatMap((l) => l.polylines) }, ...own.guides];
   return [...layers.filter((l) => l.photo || l.polylines.length), ...own.guides];

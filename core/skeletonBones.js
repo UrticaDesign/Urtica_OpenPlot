@@ -133,4 +133,64 @@ export function teeth(line, n, size, side, { w = 0.5, bend = 0.12 } = {}) {
     return { ring: spike(add(p, [-d[1], d[0]], -side * l * 0.12), [-d[1] * side, d[0] * side], l, Math.min((go.total / n) * 0.95, l * w), bend * side), sharp: true };
   });
 }
+
+/**
+ * Avrunder et lukket omriss. k: 0 er uendret, 1 er helt mykt. Avrundingen følger tykkelsen, så lange knokler blir ikke kortere.
+ */
+export function roundOff(ring, k) {
+  if (!(k > 0) || ring.length < 5) return ring;
+  let [area, around] = [0, 0];
+  for (let i = 1; i < ring.length; i++) {
+    area += (ring[i - 1][0] * ring[i][1] - ring[i - 1][1] * ring[i][0]) / 2;
+    around += len(sub(ring[i], ring[i - 1]));
+  }
+  const thick = (2 * Math.abs(area)) / around;
+  if (!(thick > 0)) return ring;
+  const n = Math.round(Math.max(20, Math.min(150, around / (thick * 0.22))));
+  const go = walker(ring);
+  let pts = Array.from({ length: n }, (_, i) => go(i / n).p);
+  // Gjentatt gjennomsnitt av naboene virker som en myk pensel med bredde i forhold til tykkelsen
+  const wide = (k * 0.62 * thick) / (around / n);
+  const times = Math.max(1, Math.round(wide * wide * 2));
+  for (let t = 0; t < times; t++) pts = pts.map((q, i) => [0, 1].map((c) => q[c] / 2 + (pts[(i + n - 1) % n][c] + pts[(i + 1) % n][c]) / 4));
+  let now = 0;
+  for (let i = 0; i < n; i++) now += (pts[i][0] * pts[(i + 1) % n][1] - pts[i][1] * pts[(i + 1) % n][0]) / 2;
+  // Det som forsvant i hjørnene, legges tilbake som en jevn kant, så knokkelen beholder størrelsen
+  const grow = (area - now) / around;
+  pts = pts.map((q, i) => {
+    const d = sub(pts[(i + 1) % n], pts[(i + n - 1) % n]);
+    const l = len(d) || 1;
+    return [q[0] + (d[1] / l) * grow, q[1] - (d[0] / l) * grow];
+  });
+  return [...pts, [...pts[0]]];
+}
+
+/** Bøyer en vei uten å endre lengden. extra(u): hvor mye retningen dreies (radianer). Det første punktet står fast. */
+export function flex(pts, extra, n = 40) {
+  const go = walker(curve(pts, { steps: 12 }));
+  const step = go.total / n;
+  const out = [[...pts[0]]];
+  for (let i = 0; i < n; i++) {
+    const { d } = go((i + 0.5) / n);
+    const a = Math.atan2(d[1], d[0]) + extra((i + 0.5) / n);
+    out.push(add(out[i], [Math.cos(a), Math.sin(a)], step));
+  }
+  return out;
+}
+
+/** Flytter det som ligger inntil den ene veien, til samme sted langs den andre. */
+export function follow(from, to) {
+  const [a, b] = [walker(curve(from, { steps: 12 })), walker(to)];
+  return (p) => {
+    let best = [0, Infinity];
+    for (let i = 0; i <= 80; i++) {
+      const l = len(sub(p, a(i / 80).p));
+      if (l < best[1]) best = [i / 80, l];
+    }
+    const [f, t] = [a(best[0]), b(best[0])];
+    const v = sub(p, f.p);
+    const [along, side] = [v[0] * f.d[0] + v[1] * f.d[1], v[1] * f.d[0] - v[0] * f.d[1]];
+    return add(add(t.p, t.d, along), [-t.d[1], t.d[0]], side);
+  };
+}
 export { add, len, mix, sub };

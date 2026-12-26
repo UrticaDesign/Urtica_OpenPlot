@@ -6170,6 +6170,9 @@ export const EN = [
 "Wikipedia: Turritella communis (tower shell, # to # whorls with ridges along them)",
 "BBC Countryfile: guide to British seashells (oyster, limpet and razor shell)",
 "Fowler, Meinhardt and Prusinkiewicz: “Modeling seashells” (SIGGRAPH, #). The method: an opening that grows along a spiral. The code is our own.",
+"Poppy heads in slanting light",
+"Onion in slanting light",
+"Leaf in slanting light",
 "Suminagashi (ink on water)",
 "Japanese marbling: rings of ink on water, shaped by breath and strokes. The rings can also draw a photo.",
 "Craft patterns",
@@ -6453,4 +6456,8 @@ export const EN = [
 "Test image of a sea urchin shell",
 "Test image of a sand dollar",
 "Best image: one animal straight from above against a calm background in another tone. Shells without spines read best, in slanting light.",
+"Supple posture (%)",
+"How much the neck, back, tail and legs are bent. Zero gives a straight, stiff pose.",
+"Rounded bones (%)",
+"High values give soft, round shapes. Teeth, claws and horns are always pointed.",
 ];

@@ -16,6 +16,9 @@ import { fillRings, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
 import { SpatialHash } from '../core/spatialHash.js';
 import { ownFiller } from '../core/ownFill.js';
 import { chaikin, length, resample, simplify } from '../core/polyline.js';
+import { lightFields } from '../core/light.js';
+import { relief } from '../core/relief.js';
+import { shadeLayer } from '../core/shade.js';
 
 const photo = (p) => p.source === 'photo';
 const drawn = (p) => p.source !== 'photo';
@@ -101,6 +104,8 @@ export const meta = {
     { key: 'minAreaMm2', label: 'Minste åpning og flekk (mm²)', type: 'range', min: 0, max: 60, step: 0.1, default: 1.5, help: 'Mindre lysprikker og løvfliser tas bort. Sett den høyere for skjæremaskin, så papiret ikke rives opp.' },
     { key: 'minWidthMm', label: 'Tynneste grein i silhuetten (mm)', type: 'range', min: 0, max: 5, step: 0.05, default: 0.5, showIf: { style: 'silhouette' }, help: 'Tynnere greiner gjøres så brede at de holder når silhuetten skjæres ut.' },
     { key: 'roundMm', label: 'Glatt omrisset (mm)', type: 'range', min: 0, max: 4, step: 0.05, default: 0.3, showIf: { style: 'silhouette' } },
+
+    ...lightFields(),
 
     { type: 'heading', label: 'Fyll' },
     { key: 'treeFill', label: 'Fyll i treet', type: 'select', options: ['none', ...FILL_PATTERNS], labels: { none: 'Ingen', ...FILL_LABELS }, default: 'none', help: 'Lysåpningene blir stående tomme. I greinverk fylles stammen og de tykke greinene.' },
@@ -357,6 +362,7 @@ function drawTree(ctx, p, { mask, W, H, ground, place, photo, twigs: known, stou
   let main = [];
   let thick = [];
   let stout = null;
+  const plates = []; // formene som kan skyggelegges, forfra og bakover
   let solid = []; // de lukkede formene som kan fylles
   if (p.style === 'branches') {
     if (photo) photo.branches = twigs.length;
@@ -395,6 +401,7 @@ function drawTree(ctx, p, { mask, W, H, ground, place, photo, twigs: known, stou
         const shape = shapeOf(t.mask, t.w, t.h, ground - t.y);
         const lines = rims(shape, t.w, t.h).map((pl) => pl.map(([x, y]) => [x + t.x, y + t.y]));
         solid.push(...lines.map((pl) => toLine(pl)));
+        plates.push({ rings: lines.map((pl) => toLine(pl)) });
         main.push(...divide(lines, (x, y) => !front[Math.min(H - 1, Math.max(0, Math.floor(y))) * W + Math.min(W - 1, Math.max(0, Math.floor(x)))], 2).yes.map((pl) => toLine(pl)));
         tidy(shape, t.w, t.h, 0, Infinity); // lysåpningene viser ikke trærne bak, ellers blir det uro
         for (let j = 0; j < t.h; j++) for (let i = 0; i < t.w; i++) if (shape[j * t.w + i]) front[(j + t.y) * W + i + t.x] = 1;
@@ -411,6 +418,7 @@ function drawTree(ctx, p, { mask, W, H, ground, place, photo, twigs: known, stou
   const own = ownFiller(ctx);
   const fills = [];
   if (!solid.length) solid = p.style === 'branches' ? thick : main;
+  if (!plates.length && solid.length) plates.push({ rings: solid });
   if (p.treeFill !== 'none' && solid.length) {
     const sp = p.treeFillSpacingMm;
     own.fill({
@@ -507,6 +515,7 @@ function drawTree(ctx, p, { mask, W, H, ground, place, photo, twigs: known, stou
     { layerIndex: 2, name: 'Fyll', color: '#8a7a5c', polylines: fills },
     { layerIndex: 3, name: photo ? 'Fiktiv del' : EXTRA_NAMES[p.fiction], color: p.fiction === 'leaves' ? '#3f7d3a' : '#1f6f8b', polylines: fiction },
     { layerIndex: 4, name: 'Bladnerver', color: '#c9822b', polylines: extra },
+    ...shadeLayer(p, () => relief(plates.reverse(), p.style === 'branches' ? {} : { bumps: { size: 5, amount: 1.3, noise: createNoise(p.variation) } }), { layerIndex: 5, seed: p.variation, stems: p.style === 'branches' ? main : [] }),
   ];
   if (!p.partLayers) return [{ ...layers[0], polylines: layers.flatMap((l) => l.polylines) }, ...own.guides];
   return [...layers.filter((l) => l.photo || l.polylines.length), ...own.guides];

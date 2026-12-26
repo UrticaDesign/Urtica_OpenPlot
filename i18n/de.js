@@ -6170,6 +6170,9 @@ export const DE = [
 "Wikipedia: Turritella communis (Turmschnecke, # bis # Windungen mit Längsleisten)",
 "BBC Countryfile: Führer zu britischen Strandmuscheln (Auster, Napfschnecke und Schwertmuschel)",
 "Fowler, Meinhardt und Prusinkiewicz: „Modeling seashells“ (SIGGRAPH, #). Die Methode: eine Öffnung, die entlang einer Spirale wächst. Der Code ist eigener.",
+"Mohnkapseln im schrägen Licht",
+"Zwiebel im schrägen Licht",
+"Blatt im schrägen Licht",
 "Suminagashi (Tusche auf Wasser)",
 "Japanisches Marmorieren: Ringe aus Tusche auf Wasser, geformt durch Pusten und Ziehen. Die Ringe können auch ein Foto zeichnen.",
 "Handwerksmuster",
@@ -6453,4 +6456,8 @@ export const DE = [
 "Testbild einer Seeigelschale",
 "Testbild eines Sanddollars",
 "Bestes Bild: ein Tier genau von oben vor ruhigem Hintergrund in einem anderen Ton. Schalen ohne Stacheln werden am besten gelesen, bei schrägem Licht.",
+"Weiche Körperhaltung (%)",
+"Wie stark Hals, Rücken, Schwanz und Beine gebogen sind. Null ergibt eine gerade, steife Haltung.",
+"Abgerundete Knochen (%)",
+"Hohe Werte ergeben weiche, runde Formen. Zähne, Krallen und Hörner sind immer spitz.",
 ];

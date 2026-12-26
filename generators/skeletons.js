@@ -4,7 +4,7 @@
 
 import { boneSolid, edgeShade, hollowShade } from '../core/boneShade.js';
 import { gridSpots } from '../core/gridSpots.js';
-import { fillFields, isDrawn, isPhoto, isShaped, naturePattern, photoFields } from '../core/naturePattern.js';
+import { fillFields, isPhoto, isShaped, naturePattern, photoFields } from '../core/naturePattern.js';
 import { isLit, lightFields, lightFrom } from '../core/light.js';
 import { createNoise } from '../core/noise.js';
 import { surfaceGrows } from '../core/photoSurface.js';
@@ -51,10 +51,12 @@ export const meta = {
     },
     { key: 'count', label: 'Antall skjeletter', type: 'range', min: 1, max: 24, step: 1, default: 1, showIf: isShaped },
     { key: 'skeletonVariation', label: 'Variant av skjelettet', type: 'range', min: 1, max: 99, step: 1, default: 1, showIf: isShaped },
+    { key: 'supplePct', label: 'Myk kroppsholdning (%)', type: 'range', min: 0, max: 150, step: 5, default: 60, showIf: (p) => isShaped(p) && p.species !== 'adder' && p.part !== 'skull', help: 'Hvor mye nakke, rygg, hale og bein er bøyd. Null gir en rett og stiv stilling.' },
+    { key: 'roundPct', label: 'Avrundede knokler (%)', type: 'range', min: 0, max: 100, step: 5, default: 50, showIf: isShaped, help: 'Høye verdier gir myke, runde former. Tenner, klør og horn er alltid spisse.' },
     { key: 'fantasy', label: 'Fra virkelighet til fantasi (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, showIf: isShaped },
     { key: 'fantasyForm', label: 'Slags fantasi', type: 'select', options: SKELETON_FANTASIES, labels: FORMS, default: 'wings', showIf: (p) => isShaped(p) && p.fantasy > 0 },
 
-    ...lightFields(isDrawn, { shade: 'form' }),
+    ...lightFields(undefined, { shade: 'form' }),
 
     { type: 'heading', label: 'Form og funn' },
     { key: 'naturalPct', label: 'Naturlig variasjon (%)', type: 'range', min: 0, max: 200, step: 5, default: 60, showIf: isShaped, help: 'Hvor ulike dyrene er i størrelsesforhold og stilling.' },
@@ -81,7 +83,7 @@ function animal(p, kind, seed) {
   const size = SKELETONS[kind].length;
   const pose = [rng.range(-1, 1) * natural, rng.range(-1, 1) * natural];
   const slim = 1 + rng.range(-0.06, 0.06) * natural;
-  let bones = skeleton(kind, { part: p.part, fantasy: p.fantasy / 100, form: p.fantasyForm, rng, pose });
+  let bones = skeleton(kind, { part: p.part, fantasy: p.fantasy / 100, form: p.fantasyForm, rng, pose, supple: p.supplePct / 100, round: p.roundPct / 100 });
   // En myk forskyvning gjør hvert dyr litt forskjellig uten at ledd slipper hverandre
   const soft = (q, k) => noise.simplex2((q[0] / size) * 2.2 + k, (q[1] / size) * 2.2 - k) * size * 0.012 * natural;
   bones = bones.map((q) => shift(q, (v) => [v[0] + soft(v, 3), v[1] * slim + soft(v, 40)]));
@@ -210,5 +212,5 @@ function inside(ring, [x, y]) {
 
 export const generate = naturePattern({
   parts: [['main', 'Knokler'], ['sharp', 'Tenner, klør og horn', '#7a5a34'], ['hollow', 'Hulrom', '#6f6458'], ['fine', 'Fine detaljer', '#8a7d6c'], ['stone', 'Stein', '#a08a6c']],
-  make, kind: 'bones', fillKey: 'boneFill', seedKey: 'skeletonVariation', minCell: 1.5, joined: true,
+  make, kind: 'bones', fillKey: 'boneFill', seedKey: 'skeletonVariation', minCell: 1.5, joined: true, photoRelief: { body: 0.8 },
 });

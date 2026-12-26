@@ -59,6 +59,7 @@ export function drops(b, { count, wave, calm = 0.5, mirror = false, level = 3, f
     return [h, most];
   };
   const [H, M] = heightField(b, Math.max(0.4, Math.min(1, wave / 9)), at);
+  out.height = { grid: H, amount: wave * 0.12 };
   const live = (lines) => divide(lines, (x, y) => at(x, y)[1] > 0.03, 0.7).yes.filter((pl) => pl.length > 2);
   out.main.push(...live(levelLines(H, 0.001, 2)));
   if (level > 2) out.second.push(...levelLines(H, 0.55, 2));
@@ -78,6 +79,7 @@ export function ripples(b, { wave, angle, spread, level = 3, fantasy = 0, rng, n
     return height(waves, x, y) + 0.35 * noise.simplex2(x / wave / 6, y / wave / 6);
   };
   const [H] = heightField(b, Math.max(0.4, Math.min(1.1, wave / 11)), at);
+  out.height = { grid: H, amount: wave * 0.1 };
   out.main.push(...levelLines(H, 0.35, wave * 0.5));
   if (level > 1) out.second.push(...levelLines(H, 0.95, wave * 0.3));
   if (level > 2) out.fine.push(...levelLines(H, -0.3, wave * 0.5));
