@@ -113,9 +113,9 @@ Each layer gets its own layer number in the file and can be plotted with its own
 - **[[gen:treeCrown]]:** Upload a photo of a tree against a bright sky. With [[Tegn treet som]], branches give one line per branch and an outline for the trunk, which suits trees without leaves. A silhouette gives a closed outline with openings for the light, which suits trees with leaves and cutting machines. Fill the silhouette with [[Fyll i treet]]. [[Detaljnivå]] goes from only the main shape to every twig. Under [[Tegningen viser]] the twigs can keep growing, or the tree can get leaves, roots or rings in their own layers.
 - **[[gen:spiderWeb]]:** Choose [[Art]], and the web is drawn the way that spider builds it. [[Duggdråper]] puts dew on the threads in its own layer, and [[Vind og slitasje]] makes holes. [[Fra virkelighet til fantasi (%)]] turns the web into arcs, a flower, a star or a swirl. With [[Nettet kommer fra]] set to a photo, spokes, capture thread and drops are read from your own picture. Take it straight from the front against a dark background.
 - **[[gen:leafVeins]]:** [[Detaljnivå]] decides whether only the main vein is drawn, or also the side veins, the cross veins and the fine net. Several leaves can lie in rows, scattered, in a wreath or on a twig. With [[Bladet kommer fra]] set to a photo, the veins are read from your own leaf. Hold the leaf against the light when you take the picture.
-- **[[gen:seedHeads]]:** Choose [[Art]] and [[Antall planter]], and let [[Vind]] bend them. The stems are single lines, while seeds and capsules are closed shapes that can be filled. [[Dråper]] puts dew or rime on the ends. Your own photos work best against a bright sky or snow.
+- **[[gen:seedHeads]]:** Choose [[Art]] and [[Antall planter]], and let [[Vind]] bend them. The stems are single lines, while seeds and capsules are closed shapes that can be filled. [[Når noe går foran noe annet]] decides whether what is behind is hidden or shown. [[Dråper]] puts dew or rime on the ends. Your own photos work best against a bright sky or snow.
 - **[[gen:bulbCut]]:** Choose [[Snitt]]: red cabbage, onion or leek, cut lengthwise or crosswise. [[Folder (%)]] controls how much the leaves crinkle, and [[Vekstpunkter i løken]] gives several shoots with rings around each. If the ink runs together, raise [[Minste avstand mellom linjene (mm)]]. With [[Snittet kommer fra]] set to a photo, the layers are read from your own cut. Wipe off the moisture and take the picture straight from above.
-- **[[gen:cones]]:** Choose [[Art]] and drag [[Hvor åpen kongla er (%)]]. With 90° in [[Se kongla fra (0° = siden, 90° = stilken)]] you see the scales as a rosette. [[Tegn spiralene]] shows the crossing spirals, for example 8 one way and 13 the other. [[Fyll i skjellene]] can fill every other spiral. Your own photos work best with one cone against a calm background.
+- **[[gen:cones]]:** Choose [[Art]] and drag [[Hvor åpen kongla er (%)]]. With 90° in [[Se kongla fra (0° = siden, 90° = stilken)]] you see the scales as a rosette. [[Naturlige ulikheter (%)]] makes the scales differ, and under “Shape of the cone” the cone can bend, open unevenly and lose scales. [[Fantasien går mot]] gives curls, petals, spikes or a twisted cone. [[Tegn spiralene]] shows the crossing spirals, for example 8 one way and 13 the other. [[Fyll i skjellene]] can fill every other spiral. Your own photos work best with one cone against a calm background.
 - **[[gen:cracks]]:** Under [[Slags]] you choose dry clay, ice or frost on a window. [[Ganger leira har vært våt og tørr]] changes the junctions: right angles the first time, hexagons after more rounds. With [[Bredde på sprekkene (mm)]] at 0, each crack is drawn as one line. With [[Sprekkene kommer fra]] set to a photo, you can choose whether the cracks are drawn as lines or the flakes as closed shapes.
 - **[[gen:cobbles]]:** Choose [[Leggemønster]] and [[Bredde på steinene (mm)]]. [[Slitte hjørner (%)]] makes the stones old, and [[Gress i fugene (%)]] adds small tufts in their own layer. Drag [[Fra virkelighet til fantasi (%)]] to let the stones dissolve towards the top. Take your own photos straight from above in low light from the side.
 - **[[gen:stone]]:** Under [[Slags stein]] you choose gneiss, quartz veins, bare rock, marble, granite or pebbles. In gneiss, [[Folder (%)]] controls how much the layers bend, and [[Antall øyne av feltspat]] adds large crystals. [[Fyll]] gives the dark layers tone. In your own photos of banded stone, the borders between light and dark are read; for marble, choose veins under [[Tegn det som er lest, som]].
@@ -179,6 +179,25 @@ Open [[Bildejustering (beskjæring, bakgrunn, tone …)]] below the image.
 - **Tone:** Dark areas get many lines. If the drawing is too dark, increase [[Hvitpunkt: så mye av det lyseste blir helt hvitt|short]]. If it is too pale, increase [[Svartpunkt: så mye av det mørkeste blir helt mørkt|short]].
 - **Check:** [[Vis bildet under (kun skjerm)]] shows the photo faintly beneath the lines. It is not included in the file.
 - **Inverting** gives white lines on black paper. Use a white gel pen or another opaque pen.
+
+### Straighten a slanted photo {#rettopp}
+
+If the photo was taken at an angle, press [[📐 Rett opp bildet …]] below the image. The points are set on the photo, and the result is shown beside it.
+
+1. Choose [[Hva skal rettes opp?]]. [[Skjev flate: sett fire hjørner]] suits book pages, frames and floors. [[Rund ting sett fra siden: sett en oval]] suits plates, coins and cup marks.
+2. Drag the points into place. A magnifier shows the spot under your finger. The arrow keys move the selected point a little at a time.
+3. Press [[Bruk bildet]]. All image algorithms now use the straightened image. [[Hent originalbildet]] goes back.
+
+Height and width are worked out from the perspective. If the image has been cropped, the ratio may be slightly off. Correct it with [[Høyde i forhold til bredde (%)]] under [[🛠 Alle innstillinger]].
+
+There you will also find:
+
+- [[Buet flate: sett ni punkter]] for a rock face or wall that curves a little.
+- [[Vase eller søyle: brett ut mønsteret]] flattens the pattern around a vase.
+- [[Kanten brettet ut til en rett frise]] turns the rim of a plate into a straight border. [[Rett bord: legg den i en ring]] does the opposite.
+- [[Dybde på skålen (°)]] and [[Sett midten for seg]] give a truer shape for deep bowls and close-ups.
+
+Each way has a test image, so it can be tried without your own photo. Straighten the image before you use the eraser or brush, because they start over.
 
 ### Remove something from the image {#viskelaer}
 

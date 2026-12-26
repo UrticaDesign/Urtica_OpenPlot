@@ -10,7 +10,7 @@
 
 | Hva | Hvor i prosjektet | Lisens / vilkår | Kreditering |
 |---|---|---|---|
-| p5.js 1.11 | lastes fra CDN i index.html | LGPL-2.1 | https://p5js.org/ |
+| p5.js 1.11.13 (uendret fil) | vendor/p5.min.js | LGPL-2.1, se p5.js-LGPL-2.1.txt. Kildekode: https://github.com/processing/p5.js/tree/v1.11.13 | p5.js-prosjektet og Processing Foundation, https://p5js.org/ |
 | d3-celestial (stjerner, stjernebilder, Melkeveien) | core/starData.js | BSD-3-Clause, se d3-celestial-BSD-3-Clause.txt | Olaf Frohn |
 | Terrain Tiles (høydedata) | assets/maps/*.dem.png, core/mapFetcher.js | Kildene krever kreditering, se https://github.com/tilezen/joerd/blob/master/docs/attribution.md | «Norway terrain data © Kartverket» (CC BY 4.0); «Europe terrain data produced using Copernicus data and information funded by the European Union – EU-DEM layers»; SRTM og GMTED2010 «courtesy of the U.S. Geological Survey»; ETOPO1 (NOAA) |
 | OpenStreetMap (gater, vann, bygninger) | core/mapFetcher.js, opplastede filer | ODbL 1.0 | «© OpenStreetMap-bidragsytere», https://www.openstreetmap.org/copyright. Tegnede kart får kildehenvisningen automatisk (kan slås av, men bør stå på når kartet deles). |

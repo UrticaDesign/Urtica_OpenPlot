@@ -113,9 +113,9 @@ Varje lager får ett eget lagernummer i filen och kan plottas med en egen penna.
 - **[[gen:treeCrown]]:** Ladda upp ett foto av ett träd mot ljus himmel. [[Tegn treet som]] grenverk ger ett streck per gren och kontur på stammen och passar träd utan blad. Siluett ger en sluten kontur med ljusöppningar och passar träd med blad och skärmaskin. Fyll siluetten med [[Fyll i treet]]. [[Detaljnivå]] går från bara huvudformen till alla kvistar. Under [[Tegningen viser]] kan kvistarna växa vidare, eller så kan trädet få blad, rötter eller ringar i egna lager.
 - **[[gen:spiderWeb]]:** Välj [[Art]], så ritas nätet som den spindeln bygger det. [[Duggdråper]] lägger dagg på trådarna i ett eget lager, och [[Vind og slitasje]] gör hål. [[Fra virkelighet til fantasi (%)]] gör om nätet till bågar, blomma, stjärna eller virvel. Med [[Nettet kommer fra]] ett foto läses ekrar, fångsttråd och droppar från din egen bild. Ta den rakt framifrån mot mörk bakgrund.
 - **[[gen:leafVeins]]:** [[Detaljnivå]] bestämmer om bara huvudnerven ritas, eller även sidonerverna, tvärnerverna och det fina nätet. Flera blad kan ligga i rader, utspridda, i en krans eller på en kvist. Med [[Bladet kommer fra]] ett foto läses nerverna i ditt eget blad. Håll bladet mot ljuset när du tar bilden.
-- **[[gen:seedHeads]]:** Välj [[Art]] och [[Antall planter]], och låt [[Vind]] böja dem. Stjälkarna är enkla streck, medan frön och kapslar är slutna former som kan fyllas. [[Dråper]] lägger dagg eller rimfrost på ändarna. Egna foton fungerar bäst mot ljus himmel eller snö.
+- **[[gen:seedHeads]]:** Välj [[Art]] och [[Antall planter]], och låt [[Vind]] böja dem. Stjälkarna är enkla streck, medan frön och kapslar är slutna former som kan fyllas. [[Når noe går foran noe annet]] avgör om det som är bakom döljs eller visas. [[Dråper]] lägger dagg eller rimfrost på ändarna. Egna foton fungerar bäst mot ljus himmel eller snö.
 - **[[gen:bulbCut]]:** Välj [[Snitt]]: rödkål, lök eller purjolök, delad på längden eller tvären. [[Folder (%)]] styr hur mycket bladen veckar sig, och [[Vekstpunkter i løken]] ger flera skott med ringar runt vart och ett. Flyter bläcket ihop ökar du [[Minste avstand mellom linjene (mm)]]. Med [[Snittet kommer fra]] ett foto läses lagren i ditt eget snitt. Torka av fukten och ta bilden rakt ovanifrån.
-- **[[gen:cones]]:** Välj [[Art]] och dra i [[Hvor åpen kongla er (%)]]. Med 90° i [[Se kongla fra (0° = siden, 90° = stilken)]] ser du fjällen som en rosett. [[Tegn spiralene]] visar spiralerna som korsar varandra, till exempel 8 åt ena hållet och 13 åt andra. [[Fyll i skjellene]] kan fylla varannan spiral. Egna foton fungerar bäst med en kotte mot lugn bakgrund.
+- **[[gen:cones]]:** Välj [[Art]] och dra i [[Hvor åpen kongla er (%)]]. Med 90° i [[Se kongla fra (0° = siden, 90° = stilken)]] ser du fjällen som en rosett. [[Naturlige ulikheter (%)]] gör fjällen olika, och under ”Kottens form” kan kotten böjas, öppna sig snett och tappa fjäll. [[Fantasien går mot]] ger rullar, kronblad, taggar eller en vriden kotte. [[Tegn spiralene]] visar spiralerna som korsar varandra, till exempel 8 åt ena hållet och 13 åt andra. [[Fyll i skjellene]] kan fylla varannan spiral. Egna foton fungerar bäst med en kotte mot lugn bakgrund.
 - **[[gen:cracks]]:** Under [[Slags]] väljer du torr lera, is eller rimfrost på fönster. [[Ganger leira har vært våt og tørr]] ändrar korsningarna: räta vinklar första gången, sexkanter efter fler omgångar. Sätts [[Bredde på sprekkene (mm)]] till 0 ritas varje spricka som ett streck. Med [[Sprekkene kommer fra]] ett foto kan du välja om sprickorna ritas som streck eller flagorna som slutna former.
 - **[[gen:cobbles]]:** Välj [[Leggemønster]] och [[Bredde på steinene (mm)]]. [[Slitte hjørner (%)]] gör stenarna gamla, och [[Gress i fugene (%)]] ger små tuvor i ett eget lager. Dra i [[Fra virkelighet til fantasi (%)]] för att låta stenarna lösas upp mot toppen. Egna foton tas rakt ovanifrån i lågt ljus från sidan.
 - **[[gen:stone]]:** Under [[Slags stein]] väljer du gnejs, kvartsådror, berghäll, marmor, granit eller rullsten. I gnejs styr [[Folder (%)]] hur mycket lagren böjer sig, och [[Antall øyne av feltspat]] lägger in stora kristaller. Med [[Fyll]] får de mörka lagren ton. I egna foton av bandad sten läses gränserna mellan ljust och mörkt; för marmor väljer du ådror under [[Tegn det som er lest, som]].
@@ -179,6 +179,25 @@ Ett skarpt foto med jämn bakgrund ger bäst resultat. Plotta ljusa färger för
 - **Ton:** Mörka områden får många streck. Är teckningen för mörk, öka [[Hvitpunkt: så mye av det lyseste blir helt hvitt|short]]. Är den för blek, öka [[Svartpunkt: så mye av det mørkeste blir helt mørkt|short]].
 - **Kontroll:** [[Vis bildet under (kun skjerm)]] visar fotot svagt under strecken. Det kommer inte med i filen.
 - **Invertering** ger vita streck på svart papper. Använd då en vit gelpenna eller någon annan täckande penna.
+
+### Räta upp ett snett foto {#rettopp}
+
+Är fotot taget snett, tryck på [[📐 Rett opp bildet …]] under bilden. Punkterna sätts på fotot, och resultatet visas bredvid.
+
+1. Välj [[Hva skal rettes opp?]]. [[Skjev flate: sett fire hjørner]] passar för boksidor, ramar och golv. [[Rund ting sett fra siden: sett en oval]] passar för fat, mynt och skålgropar.
+2. Dra punkterna på plats. En lupp visar stället under fingret. Piltangenterna flyttar den valda punkten lite i taget.
+3. Tryck på [[Bruk bildet]]. Alla bildalgoritmer använder nu den uppriktade bilden. [[Hent originalbildet]] går tillbaka.
+
+Höjd och bredd räknas ut från perspektivet. Är bilden beskuren kan förhållandet bli lite fel. Rätta det då med [[Høyde i forhold til bredde (%)]] under [[🛠 Alle innstillinger]].
+
+Där finns också:
+
+- [[Buet flate: sett ni punkter]] för en berghäll eller en vägg som buktar lite.
+- [[Vase eller søyle: brett ut mønsteret]] gör mönstret runt en vas platt.
+- [[Kanten brettet ut til en rett frise]] gör kanten på ett fat till en rak bård. [[Rett bord: legg den i en ring]] gör tvärtom.
+- [[Dybde på skålen (°)]] och [[Sett midten for seg]] ger riktigare form på djupa skålar och närbilder.
+
+Varje sätt har en testbild, så att det kan provas utan eget foto. Räta upp bilden innan du använder suddgummi eller pensel, för de börjar om.
 
 ### Ta bort något från bilden {#viskelaer}
 

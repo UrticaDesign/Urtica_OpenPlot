@@ -41,7 +41,7 @@ export const meta = {
   ],
   params: [
     { key: 'source', label: 'Snittet kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut lag for lag', photo: 'Leses fra et foto' }, default: 'drawn' },
-    { key: 'kind', label: 'Snitt', type: 'select', options: [...Object.keys(CUTS), 'mixed'], labels: LABELS, default: 'cabbage', showIf: shaped, help: 'Antall lag og folder er anslag, ikke målinger.' },
+    { key: 'kind', label: 'Snitt', type: 'select', options: [...Object.keys(CUTS), 'mixed'], labels: LABELS, default: 'cabbage', onPick: { mixed: { count: { min: 9 } } }, showIf: shaped, help: 'Antall lag og folder er anslag, ikke målinger.' },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],
       labels: { 1: 'Nivå 1: få og enkle lag', 2: 'Nivå 2: alle lagene, én strek hver', 3: 'Nivå 3: lagene får tykkelse', 4: 'Nivå 4: også årer og ledningsstrenger' }, default: '3', noRandom: true,

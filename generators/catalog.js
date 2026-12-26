@@ -82,7 +82,7 @@ export const NAMES = {
   water: 'Vann og ringer',
   beetleTracks: 'Barkbillespor',
   lichen: 'Lav på stein',
-  shells: 'Skjell og sneglehus',
+  shells: 'Skjell',
   seedHeads: 'Vinterstander',
   suminagashi: 'Suminagashi (blekk på vann)',
   substrate: 'Sprekkmønster (Substrate)',

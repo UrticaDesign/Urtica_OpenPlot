@@ -2,10 +2,11 @@
 // Vinterstander: tørre stengler og frøstander, regnet ut etter art eller lest fra et foto mot lys bakgrunn.
 // Stenglene er enkeltstreker. Frø og kapsler er lukkede former, klare for fyll.
 
-import { FILL_LABELS, FILL_PATTERNS, fillRings } from '../core/fillEngine.js';
-import { isClosed } from '../core/polyline.js';
+import { FILL_LABELS, FILL_PATTERNS, fillRings, insideRings } from '../core/fillEngine.js';
+import { isClosed, length } from '../core/polyline.js';
 import { createNoise } from '../core/noise.js';
 import { ownFiller } from '../core/ownFill.js';
+import { coverOf, overlapFields, tooHidden } from '../core/overlap.js';
 import { createRng } from '../core/prng.js';
 import { HEADS, seedHead } from '../core/seedHeads.js';
 import { cutDiscs, dewDrops } from '../core/spiderWeb.js';
@@ -40,7 +41,7 @@ export const meta = {
     {
       key: 'species', label: 'Art', type: 'select', options: [...HEADS, 'mixed'],
       labels: { umbel: 'Hundekjeks: skjermer med småskjermer', dandelion: 'Løvetann: kule med fnokk', poppy: 'Valmue: kapsel med lokk', oat: 'Havre: hengende småaks', wheat: 'Hvete: aks med snerp', tansy: 'Reinfann: flat klynge med knapper', honesty: 'Judaspenger: flate, runde skulper', thistle: 'Tistel: taggete kurver', mixed: 'En eng med alle slagene' },
-      default: 'umbel', showIf: drawn, help: 'Oppbygningen følger beskrivelser av blomsterstandene. Antall stråler og frø er anslag.',
+      default: 'umbel', onPick: { mixed: { count: { min: 8 } } }, showIf: drawn, help: 'Oppbygningen følger beskrivelser av blomsterstandene. Antall stråler og frø er anslag.',
     },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],
@@ -77,12 +78,23 @@ export const meta = {
     { key: 'seedFillAngleDeg', label: 'Vinkel på fyllet (°)', type: 'range', min: -90, max: 90, step: 1, default: 45, showIf: { seedFill: '!none' } },
 
     { type: 'heading', label: 'Dugg og rim' },
+    ...overlapFields({ shown: (p) => drawn(p) && p.count > 1, min: 100 }),
     { key: 'dew', label: 'Dråper', type: 'select', options: ['none', 'tips', 'stems'], labels: { none: 'Ingen', tips: 'På frøene og endene', stems: 'Langs stenglene' }, default: 'none' },
     { key: 'dewSpacingMm', label: 'Avstand mellom dråpene (mm)', type: 'range', min: 0.6, max: 15, step: 0.1, default: 3, showIf: { dew: 'stems' } },
     { key: 'dewSizeMm', label: 'Største dråpe (mm)', type: 'range', min: 0.3, max: 8, step: 0.1, default: 1.4, showIf: { dew: '!none' } },
     { key: 'partLayers', label: 'Eget lag for hver del', type: 'checkbox', default: true, advanced: true },
   ],
 };
+
+/** Tar bort kapsler og frø som nesten er dekket, sammen med det som er tegnet inni dem og den korte stilken. */
+function dropHidden(p, q, covers) {
+  const gone = q.shapes.filter((ring) => tooHidden(p, ring, covers));
+  if (!gone.length) return;
+  const within = (pl) => gone.some((ring) => pl.every((pt) => insideRings([ring], pt[0], pt[1])));
+  const holds = (pl) => gone.some((ring) => Math.hypot(pl.at(-1)[0] - ring[0][0], pl.at(-1)[1] - ring[0][1]) < 0.01 && length(pl) < length(ring) * 0.5);
+  q.shapes = q.shapes.filter((ring) => !gone.includes(ring) && !within(ring));
+  q.lines = q.lines.filter((pl) => !within(pl) && !holds(pl));
+}
 
 function drawPlants(p, b) {
   const n = Math.round(p.count);
@@ -115,11 +127,12 @@ function drawPlants(p, b) {
   const out = { lines: [], shapes: [], tips: [] };
   const covers = [];
   for (const q of grown) {
+    dropHidden(p, q, covers);
     // Kapsler og frø dekker det som er bak
-    const front = q.shapes.map((ring) => ({ ring }));
-    out.lines.push(...cutAway(q.lines, [...covers, ...(q.kind === 'thistle' || q.kind === 'poppy' || q.kind === 'honesty' || q.kind === 'tansy' ? [] : front)], 0.3));
+    const front = q.shapes.flatMap((ring) => coverOf(p, ring));
+    out.lines.push(...cutAway(q.lines, [...covers, ...(q.kind === 'thistle' || q.kind === 'poppy' || q.kind === 'honesty' || q.kind === 'tansy' ? [] : q.shapes.map((ring) => ({ ring })))], 0.3));
     out.shapes.push(...cutAway(q.shapes, covers, 0.3));
-    out.tips.push(...q.tips);
+    out.tips.push(...q.tips.filter(([x, y]) => !covers.some((c) => insideRings([c.ring], x, y))));
     covers.push(...front);
   }
   return out;

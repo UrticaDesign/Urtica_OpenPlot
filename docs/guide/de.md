@@ -113,9 +113,9 @@ Jede Ebene bekommt in der Datei eine eigene Ebenennummer und kann mit einem eige
 - **[[gen:treeCrown]]:** Lade ein Foto von einem Baum vor hellem Himmel hoch. Bei [[Tegn treet som]] ergibt Astwerk eine Linie pro Ast und eine Kontur für den Stamm, passend für Bäume ohne Blätter. Silhouette ergibt einen geschlossenen Umriss mit Lichtöffnungen, passend für Bäume mit Blättern und für Schneidemaschinen. Fülle die Silhouette mit [[Fyll i treet]]. [[Detaljnivå]] reicht von der Hauptform bis zu allen Zweigen. Unter [[Tegningen viser]] können die Zweige weiterwachsen, oder der Baum bekommt Blätter, Wurzeln oder Ringe in eigenen Ebenen.
 - **[[gen:spiderWeb]]:** Wähle [[Art]], dann wird das Netz so gezeichnet, wie diese Spinne es baut. [[Duggdråper]] setzt Tau in einer eigenen Ebene auf die Fäden, und [[Vind og slitasje]] macht Löcher. [[Fra virkelighet til fantasi (%)]] macht aus dem Netz Bögen, eine Blume, einen Stern oder einen Wirbel. Steht [[Nettet kommer fra]] auf Foto, werden Speichen, Fangfaden und Tropfen aus deinem eigenen Bild gelesen. Fotografiere direkt von vorn vor dunklem Hintergrund.
 - **[[gen:leafVeins]]:** [[Detaljnivå]] bestimmt, ob nur die Hauptader gezeichnet wird oder auch die Seitenadern, die Queradern und das feine Netz. Mehrere Blätter können in Reihen, verstreut, in einem Kranz oder an einem Zweig liegen. Steht [[Bladet kommer fra]] auf Foto, werden die Adern deines eigenen Blattes gelesen. Halte das Blatt beim Fotografieren gegen das Licht.
-- **[[gen:seedHeads]]:** Wähle [[Art]] und [[Antall planter]], und lass sie vom [[Vind]] biegen. Die Stängel sind einfache Linien, Samen und Kapseln sind geschlossene Formen, die gefüllt werden können. [[Dråper]] setzt Tau oder Raureif auf die Enden. Eigene Fotos funktionieren am besten vor hellem Himmel oder Schnee.
+- **[[gen:seedHeads]]:** Wähle [[Art]] und [[Antall planter]], und lass sie vom [[Vind]] biegen. Die Stängel sind einfache Linien, Samen und Kapseln sind geschlossene Formen, die gefüllt werden können. [[Når noe går foran noe annet]] legt fest, ob das Dahinterliegende verdeckt oder gezeigt wird. [[Dråper]] setzt Tau oder Raureif auf die Enden. Eigene Fotos funktionieren am besten vor hellem Himmel oder Schnee.
 - **[[gen:bulbCut]]:** Wähle [[Snitt]]: Rotkohl, Zwiebel oder Lauch, längs oder quer geschnitten. [[Folder (%)]] steuert, wie stark sich die Blätter kräuseln, und [[Vekstpunkter i løken]] gibt mehrere Triebe mit Ringen um jeden. Läuft die Tinte zusammen, erhöhe [[Minste avstand mellom linjene (mm)]]. Kommt der Schnitt aus einem Foto ([[Snittet kommer fra]]), werden die Schichten deines eigenen Schnitts gelesen. Wische die Feuchtigkeit ab und fotografiere gerade von oben.
-- **[[gen:cones]]:** Wähle [[Art]] und ziehe an [[Hvor åpen kongla er (%)]]. Mit 90° bei [[Se kongla fra (0° = siden, 90° = stilken)]] siehst du die Schuppen als Rosette. [[Tegn spiralene]] zeigt die kreuzenden Spiralen, zum Beispiel 8 in die eine und 13 in die andere Richtung. [[Fyll i skjellene]] kann jede zweite Spirale füllen. Eigene Fotos gelingen am besten mit einem Zapfen vor ruhigem Hintergrund.
+- **[[gen:cones]]:** Wähle [[Art]] und ziehe an [[Hvor åpen kongla er (%)]]. Mit 90° bei [[Se kongla fra (0° = siden, 90° = stilken)]] siehst du die Schuppen als Rosette. [[Naturlige ulikheter (%)]] macht die Schuppen verschieden, und unter „Form des Zapfens“ lässt sich der Zapfen biegen, ungleich öffnen und Schuppen verlieren. [[Fantasien går mot]] ergibt Locken, Blütenblätter, Stacheln oder einen verdrehten Zapfen. [[Tegn spiralene]] zeigt die kreuzenden Spiralen, zum Beispiel 8 in die eine und 13 in die andere Richtung. [[Fyll i skjellene]] kann jede zweite Spirale füllen. Eigene Fotos gelingen am besten mit einem Zapfen vor ruhigem Hintergrund.
 - **[[gen:cracks]]:** Unter [[Slags]] wählst du trockenen Lehm, Eis oder Eisblumen am Fenster. [[Ganger leira har vært våt og tørr]] ändert die Kreuzungen: beim ersten Mal rechte Winkel, nach mehreren Runden Sechsecke. Steht [[Bredde på sprekkene (mm)]] auf 0, wird jeder Riss als eine Linie gezeichnet. Kommen die Risse aus einem Foto ([[Sprekkene kommer fra]]), kannst du wählen, ob die Risse als Linien oder die Schollen als geschlossene Formen gezeichnet werden.
 - **[[gen:cobbles]]:** Wähle [[Leggemønster]] und [[Bredde på steinene (mm)]]. [[Slitte hjørner (%)]] lässt die Steine alt aussehen, und [[Gress i fugene (%)]] setzt kleine Büschel in eine eigene Ebene. Ziehe an [[Fra virkelighet til fantasi (%)]], damit sich die Steine nach oben hin auflösen. Eigene Fotos gerade von oben bei flachem Seitenlicht aufnehmen.
 - **[[gen:stone]]:** Unter [[Slags stein]] wählst du Gneis, Quarzadern, glatten Fels, Marmor, Granit oder Kieselsteine. Im Gneis steuert [[Folder (%)]], wie stark sich die Lagen biegen, und [[Antall øyne av feltspat]] fügt große Kristalle ein. [[Fyll]] gibt den dunklen Lagen Ton. In eigenen Fotos von gebändertem Stein werden die Grenzen zwischen Hell und Dunkel gelesen; für Marmor wählst du Adern unter [[Tegn det som er lest, som]].
@@ -179,6 +179,25 @@ Ein scharfes Foto mit gleichmäßigem Hintergrund ergibt das beste Resultat. Plo
 - **Ton:** Dunkle Bereiche bekommen viele Striche. Ist die Zeichnung zu dunkel, erhöhe [[Hvitpunkt: så mye av det lyseste blir helt hvitt|short]]. Ist sie zu blass, erhöhe [[Svartpunkt: så mye av det mørkeste blir helt mørkt|short]].
 - **Kontrolle:** [[Vis bildet under (kun skjerm)]] zeigt das Foto schwach unter den Strichen. Es kommt nicht mit in die Datei.
 - **Umkehren** ergibt weiße Striche auf schwarzem Papier. Nimm dafür einen weißen Gelstift oder einen anderen deckenden Stift.
+
+### Ein schräges Foto entzerren {#rettopp}
+
+Wurde das Foto schräg aufgenommen, unter dem Bild auf [[📐 Rett opp bildet …]] tippen. Die Punkte werden auf dem Foto gesetzt, das Ergebnis erscheint daneben.
+
+1. [[Hva skal rettes opp?]] wählen. [[Skjev flate: sett fire hjørner]] passt für Buchseiten, Rahmen und Böden. [[Rund ting sett fra siden: sett en oval]] passt für Teller, Münzen und Schälchen im Fels.
+2. Die Punkte an ihren Platz ziehen. Eine Lupe zeigt die Stelle unter dem Finger. Die Pfeiltasten bewegen den gewählten Punkt in kleinen Schritten.
+3. Auf [[Bruk bildet]] tippen. Alle Bildalgorithmen verwenden nun das entzerrte Bild. [[Hent originalbildet]] geht zurück.
+
+Höhe und Breite werden aus der Perspektive berechnet. Bei einem beschnittenen Bild kann das Verhältnis etwas abweichen. Dann hilft [[Høyde i forhold til bredde (%)]] unter [[🛠 Alle innstillinger]].
+
+Dort gibt es außerdem:
+
+- [[Buet flate: sett ni punkter]] für einen leicht gewölbten Felsen oder eine Wand.
+- [[Vase eller søyle: brett ut mønsteret]] macht das Muster um eine Vase flach.
+- [[Kanten brettet ut til en rett frise]] macht aus einem Tellerrand eine gerade Bordüre. [[Rett bord: legg den i en ring]] macht das Gegenteil.
+- [[Dybde på skålen (°)]] und [[Sett midten for seg]] ergeben bei tiefen Schalen und Nahaufnahmen eine genauere Form.
+
+Zu jeder Art gibt es ein Testbild, sodass sie sich ohne eigenes Foto ausprobieren lässt. Das Bild vor dem Radieren oder Malen entzerren, denn beides beginnt danach von vorn.
 
 ### Etwas aus dem Bild entfernen {#viskelaer}
 

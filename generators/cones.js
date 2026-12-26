@@ -2,7 +2,7 @@
 // Kongler: skjellene sitter i spiraler som krysser hverandre med Fibonacci-tall. Tegnes i tre dimensjoner etter
 // art, åpning og helling, eller leses fra et foto. Skjell, skjold, riller og spiraler får hvert sitt lag.
 
-import { CONES, makeCone } from '../core/cones.js';
+import { CONES, CONE_FANTASIES, CONE_TIPS, makeCone } from '../core/cones.js';
 import { echoRings } from '../core/echoRings.js';
 import { FILL_LABELS, FILL_PATTERNS, fillRings } from '../core/fillEngine.js';
 import { awayFrom, dropEchoes } from '../core/fold.js';
@@ -20,7 +20,7 @@ const photo = (p) => p.source === 'photo';
 const drawn = (p) => p.source !== 'photo';
 const grows = (p) => photo(p) && (p.fiction ?? 'none') !== 'none';
 const shaped = (p) => drawn(p) || p.fiction === 'split'; // det tegnes en kongle
-const LABELS = { pine: 'Furu: skjell med skjold og navle', spruce: 'Gran: lang kongle med tynne skjell', larch: 'Lerk: liten kongle med runde skjell', douglas: 'Douglasgran: tretungede dekkblad', mixed: 'Ulike kongler på samme ark' };
+const LABELS = { pine: 'Furu: skjell med skjold og navle', corsican: 'Korsikansk furu: stor og skjev kongle', lodgepole: 'Vrifuru: skjell med pigg', spruce: 'Gran: lang kongle med tynne skjell', sitka: 'Sitkagran: kortere, med krøllete kant', larch: 'Lerk: liten kongle med runde skjell', japlarch: 'Japansk lerk: kanten bøyer seg utover', douglas: 'Douglasgran: tretungede dekkblad', noblefir: 'Nobeledelgran: store dekkblad som bøyer seg ned', hemlock: 'Hemlokk: liten kongle med få skjell', cedar: 'Seder: tønneformet med brede skjell', mixed: 'Ulike kongler på samme ark' };
 const PAIRS = { auto: null, '3:5': [3, 5], '5:8': [5, 8], '8:13': [8, 13], '13:21': [13, 21] };
 
 export const meta = {
@@ -35,15 +35,15 @@ export const meta = {
   starts: [
     { name: 'Furukongle', params: {} },
     { name: 'Åpen grankongle', params: { species: 'spruce', openPct: 60 } },
-    { name: 'Sett rett på stilken', params: { tiltDeg: 90, openPct: 45 } },
-    { name: 'Vis spiralene', params: { detail: '1', spirals: 'both' } },
-    { name: 'Fire arter', params: { species: 'mixed', count: 4 } },
+    { name: 'Gammel, slitt kongle', params: { species: 'corsican', openPct: 45, naturalPct: 100, wornPct: 60 } },
+    { name: 'Elleve arter', params: { species: 'mixed', count: 11, detail: '2' } },
     { name: 'Kongle med ruller', params: { fantasy: 100, detail: '2' } },
+    { name: 'Kongle som blomst', params: { fantasy: 100, fantasyForm: 'petal', openPct: 60, tiltDeg: 60 } },
     { name: 'Eget foto av en kongle', params: { source: 'photo' } },
   ],
   params: [
     { key: 'source', label: 'Kongla kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut etter art', photo: 'Leses fra et foto' }, default: 'drawn' },
-    { key: 'species', label: 'Art', type: 'select', options: [...Object.keys(CONES), 'mixed'], labels: LABELS, default: 'pine', showIf: shaped, help: 'Spiralene er målt i kilden for svartfuru (8 og 13) og lerk (5 og 8). Resten av formen er anslag.' },
+    { key: 'species', label: 'Art', type: 'select', options: [...Object.keys(CONES), 'mixed'], labels: LABELS, default: 'pine', onPick: { mixed: { count: { min: 11 } } }, showIf: shaped, help: 'Spiralene er målt i kilden for svartfuru (8 og 13) og lerk (5 og 8). Resten av formen er anslag.' },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],
       labels: { 1: 'Nivå 1: bare skjellene', 2: 'Nivå 2: også skjold og dekkblad', 3: 'Nivå 3: også riller', 4: 'Nivå 4: tette riller som skygge' }, default: '3', noRandom: true,
@@ -52,8 +52,19 @@ export const meta = {
     { key: 'count', label: 'Antall kongler', type: 'range', min: 1, max: 20, step: 1, default: 1, showIf: drawn },
     { key: 'openPct', label: 'Hvor åpen kongla er (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, showIf: shaped, help: 'Kongler er lukket når de er våte og åpner seg når de tørker.' },
     { key: 'tiltDeg', label: 'Se kongla fra (0° = siden, 90° = stilken)', type: 'range', min: 0, max: 90, step: 1, default: 0, showIf: shaped },
+    { key: 'naturalPct', label: 'Naturlige ulikheter (%)', type: 'range', min: 0, max: 100, step: 1, default: 50, showIf: shaped, help: 'Skjellene får ulik størrelse, retning og kant. 0 gir helt like skjell.' },
     { key: 'coneVariation', label: 'Variant av kongla', type: 'range', min: 1, max: 99, step: 1, default: 1, showIf: shaped },
-    { key: 'fantasy', label: 'Fra virkelighet til fantasi (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, showIf: shaped, help: 'Skjellene får ruller, og kongla vrir seg.' },
+    { key: 'fantasy', label: 'Fra virkelighet til fantasi (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, showIf: shaped, help: 'Skjellene får ruller, blad eller pigger, og kongla vrir seg.' },
+    { key: 'fantasyForm', label: 'Fantasien går mot', type: 'select', options: CONE_FANTASIES, labels: { curl: 'Ruller', petal: 'Kronblader', spike: 'Pigger', twist: 'Vridd kongle' }, default: 'curl', showIf: (p) => shaped(p) && p.fantasy > 0 },
+
+    { type: 'heading', label: 'Form på kongla', showIf: shaped },
+    { key: 'tip', label: 'Kanten på skjellene', type: 'select', options: CONE_TIPS, labels: { auto: 'Som hos arten', round: 'Rund', point: 'Spiss, med skjold', square: 'Bred og rett', crinkle: 'Krøllete', prickle: 'Spiss, med pigg' }, default: 'auto', showIf: shaped },
+    { key: 'fatPct', label: 'Hvor kongla er bredest (%, 0 = som hos arten)', type: 'range', min: 0, max: 80, step: 1, default: 0, showIf: shaped, help: 'Lave tall gir bred bunn, høye tall gir bred topp.' },
+    { key: 'bendPct', label: 'Bøyd kongle (%)', type: 'range', min: -100, max: 100, step: 1, default: 0, showIf: shaped },
+    { key: 'unevenPct', label: 'Åpner seg mest på én side (%)', type: 'range', min: -100, max: 100, step: 1, default: 0, showIf: (p) => shaped(p) && p.openPct > 0 },
+    { key: 'wornPct', label: 'Slitte og manglende skjell (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, showIf: shaped },
+    { key: 'shadowPct', label: 'Skygge mellom skjellene (%)', type: 'range', min: 0, max: 100, step: 1, default: 45, showIf: (p) => shaped(p) && Number(p.detail) > 2 },
+    { key: 'varyPct', label: 'Hvor ulike konglene er (%)', type: 'range', min: 0, max: 100, step: 1, default: 40, showIf: (p) => drawn(p) && p.count > 1, help: 'Åpning, lengde og bøy varierer fra kongle til kongle.' },
 
     { type: 'heading', label: 'Spiraler og skjell' },
     { key: 'pair', label: 'Antall spiraler hver vei', type: 'select', options: Object.keys(PAIRS), labels: { auto: 'Som hos arten', '3:5': '3 og 5 (store skjell)', '5:8': '5 og 8', '8:13': '8 og 13', '13:21': '13 og 21 (små skjell)' }, default: 'auto', showIf: shaped },
@@ -90,7 +101,13 @@ export const meta = {
 function oneCone(p, species, { x, y, w, h }, i, turnDeg = 0) {
   const [m, n] = PAIRS[p.pair] ?? [];
   const seed = Math.round(p.coneVariation) * 113 + i * 19;
-  const make = (size, level) => makeCone({ species, m, n, size, open: p.openPct / 100, tilt: p.tiltDeg / 90, level, long: p.longPct / 100, fantasy: p.fantasy / 100, stripeMm: p.stripeMm, stem: p.stem, rng: createRng(seed) });
+  // Flere kongler på arket blir litt ulike
+  const dice = createRng(seed + 9);
+  const v = drawn(p) && p.count > 1 ? p.varyPct / 100 : 0;
+  const open = Math.min(1, Math.max(0, p.openPct / 100 + v * dice.range(-0.45, 0.45) * (p.openPct > 0 ? 1 : 0.6)));
+  const long = (p.longPct / 100) * (1 + v * dice.range(-0.28, 0.28));
+  const bend = p.bendPct / 100 + v * dice.range(-0.5, 0.5);
+  const make = (size, level) => makeCone({ species, m, n, size, open, tilt: p.tiltDeg / 90, level, long, fantasy: p.fantasy / 100, form: p.fantasyForm, stripeMm: p.stripeMm, stem: p.stem, natural: p.naturalPct / 100, worn: p.wornPct / 100, bend, uneven: p.unevenPct / 100, fat: p.fatPct / 100, tip: p.tip, shadow: p.shadowPct / 100, rng: createRng(seed) });
   const a = (turnDeg * Math.PI) / 180;
   const [c, s] = [Math.cos(a), Math.sin(a)];
   const room = ([x0, y0, x1, y1]) => {
@@ -124,7 +141,7 @@ export function generate(ctx) {
   const fill = (rings, front = []) => {
     const sp = p.coneFillSpacingMm;
     const guide = own.fill({
-      to: out.fills, layer: p.partLayers ? 4 : 0, name: p.partLayers ? 'Fyll' : 'Skjell', color: p.partLayers ? '#c49a6c' : undefined, rings, pattern: p.coneFill, spacing: sp, angle: (p.coneFillAngleDeg * Math.PI) / 180,
+      to: out.fills, layer: p.partLayers ? 4 : 0, name: p.partLayers ? 'Fyll' : 'Kongleskjell', color: p.partLayers ? '#c49a6c' : undefined, rings, pattern: p.coneFill, spacing: sp, angle: (p.coneFillAngleDeg * Math.PI) / 180,
       draw: () => cutAway(fillRings(rings, { pattern: p.coneFill, spacingMm: sp, angleDeg: p.coneFillAngleDeg, waveAmpMm: sp * 0.45, waveLenMm: sp * 4, dotSizeMm: p.coneFill === 'circles' ? sp * 0.6 : Math.min(0.5, sp * 0.35), tileMm: sp * 5 }, createRng(seed), createNoise(seed)), front, 0.2),
     });
     if (guide) for (const f of front) coverFill(guide, f.ring);
@@ -165,7 +182,7 @@ export function generate(ctx) {
     if (p.coneFill !== 'none' && p.fiction !== 'split' && got.rims.length) fill(got.rims);
   }
   const layers = [
-    { layerIndex: 0, name: 'Skjell', polylines: clip([...out.lines, ...out.stem]), ...(info && { photo: info }) },
+    { layerIndex: 0, name: 'Kongleskjell', polylines: clip([...out.lines, ...out.stem]), ...(info && { photo: info }) },
     { layerIndex: 1, name: 'Skjold og ruller', color: '#8a5a2b', polylines: clip(out.detail) },
     { layerIndex: 2, name: 'Riller', color: '#b08a5e', polylines: clip(out.shade) },
     { layerIndex: 3, name: 'Spiraler', color: '#c0392b', polylines: clip(out.spirals) },

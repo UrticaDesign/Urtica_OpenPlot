@@ -5,6 +5,9 @@
 const PREFIX = 'PPG1-';
 // Store tekstverdier (bilder, opplastede former, håndskrevne signaturer) tas ikke med i koden
 const MAX_TEXT = 400;
+// En kode er vanligvis noen få kB. En liten, ondsinnet kode kan pakkes ut til mange GB, så det stoppes her
+const MAX_CODE_CHARS = 300_000;
+export const MAX_UNPACKED_BYTES = 2_000_000;
 
 function diff(values, defaults) {
   const out = {};
@@ -65,9 +68,24 @@ function fromBase64Url(s) {
   return out;
 }
 
-async function pipe(bytes, stream) {
-  const res = new Response(new Blob([bytes]).stream().pipeThrough(stream));
-  return new Uint8Array(await res.arrayBuffer());
+async function pipe(bytes, stream, maxBytes = Infinity) {
+  const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();
+  const parts = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > maxBytes) {
+      await reader.cancel().catch(() => {});
+      throw new Error('Koden er for stor.');
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
 }
 
 /** Koder et kompakt oppsett til tekst som «PPG1-…». */
@@ -94,12 +112,13 @@ export async function decodeCode(text) {
   if (m) s = m[1];
   if (s.startsWith(PREFIX)) s = s.slice(PREFIX.length);
   else if (s.startsWith('PPG1')) s = s.slice(4);
+  if (s.length > MAX_CODE_CHARS) throw new Error('Koden er for stor.');
   const tag = s[0];
   if (tag !== 'z' && tag !== 'j') throw new Error('Dette ser ikke ut som en innstillingskode.');
   let bytes = fromBase64Url(s.slice(1));
   if (tag === 'z') {
     if (typeof DecompressionStream !== 'function') throw new Error('Nettleseren kan ikke pakke ut koden.');
-    bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
+    bytes = await pipe(bytes, new DecompressionStream('deflate-raw'), MAX_UNPACKED_BYTES);
   }
   const obj = JSON.parse(new TextDecoder().decode(bytes));
   if (!obj || typeof obj.g !== 'string') throw new Error('Koden mangler algoritme.');

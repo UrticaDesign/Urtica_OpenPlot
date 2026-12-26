@@ -17,7 +17,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 export const WEBS = {
   cross: { kind: 'orb', radii: 33, share: [6.8, 7.8, 10.7], mesh: 0.031, up: 0.09, hub: 'closed', jitter: 0.1 },
   square: { kind: 'orb', radii: 26, share: [6, 6.5, 8], mesh: 0.04, up: 0.12, hub: 'closed', jitter: 0.13 },
-  sector: { kind: 'orb', radii: 30, share: [7, 7, 8], mesh: 0.029, up: 0.06, hub: 'closed', jitter: 0.1, sector: 0.34 },
+  sector: { kind: 'orb', radii: 30, share: [7, 7, 8], mesh: 0.029, up: 0.06, hub: 'closed', jitter: 0.1, sector: 0.75 },
   autumn: { kind: 'orb', radii: 20, share: [5, 5, 6], mesh: 0.045, up: 0.04, hub: 'open', jitter: 0.2 },
   wasp: { kind: 'orb', radii: 34, share: [7, 7.5, 9], mesh: 0.036, up: 0.05, hub: 'sheet', jitter: 0.08, band: true },
   sheet: { kind: 'sheet' },
@@ -139,7 +139,7 @@ export function orbWeb(o) {
   const angles = o.angles ?? spokeAngles(Math.max(3, Math.round(o.radii)), web.share, web.jitter * (1 - f * 0.8), rng);
   const n = angles.length;
   const far = angles.map((a) => Math.min(reach(a), R * 3));
-  const hubR = R * (web.hub === 'open' ? 0.085 : 0.075);
+  const hubR = R * (web.hub === 'open' ? 0.13 : 0.075);
   const at = (a, r) => [center[0] + Math.cos(a) * r, center[1] + Math.sin(a) * r];
   const inner = web.hub === 'open' ? hubR * 0.6 : hubR * 0.18;
 
@@ -164,7 +164,7 @@ export function orbWeb(o) {
   // Navet
   const hub = [];
   if (web.hub !== 'none') {
-    const turns = { open: 2, closed: level > 2 ? 5 : 3, sheet: 7 }[web.hub];
+    const turns = { open: 3, closed: level > 2 ? 5 : 3, sheet: 7 }[web.hub];
     const from = web.hub === 'open' ? inner : inner * 1.4;
     const line = [];
     for (let k = 0; k < turns; k++) for (let i = 0; i < n; i++) line.push(at(angles[i], from + ((hubR - from) * (k + i / n)) / Math.max(1, turns - 1 / n) * rng.range(0.96, 1.04)));
@@ -240,12 +240,12 @@ export function orbWeb(o) {
   }
   // Sikksakkbåndet hos vepseedderkoppen, ned og opp fra navet
   const band = [];
-  if (web.band) for (const [a, l] of [[Math.PI / 2, 0.42], [-Math.PI / 2, 0.26]]) {
+  if (web.band) for (const [a, l] of [[Math.PI / 2, 0.5], [-Math.PI / 2, 0.34]]) {
     const z = [];
-    const steps = Math.round((R * l) / Math.max(1.1, R * 0.018));
+    const steps = Math.round((R * l) / Math.max(1.1, R * 0.03));
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      const w = R * 0.03 * Math.sin(Math.PI * clamp(0.12 + t * 0.8, 0, 1));
+      const w = R * 0.055 * Math.sin(Math.PI * clamp(0.12 + t * 0.8, 0, 1));
       const q = at(a, hubR * 0.9 + R * l * t);
       z.push([q[0] + (i % 2 ? 1 : -1) * w, q[1]]);
     }

@@ -29,6 +29,8 @@ import { imageColors } from './core/imageColors.js';
 import { PROFILE_KEYS, listProfiles, getProfile, saveProfile, deleteProfile, makeProfile, parseProfileText, analyzeDrawing, evaluateProfile } from './core/penProfile.js';
 import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
 import { compactPreset, expandPreset, encodeCode, decodeCode, chunkCode } from './core/shareCode.js';
+import { createPhotoDialog } from './core/photoDialog.js';
+import { cleanFix, straighten } from './core/straighten.js';
 import { installColorWheel } from './core/colorWheel.js';
 import { parseEdits as parseThreadEdits, formatEdit as formatThreadEdit } from './generators/connectedSketch.js';
 import { canvasToPng } from './core/pngDpi.js';
@@ -65,6 +67,8 @@ import { saveLastImage, loadLastImage, clearLastImage } from './core/imageStore.
 import { ALGO_CREDITS, ENGINE_CREDITS, DATA_CREDITS, DESIGN_CREDITS, creditsFor } from './generators/credits.js';
 import { analyzeImage, describeBits as describeImageBits, suggestSettings, rankAlgorithms, IMAGE_NEEDS } from './core/imageAnalysis.js';
 import { ringsFromImage, ringsFromSvgText } from './core/customShape.js';
+import { clearOwnKeys, clearRuntimeCache } from './core/localData.js';
+import { isHexColor, safeColors } from './core/safePreset.js';
 import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './core/imageEraser.js';
 import { createToneMask, paintTone, applyTone, countTone, toneOverlayPixels } from './core/toneBrush.js';
 import { MAP_SECTION } from './core/mapContext.js';
@@ -599,6 +603,51 @@ function setImage(img, orient = true) {
   thumb.src = img.thumbnail;
   document.getElementById('image-name').textContent =
     img.name === 'demo' ? 'Demobilde: ammonitt (last opp ditt eget)' : `${img.name} · ${img.width}×${img.height}`;
+  updatePhotoFix();
+}
+
+// --- «Rett opp bildet»: det rettede bildet erstatter bildet i programmet, og originalen beholdes ved siden av
+let photoFix = null; // { id: bildet den gjelder, original: bilde eller null, png: originalen som bytes, fix }
+let photoDialog = null;
+const photoFixNow = () => (photoFix && currentImage && photoFix.id === currentImage.id ? photoFix : null);
+function updatePhotoFix() {
+  document.getElementById('photofix-status').hidden = !photoFixNow();
+}
+async function originalImage() {
+  const now = photoFixNow();
+  if (now && !now.original) now.original = await loadImageBlob(new Blob([now.png], { type: 'image/png' }), currentImage.name).catch(() => null);
+  return now?.original || currentImage;
+}
+function usePhoto(img, fix, original) {
+  woodDemoAuto = false;
+  clearWoodPoints();
+  // Beskjæringen gjaldt det gamle bildet
+  if (!state.autoCrop) for (const k of CROP_KEYS) if (state.globals[k]) setGlobal(k, 0);
+  photoFix = fix ? { id: img.id, original, fix } : null;
+  setImage(img);
+  if (img.name === 'demo' && !fix) forgetLastImage();
+  else rememberImage(img);
+  scheduleRecompute();
+}
+function setupPhotoDialog() {
+  photoDialog = createPhotoDialog({
+    control: buildControl,
+    isEasy: beginner,
+    apply: (fix, source) => {
+      const made = straighten(source, fix);
+      if (made) usePhoto(imageFromPixels(made, source.name), fix, source);
+    },
+  });
+  document.getElementById('btn-photofix').addEventListener('click', async () => {
+    if (!currentImage) await ensureImage();
+    const original = await originalImage();
+    photoDialog.open(original, photoFixNow()?.original ? cleanFix(photoFixNow().fix, original.width, original.height) : null);
+  });
+  document.getElementById('btn-photofix-original').addEventListener('click', async () => {
+    const now = photoFixNow();
+    const original = await originalImage();
+    if (now && original !== currentImage) usePhoto(original, null, null);
+  });
 }
 
 /** Sist brukte bilde huskes (også etter omlasting); ellers brukes demobildet. */
@@ -611,14 +660,16 @@ function ensureImage() {
   if (!ensuringImage) {
     ensuringImage = (async () => {
       let img = null;
+      let saved = null;
       try {
-        const saved = (await loadLastImage()) || JSON.parse(localStorage.getItem(LAST_IMAGE_KEY) || 'null');
+        saved = (await loadLastImage()) || JSON.parse(localStorage.getItem(LAST_IMAGE_KEY) || 'null');
         const name = saved?.name || 'bilde';
         if (saved?.png) img = await loadImageBlob(new Blob([saved.png], { type: 'image/png' }), name).catch(() => null);
         if (!img && saved?.dataUrl) img = await loadImageUrl(saved.dataUrl, name);
       } catch {
         img = null;
       }
+      if (img && saved?.original && saved.fix) photoFix = { id: img.id, original: null, png: saved.original, fix: saved.fix };
       if (!currentImage) setImage(img || (await loadDemoImage()), orientOnEnsure);
       orientOnEnsure = false;
       ensuringImage = null;
@@ -632,9 +683,11 @@ async function rememberImage(img) {
   // Tapsfri kopi av pikslene, så tegningen blir helt lik etter omlasting (JPEG-kopien alene ga små avvik)
   // Lagres som bytes, ikke Blob: WebKit (Safari) nekter å lagre Blob i privat vindu
   const png = await imageToPngBlob(img).then((b) => b && b.arrayBuffer()).catch(() => null);
+  const fixed = photoFixNow()?.id === img.id ? photoFix : null;
+  const original = fixed && (fixed.png || (await imageToPngBlob(fixed.original).then((b) => b && b.arrayBuffer()).catch(() => null)));
   if (currentImage !== img) return; // byttet eller glemt i mellomtiden
   // IndexedDB rommer store bilder; localStorage er reserve (og fjernes når IndexedDB virker, så plassen frigjøres)
-  (png ? saveLastImage({ ...entry, png }).then((ok) => ok || saveLastImage(entry)) : saveLastImage(entry)).then((ok) => {
+  (png ? saveLastImage({ ...entry, png, ...(original && { original, fix: fixed.fix }) }).then((ok) => ok || saveLastImage(entry)) : saveLastImage(entry)).then((ok) => {
     try {
       if (ok) localStorage.removeItem(LAST_IMAGE_KEY);
       else localStorage.setItem(LAST_IMAGE_KEY, JSON.stringify(entry));
@@ -2240,7 +2293,8 @@ function buildGeneratorPanel() {
             params[k] = tr(val);
             continue;
           }
-          params[k] = val;
+          // { min: 6 } hever tallet, men lar et høyere tall stå
+          params[k] = val?.min != null ? Math.max(params[k], val.min) : val;
         }
         buildGeneratorPanel();
       } else {
@@ -2832,16 +2886,16 @@ function buildPrivacySection() {
   btn.addEventListener('click', () => {
     if (!armed) {
       armed = true;
-      btn.textContent = 'Trykk igjen for å slette innstillinger, lagrede oppsett, tema og siste bilde';
+      btn.textContent = 'Trykk igjen for å slette innstillinger, lagrede oppsett, tekstutkast, skrifter, håndskrift, tema og siste bilde';
       setTimeout(() => { armed = false; btn.textContent = 'Glem alt som er lagret på denne enheten'; }, 6000);
       return;
     }
-    const keys = [];
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('penplotter')) keys.push(k); }
-    keys.forEach((k) => localStorage.removeItem(k));
+    const n = clearOwnKeys(localStorage);
+    clearOwnKeys(sessionStorage);
     clearLastImage();
+    clearRuntimeCache();
     skipSave = true;
-    status.textContent = `Slettet ${keys.length} lagrede elementer. Siden lastes på nytt …`;
+    status.textContent = `Slettet ${n} lagrede elementer. Siden lastes på nytt …`;
     setTimeout(() => location.reload(), 900);
   });
 }
@@ -4369,9 +4423,17 @@ function updateLegend() {
     s.classList.toggle('off', off);
     s.setAttribute('aria-pressed', String(!off));
     s.title = off ? 'Vis laget på skjermen' : 'Skjul laget på skjermen (filen får alltid alle lag)';
-    s.innerHTML = `<span class="eye" aria-hidden="true">${off ? '○' : '●'}</span><i class="swatch" style="background:${layerColor(layer.layerIndex)}"></i>${layer.layerIndex + 1} <span>${
-      layer.name || 'Lag ' + (layer.layerIndex + 1)
-    }</span> · ${layer.polylines.length}`;
+    // Navn og farge kan komme fra en delingslenke eller en fil, så de settes som tekst og stil, aldri som HTML
+    const eye = document.createElement('span');
+    eye.className = 'eye';
+    eye.setAttribute('aria-hidden', 'true');
+    eye.textContent = off ? '○' : '●';
+    const swatch = document.createElement('i');
+    swatch.className = 'swatch';
+    swatch.style.background = layerColor(layer.layerIndex);
+    const label = document.createElement('span');
+    label.textContent = layer.name || 'Lag ' + (layer.layerIndex + 1);
+    s.append(eye, swatch, `${layer.layerIndex + 1} `, label, ` · ${layer.polylines.length}`);
     s.addEventListener('click', () => {
       if (hiddenLayers.has(layer.layerIndex)) hiddenLayers.delete(layer.layerIndex);
       else hiddenLayers.add(layer.layerIndex);
@@ -4452,7 +4514,7 @@ const versionsOn = () => state.globals.designVersions !== false;
 function designImageId() {
   const entries = state.stack.length > 1 ? state.stack.filter((e) => e.enabled !== false) : [{ generatorId: state.generatorId }];
   if (!currentImage || !entries.some((e) => getGenerator(e.generatorId).meta.usesImage)) return '';
-  return `${currentImage.name}:${currentImage.width}x${currentImage.height}:${eraser.version}:${tone.version}`;
+  return `${currentImage.name}:${currentImage.width}x${currentImage.height}:${eraser.version}:${tone.version}${photoFixNow() ? JSON.stringify(photoFix.fix) : ''}`;
 }
 const currentDesignHash = () => designHash(currentPreset(), designImageId());
 /** Versjonsnummeret til filnavnet. peek = bare se (forhåndsvisningen), ellers lagres en ny versjon når designet er endret. */
@@ -5976,11 +6038,12 @@ function applyPreset(preset, opts = {}) {
   const seed = state.globals.seed;
   const designName = state.globals.designName;
   state.generatorId = gen.meta.id;
-  state.paramsByGenerator[gen.meta.id] = { ...defaultParams(gen), ...upgradeParams(gen, preset.params) };
-  state.globals = { ...state.globals, ...(preset.globals || {}) };
+  const own = defaultParams(gen);
+  state.paramsByGenerator[gen.meta.id] = { ...own, ...safeColors(upgradeParams(gen, preset.params), own) };
+  state.globals = { ...state.globals, ...safeColors(preset.globals, defaultGlobals()) };
   const stack = (preset.stack || []).filter((e) => getGenerator(e.generatorId).meta.id === e.generatorId);
   if (stack.length > 1) {
-    state.stack = stack.map((e) => ({ generatorId: e.generatorId, params: { ...upgradeParams(getGenerator(e.generatorId), e.params) }, enabled: e.enabled !== false, shapeArea: e.shapeArea, color: e.color }));
+    state.stack = stack.map((e) => ({ generatorId: e.generatorId, params: safeColors(upgradeParams(getGenerator(e.generatorId), e.params), defaultParams(getGenerator(e.generatorId))), enabled: e.enabled !== false, shapeArea: e.shapeArea, color: isHexColor(e.color) ? e.color : undefined }));
     state.activeLayer = 0;
     const g0 = getGenerator(state.stack[0].generatorId);
     state.generatorId = g0.meta.id;
@@ -8112,9 +8175,10 @@ function bindStageTools() {
 function init() {
   // Egen fargesirkel for alle fargevalg (Urtica 25. des.)
   installColorWheel(tr);
+  setupPhotoDialog();
   if (typeof window.p5 !== 'function') {
     document.getElementById('canvas-holder').innerHTML =
-      '<p style="padding:2rem;color:#f88">Klarte ikke å laste p5.js fra CDN. Sjekk nettforbindelsen.</p>';
+      '<p style="padding:2rem;color:#f88">Klarte ikke å laste p5.js. Last siden på nytt.</p>';
   }
   buildThemeSection();
   buildPrivacySection();

@@ -202,7 +202,7 @@ testen `tests/guide.test.js` sier fra hvis de ikke har samme oppbygning. Navn p√
 
 ```bash
 pip install pypdf pikepdf                               # og Playwright med Chromium
-P5_FILE=/sti/til/p5.min.js node tools/build-guide-images.mjs   # ved nye algoritmer eller nytt utseende
+node tools/build-guide-images.mjs   # ved nye algoritmer eller nytt utseende
 node tools/build-guide.mjs                              # PDF-ene i assets/guide
 node tools/build-sw.mjs                                 # til slutt, som ved alle endringer
 ```
@@ -210,8 +210,8 @@ node tools/build-sw.mjs                                 # til slutt, som ved all
 ### Bygge offline-filen
 
 ```bash
-npm install --no-save esbuild p5@1.11
-ESBUILD_MODULE=node_modules/esbuild/lib/main.js P5_FILE=node_modules/p5/lib/p5.min.js node tools/build-offline.mjs
+npm install --no-save esbuild
+ESBUILD_MODULE=node_modules/esbuild/lib/main.js node tools/build-offline.mjs
 ```
 
 ## English summary

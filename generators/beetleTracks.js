@@ -40,7 +40,7 @@ export const meta = {
   ],
   params: [
     { key: 'source', label: 'Sporene kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut', photo: 'Leses fra et foto' }, default: 'drawn' },
-    { key: 'species', label: 'Slags barkbille', type: 'select', options: [...BEETLE_KINDS, 'mixed'], labels: LABELS, default: 'spruce', showIf: isShaped, help: 'Hunnen gnager den tykke morgangen. Larvene gnager de tynne gangene ut fra den, og gangene blir bredere når larvene vokser. Antall og mål er anslag.' },
+    { key: 'species', label: 'Slags barkbille', type: 'select', options: [...BEETLE_KINDS, 'mixed'], labels: LABELS, default: 'spruce', onPick: { mixed: { count: { min: 6 } } }, showIf: isShaped, help: 'Hunnen gnager den tykke morgangen. Larvene gnager de tynne gangene ut fra den, og gangene blir bredere når larvene vokser. Antall og mål er anslag.' },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],
       labels: { 1: 'Nivå 1: morgangen og annenhver larvegang', 2: 'Nivå 2: alle larvegangene', 3: 'Nivå 3: også kammeret der larven blir voksen', 4: 'Nivå 4: også fibrene i veden' }, default: '3', noRandom: true,
