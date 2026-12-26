@@ -2,9 +2,11 @@
 
 {{open}}
 
+{{download}}
+
 Urtica OpenPlot ist ein kostenloses Programm im Browser, das Zeichnungen für Stiftplotter erstellt. Du wählst ein Muster, ein Bild oder eine Karte, passt es an, bis dir das Ergebnis gefällt, und lädst eine SVG-Datei in der richtigen Größe herunter. Das Programm hat {{count}} Algorithmen.
 
-[Die Anleitung als PDF](https://github.com/UrticaDesign/Urtica_OpenPlot/blob/main/assets/guide/anleitung-de.pdf) · [Herunterladen für die Nutzung ohne Internet](https://github.com/UrticaDesign/Urtica_OpenPlot/raw/main/offline/urtica-openplot-offline.zip)
+[Die Anleitung als PDF](https://github.com/UrticaDesign/Urtica_OpenPlot/blob/main/assets/guide/anleitung-de.pdf) · [So installierst du es](#installer)
 
 ## Finde, was du brauchst
 
