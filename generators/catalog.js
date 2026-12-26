@@ -205,7 +205,7 @@ export const DESCRIPTIONS = {
   noiseTopo: 'Topografiske koter fra et oppdiktet terreng.',
   differentialGrowth: 'En linje som vokser og bukter seg som korall eller hjernevev.',
   wood: 'Årringer i 17 treslag: endeved fra marg til bark, planke med katedralmønster eller stående årringer.',
-  woodPhoto: 'Finner margen, barken og årringene i et foto av endeved, og tegner dem som rene linjer.',
+  woodPhoto: 'Finner årringene i et foto av endeved eller en planke, og tegner dem som rene linjer.',
   phyllotaxis: 'Frø lagt i den gylne vinkelen, som i solsikker og kongler, med spiraler.',
   substrate: 'Sprekker som vokser til de treffer hverandre: leire, is, lakk eller bykart.',
   physarum: 'Tusenvis av små agenter lager et nettverk av årer, som en slimsopp.',

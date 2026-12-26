@@ -1,11 +1,15 @@
 // generators/woodPhoto.js
-// Årringer fra foto: leser margen, ytterkanten og årringene i et foto av endeved, og tegner dem som
-// lukkede linjer. Margen og barken finnes av seg selv, men kan settes ved å trykke på tegningen.
+// Årringer fra foto. I endeved leses margen, ytterkanten og årringene, som tegnes som lukkede linjer. Margen
+// og barken finnes av seg selv, men kan settes ved å trykke på tegningen. I en planke følges årringene langs
+// fiberretningen, eller det legges jevne linjer langs fibrene.
 
 import { findPith, findOuter, outerThrough, smoothRing, traceRings, woodMask } from '../core/ringTrace.js';
+import { flowLines, readGrain, toneContours, traceRidges } from '../core/woodGrain.js';
+import { SpatialHash } from '../core/spatialHash.js';
 import { cutAway, outlines } from '../core/woodDetails.js';
+import { gaussianBlur } from '../core/imageFilters.js';
 import { isolines } from '../core/marchingSquares.js';
-import { simplify, length } from '../core/polyline.js';
+import { chaikin, simplify, length, resample } from '../core/polyline.js';
 
 const TAU = Math.PI * 2;
 const ANGLES = 720;
@@ -18,35 +22,56 @@ export const meta = {
   seedless: true,
   readsRawImage: true, // kontrast og hvitgrense virker ikke her, så «Foreslå innstillinger» vises ikke
   params: [
+    { key: 'cut', label: 'Bildet viser', type: 'select', options: ['end', 'plank'], labels: { end: 'Endeved (stokken sett fra enden)', plank: 'Planke (langs fibrene)' }, default: 'end' },
+    {
+      key: 'method',
+      label: 'Tegn',
+      type: 'select',
+      options: ['ridges', 'flow', 'contours'],
+      labels: { ridges: 'Årringene (mørke linjer)', flow: 'Jevne linjer langs fibrene', contours: 'Nivålinjer, som på et kart' },
+      default: 'ridges',
+      showIf: { cut: 'plank' },
+      help: 'Er årringene svake, som i bjørk og lind, gir jevne linjer langs fibrene ofte det peneste resultatet.',
+    },
+
     { type: 'heading', label: 'Årringene' },
     {
       key: 'detail',
       label: 'Detaljnivå',
       type: 'select',
       options: ['1', '2', '3', '4'],
-      labels: { 1: 'Nivå 1: bare de tydeligste årringene', 2: 'Nivå 2: alle tydelige årringer', 3: 'Nivå 3: også svake årringer', 4: 'Nivå 4: også mørk sommerved som tynne streker' },
+      labels: { 1: 'Nivå 1: bare de tydeligste årringene', 2: 'Nivå 2: alle tydelige årringer', 3: 'Nivå 3: også svake årringer', 4: 'Nivå 4: også sommerved og fibrer som tynne streker' },
       default: '2',
     },
     { key: 'sensitivity', label: 'Følsomhet for svake årringer', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5, help: 'Høyere verdi tar med svakere grenser. For høy verdi kan gi ringer som ikke er årringer.' },
     { key: 'minGapMm', label: 'Minste avstand mellom årringene (mm)', type: 'range', min: 0.3, max: 10, step: 0.05, default: 0.9 },
-    { key: 'everyRing', label: 'Tegn hver … årring', type: 'range', min: 1, max: 10, step: 1, default: 1 },
-    { key: 'latewoodLines', label: 'Streker i sommerveden', type: 'range', min: 1, max: 8, step: 1, default: 3, showIf: { detail: '4' }, help: 'Strekene tegnes bare der bildet er mørkt, så tettheten følger veden i bildet.' },
+    { key: 'everyRing', label: 'Tegn hver … årring', type: 'range', min: 1, max: 10, step: 1, default: 1, showIf: { cut: 'end' } },
+    { key: 'latewoodLines', label: 'Streker i sommerveden', type: 'range', min: 1, max: 8, step: 1, default: 3, showIf: { cut: 'end', detail: '4' }, help: 'Strekene tegnes bare der bildet er mørkt, så tettheten følger veden i bildet.' },
+    { key: 'flowSpacingMm', label: 'Avstand mellom fiberlinjene (mm)', type: 'range', min: 0.4, max: 15, step: 0.1, default: 2, showIf: { cut: 'plank', method: 'flow' } },
+    { key: 'flowDark', label: 'Tettere der veden er mørk', type: 'range', min: 0, max: 1, step: 0.01, default: 0.6, showIf: { cut: 'plank', method: 'flow' } },
+    { key: 'contourLevels', label: 'Antall nivåer', type: 'range', min: 1, max: 8, step: 1, default: 2, showIf: { cut: 'plank', method: 'contours' } },
 
     { type: 'heading', label: 'Lesing av bildet' },
     { key: 'channel', label: 'Les årringene i', type: 'select', options: ['grey', 'r', 'g', 'b'], labels: { grey: 'Gråtoner', r: 'Rød kanal', g: 'Grønn kanal', b: 'Blå kanal' }, default: 'grey', help: 'I gul og rødlig ved er årringene ofte tydeligst i den blå kanalen.' },
-    { key: 'smoothDeg', label: 'Demp sagspor og korn (°)', type: 'range', min: 0.3, max: 12, step: 0.1, default: 2, help: 'Jevner bildet langs årringene, men ikke på tvers av dem.' },
+    { key: 'smoothDeg', label: 'Demp sagspor og korn (°)', type: 'range', min: 0.3, max: 12, step: 0.1, default: 2, showIf: { cut: 'end' }, help: 'Jevner bildet langs årringene, men ikke på tvers av dem.' },
     { key: 'evenLight', label: 'Jevn ut ujevnt lys', type: 'range', min: 0, max: 1, step: 0.01, default: 1 },
     { key: 'lightRings', label: 'Årringene er lyse på mørk ved', type: 'checkbox', default: false },
-    { key: 'roundness', label: 'Glatt årringene (°)', type: 'range', min: 0, max: 15, step: 0.1, default: 1 },
+    { key: 'roundness', label: 'Glatt årringene (°)', type: 'range', min: 0, max: 15, step: 0.1, default: 1, showIf: { cut: 'end' } },
+    { key: 'fineMm', label: 'Fineste detalj (mm)', type: 'range', min: 0.3, max: 8, step: 0.05, default: 1.2, showIf: { cut: 'plank' }, help: 'Lavere verdi leser tynnere linjer. Høyere verdi demper korn, porer og sagspor.' },
+    { key: 'calm', label: 'Rolig fiberretning', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5, showIf: { cut: 'plank' }, help: 'Høyere verdi jevner mer langs fibrene. Lavere verdi følger kvister og små svinger bedre.' },
+    { key: 'grainAuto', label: 'Finn fiberretningen selv', type: 'checkbox', default: true, showIf: { cut: 'plank' } },
+    { key: 'grainDeg', label: 'Fiberretning (°), 90 er loddrett', type: 'range', min: 0, max: 180, step: 1, default: 90, showIf: { cut: 'plank', grainAuto: false } },
+    { key: 'jumpMm', label: 'Hopp over brudd opp til (mm)', type: 'range', min: 0, max: 20, step: 0.1, default: 3, showIf: { cut: 'plank', method: 'ridges' } },
+    { key: 'minLengthMm', label: 'Dropp linjer kortere enn (mm)', type: 'range', min: 0, max: 60, step: 0.5, default: 8, showIf: { cut: 'plank' } },
 
-    { type: 'heading', label: 'Marg, bark og sprekker' },
-    { key: 'barkPct', label: 'Bark, del av radien (%)', type: 'range', min: 0, max: 30, step: 0.5, default: 6, help: 'Så mye ytterst leses ikke som årringer. Gjelder når barken ikke er satt med punkter på tegningen.' },
+    { type: 'heading', label: 'Kant, marg og sprekker' },
+    { key: 'barkPct', label: 'Bark, del av radien (%)', type: 'range', min: 0, max: 30, step: 0.5, default: 6, showIf: { cut: 'end' }, help: 'Så mye ytterst leses ikke som årringer. Gjelder når barken ikke er satt med punkter på tegningen.' },
     { key: 'showBark', label: 'Tegn ytterkanten', type: 'checkbox', default: true },
-    { key: 'showPith', label: 'Tegn margen', type: 'checkbox', default: true },
-    { key: 'cracks', label: 'Sprekker', type: 'select', options: ['over', 'break', 'draw'], labels: { over: 'Årringene går over sprekken', break: 'Årringene stopper ved sprekken', draw: 'Stopp ved sprekken og tegn den' }, default: 'over' },
+    { key: 'showPith', label: 'Tegn margen', type: 'checkbox', default: true, showIf: { cut: 'end' } },
+    { key: 'cracks', label: 'Sprekker', type: 'select', options: ['over', 'break', 'draw'], labels: { over: 'Årringene går over sprekken', break: 'Årringene stopper ved sprekken', draw: 'Stopp ved sprekken og tegn den' }, default: 'over', showIf: { cut: 'end' } },
     { key: 'partLayers', label: 'Eget lag for hver del', type: 'checkbox', default: true, advanced: true },
 
-    // Settes med verktøyet «Årringer» på tegningen, som andeler av hele bildet
+    // Settes med «◎ Marg» og «◌ Bark» på tegningen, som andeler av hele bildet
     { key: 'pithPoint', label: 'Margen (punkt)', type: 'text', default: '', hidden: true },
     { key: 'barkPoints', label: 'Barken (punkter)', type: 'text', default: '', hidden: true },
   ],
@@ -132,8 +157,109 @@ function pieces({ r, on }, point) {
   return out;
 }
 
+/** Deler linjene der de kommer nærmere en annen linje enn gap (mm). De lengste går foran. */
+function apart(lines, gap, shortest) {
+  const near = new SpatialHash(Math.max(0.3, gap));
+  const out = [];
+  [...lines].sort((a, b) => length(b) - length(a)).forEach((pl, id) => {
+    let run = [];
+    const flush = () => {
+      if (run.length > 1 && length(run) >= shortest) {
+        out.push(simplify(run, 0.03));
+        for (const [x, y] of run) near.insert(x, y, id);
+      }
+      run = [];
+    };
+    for (const q of resample(pl, Math.max(0.15, gap * 0.5))) {
+      if (near.hasNear(q[0], q[1], gap)) flush();
+      else run.push(q);
+    }
+    flush();
+  });
+  return out;
+}
+
+/** Planke: linjer langs fibrene, lest i bildet. */
+function drawPlank({ params: p, imageSampler: img, progress }) {
+  const { width: W, height: H, mmPerPx: perPx } = img;
+  const level = Number(p.detail);
+  const lum = img.grids.raw(p.channel);
+  const mask = woodMask(['r', 'g', 'b'].map((c) => img.grids.raw(c)), W, H);
+  const outside = mask && ((x, y) => mask.bg[Math.min(mask.h - 1, Math.floor(y / mask.f)) * mask.w + Math.min(mask.w - 1, Math.floor(x / mask.f))]);
+  // På arket regnes vinkelen mot klokka, og et speilvendt bilde har speilvendt retning
+  const deg = (img.placement.flip ? p.grainDeg : -p.grainDeg) * (Math.PI / 180);
+  const grain = readGrain(p.lightRings ? lum.map((v) => 1 - v) : lum, W, H, {
+    finePx: Math.max(1.5, (p.fineMm * [1.5, 1, 0.8, 0.8][level - 1]) / perPx),
+    evenLight: p.evenLight,
+    calm: p.calm,
+    angle: p.grainAuto ? null : deg,
+    outside,
+    progress: (f) => progress(f * 0.8),
+  });
+  const gapMm = p.minGapMm * (level === 1 ? 2 : 1);
+  const shortest = p.minLengthMm * (level === 1 ? 2 : 1);
+  const toMm = (line) => {
+    let pl = line.map(([x, y]) => img.pxToMm(x, y));
+    // Rutenettet gir små hakk: punktene tynnes ut og hjørnene rundes
+    pl = chaikin(resample(pl, Math.max(0.6, p.fineMm * 0.7)), 2);
+    return simplify(pl, 0.03);
+  };
+  const keep = (list) => list.map(toMm).filter((pl) => pl.length > 1 && length(pl) >= shortest);
+
+  let main;
+  if (p.method === 'flow') main = keep(flowLines(grain, { gapPx: Math.max(p.minGapMm, p.flowSpacingMm * [1.8, 1, 0.75, 0.6][level - 1]) / perPx, minPx: shortest / perPx, darkness: p.flowDark, outside }));
+  else if (p.method === 'contours') main = apart(keep(toneContours(grain, Math.round(p.contourLevels) + (level > 2 ? 1 : 0))), p.minGapMm * 0.6, shortest);
+  else {
+    const sensitivity = level === 1 ? p.sensitivity * 0.5 : Math.min(1, p.sensitivity + (level > 2 ? 0.2 : 0));
+    main = keep(traceRidges(grain, { sensitivity, gapPx: gapMm / perPx, jumpPx: p.jumpMm / perPx, minPx: shortest / perPx }).map((q) => q.line));
+  }
+  progress(0.9);
+
+  // Nivå 4: fibrene mellom linjene, som korte streker der veden er mørk
+  const fine = [];
+  if (level === 4 && p.method === 'ridges') {
+    const near = new SpatialHash(Math.max(0.5, p.minGapMm));
+    for (const pl of main) for (const [x, y] of resample(pl, 0.4)) near.insert(x, y, 1);
+    for (const line of flowLines(grain, { gapPx: (p.minGapMm * 1.3) / perPx, minPx: 4 / perPx, darkness: 0.6, outside })) {
+      let run = [];
+      const flush = () => {
+        if (run.length > 3) {
+          const pl = toMm(run);
+          if (length(pl) > 2) fine.push(pl);
+        }
+        run = [];
+      };
+      for (const q of line) {
+        const [x, y] = img.pxToMm(...q);
+        const at = Math.min(grain.h - 1, Math.floor(q[1] * grain.k)) * grain.w + Math.min(grain.w - 1, Math.floor(q[0] * grain.k));
+        if (grain.tone[at] > 0.1 && !near.hasNear(x, y, p.minGapMm * 0.8)) run.push(q);
+        else flush();
+      }
+      flush();
+    }
+  }
+
+  // Ytterkanten finnes bare når planken ligger på en rolig bakgrunn
+  const edge = [];
+  if (p.showBark && mask) {
+    const data = Float32Array.from(mask.bg, (v) => 1 - v);
+    for (const pl of isolines({ cols: mask.w, rows: mask.h, data: gaussianBlur(data, mask.w, mask.h, 1), cellMm: mask.f, x0: 0, y0: 0 }, 0.5)) {
+      const line = simplify(chaikin(pl.map(([x, y]) => img.pxToMm(x, y)), 1), 0.05);
+      if (length(line) > 25) edge.push(line);
+    }
+  }
+  const photo = { plank: true, rings: main.length, clarity: grain.clarity, background: !!mask, bark: [] };
+  if (!p.partLayers) return [{ layerIndex: 0, name: 'Årringer', polylines: [...main, ...fine, ...edge], photo }];
+  return [
+    { layerIndex: 0, name: p.method === 'flow' ? 'Fiberlinjer' : 'Årringer', polylines: main, photo },
+    { layerIndex: 1, name: 'Fibrer', color: '#9c4a1a', polylines: fine },
+    { layerIndex: 2, name: 'Ytterkant', color: '#5b4636', polylines: edge },
+  ].filter((l) => l.photo || l.polylines.length);
+}
+
 export function generate(ctx) {
   const { params: p, imageSampler: img, progress } = ctx;
+  if (p.cut === 'plank') return drawPlank(ctx);
   const { width: W, height: H } = img;
   // Bildet leses slik det er: kontrast og hvitgrense kan klippe bort svake årringer
   const lum = img.grids.raw(p.channel);
@@ -237,5 +363,5 @@ export function generate(ctx) {
     { layerIndex: 0, name: 'Årringer', polylines: main, photo },
     { layerIndex: 1, name: 'Sommerved og marg', color: '#9c4a1a', polylines: fine },
     { layerIndex: 2, name: 'Ytterkant og sprekker', color: '#5b4636', polylines: edge },
-  ];
+  ].filter((l) => l.photo || l.polylines.length);
 }

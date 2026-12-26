@@ -41,6 +41,7 @@ import { motifCrop, paletteOfImage } from './core/imagePalette.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
 import { loadImageFile, loadImageUrl, loadImageBlob, imageToPngBlob, loadDemoImage, imageFromPixels } from './core/imageLoader.js';
 import { endgrainDemo } from './core/endgrainDemo.js';
+import { plankDemo } from './core/plankDemo.js';
 import { parsePoints, formatPoints } from './generators/woodPhoto.js';
 import { refreshRelevance, isRelevant } from './core/relevance.js';
 import { getUiLevel, setUiLevel, isAdvanced, advancedKeys } from './core/uiLevel.js';
@@ -644,17 +645,33 @@ function forgetLastImage() {
   }
 }
 
-// «Årringer fra foto» trenger et bilde av endeved. Er det bare demobildet (ammonitten) som ligger inne, byttes det
+// «Årringer fra foto» trenger et bilde av treverk. Er det bare demobildet (ammonitten) som ligger inne, byttes det
 // til et testbilde programmet har regnet ut, og tilbake igjen når en annen algoritme velges.
 // Arket snus etter bildet bare når brukeren bytter algoritme, ikke når siden lastes på nytt (da finnes ikke noe resultat ennå).
+const WOOD_TESTS = [
+  { cut: 'end', name: 'Testbilde av furu', make: () => endgrainDemo('pine') },
+  { cut: 'end', name: 'Testbilde av bjørk', make: () => endgrainDemo('birch') },
+  { cut: 'end', name: 'Testbilde med sprekker', make: () => endgrainDemo('cracked') },
+  { cut: 'plank', name: 'Testbilde av planke med kvister', make: () => plankDemo('cathedral') },
+  { cut: 'plank', name: 'Testbilde med stående årringer', make: () => plankDemo('quarter') },
+  { cut: 'plank', name: 'Testbilde av lys planke', make: () => plankDemo('faint') },
+];
 let woodDemoAuto = false;
 async function matchDemoImage() {
   if (!currentImage) return;
-  const wood = currentGenerator().meta.id === 'woodPhoto' || enabledStack().some((e) => e.generatorId === 'woodPhoto');
-  if (wood && currentImage.name === 'demo') {
-    setImage(imageFromPixels(endgrainDemo('pine'), 'Testbilde av furu'), !!rawResult);
-    woodDemoAuto = true;
-  } else if (!wood && woodDemoAuto) {
+  const woods = [{ generatorId: state.generatorId, params: currentParams() }, ...enabledStack()].filter((e) => e.generatorId === 'woodPhoto');
+  if (woods.length) {
+    // Et testbilde av endeved byttes når planke velges, og omvendt. Egne bilder røres ikke.
+    const cut = woods[0].params?.cut === 'plank' ? 'plank' : 'end';
+    const test = WOOD_TESTS.find((t) => t.name === currentImage.name);
+    if (currentImage.name !== 'demo' && (!test || test.cut === cut)) return;
+    const next = WOOD_TESTS.find((t) => t.cut === cut);
+    const auto = woodDemoAuto || currentImage.name === 'demo';
+    const img = imageFromPixels(next.make(), next.name);
+    if (!auto) rememberImage(img);
+    setImage(img, !!rawResult);
+    woodDemoAuto = auto;
+  } else if (woodDemoAuto) {
     woodDemoAuto = false;
     if (stackUsesImage()) setImage(await loadDemoImage(), !!rawResult);
     else currentImage = null;
@@ -7385,7 +7402,7 @@ function clearWoodPoints() {
 /** Punktet som ligger under fingeren: -1 for margen, 0… for barken, null for ingen. */
 function woodPointAt(mm, tolMm) {
   const read = woodReading();
-  if (!read) return null;
+  if (!read || read.plank) return null;
   const near = (q) => Math.hypot(q[0] - mm[0], q[1] - mm[1]) < tolMm;
   if (tool === 'pith') return near(read.pith) ? -1 : null;
   const i = read.bark.findIndex(near);
@@ -7440,7 +7457,7 @@ function drawWoodPhoto(ctx, s) {
     }
     ctx.restore();
   }
-  if (tool !== 'pith' && tool !== 'bark') return;
+  if (read.plank || (tool !== 'pith' && tool !== 'bark')) return;
   ctx.save();
   const dot = ([x, y], r, color) => {
     ctx.beginPath();
@@ -7484,28 +7501,42 @@ function updateWoodBox() {
     box.id = 'wood-box';
     box.className = 'brush-box wood-box';
     box.innerHTML = '<p class="wood-found"></p><p class="hint wood-help"></p><div class="param-heading">Prøv med et testbilde</div><div class="brush-row"></div><p class="hint">Testbildene er regnet ut av programmet. Ingen foto er kopiert.</p>';
-    for (const [kind, name] of [['pine', 'Testbilde av furu'], ['birch', 'Testbilde av bjørk'], ['cracked', 'Testbilde med sprekker']]) {
+    document.getElementById('gen-params')?.before(box);
+  }
+  const cut = read.plank ? 'plank' : 'end';
+  if (box.dataset.cut !== cut) {
+    box.dataset.cut = cut;
+    const row = box.querySelector('.brush-row');
+    row.innerHTML = '';
+    for (const t of WOOD_TESTS.filter((q) => q.cut === cut)) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = name;
-      b.addEventListener('click', async () => {
-        const img = imageFromPixels(endgrainDemo(kind), name);
+      b.textContent = t.name;
+      b.addEventListener('click', () => {
+        const img = imageFromPixels(t.make(), t.name);
         woodDemoAuto = false;
         clearWoodPoints();
         setImage(img);
         rememberImage(img);
         scheduleRecompute();
       });
-      box.querySelector('.brush-row').append(b);
+      row.append(b);
     }
-    document.getElementById('gen-params')?.before(box);
   }
-  box.querySelector('.wood-found').textContent = `Fant ${read.rings} årringer. Tydelighet: ${Math.round(read.clarity * 100)} %`;
+  const clear = `Tydelighet: ${Math.round(read.clarity * 100)} %`;
+  box.querySelector('.wood-found').textContent = read.plank ? `Fant ${read.rings} linjer. ${clear}` : `Fant ${read.rings} årringer. ${clear}`;
   const help = box.querySelector('.wood-help');
-  help.classList.toggle('warn', read.clarity < 0.6);
-  help.textContent = read.clarity < 0.6
-    ? 'Årringene er utydelige i dette bildet, så noen linjer kan være feil. Sett margen selv med «◎ Marg» på tegningen, beskjær bildet tettere, eller prøv den blå kanalen.'
-    : 'Sitter margen eller barken feil, trykker du «◎ Marg» eller «◌ Bark» på tegningen og setter punktene selv. Dra «Foto / tegning» for å se bildet mot tegningen.';
+  const weak = read.clarity < 0.6;
+  help.classList.toggle('warn', weak);
+  if (read.plank) {
+    help.textContent = weak
+      ? 'Fibrene er utydelige i dette bildet. Beskjær det tettere, sett fiberretningen selv, eller velg jevne linjer langs fibrene.'
+      : 'Skygger, råte og merkelapper fjernes med «Viskelær» på tegningen. Dra «Foto / tegning» for å se bildet mot tegningen.';
+  } else {
+    help.textContent = weak
+      ? 'Årringene er utydelige i dette bildet, så noen linjer kan være feil. Sett margen selv med «◎ Marg» på tegningen, beskjær bildet tettere, eller prøv den blå kanalen.'
+      : 'Sitter margen eller barken feil, trykker du «◎ Marg» eller «◌ Bark» på tegningen og setter punktene selv. Dra «Foto / tegning» for å se bildet mot tegningen.';
+  }
 }
 
 /** Forsterk og Demp øverst i panelet for algoritmer som har meta.brushInPanel, så de er lette å finne. */
@@ -7568,7 +7599,9 @@ function updateStageToolsVisibility() {
   if (thr) updateThreadTools();
   const wood = woodPhotoOn();
   el.classList.toggle('has-wood', wood);
-  if (!wood && (tool === 'pith' || tool === 'bark')) setTool('view');
+  const plank = currentParams().cut === 'plank';
+  el.classList.toggle('has-plank', wood && plank);
+  if ((!wood || plank) && (tool === 'pith' || tool === 'bark')) setTool('view');
   if (wood) updateWoodTools();
 }
 

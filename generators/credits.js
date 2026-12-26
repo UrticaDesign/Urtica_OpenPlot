@@ -49,6 +49,9 @@ export const ALGO_CREDITS = {
   woodPhoto: [
     ['Marichal, Passarella og Randall: «CS-TRD: a Cross-Section Tree Ring Detection Method» (Image Processing On Line, 2025). Metodeidé: ringene følges rundt margen. Koden er skrevet på nytt.', 'https://doi.org/10.5201/ipol.2025.485'],
     ['Marichal, Passarella og Randall: «Automatic Wood Pith Detector: Local Orientation Estimation and Robust Accumulation» (arXiv, 2024). Metodeidé: margen er punktet årringenes retninger peker mot. Koden er skrevet på nytt.', 'https://arxiv.org/abs/2404.01952'],
+    ['Joachim Weickert: «Coherence-Enhancing Diffusion Filtering» (1999). Metodeidé for planke: bildet jevnes ut langs fibrene. Koden er skrevet på nytt.', 'https://www.mia.uni-saarland.de/weickert/Abstracts/ced.html'],
+    ['Carsten Steger: «An Unbiased Detector of Curvilinear Structures» (1998). Metodeidé for planke: mørke rygger følges som linjer. Koden er skrevet på nytt.', 'https://doi.org/10.1109/34.659930'],
+    ['Bruno Jobard og Wilfrid Lefer: «Creating Evenly-Spaced Streamlines of Arbitrary Density» (1997). Metodeidé for jevne linjer langs fibrene. Koden er skrevet på nytt.', 'https://doi.org/10.1007/978-3-7091-6876-9_5'],
   ],
   wood: [
     ['Lars Sandved Dalen (NIBIO) i Store norske leksikon: vedanatomi (ringporet og spredtporet ved, margstråler)', 'https://snl.no/vedanatomi'],

@@ -933,6 +933,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 /* Årringer fra foto: marg, bark og før/etter */
 #stage-tools .wood-tools { display: none; }
 #stage-tools.has-wood .wood-tools { display: flex; }
+#stage-tools.has-plank .wood-tools button { display: none; }
 #stage-tools .wood-tools #wood-info:empty { display: none; }
 #stage-tools .wood-tools #wood-info { max-width: 30em; font-size: 12px; }
 .wood-box .wood-found { margin: 0 0 4px; font-weight: 600; }
