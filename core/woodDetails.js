@@ -46,22 +46,29 @@ export function apart(list, air = 0.3) {
 
 /** Fjerner det som ligger inni feltene. Korte rester droppes. */
 export function cutAway(lines, holes, shortest = 0) {
-  let out = lines;
+  if (!holes.length || !lines.length) return lines;
+  // Rammene regnes ut én gang: de fleste linjer og felt er langt fra hverandre
+  let out = lines.map((pl) => ({ pl, b: box(pl) }));
+  const all = out.reduce((m, { b }) => [Math.min(m[0], b[0]), Math.min(m[1], b[1]), Math.max(m[2], b[2]), Math.max(m[3], b[3])], [Infinity, Infinity, -Infinity, -Infinity]);
+  const same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6;
   for (const h of holes) {
-    const b = box(h.ring), near = [], rest = [];
-    for (const pl of out) (overlaps(box(pl), b) ? near : rest).push(pl);
-    if (!near.length) continue;
-    const kept = near.flatMap((pl) => {
+    if (!boxes.has(h.ring)) boxes.set(h.ring, box(h.ring));
+    const b = boxes.get(h.ring);
+    if (!overlaps(all, b) || !out.some((q) => overlaps(q.b, b))) continue;
+    const near = [], rest = [];
+    for (const q of out) (overlaps(q.b, b) ? near : rest).push(q);
+    out = rest;
+    for (const { pl, b: own } of near) {
       const parts = clipToShape([pl], [h.ring], 'outside');
       // En lukket linje som ble delt, starter midt i en bit: fest første og siste bit sammen
-      const same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6;
       if (parts.length > 1 && same(pl[0], pl.at(-1)) && same(parts[0][0], parts.at(-1).at(-1))) parts[0] = [...parts.pop(), ...parts[0].slice(1)];
-      return parts.length === 1 && parts[0].length === pl.length ? parts : parts.filter((q) => length(q) >= shortest);
-    });
-    out = [...rest, ...kept];
+      if (parts.length === 1 && parts[0].length === pl.length) out.push({ pl: parts[0], b: own });
+      else for (const q of parts) if (length(q) >= shortest) out.push({ pl: q, b: box(q) });
+    }
   }
-  return out;
+  return out.map((q) => q.pl);
 }
+const boxes = new WeakMap();
 
 /** Omrissene av feltene, der hvert felt er klippet mot de andre. */
 export const outlines = (holes, to) => holes.flatMap((h) => (h.to === to ? cutAway([h.outline], holes.filter((o) => o !== h)) : []));

@@ -1,6 +1,7 @@
 // Enkel visning: hvilke felt som vises, hva som telles som skjult, og at terningen lar skjulte felt stå.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { BASIC_FIELDS } from '../core/basicFields.js';
 import { isAdvanced, advancedKeys } from '../core/uiLevel.js';
 import { refreshRelevance, isRelevant } from '../core/relevance.js';
@@ -77,4 +78,15 @@ test('terningen endrer ikke skjulte felt, bare det en stil selv bestemmer', () =
     }
     assert.ok(n > 0, `${g.meta.id}: terningen endrer ingenting`);
   }
+});
+
+test('forklaringer: alle er lukket fra start, vises i begge visninger, og kan ikke bli borte for godt', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const js = readFileSync(new URL('../sketch.js', import.meta.url), 'utf8');
+  const boxes = html.match(/<details class="(explain|seed-help|sub faq)[^>]*>/g) || [];
+  assert.ok(boxes.length > 10);
+  for (const b of boxes) assert.ok(!/\bopen\b|beginner-only/.test(b), b);
+  assert.match(html, /id="btn-help-toggle"[^>]*aria-pressed="false"/);
+  assert.match(js, /let allHelpOpen = false;/);
+  assert.ok(!/hidehelp|hide-help/.test(js + html), 'valget skal ikke lagres');
 });

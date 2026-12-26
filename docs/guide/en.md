@@ -40,7 +40,7 @@ The algorithms in “Nature and culture” also have [[Kom i gang]] at the top: 
 
 At the bottom of each section you see how many settings are hidden. Click there to show them without switching view. If you cannot find a setting mentioned in this guide, click there, search for it or switch to [[🛠 Alle innstillinger]]. The dice leaves hidden settings alone, but a new style can have its own values for them.
 
-The ❔ button hides or shows the explanations below the settings. If you are looking for something specific, type it in the [[Søk i innstillingene]] field. The search also finds settings that are hidden.
+The explanations are closed from the start. Press the “?” next to the name of a setting to read its explanation, and press again to close it. The ❔ button at the top opens or closes them all at once. If you are looking for something specific, type it in the [[Søk i innstillingene]] field. The search also finds settings that are hidden.
 
 ## Choose and adjust an algorithm {#algoritme}
 
@@ -128,6 +128,7 @@ Each layer gets its own layer number in the file and can be plotted with its own
 - **[[gen:landscape]] and the other fictional worlds:** Change the seed until you like the place. Then adjust the details.
 - **[[gen:physarum]] and [[gen:reactionDiffusion]]:** These take a while to calculate. Find the look with low detail, and increase the detail at the end.
 - **[[gen:jigsaw]] and [[gen:calendar]]:** Can be placed as a layer on top of another design.
+- **[[gen:jigsaw]]:** Choose a shape under [[Form]] and the pieces follow it: the edge of the shape becomes the edge of the puzzle, and several shapes give several puzzles. If you rotate, move or scale the design itself, the rectangular puzzle is cut off by the shape instead. So use the settings for the shape to rotate and move it.
 
 ## From image to drawing {#bilde}
 

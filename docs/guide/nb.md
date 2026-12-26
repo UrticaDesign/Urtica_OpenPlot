@@ -40,7 +40,7 @@ Algoritmene i «Natur og kultur» har også [[Kom i gang]] øverst: Trykk på et
 
 Nederst i hver seksjon står det hvor mange innstillinger som er skjult. Trykk der for å vise dem, uten å bytte visning. Finner du ikke en innstilling fra veiledningen, trykk der, søk etter den eller bytt til [[🛠 Alle innstillinger]]. Terningen lar skjulte innstillinger stå, men en ny stil kan ha egne verdier for dem.
 
-Knappen ❔ skjuler eller viser forklaringene under innstillingene. Leter du etter noe bestemt, skriv det i feltet [[Søk i innstillingene]]. Søket finner også innstillinger som er skjult.
+Forklaringene er lukket fra start. Trykk på «?» ved navnet på en innstilling for å lese forklaringen, og trykk igjen for å lukke den. Knappen ❔ øverst åpner eller lukker alle på en gang. Leter du etter noe bestemt, skriv det i feltet [[Søk i innstillingene]]. Søket finner også innstillinger som er skjult.
 
 ## Velg og juster en algoritme {#algoritme}
 
@@ -128,6 +128,7 @@ Hvert lag får sitt eget lagnummer i filen og kan plottes med sin egen penn. Med
 - **[[gen:landscape]] og de andre fiktive verdenene:** Bytt seed til du liker stedet. Etterpå justerer du detaljene.
 - **[[gen:physarum]] og [[gen:reactionDiffusion]]:** Regner lenge. Finn uttrykket med lite detalj, og øk detaljen til slutt.
 - **[[gen:jigsaw]] og [[gen:calendar]]:** Kan legges som lag oppå et annet design.
+- **[[gen:jigsaw]]:** Velg en form under [[Form]], så følger brikkene formen: kanten blir kanten av puslespillet, og flere former gir flere puslespill. Dreier, flytter eller skalerer du selve designet, klippes det firkantede puslespillet av formen i stedet. Bruk derfor innstillingene for formen til å dreie og flytte den.
 
 ## Fra bilde til tegning {#bilde}
 

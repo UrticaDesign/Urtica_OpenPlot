@@ -454,8 +454,16 @@ input[type='range'].reversed::-webkit-slider-runnable-track {
 }
 
 /* Hjelpetekst under et felt */
+.field-help[hidden], .help-btn[hidden] { display: none; }
 .field-help { grid-column: 1 / -1; color: var(--text-2); font-size: 0.82em; line-height: 1.35; opacity: 0.9; }
-body.ui-beginner .field-help.expert-only { display: none; }
+.help-btn { position: relative; display: inline-block; width: 16px; height: 16px; margin-left: 4px; border: 1px solid var(--head-blue); border-radius: 50%; color: var(--head-blue); font-size: 11px; font-weight: 700; line-height: 15px; text-align: center; cursor: pointer; user-select: none; }
+.help-btn::after { content: ''; position: absolute; inset: -8px; } /* større trykkflate for finger */
+.help-btn[aria-expanded="true"] { background: var(--head-blue); color: var(--panel); }
+details.explain { margin: 4px 0 8px; font-size: 12px; }
+details.explain > summary { cursor: pointer; color: var(--head-blue); list-style: none; }
+details.explain > summary::before { content: '▸ '; }
+details.explain[open] > summary::before { content: '▾ '; }
+details.explain > p { margin: 4px 0 0; line-height: 1.4; }
 
 /* Felt og seksjoner som enkel visning skjuler. Søket i innstillingene viser dem likevel. */
 body:not(.searching) .level-hidden { display: none !important; }
@@ -466,8 +474,6 @@ body.searching .level-more { display: none; }
 .ui-level { display: flex; gap: 4px; margin: 0 0 10px; }
 .ui-level button { flex: 1; padding: 6px 8px; font-size: 0.9em; }
 .ui-level button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.beginner-only { display: none; }
-body.ui-beginner .beginner-only { display: block; }
 .seed-help { font-size: 0.85em; margin: 2px 0 8px; }
 .pen-notes { margin: 6px 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--overlay); color: var(--text); font-size: 0.88em; line-height: 1.4; border-left: 3px solid var(--accent); }
 .signature-row { margin: 0 0 10px; }
@@ -718,9 +724,8 @@ body.searching #global-params .param-heading, body.searching #gen-params .param-
 .fav-star { cursor: pointer; color: var(--text-2, #999); font-size: 13px; margin-left: 4px; user-select: none; }
 .fav-star.on { color: #e0a800; }
 .fav-section summary { color: #b88600; }
-body.hide-help .field-help { display: none !important; }
 .ui-level .help-toggle { flex: 0 0 auto; width: 38px; padding: 0; }
-.ui-level .help-toggle[aria-pressed="false"] { opacity: 0.55; }
+.ui-level .help-toggle[aria-pressed="false"] { background: var(--head-blue); border-color: var(--head-blue); } /* det hvite tegnet er usynlig på grått */
 
 /* Beskjed på tegneflaten når kartdata mangler (GPX-spor, gatedata) */
 .stage-notice {

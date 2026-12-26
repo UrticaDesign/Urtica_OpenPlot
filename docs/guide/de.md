@@ -40,7 +40,7 @@ Die Algorithmen in „Natur und Kultur“ haben oben auch [[Kom i gang]]: Drück
 
 Unten in jedem Abschnitt steht, wie viele Einstellungen ausgeblendet sind. Klick darauf, um sie zu zeigen, ohne die Ansicht zu wechseln. Findest du eine Einstellung aus dieser Anleitung nicht, klick dort, such danach oder wechsle zu [[🛠 Alle innstillinger]]. Der Würfel lässt ausgeblendete Einstellungen unverändert, aber ein neuer Stil kann eigene Werte für sie haben.
 
-Der Knopf ❔ blendet die Erklärungen unter den Einstellungen aus oder ein. Suchst du etwas Bestimmtes, schreib es in das Feld [[Søk i innstillingene]]. Die Suche findet auch ausgeblendete Einstellungen.
+Die Erklärungen sind zu Beginn geschlossen. Drücke auf „?“ neben dem Namen einer Einstellung, um die Erklärung zu lesen, und noch einmal, um sie zu schließen. Der Knopf ❔ oben öffnet oder schließt alle auf einmal. Suchst du etwas Bestimmtes, schreib es in das Feld [[Søk i innstillingene]]. Die Suche findet auch ausgeblendete Einstellungen.
 
 ## Einen Algorithmus wählen und anpassen {#algoritme}
 
@@ -128,6 +128,7 @@ Jede Ebene bekommt in der Datei eine eigene Ebenennummer und kann mit einem eige
 - **[[gen:landscape]] und die anderen erfundenen Welten:** Wechsle den Seed, bis dir der Ort gefällt. Danach passt du die Details an.
 - **[[gen:physarum]] und [[gen:reactionDiffusion]]:** Rechnen lange. Finde den Ausdruck mit wenig Details, und erhöhe die Details zum Schluss.
 - **[[gen:jigsaw]] und [[gen:calendar]]:** Können als Ebene über ein anderes Design gelegt werden.
+- **[[gen:jigsaw]]:** Wähle eine Form unter [[Form]], dann folgen die Teile der Form: Ihr Rand wird zum Rand des Puzzles, und mehrere Formen ergeben mehrere Puzzles. Wenn du das Design selbst drehst, verschiebst oder skalierst, wird stattdessen das rechteckige Puzzle an der Form abgeschnitten. Drehe und verschiebe die Form deshalb mit ihren eigenen Einstellungen.
 
 ## Vom Bild zur Zeichnung {#bilde}
 

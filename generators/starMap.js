@@ -8,24 +8,15 @@ import { maskPolygon, clipToConvex } from '../core/mapGeometry.js';
 import { textPolylines, textWidth } from '../core/strokeFont.js';
 import { formatLatLon, COMPASS } from '../core/geoProjection.js';
 
+// Bare storbyer og natur i Norge og Danmark (Urtica 26. des.)
 const PLACES = {
   oslo: ['Oslo', 59.9139, 10.7522],
   bergen: ['Bergen', 60.3913, 5.3221],
   trondheim: ['Trondheim', 63.4305, 10.3951],
-  stavanger: ['Stavanger', 58.97, 5.7331],
-  bryne: ['Bryne (Time)', 58.7354, 5.6477],
   kristiansand: ['Kristiansand', 58.1467, 7.9956],
-  bodo: ['Bodø', 67.2804, 14.4049],
   tromso: ['Tromsø', 69.6492, 18.9553],
-  stockholm: ['Stockholm', 59.3293, 18.0686],
-  goteborg: ['Göteborg', 57.7089, 11.9746],
-  malmo: ['Malmö', 55.605, 13.0038],
-  kiruna: ['Kiruna', 67.8558, 20.2253],
   kobenhavn: ['København', 55.6761, 12.5683],
   aarhus: ['Aarhus', 56.1629, 10.2039],
-  hjorring: ['Hjørring', 57.4642, 9.9823],
-  mosbjerg: ['Mosbjerg', 57.503, 10.2789],
-  frederikshavn: ['Frederikshavn', 57.4407, 10.5366],
   livo: ['Livø', 56.8933, 9.0861],
 };
 const presets = Object.fromEntries(Object.entries(PLACES).map(([id, [, lat, lon]]) => [id, { lat, lon }]));

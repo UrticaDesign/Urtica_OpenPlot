@@ -40,7 +40,7 @@ Algoritmerna i ”Natur och kultur” har också [[Kom i gang]] överst: Tryck p
 
 Längst ner i varje sektion står det hur många inställningar som är dolda. Tryck där för att visa dem utan att byta visning. Hittar du inte en inställning från bruksanvisningen, tryck där, sök efter den eller byt till [[🛠 Alle innstillinger]]. Tärningen låter dolda inställningar vara, men en ny stil kan ha egna värden för dem.
 
-Knappen ❔ döljer eller visar förklaringarna under inställningarna. Letar du efter något särskilt, skriv det i fältet [[Søk i innstillingene]]. Sökningen hittar även inställningar som är dolda.
+Förklaringarna är stängda från start. Tryck på ”?” vid namnet på en inställning för att läsa förklaringen, och tryck igen för att stänga den. Knappen ❔ högst upp öppnar eller stänger alla på en gång. Letar du efter något särskilt, skriv det i fältet [[Søk i innstillingene]]. Sökningen hittar även inställningar som är dolda.
 
 ## Välj och justera en algoritm {#algoritme}
 
@@ -128,6 +128,7 @@ Varje lager får ett eget lagernummer i filen och kan plottas med en egen penna.
 - **[[gen:landscape]] och de andra påhittade världarna:** Byt seed tills du gillar platsen. Justera sedan detaljerna.
 - **[[gen:physarum]] och [[gen:reactionDiffusion]]:** Tar tid att beräkna. Hitta uttrycket med låg detalj, och öka detaljen till sist.
 - **[[gen:jigsaw]] och [[gen:calendar]]:** Kan läggas som lager ovanpå en annan design.
+- **[[gen:jigsaw]]:** Välj en form under [[Form]] så följer bitarna formen: formens kant blir pusslets kant, och flera former ger flera pussel. Om du vrider, flyttar eller skalar själva designen klipps det rektangulära pusslet av formen i stället. Använd därför inställningarna för formen när du vill vrida och flytta den.
 
 ## Från bild till teckning {#bilde}
 

@@ -164,6 +164,7 @@ export function makeCone({ species, m, n, size, open = 0, tilt = 0, level = 3, l
     if (s.back) return;
     out.scales.push({ ring: s.ring, front, k: s.k });
     const { place, edge } = s;
+    const shade = []; // klippes samlet til slutt
     const dice = createRng(s.seed);
     if (level > 1 && shield) {
       // Skjoldet hos furu har en tverrkjøl og en liten navle i midten, noen ganger med pigg
@@ -207,7 +208,7 @@ export function makeCone({ species, m, n, size, open = 0, tilt = 0, level = 3, l
           while (far < 1.4 && Math.abs(x * far) < 1 && (y > 0 ? y * far < edge(x * far) : -y * far < 0.95 * (1 - Math.abs(x * far)))) far += 0.04;
           const from = mix(0.34, 0.72, dice.range(0, 1) * (y > 0 ? 0.8 : 1));
           const to = 0.93 - 0.12 * natural * dice.range(0, 1);
-          if (to > from) out.shade.push(...cut([[from, (from + to) / 2, to].map((k) => place(x * far * k, y * far * k))], 0.35));
+          if (to > from) shade.push([from, (from + to) / 2, to].map((k) => place(x * far * k, y * far * k)));
         }
       } else {
         const c = Math.floor((s.hw * 0.9) / gap);
@@ -216,12 +217,12 @@ export function makeCone({ species, m, n, size, open = 0, tilt = 0, level = 3, l
           const reach = edge(u);
           const z2 = reach * mix(0.88, 0.2, dice.range(0, 1) ** 1.5);
           // Årene går mot festet, litt tettere nederst
-          if (z2 > -0.7) out.shade.push(...cut([[-0.7, -0.35, 0, 0.35, 0.7, 1].map((g) => mix(-0.7, z2, (g + 0.7) / 1.7)).map((v) => place(u * (1 + 0.12 * Math.min(0, v)), v))], 0.35));
+          if (z2 > -0.7) shade.push([-0.7, -0.35, 0, 0.35, 0.7, 1].map((g) => mix(-0.7, z2, (g + 0.7) / 1.7)).map((v) => place(u * (1 + 0.12 * Math.min(0, v)), v)));
         }
       }
       if (shadow > 0) {
         // Skygge der skjellet går inn under dem foran, mest på siden vekk fra lyset
-        const near = front.filter((f) => f.ring !== s.ring);
+        const near = front.map((f) => f.ring);
         const c = Math.floor((s.hw * 0.95) / (gap * 0.55));
         const dark = shadow * (0.55 + 0.45 * Math.sin(s.a));
         for (let j = -c; j <= c; j++) {
@@ -231,15 +232,16 @@ export function makeCone({ species, m, n, size, open = 0, tilt = 0, level = 3, l
           const top = v;
           while (v > -1.5) {
             const [x, y] = place(u, v - 0.08);
-            if (near.some((f) => insideRings([f.ring], x, y))) break;
+            if (near.some((ring) => insideRings([ring], x, y))) break;
             v -= 0.08;
           }
           if (top - v < 0.12) continue;
           const reach = Math.min((top - v) * 0.9, (0.18 + 0.55 * dark) * dice.range(0.55, 1.1));
-          out.shade.push(...cut([[place(u, v - 0.08), place(u, v + reach / 2), place(u, v + reach)]], 0.3));
+          shade.push([place(u, v - 0.08), place(u, v + reach / 2), place(u, v + reach)]);
         }
       }
     }
+    out.shade.push(...cut(shade, 0.33));
   });
   // Spiralene går gjennom midten av skjellene
   const byK = new Map(made.filter((s) => !s.bract && !s.back && s.facing > 0.05).map((s) => [s.k, s.place(0, 0.2)]));
