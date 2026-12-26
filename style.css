@@ -425,7 +425,8 @@ input[type='search'] { font: inherit; background: var(--panel-2); color: var(--t
 .privacy-list li { margin-bottom: 4px; }
 
 /* Takk og kilder */
-.gen-credits { font-size: 0.8em; line-height: 1.35; margin: -2px 0 8px; }
+details.explain > .gen-desc { font-size: 13.5px; line-height: 1.45; }
+.gen-credits { font-size: 12px; line-height: 1.4; }
 .gen-credits a, .credits-list a, .privacy-list a { color: var(--text-2); text-decoration: underline; text-decoration-color: var(--muted); }
 .credits-intro { font-size: 0.86em; line-height: 1.4; }
 .credits-list h3 { font-size: 0.78em; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 12px 0 4px; font-weight: 600; }
