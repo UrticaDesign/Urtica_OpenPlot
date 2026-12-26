@@ -57,10 +57,11 @@ test('alle naturmønstre med lys: av som standard, og skyggen følger lyset, hol
   assert.ok(on.length >= 12, on.map((g) => g.meta.id).join());
   const extra = { stone: { kind: 'pebbles' } };
   for (const g of on) {
-    const base = { ...defaultParams(g), detail: '1', ...extra[g.meta.id] };
+    // Skjelettene er nye og tegnes med skygge fra start. De andre må ligne på tegninger som er laget før.
+    assert.equal(defaultParams(g).shade, g.meta.id === 'skeletons' ? 'form' : 'none');
+    const base = { ...defaultParams(g), detail: '1', shade: 'none', ...extra[g.meta.id] };
     const draw = (o) => runPipeline({ generator: g, params: { ...base, ...o }, globals: defaultGlobals() });
     const light = (r) => r.layers.find((l) => l.name === 'Lys og skygge')?.polylines ?? [];
-    assert.equal(base.shade, 'none');
     assert.equal(light(draw({})).length, 0, g.meta.id);
     const [a, b] = [draw({ shade: 'form' }), draw({ shade: 'form', lightDeg: 135 })];
     assert.ok(light(a).length > 5, `${g.meta.id}: ${light(a).length}`);
