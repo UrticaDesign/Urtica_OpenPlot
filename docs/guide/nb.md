@@ -567,7 +567,16 @@ Denne delen er eksperimentell. Test alltid i luft eller på en prøvebit først.
 | Klistremerker (print and cut) | Zip med trykk og kuttlinje | Marg nok til hjørnemerkene. |
 | Silhouette Cameo | DXF eller SVG | Gratisutgaven av Silhouette Studio leser DXF. |
 | CNC-fres | G-code eller DXF | Hvert lag kan ha sin egen dybde. |
-| Broderimaskin | PES, DST eller EXP | Enkle linjetegninger blir best. |
+| Broderimaskin | PES, DST eller EXP. JEF lages via PES, se under tabellen | Enkle linjetegninger blir best. |
+
+**Broderimaskin fra Janome eller Elna:** Disse maskinene bruker JEF (`.jef`). Urtica OpenPlot lager ikke JEF selv, men en PES-fil kan gjøres om gratis:
+
+1. Last ned tegningen som PES.
+2. Installer [Ink/Stitch](https://inkstitch.org/), en gratis utvidelse til Inkscape.
+3. Åpne PES-filen i Inkscape, og velg å lagre en kopi.
+4. Velg JEF som filtype. Fremgangsmåten står også [hos Ink/Stitch](https://inkstitch.org/docs/import-export).
+
+Sjekk at tegningen får plass i broderirammen, og sy en prøve først.
 
 Vil du gå motsatt vei, åpner [[gen:vectorImport]] en fil fra en annen maskin eller et tegneprogram og tegner den med penn. Gjør om tekst til kurver først. Styrer du plotteren uten Inkscape, finnes G-code for GRBL, Marlin og Klipper under [[Eksport til andre formater]].
 
