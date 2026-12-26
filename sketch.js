@@ -62,7 +62,8 @@ import { computeStats } from './core/optimizer.js';
 import { buildTimeline, eventIndexAt, partialPolyline, penAt, densityGrid, inkLook, formatClock } from './core/plotSim.js';
 import { THEMES, themeVars, themeColors } from './core/themes.js';
 import { harmonize, isHeavyValue } from './core/harmony.js';
-import { GROUPS, THEMES as ALGO_THEMES, DESCRIPTIONS, groupOf } from './generators/catalog.js';
+import { DESCRIPTIONS } from './generators/catalog.js';
+import { createAlgoPicker, algoThumb, buildAreas } from './core/algoPicker.js';
 import { ABOUT_DOT_ART, PREPARE_IMAGE, DOT_ART_IDS } from './generators/about.js';
 import { edgeAt as celticEdgeAt } from './generators/celticKnot.js';
 import { saveLastImage, loadLastImage, clearLastImage } from './core/imageStore.js';
@@ -2078,8 +2079,6 @@ function buildSuggestRow(gen) {
         b.title = 'Bytt til denne algoritmen og foreslå innstillinger';
         b.addEventListener('click', () => {
           switchGenerator(a.id);
-          // Listen kan være filtrert på tema eller søk: vis den nye algoritmen i den
-          fillGeneratorOptions(document.getElementById('generator-search')?.value || '');
           document.getElementById('generator-select').value = a.id;
           suggestFromImage().catch(() => {});
         });
@@ -2301,6 +2300,7 @@ function buildGeneratorPanel() {
   const id = gen.meta.id;
   document.getElementById('gen-title').textContent = gen.meta.name;
   updateStageTitle();
+  paintAlgoCard();
   paintGenFav();
   refreshPresetNameSuggestion();
   const desc = document.getElementById('generator-desc');
@@ -2608,62 +2608,17 @@ function refreshGenRelevance() {
   updateSeedNote();
 }
 
-const fold = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/å/g, 'a');
-
-function fillGeneratorOptions(filter = '') {
+/** Alle algoritmene i det skjulte nedtrekket. Velgeren (core/algoPicker.js) er det brukeren ser. */
+function fillGeneratorOptions() {
   const sel = document.getElementById('generator-select');
   sel.innerHTML = '';
-  const q = fold(filter.trim());
-  // Et helt filnavn eller en forkortelse fra et filnavn finner delmodulen, uansett språk
-  const fromFile = q ? modulesInFilename(filter) : new Set();
-  const byGroup = new Map(GROUPS.map(([name]) => [name, []]));
-  const order = new Map(GROUPS.flatMap(([, ids]) => ids).map((id, i) => [id, i]));
-  const gens = [...GENERATORS].sort((a, b) => (order.get(a.meta.id) ?? 999) - (order.get(b.meta.id) ?? 999));
-  const themeGroups = genTheme ? new Set(ALGO_THEMES.find(([t]) => t === genTheme)?.[1] || []) : null;
-  let shown = 0;
-  for (const g of gens) {
-    const group = groupOf(g.meta);
-    // Tema (nivå 1): bare gruppene i valgt tema, men den valgte algoritmen står alltid i listen
-    if (themeGroups && !themeGroups.has(group) && !fromFile.has(g.meta.id) && g.meta.id !== state.generatorId) continue;
-    const hay = fold(`${g.meta.name} ${tr(g.meta.name)} ${DESCRIPTIONS[g.meta.id] || ''} ${tr(DESCRIPTIONS[g.meta.id] || '')} ${group} ${tr(group)} ${g.meta.id}`);
-    const match = !q || fromFile.has(g.meta.id) || q.split(/\s+/).every((w) => hay.includes(w));
-    if (!match && g.meta.id !== state.generatorId) continue;
-    if (!byGroup.has(group)) byGroup.set(group, []);
-    byGroup.get(group).push(g);
-    if (match) shown++;
-  }
-  // Favorittalgoritmer (★) står øverst, i tillegg til plassen i sin egen gruppe
-  const favs = readGenFavs().filter((id) => getGenerator(id).meta.id === id);
-  const favList = gens.filter((g) => favs.includes(g.meta.id) && (!q || fold(`${g.meta.name} ${tr(g.meta.name)} ${DESCRIPTIONS[g.meta.id] || ''} ${tr(DESCRIPTIONS[g.meta.id] || '')}`).includes(q)));
-  if (favList.length) {
-    const og = document.createElement('optgroup');
-    og.label = '★ Favoritter';
-    for (const g of favList) {
-      const o = document.createElement('option');
-      o.value = g.meta.id;
-      o.textContent = `★ ${tr(g.meta.name)}`;
-      og.append(o);
-    }
-    sel.append(og);
-  }
-  for (const [name, list] of byGroup) {
-    if (!list.length) continue;
-    const og = document.createElement('optgroup');
-    og.label = name;
-    for (const g of list) {
-      const o = document.createElement('option');
-      o.value = g.meta.id;
-      o.textContent = g.meta.name;
-      og.append(o);
-    }
-    sel.append(og);
-  }
+  for (const m of buildAreas(GENERATORS.map((g) => g.meta)).flatMap((a) => a.groups).flatMap((g) => g.items)) sel.add(new Option(m.name, m.id));
   sel.value = state.generatorId;
-  return shown;
 }
 
 function switchGenerator(newId) {
   if (newId === state.generatorId) return;
+  addRecentGen(newId);
   if (!currentImage) orientOnEnsure = true;
   if (state.keepOnSwitch) {
     // Behold det forrige som lag: den nye algoritmen legges oppå i stabelen
@@ -2753,7 +2708,7 @@ function bindPanelTop() {
   btn.addEventListener('click', () => {
     scroller().scrollTo({ top: 0, behavior: 'smooth' });
     panel.scrollTo?.({ top: 0, behavior: 'smooth' });
-    document.getElementById('generator-search')?.focus({ preventScroll: true });
+    document.getElementById('btn-algo-open')?.focus({ preventScroll: true });
   });
   update();
 }
@@ -2817,27 +2772,6 @@ function bindTooltipToggle() {
   if (!on) applyTooltips(false);
 }
 
-/** Tema-knappene over algoritmelisten (nivå 1). Tomt = alle temaer. */
-let genTheme = '';
-function buildThemeChips() {
-  const box = document.getElementById('algo-themes');
-  if (!box) return;
-  box.innerHTML = '';
-  for (const [name] of [['', []], ...ALGO_THEMES]) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'theme-chip';
-    b.textContent = name || 'Alle';
-    b.setAttribute('aria-pressed', String(genTheme === name));
-    b.addEventListener('click', () => {
-      genTheme = name;
-      for (const c of box.children) c.setAttribute('aria-pressed', String(c === b));
-      fillGeneratorOptions(document.getElementById('generator-search').value);
-    });
-    box.append(b);
-  }
-}
-
 const GEN_FAV_KEY = 'penplotter-generator:fav-generators:v1';
 function readGenFavs() {
   try {
@@ -2846,6 +2780,41 @@ function readGenFavs() {
   } catch {
     return [];
   }
+}
+// Sist brukte algoritmer, vist i velgeren
+const GEN_RECENT_KEY = 'penplotter-generator:recent-generators:v1';
+function readRecentGens() {
+  try {
+    const v = JSON.parse(localStorage.getItem(GEN_RECENT_KEY) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+function addRecentGen(id) {
+  try {
+    localStorage.setItem(GEN_RECENT_KEY, JSON.stringify([id, ...readRecentGens().filter((x) => x !== id)].slice(0, 6)));
+  } catch {
+    /* ikke lagret */
+  }
+}
+function toggleGenFav(id) {
+  const list = readGenFavs();
+  const i = list.indexOf(id);
+  if (i >= 0) list.splice(i, 1);
+  else list.push(id);
+  try {
+    localStorage.setItem(GEN_FAV_KEY, JSON.stringify(list));
+  } catch {
+    /* ikke lagret */
+  }
+  paintGenFav();
+}
+/** Kortet øverst i panelet: bildet, navnet og gruppen til algoritmen som er valgt. */
+function paintAlgoCard() {
+  const { meta } = currentGenerator();
+  document.getElementById('algo-current-pic').replaceChildren(algoThumb(meta.id));
+  document.getElementById('algo-current-name').textContent = meta.name;
 }
 function paintGenFav() {
   const btn = document.getElementById('btn-gen-fav');
@@ -2857,29 +2826,43 @@ function paintGenFav() {
   btn.title = on ? 'Fjern algoritmen fra favoritter' : 'Legg algoritmen til i favoritter (vises øverst i listen)';
 }
 
+let algoPicker = null;
+/** Første gang programmet åpnes på en enhet, vises velgeren som startside. Ikke når en lenke åpner en ferdig tegning. */
+const START_KEY = 'penplotter-generator:start-shown:v1';
+function showStartPage() {
+  if (/[#&]k=/.test(location.hash)) return;
+  try {
+    if (localStorage.getItem(START_KEY)) return;
+    localStorage.setItem(START_KEY, '1');
+  } catch {
+    return; // kan ikke huskes: ikke vis den hver gang
+  }
+  algoPicker.open({ start: true });
+}
+
 function buildGeneratorSelect() {
   const sel = document.getElementById('generator-select');
-  buildThemeChips();
   fillGeneratorOptions();
-  document.getElementById('btn-gen-fav')?.addEventListener('click', () => {
-    const list = readGenFavs();
-    const i = list.indexOf(state.generatorId);
-    if (i >= 0) list.splice(i, 1);
-    else list.push(state.generatorId);
-    try {
-      localStorage.setItem(GEN_FAV_KEY, JSON.stringify(list));
-    } catch {
-      /* ikke lagret */
-    }
-    fillGeneratorOptions(document.getElementById('generator-search').value);
-    paintGenFav();
-  });
+  document.getElementById('btn-gen-fav').addEventListener('click', () => toggleGenFav(state.generatorId));
   sel.addEventListener('change', () => switchGenerator(sel.value));
-  const search = document.getElementById('generator-search');
-  search.addEventListener('input', () => {
-    const n = fillGeneratorOptions(search.value);
-    search.classList.toggle('no-match', !!search.value && n === 0);
+  algoPicker = createAlgoPicker({
+    metas: GENERATORS.map((g) => g.meta),
+    tr,
+    current: () => state.generatorId,
+    favorites: readGenFavs,
+    recent: readRecentGens,
+    toggleFavorite: toggleGenFav,
+    // Et helt filnavn eller en forkortelse fra et filnavn finner algoritmen, uansett språk
+    findNamed: modulesInFilename,
+    choose: (id) => {
+      sel.value = id;
+      switchGenerator(id);
+    },
   });
+  document.getElementById('btn-algo-open').addEventListener('click', () => algoPicker.open());
+  document.getElementById('btn-algo-change').addEventListener('click', () => algoPicker.open());
+  document.getElementById('btn-home').addEventListener('click', () => algoPicker.open());
+  document.getElementById('btn-algo-search').addEventListener('click', () => algoPicker.open({ withSearch: true }));
   const keep = document.getElementById('keep-on-switch');
   keep.checked = !!state.keepOnSwitch;
   keep.addEventListener('change', () => {
@@ -5643,9 +5626,11 @@ async function downloadPDF() {
     paper: result.paper,
     penWidthMm: g.penWidthMm,
     title: `${tr(gen.meta.name)} – seed ${g.seed}`,
-    subtitle: `${tr('Laget med Urtica OpenPlot.')} ${tr('Side 1 er vektortegningen.')} ${new Date().toLocaleString(LANG_LOCALES[getLang()])}`,
+    subtitle: `${tr('Laget med Urtica OpenPlot.')} ${tr('Side 2 er vektortegningen.')} ${new Date().toLocaleString(LANG_LOCALES[getLang()])}`,
     sections,
     image,
+    coverLabel: tr('PDF med innstillinger'),
+    tr,
   });
   save(filename('pdf'), new Blob([bytes], { type: 'application/pdf' }), 'application/pdf');
 }
@@ -8357,6 +8342,7 @@ function init() {
   bindTopControls();
   bindPresetControls();
   bindFeedback();
+  showStartPage();
   applyCodeFromLink();
   bindHistoryControls();
   bindUiLevel();

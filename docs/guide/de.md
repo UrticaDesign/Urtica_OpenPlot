@@ -8,9 +8,9 @@ Wenn du neu bist, lies Kapitel 1 und mach die erste Zeichnung. Die übrigen Kapi
 
 1. Öffne [urticadesign.github.io/Urtica_OpenPlot](https://urticadesign.github.io/Urtica_OpenPlot/).
 2. Wähle oben im Menü 🌐 die Sprache.
-3. Wähle im grünen Feld oben links einen Algorithmus. [[gen:mathCurves]] ist ein guter Anfang.
+3. Beim ersten Mal fragt das Programm, was du zeichnen willst. Tippe auf einen Bereich, zum Beispiel [[Geometriske mønstre]], und dann auf ein Bild. Später kommst du mit dem grünen Knopf [[Velg hva du vil tegne]] dorthin. [[gen:mathCurves]] ist ein guter Anfang.
 4. Drücke einige Male auf [[🎲 Tilfeldig design]], bis dir etwas gefällt.
-5. Ziehe an zwei oder drei Reglern unter [[Innstillinger for algoritmen]] und sieh, was auf dem Blatt passiert.
+5. Ziehe an zwei oder drei Reglern unter [[Juster tegningen]] und sieh, was auf dem Blatt passiert.
 6. Drücke unter der Zeichnung auf [[▶ Simuler]], um zu sehen, wie der Plotter sie zeichnen wird.
 7. Drücke auf [[Eksporter SVG]]. Die Datei liegt danach bei deinen Downloads.
 8. Öffne die Datei in Inkscape und plotte sie. Die Schritte stehen in [Mit iDraw und Inkscape plotten](#plott).
@@ -23,7 +23,7 @@ Wenn du neu bist, lies Kapitel 1 und mach die erste Zeichnung. Die übrigen Kapi
 
 | Nr. | Teil | Was du dort machst |
 |---|---|---|
-| 1 | Algorithmus wählen | Suche, wähle ein Thema und wähle, was gezeichnet werden soll. ☆ setzt den Algorithmus beim nächsten Mal oben in die Liste. |
+| 1 | Hier starten | Drücke [[Velg hva du vil tegne]], um zu wählen, was gezeichnet wird. 🔍 führt direkt zur Suche, und ☆ macht den Algorithmus zum Favoriten. |
 | 2 | Einstellungen | Alles, was angepasst werden kann. Drücke auf eine Überschrift, um einen Abschnitt zu öffnen. |
 | 3 | Das Blatt | Zeigt die Zeichnung so, wie sie auf dem Papier wird. Die gestrichelte Linie ist der Rand. |
 | 4 | Werkzeuge auf dem Blatt | Zoom, Simulation, Vergleich und Radierer. Die Knöpfe ändern sich je nach Algorithmus. |
@@ -46,7 +46,7 @@ Die Erklärungen sind zu Beginn geschlossen. Drücke auf „?“ neben dem Namen
 
 ### Den richtigen Algorithmus finden {#finn}
 
-Die Themenknöpfe [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]], [[Kart]] und [[Maling, tekst og verktøy]] machen die Liste kürzer. Du kannst auch nach dem Namen suchen oder nach dem, was der Algorithmus macht. Unter der Liste steht eine kurze Beschreibung. [Alle Algorithmen](#alle) sind hinten in der Anleitung mit Beispielbildern zu sehen.
+Drücke [[Velg hva du vil tegne]] und wähle einen Bereich: [[Spiraler, kurver og 3D]], [[Geometriske mønstre]], [[Organiske mønstre]], [[Natur og kultur]], [[Foto til tegning]], [[Kart og landskap]], [[Pensel og maling]] oder [[Tekst, kalender og lyd]]. Dann werden die Algorithmen des Bereichs mit je einem Bild gezeigt. Die Knöpfe oben zeigen nur eine Gruppe auf einmal. Die Suche findet Algorithmen nach dem Namen oder danach, was sie machen. Die Favoriten und die zuletzt verwendeten stehen unter den Bereichen. Der Knopf [[🏠 Hovedside]] über der Zeichnung bringt dich immer zurück zur Übersicht. [Alle Algorithmen](#alle) sind hinten in der Anleitung mit Beispielbildern zu sehen.
 
 | Du möchtest | Probiere |
 |---|---|
@@ -133,7 +133,7 @@ Jede Ebene bekommt in der Datei eine eigene Ebenennummer und kann mit einem eige
 
 {{shot:image}}
 
-1. Wähle das Thema [[Bilde]] und einen Algorithmus.
+1. Wähle den Bereich [[Foto til tegning]] und einen Algorithmus.
 2. Drücke auf das Feld unter [[Bilde]] und wähle ein Bild, oder ziehe das Bild dorthin. Das letzte Bild wird auf deinem Gerät gemerkt.
 3. Drücke auf [[✨ Foreslå innstillinger ut fra bildet]]. Das Programm liest das Bild und setzt passende Startwerte. Unter dem Knopf steht, warum, und welche anderen Algorithmen auch passen.
 4. Verfeinere das Ergebnis mit den Reglern.
@@ -240,7 +240,7 @@ In [[gen:tspArt]] bestimmt [[Finhet (grov ← → fin; mm mellom linjene i det m
 
 ### Eine Karte machen {#kartlag}
 
-1. Wähle das Thema [[Kart]] und einen Kartenalgorithmus.
+1. Wähle den Bereich [[Kart og landskap]] und einen Kartenalgorithmus.
 2. Wähle einen Ort unter [[Område]] im Abschnitt [[Kart]]. Zu den fertigen Gebieten gehören Höhendaten.
 3. Öffne [[Område, målestokk, form og pynt]] und stelle Radius oder Maßstab, Form und Beschriftung der Karte ein.
 4. Möchtest du einen anderen Ort, suche danach und drücke auf [[Hent kartdata]]. Die Suche umfasst Norwegen, Schweden und Dänemark.
@@ -489,7 +489,7 @@ Drücke auf [[▶ Simuler]]. Der Punkt zeigt den Stift: rot, wenn er zeichnet, u
 | Taste | Knopf | Wofür |
 |---|---|---|
 | 1 | [[Eksporter SVG]] | Plotten aus Inkscape. Richtige Maße in Millimetern und eine Ebene pro Stift. |
-| 2 | [[PDF med innstillinger]] | Archiv. Die Zeichnung, alle Einstellungen und ein Einstellungscode. |
+| 2 | [[PDF med innstillinger]] | Archiv. Auf dem Deckblatt steht groß „PDF“, damit du die Datei unter den kleinen Bildern im Ordner leicht findest. Die Zeichnung ist auf Seite 2, danach kommen alle Einstellungen und ein Einstellungscode. |
 | 3 | [[PNG]] | Zeigen oder teilen. |
 
 [[Mer ▾]] bietet weitere Formate: PDF nur mit der Zeichnung, eine SVG pro Ebene, G-code, HPGL, DXF und mehrere Dateien zusammen in einer Zip-Datei. Die Einstellungen dafür stehen unter [[Eksport til andre formater]].

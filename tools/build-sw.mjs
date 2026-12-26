@@ -8,7 +8,7 @@ import { GUIDES } from './build-guide.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const include = ['index.html', 'style.css', 'sketch.js', 'feedback.config.js', 'manifest.webmanifest', 'LICENSE'];
-const dirs = ['core', 'generators', 'i18n', 'vendor', 'assets/icon'];
+const dirs = ['core', 'generators', 'i18n', 'vendor', 'assets/icon', 'docs/guide/thumbs'];
 const extra = ['assets/urtica-design-logo.png', 'assets/demo-ammonite.jpg'];
 // Veiledningen har sitt eget lager: PDF-ene er store og hentes bare på nytt når de er endret
 const guides = Object.values(GUIDES).map((g) => `assets/guide/${g.file}`).filter((f) => fs.existsSync(path.join(root, f)));
@@ -20,7 +20,7 @@ const walk = (d) => {
     const rel = `${d}/${name}`;
     const st = fs.statSync(path.join(root, rel));
     if (st.isDirectory()) walk(rel);
-    else if (/\.(js|mjs|json|png|ico|txt)$/.test(name)) files.push(rel);
+    else if (/\.(js|mjs|json|png|jpg|ico|txt)$/.test(name)) files.push(rel);
   }
 };
 for (const d of dirs) walk(d);

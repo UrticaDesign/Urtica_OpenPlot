@@ -30,6 +30,8 @@ const browser = await chromium.launch();
 async function open(lang, scale) {
   const ctx = await browser.newContext({ viewport: { width: 1480, height: 900 }, deviceScaleFactor: scale, serviceWorkers: 'block', acceptDownloads: true });
   const page = await ctx.newPage();
+  // Startsiden vises første gang og ville dekket skjermbildene
+  await page.addInitScript(() => localStorage.setItem('penplotter-generator:start-shown:v1', '1'));
   await page.goto(base);
   await page.waitForFunction(() => document.querySelector('#generator-select option'));
   await page.selectOption('#lang-select', lang);
@@ -59,7 +61,7 @@ async function thumbs() {
     const view = await browser.newPage({ viewport: { width: 252, height: 324 } });
     while (ids.length) {
       const id = ids.shift();
-      await page.selectOption('#generator-select', id);
+      await page.selectOption('#generator-select', id, { force: true });
       await settled(page);
       const [d] = await Promise.all([page.waitForEvent('download'), page.click('#btn-svg')]);
       const svg = fs.readFileSync(await d.path(), 'utf8').replace(/viewBox="[^"]*"/, 'viewBox="18 18 174 261"');
@@ -90,17 +92,17 @@ async function shots(lang) {
   const page = await open(lang, 1.5);
   const shot = (name, sel) => (sel ? page.locator(sel) : page).screenshot({ path: path.join(root, 'docs/guide/shots', `${name}-${lang}.jpg`), type: 'jpeg', quality: 62 });
   await settled(page);
-  await mark(page, [['.algo-box', 1, 0.08], ['#theme-algo .theme-head', 0.97, 0.5], ['#canvas-holder', 0.7, 0.3], ['#stage-tools .tool-row', 1, 0], ['#stats', 0.75, 1.9], ['#btn-svg', 0.5, 1.5]]);
+  await mark(page, [['.algo-box', 1, 0.08], ['#theme-algo .theme-head', 0.97, 0.5], ['#canvas-holder', 0.7, 0.3], ['#stage-tools .tool-row', 1, 0], ['#stats', 0.97, 0.5], ['#btn-svg', 0.5, 1.5]]);
   await shot('overview');
   await mark(page, []);
   // Terningen og menyer skal ikke ha fokus på bildene
-  await page.selectOption('#generator-select', 'crossHatching');
+  await page.selectOption('#generator-select', 'crossHatching', { force: true });
   await settled(page);
   await page.evaluate(() => { document.activeElement?.blur(); document.querySelector('#image-section').scrollIntoView(); });
   await page.waitForTimeout(500);
   await shot('image');
   await page.evaluate(() => document.querySelector('#panel').scrollTo(0, 0));
-  await page.selectOption('#generator-select', 'flowField');
+  await page.selectOption('#generator-select', 'flowField', { force: true });
   await settled(page);
   await page.click('#btn-stage-sim');
   await page.waitForTimeout(4000);
