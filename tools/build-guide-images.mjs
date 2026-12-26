@@ -30,6 +30,8 @@ const browser = await chromium.launch();
 async function open(lang, scale) {
   const ctx = await browser.newContext({ viewport: { width: 1480, height: 900 }, deviceScaleFactor: scale, serviceWorkers: 'block', acceptDownloads: true });
   const page = await ctx.newPage();
+  // Startsiden vises første gang og ville dekket skjermbildene
+  await page.addInitScript(() => localStorage.setItem('penplotter-generator:start-shown:v1', '1'));
   await page.goto(base);
   await page.waitForFunction(() => document.querySelector('#generator-select option'));
   await page.selectOption('#lang-select', lang);

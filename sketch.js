@@ -49,7 +49,7 @@ import { computeStats } from './core/optimizer.js';
 import { buildTimeline, eventIndexAt, partialPolyline, penAt, densityGrid, inkLook, formatClock } from './core/plotSim.js';
 import { THEMES, themeVars, themeColors } from './core/themes.js';
 import { harmonize, isHeavyValue } from './core/harmony.js';
-import { DESCRIPTIONS, groupOf } from './generators/catalog.js';
+import { DESCRIPTIONS } from './generators/catalog.js';
 import { createAlgoPicker, algoThumb, buildAreas } from './core/algoPicker.js';
 import { ABOUT_DOT_ART, PREPARE_IMAGE, DOT_ART_IDS } from './generators/about.js';
 import { edgeAt as celticEdgeAt } from './generators/celticKnot.js';
@@ -2646,7 +2646,6 @@ function paintAlgoCard() {
   const { meta } = currentGenerator();
   document.getElementById('algo-current-pic').replaceChildren(algoThumb(meta.id));
   document.getElementById('algo-current-name').textContent = meta.name;
-  document.getElementById('algo-current-group').textContent = groupOf(meta);
 }
 function paintGenFav() {
   const btn = document.getElementById('btn-gen-fav');
@@ -2658,12 +2657,26 @@ function paintGenFav() {
   btn.title = on ? 'Fjern algoritmen fra favoritter' : 'Legg algoritmen til i favoritter (vises øverst i listen)';
 }
 
+let algoPicker = null;
+/** Første gang programmet åpnes på en enhet, vises velgeren som startside. Ikke når en lenke åpner en ferdig tegning. */
+const START_KEY = 'penplotter-generator:start-shown:v1';
+function showStartPage() {
+  if (/[#&]k=/.test(location.hash)) return;
+  try {
+    if (localStorage.getItem(START_KEY)) return;
+    localStorage.setItem(START_KEY, '1');
+  } catch {
+    return; // kan ikke huskes: ikke vis den hver gang
+  }
+  algoPicker.open({ start: true });
+}
+
 function buildGeneratorSelect() {
   const sel = document.getElementById('generator-select');
   fillGeneratorOptions();
   document.getElementById('btn-gen-fav').addEventListener('click', () => toggleGenFav(state.generatorId));
   sel.addEventListener('change', () => switchGenerator(sel.value));
-  const picker = createAlgoPicker({
+  algoPicker = createAlgoPicker({
     metas: GENERATORS.map((g) => g.meta),
     tr,
     current: () => state.generatorId,
@@ -2677,9 +2690,10 @@ function buildGeneratorSelect() {
       switchGenerator(id);
     },
   });
-  document.getElementById('btn-algo-open').addEventListener('click', () => picker.open());
-  document.getElementById('btn-algo-change').addEventListener('click', () => picker.open());
-  document.getElementById('btn-algo-search').addEventListener('click', () => picker.open(true));
+  document.getElementById('btn-algo-open').addEventListener('click', () => algoPicker.open());
+  document.getElementById('btn-algo-change').addEventListener('click', () => algoPicker.open());
+  document.getElementById('btn-home').addEventListener('click', () => algoPicker.open());
+  document.getElementById('btn-algo-search').addEventListener('click', () => algoPicker.open({ withSearch: true }));
   const keep = document.getElementById('keep-on-switch');
   keep.checked = !!state.keepOnSwitch;
   keep.addEventListener('change', () => {
@@ -7816,6 +7830,7 @@ function init() {
   bindTopControls();
   bindPresetControls();
   bindFeedback();
+  showStartPage();
   applyCodeFromLink();
   bindHistoryControls();
   bindUiLevel();

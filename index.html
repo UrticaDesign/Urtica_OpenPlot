@@ -71,23 +71,23 @@
 
     <aside id="panel">
       <section class="group algo-pick" id="algo-pick">
-        <h2>Velg algoritme</h2>
+        <h2><span class="step-no">1</span> <span>Start her</span></h2>
+        <div class="algo-box">
+          <div class="algo-row">
+            <button id="btn-algo-change" type="button" class="algo-change" aria-haspopup="dialog">Velg hva du vil tegne</button>
+            <button id="btn-algo-search" type="button" aria-haspopup="dialog" title="Søk etter algoritme" aria-label="Søk etter algoritme">🔍</button>
+            <button id="btn-gen-fav" type="button" class="gen-fav" aria-pressed="false" title="Legg algoritmen til i favoritter (vises øverst i listen)">☆</button>
+          </div>
+          <button id="btn-algo-open" type="button" class="algo-current" aria-haspopup="dialog" title="Åpner oversikten over alle algoritmene">
+            <span id="algo-current-pic"></span>
+            <span class="algo-current-text"><small>Valgt nå</small><strong id="algo-current-name"></strong></span>
+          </button>
+          <select id="generator-select" aria-label="Algoritme" hidden></select>
+        </div>
         <div class="ui-level" role="group" aria-label="Hvor mange innstillinger som vises">
           <button type="button" data-uilevel="beginner" title="Viser de viktigste innstillingene og forklaringer. Tekniske innstillinger beholder gode standardverdier.">🌱 Enkel</button>
           <button type="button" data-uilevel="expert" title="Viser alle innstillinger">🛠 Alle innstillinger</button>
           <button type="button" id="btn-help-toggle" class="help-toggle" aria-pressed="false" title="Vis alle forklaringene">❔</button>
-        </div>
-        <div class="algo-box">
-          <button id="btn-algo-open" type="button" class="algo-current" aria-haspopup="dialog" title="Åpner oversikten over alle algoritmene">
-            <span id="algo-current-pic"></span>
-            <span class="algo-current-text"><strong id="algo-current-name"></strong><small id="algo-current-group"></small></span>
-          </button>
-          <div class="algo-row">
-            <button id="btn-algo-change" type="button" class="algo-change" aria-haspopup="dialog">Bytt algoritme</button>
-            <button id="btn-algo-search" type="button" aria-haspopup="dialog" title="Søk etter algoritme" aria-label="Søk etter algoritme">🔍</button>
-            <button id="btn-gen-fav" type="button" class="gen-fav" aria-pressed="false" title="Legg algoritmen til i favoritter (vises øverst i listen)">☆</button>
-          </div>
-          <select id="generator-select" aria-label="Algoritme" hidden></select>
         </div>
         <details class="explain"><summary>Om algoritmen</summary><p id="generator-desc" class="muted gen-desc"></p></details>
         <p id="generator-credits" class="muted gen-credits"></p>
@@ -141,7 +141,7 @@
       </section>
 
       <section class="theme" id="theme-algo">
-        <h2 class="theme-head">Innstillinger for algoritmen</h2>
+        <h2 class="theme-head"><span class="step-no">2</span> <span>Juster tegningen</span></h2>
       <div class="settings-search">
         <input id="settings-search" type="search" placeholder="Søk i innstillingene, for eksempel «vinkel»" aria-label="Søk i innstillingene" autocomplete="off" />
         <span id="settings-search-status" class="muted"></span>
@@ -260,7 +260,7 @@
       </details>
       <details class="group" id="faq-section">
         <summary>Ofte stilte spørsmål</summary>
-        <details class="sub faq"><summary>Hvordan kommer jeg i gang?</summary><p class="muted">Velg en algoritme i den grønne boksen øverst. Endre noen få glidebrytere under «Innstillinger for algoritmen» og se tegningen endre seg. Trykk «Eksporter SVG» øverst til høyre, og åpne filen i Inkscape for å plotte.</p></details>
+        <details class="sub faq"><summary>Hvordan kommer jeg i gang?</summary><p class="muted">Trykk på den grønne knappen «Velg hva du vil tegne», velg et område og trykk på et bilde. Endre noen få glidebrytere under «Juster tegningen» og se tegningen endre seg. Trykk «Eksporter SVG» øverst til høyre, og åpne filen i Inkscape for å plotte.</p></details>
         <details class="sub faq"><summary>Hva er seed og terningen?</summary><p class="muted">Seed er startnummeret for tilfeldighetene: samme seed og samme innstillinger gir alltid samme tegning. 🎲 ved seed gir en ny variant av den samme tegningen. Terningen øverst i algoritmen stiller innstillingene tilfeldig; innstillinger med 🔒 endres ikke.</p></details>
         <details class="sub faq"><summary>Hva er forskjellen på Enkel og Alle innstillinger?</summary><p class="muted">Enkel viser de viktigste innstillingene for hver algoritme, og hvor på arket designet står. Nederst i hver seksjon står det hvor mange som er skjult, og et trykk der viser dem. Søket finner også skjulte innstillinger. Terningen endrer ikke innstillinger som er skjult, men en ny stil kan ha egne verdier for dem. Alle innstillinger viser alt. Å bytte visning endrer ikke tegningen.</p></details>
         <details class="sub faq"><summary>Hvorfor er arket tomt?</summary><p class="muted">Noen algoritmer trenger et bilde, kartdata, en lydfil eller en vektorfil. Da står det en beskjed på arket om hva som mangler. Sjekk også at ikke alle lag er skjult i oversikten over lagene øverst til høyre.</p></details>
@@ -402,7 +402,10 @@
 
     <main id="stage">
       <div id="panel-resizer" class="panel-resizer" role="separator" aria-orientation="vertical" aria-label="Dra for å endre bredden på panelet" title="Dra for å endre bredden på panelet. Dobbeltklikk for vanlig bredde."><span></span></div>
-      <div id="stage-title" class="stage-title" aria-live="polite"></div>
+      <div class="stage-head">
+        <button id="btn-home" type="button" class="home-btn" aria-haspopup="dialog" title="Til hovedsiden, der du velger hva du vil tegne">🏠 Hovedside</button>
+        <div id="stage-title" class="stage-title" aria-live="polite"></div>
+      </div>
       <div id="stage-notice" class="stage-notice" role="status" hidden><span></span></div>
       <div id="busy" class="busy" hidden>
         <span>Beregner <b id="busy-pct"></b></span>
@@ -477,11 +480,16 @@
     <dialog id="algo-dialog" class="algo-dialog" aria-labelledby="algo-dialog-title">
       <div class="algo-dialog-box">
         <div class="algo-dialog-head">
-          <button id="btn-algo-back" type="button" hidden>‹ Alle områder</button>
-          <h2 id="algo-dialog-title" tabindex="-1">Velg algoritme</h2>
+          <button id="btn-algo-back" type="button" class="home-btn" hidden>🏠 Hovedside</button>
+          <h2 id="algo-dialog-title" tabindex="-1">Hva vil du tegne?</h2>
           <button id="btn-algo-close" type="button" title="Lukk" aria-label="Lukk">✕</button>
           <input id="generator-search" type="search" placeholder="Søk etter algoritme …" autocomplete="off" aria-label="Søk etter algoritme" />
         </div>
+        <ol id="algo-steps" class="algo-steps" hidden>
+          <li><span class="step-no">1</span> <span>Velg et område og trykk på et bilde</span></li>
+          <li><span class="step-no">2</span> <span>Juster tegningen til du liker den</span></li>
+          <li><span class="step-no">3</span> <span>Last ned filen til plotteren</span></li>
+        </ol>
         <div id="algo-view"></div>
       </div>
     </dialog>
