@@ -51,7 +51,7 @@ Temaknappene [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]], [[
 | En rolig, matematisk figur | [[gen:mathCurves]], [[gen:harmonograph]], [[gen:spirograph]] |
 | Et mønster som fyller arket | [[gen:truchet]], [[gen:celticKnot]], [[gen:voronoi]] |
 | Noe organisk | [[gen:flowField]], [[gen:differentialGrowth]], [[gen:phyllotaxis]] |
-| Årringer i en trestamme | [[gen:wood]] |
+| Årringer i en trestamme eller en planke | [[gen:wood]] |
 | Et foto som tegning | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | Et kart over et sted du kjenner | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Tekst, brev eller kort | [[gen:textFrame]] |
@@ -91,7 +91,7 @@ Hvert lag får sitt eget lagnummer i filen og kan plottes med sin egen penn. Med
 
 - **[[gen:celticKnot]]:** Velg en [[Stil]] først. Trykk [[✂ Endre knuten]] under tegningen, og trykk på et kryss for å gjøre det til en vending. Trykk en gang til for å angre.
 - **[[gen:spaceFilling]]:** Start med få nivåer. Hvert nivå gjør linjen mye lengre.
-- **[[gen:wood]]:** Velg [[Treslag]] og [[Detaljgrad]] først. Med [[Kreativt: fyll valgte deler med mønster]] kan du fylle for eksempel bare kjerneveden. Øk [[Minste avstand mellom linjene (mm)]] hvis blekket flyter sammen.
+- **[[gen:wood]]:** Velg [[Treslag]] og [[Detaljgrad]] først. Med [[Kreativt: fyll valgte deler med mønster]] kan du fylle for eksempel bare kjerneveden. Øk [[Minste avstand mellom linjene (mm)]] hvis blekket flyter sammen. Med [[Snitt]] velger du endeved eller planke. I en planke styrer [[Lengde på buene]] og [[Avstand fra margen]] katedralmønsteret, og årringene bøyer seg rundt kvistene.
 - **[[gen:harmonograph]]:** Små endringer i avstemmingen gir helt nye figurer.
 - **[[gen:landscape]] og de andre fiktive verdenene:** Bytt seed til du liker stedet. Etterpå justerer du detaljene.
 - **[[gen:physarum]] og [[gen:reactionDiffusion]]:** Regner lenge. Finn uttrykket med lite detalj, og øk detaljen til slutt.

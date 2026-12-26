@@ -1,5 +1,6 @@
 // generators/wood.js
-// Treverk og årringer (avdelingen «Naturmønstre»): endeved med årringer fra marg til bark.
+// Treverk og årringer (avdelingen «Naturmønstre»): endeved med årringer fra marg til bark, eller en planke
+// skåret på langs med katedralmønster (core/plank.js).
 //
 // Stammen bygges innenfra og ut: hvert år legger til en bredde som alltid er større enn null i alle
 // retninger, så ringene aldri krysser hverandre. Bredden følger alder, vær (klima), skjev vekst og
@@ -12,15 +13,16 @@
 import { simplify, length } from '../core/polyline.js';
 import { fillRings, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
 import { ownFiller } from '../core/ownFill.js';
+import { plank } from '../core/plank.js';
 
 const TAU = Math.PI * 2;
 
 const PRESETS = {
-  pine: { age: 48, climate: 0.45, aging: 0.45, eccentric: 0.12, waviness: 0.22, lobes: 0.08, latewoodLines: 2, latewoodShare: 0.3, heartwood: true, heartPct: 52, rays: 0, pores: false, bark: 'plates', barkThicknessMm: 7 },
-  spruce: { age: 62, climate: 0.3, aging: 0.35, eccentric: 0.06, waviness: 0.12, lobes: 0.05, latewoodLines: 2, latewoodShare: 0.65, heartwood: false, heartPct: 50, rays: 0, pores: false, bark: 'cracked', barkThicknessMm: 3 },
-  oak: { age: 44, climate: 0.4, aging: 0.25, eccentric: 0.15, waviness: 0.38, lobes: 0.14, latewoodLines: 1, latewoodShare: 0.5, heartwood: true, heartPct: 72, rays: 90, pores: true, bark: 'cracked', barkThicknessMm: 6 },
-  birch: { age: 32, climate: 0.35, aging: 0.3, eccentric: 0.18, waviness: 0.5, lobes: 0.1, latewoodLines: 0, latewoodShare: 0.3, heartwood: false, heartPct: 50, rays: 0, pores: false, bark: 'smooth', barkThicknessMm: 2 },
-  juniper: { age: 72, climate: 0.6, aging: 0.1, eccentric: 0.4, waviness: 0.6, lobes: 0.4, latewoodLines: 0, latewoodShare: 0.3, heartwood: false, heartPct: 60, rays: 0, pores: false, bark: 'smooth', barkThicknessMm: 1.5 },
+  pine: { age: 48, climate: 0.45, aging: 0.45, eccentric: 0.12, waviness: 0.22, lobes: 0.08, latewoodLines: 2, latewoodShare: 0.3, heartwood: true, heartPct: 52, rays: 0, pores: false, bark: 'plates', barkThicknessMm: 7, archLength: 0.15, crook: 0.12, knots: 3, knotMm: 20 },
+  spruce: { age: 62, climate: 0.3, aging: 0.35, eccentric: 0.06, waviness: 0.12, lobes: 0.05, latewoodLines: 2, latewoodShare: 0.65, heartwood: false, heartPct: 50, rays: 0, pores: false, bark: 'cracked', barkThicknessMm: 3, archLength: 0.25, crook: 0.08, knots: 6, knotMm: 10 },
+  oak: { age: 44, climate: 0.4, aging: 0.25, eccentric: 0.15, waviness: 0.38, lobes: 0.14, latewoodLines: 1, latewoodShare: 0.5, heartwood: true, heartPct: 72, rays: 90, pores: true, bark: 'cracked', barkThicknessMm: 6, archLength: 0.2, crook: 0.18, knots: 1, knotMm: 18 },
+  birch: { age: 32, climate: 0.35, aging: 0.3, eccentric: 0.18, waviness: 0.5, lobes: 0.1, latewoodLines: 0, latewoodShare: 0.3, heartwood: false, heartPct: 50, rays: 0, pores: false, bark: 'smooth', barkThicknessMm: 2, archLength: 0.15, crook: 0.3, knots: 1, knotMm: 12 },
+  juniper: { age: 72, climate: 0.6, aging: 0.1, eccentric: 0.4, waviness: 0.6, lobes: 0.4, latewoodLines: 0, latewoodShare: 0.3, heartwood: false, heartPct: 60, rays: 0, pores: false, bark: 'smooth', barkThicknessMm: 1.5, archLength: 0.1, crook: 0.5, knots: 5, knotMm: 13 },
 };
 const PRESET_LABELS = {
   pine: 'Furu (Pinus sylvestris)',
@@ -31,6 +33,8 @@ const PRESET_LABELS = {
 };
 
 const detailed = (p) => p.detail === '3';
+const endGrain = (p) => p.cut !== 'plank';
+const isPlank = (p) => p.cut === 'plank';
 const creative = (p) => p.interpretation === 'creative';
 
 export const meta = {
@@ -40,44 +44,55 @@ export const meta = {
   presets: PRESETS,
   params: [
     { key: 'species', label: 'Treslag', type: 'select', options: Object.keys(PRESETS), labels: PRESET_LABELS, default: 'pine', preset: true },
+    { key: 'cut', label: 'Snitt', type: 'select', options: ['end', 'plank'], labels: { end: 'Endeved (tvers over stammen)', plank: 'Planke (langs stammen, med katedralmønster)' }, default: 'end', noRandom: true, help: 'Planken er skåret et stykke fra margen. Da blir årringene til buer over midten og rette linjer mot kantene.' },
     { key: 'detail', label: 'Detaljgrad', type: 'select', options: ['1', '2', '3'], labels: { 1: 'Nivå 1: grafisk, få og myke ringer', 2: 'Nivå 2: klassisk, alle årringene', 3: 'Nivå 3: botanisk, med sommerved, margstråler og porer' }, default: '2', noRandom: true, help: 'Nivå 1 passer til tykk tusj, pensel og kutting. Nivå 3 passer til en tynn penn.' },
     { key: 'interpretation', label: 'Uttrykk', type: 'select', options: ['natural', 'creative'], labels: { natural: 'Naturlig: bare linjene i veden', creative: 'Kreativt: fyll valgte deler med mønster' }, default: 'natural', noRandom: true, help: 'Med «Kreativt» fylles den delen du velger. Resten av valgene for fyllet står i «Fyll og skravering».' },
-    { key: 'view', label: 'Utsnitt', type: 'select', options: ['whole', 'cover', 'corner'], labels: { whole: 'Hele stammen', cover: 'Fyll hele arket (barken havner utenfor)', corner: 'Margen i et hjørne av arket' }, default: 'whole', noRandom: true },
+    { key: 'view', label: 'Utsnitt', type: 'select', options: ['whole', 'cover', 'corner'], labels: { whole: 'Hele stammen', cover: 'Fyll hele arket (barken havner utenfor)', corner: 'Margen i et hjørne av arket' }, default: 'whole', noRandom: true, showIf: endGrain },
+    { key: 'grainDir', label: 'Retning på fibrene', type: 'select', options: ['up', 'across'], labels: { up: 'Stående', across: 'Liggende' }, default: 'up', noRandom: true, showIf: isPlank },
 
     { type: 'heading', label: 'Treets liv' },
     { key: 'age', label: 'Alder (antall årringer)', type: 'range', min: 5, max: 200, step: 1, default: PRESETS.pine.age },
     { key: 'climate', label: 'Gode og dårlige år (variasjon i bredden)', type: 'range', min: 0, max: 1, step: 0.01, default: PRESETS.pine.climate, help: 'Høy verdi gir noen svært smale og noen brede årringer, slik tørre og kalde somre gjør.' },
     { key: 'aging', label: 'Smalere ringer med alderen', type: 'range', min: 0, max: 1, step: 0.01, default: PRESETS.pine.aging },
 
+    { type: 'heading', label: 'Planken', showIf: isPlank },
+    { key: 'archLength', label: 'Lengde på buene', type: 'range', min: 0, max: 1, step: 0.01, default: PRESETS.pine.archLength, showIf: isPlank, help: 'Høy verdi gir få og lange buer, som i en rett stamme. Lav verdi gir mange korte.' },
+    { key: 'pithDist', label: 'Avstand fra margen', type: 'range', min: 0, max: 1, step: 0.01, default: 0.25, showIf: isPlank, help: 'Nær margen blir buene spisse. Lenger ute blir de brede og runde.' },
+    { key: 'sideways', label: 'Buene til siden', type: 'range', min: -1, max: 1, step: 0.01, default: 0, showIf: isPlank },
+    { key: 'crook', label: 'Kroket stamme', type: 'range', min: 0, max: 1, step: 0.01, default: PRESETS.pine.crook, showIf: isPlank, help: 'En kroket stamme gir øyer og buer som snur.' },
+    { key: 'knots', label: 'Kvister (antall)', type: 'range', min: 0, max: 20, step: 1, default: PRESETS.pine.knots, showIf: isPlank, help: 'Årringene bøyer seg rundt hver kvist.' },
+    { key: 'knotMm', label: 'Størrelse på kvistene (mm)', type: 'range', min: 3, max: 50, step: 0.5, default: PRESETS.pine.knotMm, showIf: (p) => isPlank(p) && p.knots > 0 },
+    { key: 'plankEdge', label: 'Tegn kanten av planken', type: 'checkbox', default: true, showIf: isPlank },
+
     { type: 'heading', label: 'Formen på stammen' },
-    { key: 'eccentric', label: 'Skjev vekst (margen utenfor midten)', type: 'range', min: 0, max: 0.8, step: 0.01, default: PRESETS.pine.eccentric, help: 'Trær i bratt terreng eller mye vind vokser mer på den ene siden.' },
-    { key: 'eccentricDeg', label: 'Retning for skjev vekst (°)', type: 'range', min: 0, max: 360, step: 1, default: 90, showIf: (p) => p.eccentric > 0 },
+    { key: 'eccentric', label: 'Skjev vekst (margen utenfor midten)', type: 'range', min: 0, max: 0.8, step: 0.01, default: PRESETS.pine.eccentric, showIf: endGrain, help: 'Trær i bratt terreng eller mye vind vokser mer på den ene siden.' },
+    { key: 'eccentricDeg', label: 'Retning for skjev vekst (°)', type: 'range', min: 0, max: 360, step: 1, default: 90, showIf: (p) => endGrain(p) && p.eccentric > 0 },
     { key: 'waviness', label: 'Bølger i ringene', type: 'range', min: 0, max: 1, step: 0.01, default: PRESETS.pine.waviness },
-    { key: 'lobes', label: 'Flikete stamme', type: 'range', min: 0, max: 1, step: 0.01, default: PRESETS.pine.lobes },
+    { key: 'lobes', label: 'Flikete stamme', type: 'range', min: 0, max: 1, step: 0.01, default: PRESETS.pine.lobes, showIf: endGrain },
 
     { type: 'heading', label: 'Detaljer i veden' },
     { key: 'latewoodLines', label: 'Ekstra linjer i sommerveden', type: 'range', min: 0, max: 5, step: 1, default: PRESETS.pine.latewoodLines, showIf: detailed },
     { key: 'latewoodShare', label: 'Sommervedens andel av årringen', type: 'range', min: 0.1, max: 0.9, step: 0.01, default: PRESETS.pine.latewoodShare, showIf: (p) => detailed(p) && p.latewoodLines > 0, help: 'Lav verdi gir en brå overgang, som i furu. Høy verdi gir en jevn overgang, som i gran.' },
     { key: 'heartwood', label: 'Vis kjerneveden', type: 'checkbox', default: PRESETS.pine.heartwood, help: 'Kjerneveden er den eldste, innerste delen. Hos furu og eik er den tydelig mørkere. Den får sitt eget lag.' },
     { key: 'heartPct', label: 'Kjernevedens andel av årringene (%)', type: 'range', min: 10, max: 90, step: 1, default: PRESETS.pine.heartPct, showIf: (p) => p.heartwood || (creative(p) && ['heart', 'sap'].includes(p.fillArea)) },
-    { key: 'rays', label: 'Margstråler (antall)', type: 'range', min: 0, max: 300, step: 1, default: PRESETS.pine.rays, showIf: detailed, help: 'Tynne linjer fra margen og utover. De er tydelige i eik.' },
+    { key: 'rays', label: 'Margstråler (antall)', type: 'range', min: 0, max: 300, step: 1, default: PRESETS.pine.rays, showIf: detailed, help: 'Tynne linjer fra margen og utover. De er tydelige i eik. I en planke ses de som korte streker.' },
     { key: 'pores', label: 'Porer i vårveden', type: 'checkbox', default: PRESETS.pine.pores, showIf: detailed, help: 'Små streker langs innsiden av hver årring, som i eik. Gir mange penneløft.' },
     { key: 'poreSpacingMm', label: 'Avstand mellom porene (mm)', type: 'range', min: 1.5, max: 12, step: 0.1, default: 4, showIf: (p) => detailed(p) && p.pores },
 
-    { type: 'heading', label: 'Bark' },
-    { key: 'bark', label: 'Bark', type: 'select', options: ['none', 'smooth', 'cracked', 'plates'], labels: { none: 'Ingen', smooth: 'Glatt', cracked: 'Oppsprukket', plates: 'Grove plater' }, default: PRESETS.pine.bark },
-    { key: 'barkThicknessMm', label: 'Barkens tykkelse (mm)', type: 'range', min: 0.5, max: 25, step: 0.1, default: PRESETS.pine.barkThicknessMm, showIf: (p) => p.bark !== 'none' },
+    { type: 'heading', label: 'Bark', showIf: endGrain },
+    { key: 'bark', label: 'Bark', type: 'select', options: ['none', 'smooth', 'cracked', 'plates'], labels: { none: 'Ingen', smooth: 'Glatt', cracked: 'Oppsprukket', plates: 'Grove plater' }, default: PRESETS.pine.bark, showIf: endGrain },
+    { key: 'barkThicknessMm', label: 'Barkens tykkelse (mm)', type: 'range', min: 0.5, max: 25, step: 0.1, default: PRESETS.pine.barkThicknessMm, showIf: (p) => endGrain(p) && p.bark !== 'none' },
 
     { type: 'heading', label: 'Fyll' },
-    { key: 'fillArea', label: 'Hva fylles', type: 'select', options: ['heart', 'sap', 'bands', 'all'], labels: { heart: 'Kjerneveden', sap: 'Yteveden (utenfor kjerneveden)', bands: 'Hver tredje årring', all: 'Hele stammen' }, default: 'heart', showIf: creative },
+    { key: 'fillArea', label: 'Hva fylles', type: 'select', options: ['heart', 'sap', 'bands', 'all'], labels: { heart: 'Kjerneveden', sap: 'Yteveden (utenfor kjerneveden)', bands: 'Hver tredje årring', all: 'Alt' }, default: 'heart', showIf: creative },
     { key: 'woodFill', label: 'Mønster i fyllet', type: 'select', options: FILL_PATTERNS, labels: FILL_LABELS, default: 'parallel', showIf: creative },
     { key: 'woodFillSpacingMm', label: 'Avstand i fyllet (mm)', type: 'range', min: 0.4, max: 10, step: 0.1, default: 1.5, showIf: creative },
     { key: 'woodFillAngleDeg', label: 'Vinkel på fyllet (°)', type: 'range', min: -90, max: 90, step: 1, default: 45, showIf: creative },
 
     { type: 'heading', label: 'Linjene' },
     { key: 'minGapMm', label: 'Minste avstand mellom linjene (mm)', type: 'range', min: 0.2, max: 3, step: 0.05, default: 0.5, noRandom: true, help: 'Der ringene ligger tettere enn dette, stopper noen av linjene, så blekket ikke flyter sammen. Omtrent bredden på pennestreken eller litt mer.' },
-    { key: 'smoothDeg', label: 'Glatte ringer (°)', type: 'range', min: 0, max: 40, step: 1, default: 0 },
-    { key: 'partLayers', label: 'Egne lag for kjerneved, margstråler, bark og fyll', type: 'checkbox', default: true, noRandom: true, help: 'Av: alt tegnes med samme penn, i ett lag.' },
+    { key: 'smoothDeg', label: 'Glatte ringer (°)', type: 'range', min: 0, max: 40, step: 1, default: 0, showIf: endGrain },
+    { key: 'partLayers', label: 'Egne lag for kjerneved, margstråler, bark, kvister og fyll', type: 'checkbox', default: true, noRandom: true, help: 'Av: alt tegnes med samme penn, i ett lag.' },
   ],
 };
 
@@ -99,10 +114,55 @@ function smoothRing(r, half) {
   return src;
 }
 
+/** Hvor mye bredere eller smalere årringen blir i år i, ut fra været og alderen. */
+const ringWidth = (p, weather, i, age) => Math.exp(p.climate * 0.75 * Math.max(-2.2, Math.min(2.2, weather)) - p.aging * 1.8 * (i / age));
+const heartRing = (p, age) => Math.max(1, Math.min(age - 1, Math.round((age * p.heartPct) / 100)));
+const ringStep = (level, age) => (level === 1 ? Math.max(1, Math.round(age / 14)) : 1);
+
+/** Tegner fyllet i hvert område (lukkede ringer) og legger det i `to`. */
+function fillAreas(ctx, own, areas, to) {
+  const { params: p, noise } = ctx, fr = ctx.rng.fork(24), part = p.partLayers !== false;
+  for (const area of areas)
+    own.fill({
+      to, layer: part ? 4 : 0, name: part ? 'Fyll' : 'Årringer', color: part ? '#c9822b' : undefined, rings: area, pattern: p.woodFill, spacing: p.woodFillSpacingMm, angle: (p.woodFillAngleDeg * Math.PI) / 180,
+      draw: () => fillRings(area, { pattern: p.woodFill, spacingMm: p.woodFillSpacingMm, angleDeg: p.woodFillAngleDeg, waveAmpMm: p.woodFillSpacingMm * 0.45, waveLenMm: p.woodFillSpacingMm * 4, dotSizeMm: p.woodFill === 'circles' ? p.woodFillSpacingMm * 0.6 : Math.min(0.5, p.woodFillSpacingMm * 0.35), tileMm: p.woodFillSpacingMm * 5 }, fr, noise),
+    });
+}
+
+/** Lagene, i rekkefølgen lysest penn sist; `edge` er barken eller kvistene. */
+function layersOf(p, own, { main, heart, fine, edge, edgeName, fills }) {
+  if (p.partLayers === false) return [{ layerIndex: 0, name: 'Årringer', polylines: [...main, ...heart, ...fine, ...edge, ...fills] }, ...own.guides];
+  return [
+    { layerIndex: 0, name: 'Årringer', polylines: main },
+    { layerIndex: 1, name: 'Kjerneved', color: '#9c4a1a', polylines: heart },
+    { layerIndex: 2, name: 'Margstråler og porer', color: '#1f6f8b', polylines: fine },
+    { layerIndex: 3, name: edgeName, color: '#5b4636', polylines: edge },
+    { layerIndex: 4, name: 'Fyll', color: '#c9822b', polylines: fills },
+  ].filter((l) => l.polylines.length).concat(own.guides);
+}
+
+/** Planke: de samme årene som i endeveden, men sett på langs. */
+function drawPlank(ctx, level, age) {
+  const { params: p, rng } = ctx;
+  let weather = 0;
+  const widths = Array.from({ length: age }, (_, i) => ringWidth(p, (weather = weather * 0.45 + rng.gaussian(0, 1) * 0.89), i + 1, age));
+  const heartAt = heartRing(p, age), step = ringStep(level, age);
+  const { region, knots, ...lines } = plank({ ...ctx, widths, level, heartAt, step });
+  const own = ownFiller(ctx), fills = [];
+  if (creative(p)) {
+    const spans = { heart: [[0, heartAt]], sap: [[heartAt, age]], all: [[0, age]] }[p.fillArea] ?? [];
+    if (p.fillArea === 'bands') for (let i = age; i >= 1; i -= 3 * step) spans.push([Math.max(0, i - step), i]);
+    fillAreas(ctx, own, spans.map(([lo, hi]) => region(lo, hi)).filter((rings) => rings.length), fills);
+  }
+  return layersOf(p, own, { ...lines, edge: knots, edgeName: 'Kvister', fills });
+}
+
 export function generate(ctx) {
   const { boundsMm: b, params: p, rng, noise, progress } = ctx;
   const level = Number(p.detail);
   const age = Math.max(2, Math.round(p.age));
+
+  if (isPlank(p)) return drawPlank(ctx, level, age);
 
   // Størrelsen anslås først, så antall punkter per ring passer til målet i mm
   const guess = p.view === 'whole' ? Math.min(b.w, b.h) / 2 : Math.hypot(b.w, b.h);
@@ -129,7 +189,7 @@ export function generate(ctx) {
   const healing = Math.round(M * 0.018);
   for (let i = 1; i <= age; i++) {
     weather = weather * 0.45 + rng.gaussian(0, 1) * 0.89;
-    const width = Math.exp(p.climate * 0.75 * Math.max(-2.2, Math.min(2.2, weather)) - p.aging * 1.8 * (i / age));
+    const width = ringWidth(p, weather, i, age);
     const prev = rings[i - 1], next = new Float64Array(M);
     // Flikene kommer gradvis: en ung stamme er nesten rund
     const k = Math.min(1, i / (age * 0.35));
@@ -209,8 +269,8 @@ export function generate(ctx) {
   };
   const outer = rings[age];
   const inner = new Float64Array(M); // radien til forrige linje som ble tegnet, i hver retning
-  const heartAt = Math.max(1, Math.min(age - 1, Math.round((age * p.heartPct) / 100)));
-  const step = level === 1 ? Math.max(1, Math.round(age / 14)) : 1;
+  const heartAt = heartRing(p, age);
+  const step = ringStep(level, age);
   const main = [], heart = [], fine = [], bark = [], fills = [];
   const drawnMain = [];
   for (let i = 1; i < age; i++) {
@@ -335,27 +395,14 @@ export function generate(ctx) {
 
   // --- Fyll i valgte deler («Kreativt») ---
   const own = ownFiller(ctx);
-  const part = p.partLayers !== false;
   if (creative(p)) {
-    const fr = rng.fork(24);
     const areas = [];
     if (p.fillArea === 'heart') areas.push([loop(rings[heartAt])]);
     else if (p.fillArea === 'sap') areas.push([loop(outer), loop(rings[heartAt])]);
     else if (p.fillArea === 'all') areas.push([loop(outer)]);
     else for (let i = age; i >= 1; i -= 3 * step) areas.push(i - step > 0 ? [loop(rings[i]), loop(rings[i - step])] : [loop(rings[i])]);
-    for (const area of areas)
-      own.fill({
-        to: fills, layer: part ? 4 : 0, name: part ? 'Fyll' : 'Årringer', color: part ? '#c9822b' : undefined, rings: area, pattern: p.woodFill, spacing: p.woodFillSpacingMm, angle: (p.woodFillAngleDeg * Math.PI) / 180,
-        draw: () => fillRings(area, { pattern: p.woodFill, spacingMm: p.woodFillSpacingMm, angleDeg: p.woodFillAngleDeg, waveAmpMm: p.woodFillSpacingMm * 0.45, waveLenMm: p.woodFillSpacingMm * 4, dotSizeMm: p.woodFill === 'circles' ? p.woodFillSpacingMm * 0.6 : Math.min(0.5, p.woodFillSpacingMm * 0.35), tileMm: p.woodFillSpacingMm * 5 }, fr, noise),
-      });
+    fillAreas(ctx, own, areas, fills);
   }
 
-  if (!part) return [{ layerIndex: 0, name: 'Årringer', polylines: [...main, ...heart, ...fine, ...bark, ...fills] }, ...own.guides];
-  return [
-    { layerIndex: 0, name: 'Årringer', polylines: main },
-    { layerIndex: 1, name: 'Kjerneved', color: '#9c4a1a', polylines: heart },
-    { layerIndex: 2, name: 'Margstråler og porer', color: '#1f6f8b', polylines: fine },
-    { layerIndex: 3, name: 'Bark', color: '#5b4636', polylines: bark },
-    { layerIndex: 4, name: 'Fyll', color: '#c9822b', polylines: fills },
-  ].filter((l) => l.polylines.length).concat(own.guides);
+  return layersOf(p, own, { main, heart, fine, edge: bark, edgeName: 'Bark', fills });
 }

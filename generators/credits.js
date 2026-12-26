@@ -50,6 +50,8 @@ export const ALGO_CREDITS = {
     ['Lars Sandved Dalen (NIBIO) i Store norske leksikon: vedanatomi (ringporet og spredtporet ved, margstråler)', 'https://snl.no/vedanatomi'],
     ['Store norske leksikon: yteved (synlig kjerneved i furu og eik, ikke i gran og bjørk)', 'https://snl.no/yteved'],
     ['Schoch, Heller, Schweingruber og Kienast (WSL): «Wood anatomy of central European Species» (2004)', 'https://static.wsl.ch/land/products/dendro/key.pdf'],
+    ['Penn State Extension: årringer i flatskårne planker (katedralmønster)', 'https://extension.psu.edu/what-exactly-are-growth-rings'],
+    ['Øyvind Stranna Larsen i Store norske leksikon: kvist i trevirke', 'https://snl.no/kvist_-_i_trevirke'],
     ['Marco Carrer med flere: skjev vekst og smale årringer i einer (Ecology, 2025)', 'https://doi.org/10.1002/ecy.4514'],
     PERLIN,
   ],
