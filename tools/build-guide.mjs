@@ -73,7 +73,7 @@ export function outline(src) {
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Setter inn navn, antall, algoritmeliste og kilder. Resultatet er vanlig Markdown. */
-export function resolveGuide(lang) {
+export function resolveGuide(lang, src = readGuide(lang)) {
   const g = GUIDES[lang];
   const credit = ([text, url]) => (url ? `[${t(text, lang).replace(/[[\]]/g, '')}](${url.replace(/\(/g, '%28').replace(/\)/g, '%29')})` : t(text, lang));
   const macros = {
@@ -85,7 +85,7 @@ export function resolveGuide(lang) {
     credits: () => GROUPS.flatMap((x) => x[1]).filter((id) => ALGO_CREDITS[id]?.length).map((id) => `- **${t(algoName(id), lang)}:** ${ALGO_CREDITS[id].map(credit).join(' · ')}`).join('\n'),
     literature: () => fs.readFileSync(path.join(SRC, 'literature.md'), 'utf8').trim(),
   };
-  return readGuide(lang)
+  return src
     .replace(/\[\[([^\]]+)\]\]/g, (m, raw, at, all) => {
       const name = label(raw, lang);
       // Står navnet alt i uthevet skrift, legges det ikke stjerner rundt en gang til
