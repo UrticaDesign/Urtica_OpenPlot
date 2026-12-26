@@ -12,3 +12,14 @@ export function safeColors(values, defaults) {
   }
   return out;
 }
+
+/**
+ * Stedslistene (kartområde og stjernekart) kan endres. Står et ukjent sted i et lagret oppsett, en lenke
+ * eller en fil, blir det «eget sted»: koordinatene i oppsettet gjelder fortsatt. Endrer values.
+ */
+export function knownPlaces(values, defs) {
+  for (const d of defs || []) {
+    if ((d.key === 'mapPreset' || d.key === 'place') && values && d.key in values && d.options.includes('custom') && !d.options.includes(values[d.key])) values[d.key] = 'custom';
+  }
+  return values;
+}
