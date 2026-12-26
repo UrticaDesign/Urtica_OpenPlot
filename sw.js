@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = '6ce731d5090d';
+const VERSION = '45484107eee0';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
@@ -11,7 +11,6 @@ const GUIDES = ["assets/guide/veiledning-nb.pdf",
   "assets/guide/guide-en.pdf",
   "assets/guide/vagledning-sv.pdf",
   "assets/guide/anleitung-de.pdf"];
-const P5_URL = 'https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js';
 const FILES = ["./",
   "index.html",
   "style.css",
@@ -60,6 +59,7 @@ const FILES = ["./",
   "core/layerDistribution.js",
   "core/lineEraser.js",
   "core/lineInk.js",
+  "core/localData.js",
   "core/lsystem.js",
   "core/machine.js",
   "core/makerspace.js",
@@ -92,6 +92,8 @@ const FILES = ["./",
   "core/ranges.js",
   "core/raster.js",
   "core/relevance.js",
+  "core/safePreset.js",
+  "core/safeSvg.js",
   "core/settings.js",
   "core/shapes.js",
   "core/shareCode.js",
@@ -229,6 +231,7 @@ const FILES = ["./",
   "i18n/nb.js",
   "i18n/sv.js",
   "vendor/opentype.mjs",
+  "vendor/p5.min.js",
   "vendor/qrcode.mjs",
   "assets/icon/urtica-openplot-180.png",
   "assets/icon/urtica-openplot-192.png",
@@ -252,12 +255,6 @@ self.addEventListener('install', (e) => {
           await c.put(f, res);
         })
       );
-      try {
-        const r = await fetch(P5_URL, { mode: 'no-cors' });
-        await c.put(P5_URL, r);
-      } catch {
-        /* p5 lagres neste gang appen er på nett */
-      }
       // Mangler en PDF, installeres appen likevel. Den hentes da fra nettet når den trengs
       const g = await caches.open(GUIDE);
       await Promise.all(
@@ -294,7 +291,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const same = url.origin === self.location.origin;
-  if (!same && req.url !== P5_URL) return;
+  if (!same) return;
   // version.json brukes til å se etter nye utgaver og skal alltid hentes fra nettet
   if (same && url.pathname.endsWith('/version.json')) return;
   e.respondWith(

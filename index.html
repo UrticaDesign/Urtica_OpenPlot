@@ -2,6 +2,8 @@
 <html lang="nb">
   <head>
     <meta charset="utf-8" />
+    <!-- Bare programmets egen kode får kjøre. Lages av tools/csp.mjs -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YbCfDdjM4rs1MtrrXuKY5UJwOdWe63Y33TEZlZOcfvE='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://s3.amazonaws.com https://overpass-api.de https://nominatim.openstreetmap.org; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Urtica OpenPlot</title>
     <meta name="claude:search" content="Nettleserbasert generator for penplotter-kunst. Velg en algoritme som Joy Plot, Flow Field eller Schotter, juster parametere og seed, og last ned plotteklar SVG i millimeter. Mørkt arbeidsområde med kontrollpanel til venstre og arket i midten." />
@@ -16,7 +18,7 @@
     <meta name="apple-mobile-web-app-title" content="OpenPlot" />
     <link rel="stylesheet" href="style.css" />
     <!-- p5.js v1.11.x (aldri v2.0). Brukes kun til forhåndsvisning og PNG-eksport. -->
-    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js"></script>
+    <script src="vendor/p5.min.js"></script>
   </head>
   <body>
     <!-- Fargeblindhet: Machado, Oliveira og Fernandes (2009), full styrke; brukes bare på skjermen -->
@@ -285,7 +287,7 @@
           <li>Unntak: stedssøk og «Hent kartdata» spør OpenStreetMap. Talegjenkjenning («🎤 Snakk inn») kan sende lyden til Google, Microsoft eller Apple, avhengig av nettleseren.</li>
           <li>SVG-filen inneholder vanligvis alle innstillingene, også kartsted, stjernekartets sted og dato, signatur og tekst du har skrevet. Slå det av under «Filnavn» før du deler filer offentlig.</li>
           <li>Del aldri bilder av andre uten lov, og vær varsom med kart, spor og stjernekart som avslører hjemsted, adresse eller viktige datoer.</li>
-          <li>Innstillinger, lagrede oppsett, tema og siste bilde huskes bare på denne enheten.</li>
+          <li>Innstillinger, lagrede oppsett, tekstutkast, skrifter, håndskrift, tema og siste bilde huskes bare på denne enheten.</li>
           <li>Innstillingskoden, delingslenker og QR-koder inneholder innstillingene, også tekst du har skrevet og kartsted. Tenk over hvem du deler dem med.</li>
         </ul>
         <button id="btn-forget-local" type="button" class="link">Glem alt som er lagret på denne enheten</button>
