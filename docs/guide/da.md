@@ -63,6 +63,8 @@ Temaknapperne [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]], [
 | Kogler med spiraler | [[gen:cones]] |
 | Revner i ler, is og rim | [[gen:cracks]] |
 | Brosten i buer og vifter | [[gen:cobbles]] |
+| Sten: gnejs, marmor og granit | [[gen:stone]] |
+| Ringe, bølger og spejling i vand | [[gen:water]] |
 | Et foto som tegning | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | Et kort over et sted, du kender | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Tekst, brev eller kort | [[gen:textFrame]] |
@@ -112,6 +114,8 @@ Hvert lag får sit eget lagnummer i filen og kan plottes med sin egen pen. Når 
 - **[[gen:cones]]:** Vælg [[Art]], og træk i [[Hvor åpen kongla er (%)]]. Med 90° i [[Se kongla fra (0° = siden, 90° = stilken)]] ser du skællene som en roset. [[Tegn spiralene]] viser spiralerne, der krydser hinanden, for eksempel 8 den ene vej og 13 den anden. [[Fyll i skjellene]] kan fylde hver anden spiral. Egne fotos virker bedst med én kogle mod en rolig baggrund.
 - **[[gen:cracks]]:** Under [[Slags]] vælger du tørt ler, is eller rim på rude. [[Ganger leira har vært våt og tørr]] ændrer krydsene: første gang rette vinkler, efter flere runder sekskanter. Sættes [[Bredde på sprekkene (mm)]] til 0, tegnes hver revne som én streg. Med [[Sprekkene kommer fra]] et foto kan du vælge, om revnerne tegnes som streger eller flagerne som lukkede former.
 - **[[gen:cobbles]]:** Vælg [[Leggemønster]] og [[Bredde på steinene (mm)]]. [[Slitte hjørner (%)]] gør stenene gamle, og [[Gress i fugene (%)]] laver små totter i et eget lag. Træk i [[Fra virkelighet til fantasi (%)]] for at lade stenene gå i opløsning mod toppen. Egne fotos tages lige ovenfra i lavt lys fra siden.
+- **[[gen:stone]]:** Under [[Slags stein]] vælger du gnejs, kvartsårer, klippe, marmor, granit eller rullesten. I gnejs styrer [[Folder (%)]], hvor meget lagene bøjer sig, og [[Antall øyne av feltspat]] lægger store krystaller ind. Med [[Fyll]] får de mørke lag tone. I egne fotos af båndet sten læses grænserne mellem lyst og mørkt; til marmor vælger du årer under [[Tegn det som er lest, som]].
+- **[[gen:water]]:** Under [[Vannet viser]] vælger du ringe efter dråber, krusninger, spejling eller lysmønster på bunden. Hvor ringe mødes, lægges bølgerne sammen. I spejlingen gør [[Uro i vannet (%)]] stammerne mere opløste. Med [[Fyll]] skraveres bølgetoppene. Egne fotos virker bedst, når vandet har tydelige lyse og mørke felter.
 - **[[gen:harmonograph]]:** Små ændringer i afstemningen giver helt nye figurer.
 - **[[gen:landscape]] og de andre fiktive verdener:** Skift seed, til du kan lide stedet. Bagefter justerer du detaljerne.
 - **[[gen:physarum]] og [[gen:reactionDiffusion]]:** Regner længe. Find udtrykket med få detaljer, og øg detaljerne til sidst.

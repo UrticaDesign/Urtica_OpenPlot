@@ -63,6 +63,8 @@ The theme buttons [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]
 | Cones with spirals | [[gen:cones]] |
 | Cracks in clay, ice and frost | [[gen:cracks]] |
 | Cobblestones in arches and fans | [[gen:cobbles]] |
+| Stone: gneiss, marble and granite | [[gen:stone]] |
+| Rings, waves and reflections in water | [[gen:water]] |
 | A photo as a drawing | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | A map of a place you know | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Text, a letter or a card | [[gen:textFrame]] |
@@ -112,6 +114,8 @@ Each layer gets its own layer number in the file and can be plotted with its own
 - **[[gen:cones]]:** Choose [[Art]] and drag [[Hvor åpen kongla er (%)]]. With 90° in [[Se kongla fra (0° = siden, 90° = stilken)]] you see the scales as a rosette. [[Tegn spiralene]] shows the crossing spirals, for example 8 one way and 13 the other. [[Fyll i skjellene]] can fill every other spiral. Your own photos work best with one cone against a calm background.
 - **[[gen:cracks]]:** Under [[Slags]] you choose dry clay, ice or frost on a window. [[Ganger leira har vært våt og tørr]] changes the junctions: right angles the first time, hexagons after more rounds. With [[Bredde på sprekkene (mm)]] at 0, each crack is drawn as one line. With [[Sprekkene kommer fra]] set to a photo, you can choose whether the cracks are drawn as lines or the flakes as closed shapes.
 - **[[gen:cobbles]]:** Choose [[Leggemønster]] and [[Bredde på steinene (mm)]]. [[Slitte hjørner (%)]] makes the stones old, and [[Gress i fugene (%)]] adds small tufts in their own layer. Drag [[Fra virkelighet til fantasi (%)]] to let the stones dissolve towards the top. Take your own photos straight from above in low light from the side.
+- **[[gen:stone]]:** Under [[Slags stein]] you choose gneiss, quartz veins, bare rock, marble, granite or pebbles. In gneiss, [[Folder (%)]] controls how much the layers bend, and [[Antall øyne av feltspat]] adds large crystals. [[Fyll]] gives the dark layers tone. In your own photos of banded stone, the borders between light and dark are read; for marble, choose veins under [[Tegn det som er lest, som]].
+- **[[gen:water]]:** Under [[Vannet viser]] you choose rings from drops, ripples, a reflection or the light pattern on the bottom. Where rings meet, the waves add up. In the reflection, [[Uro i vannet (%)]] breaks up the trunks. [[Fyll]] hatches the wave crests. Your own photos work best when the water has clear light and dark areas.
 - **[[gen:harmonograph]]:** Small changes in the tuning give completely new figures.
 - **[[gen:landscape]] and the other fictional worlds:** Change the seed until you like the place. Then adjust the details.
 - **[[gen:physarum]] and [[gen:reactionDiffusion]]:** These take a while to calculate. Find the look with low detail, and increase the detail at the end.

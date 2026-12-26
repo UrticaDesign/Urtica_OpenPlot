@@ -43,6 +43,8 @@ export const BASIC_FIELDS = {
   bulbCut: F('source kind detail count cutVariation fantasy fiction photoPct sensitivity cutFill'),
   cracks: F('source kind detail sizeMm cycles crackCount frostFrom crackVariation fantasy fiction photoPct sensitivity cellsFromPhoto flakeFill'),
   cobbles: F('source laying detail stoneMm stoneVariation fantasy fiction photoPct sensitivity cellsFromPhoto stoneFill'),
+  stone: F('source kind detail bandMm foldPct veinGapMm veinMm grainMm darkPct pebbleMm markedPct stoneVariation fantasy fiction photoPct sensitivity readAs rockFill'),
+  water: F('source kind detail dropCount ringMm waveMm windDeg mirrored roughPct lightMm depthPct waterVariation fantasy fiction photoPct sensitivity readAs waterFill'),
   cones: F('source species detail count openPct tiltDeg spirals fantasy fiction photoPct sensitivity'),
   leafVeins: F('source species detail count layout leafVariation fantasy fiction photoPct sensitivity leafFill dew'),
   seedHeads: F('source species detail count seedVariation fantasy fiction photoPct threshold thickMm seedFill dew'),

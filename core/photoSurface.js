@@ -6,6 +6,7 @@ import { awayFrom, dropEchoes } from './fold.js';
 import { cellsBetween, usualSize } from './photoCells.js';
 import { readLines } from './photoLines.js';
 import { cellAt } from './photoPlace.js';
+import { length } from './polyline.js';
 import { sides } from './splitPhoto.js';
 import { divide } from './woodFiction.js';
 
@@ -26,6 +27,12 @@ export function readSurface(p, b, img, { kind, gap, minSize, cells: wantCells, p
   const cells = needed ? cellsBetween([...got.main, ...got.side, ...got.fine], place, { gap, minSize, inside }) : [];
   got.info.cells = cells.length || undefined;
   return { ...got, cells, size: usualSize(cells) };
+}
+
+/** Vanlig avstand mellom linjene (mm): flaten delt på den samlede lengden. */
+export function usualGap(got) {
+  const total = [...got.main, ...got.side].reduce((s, pl) => s + length(pl), 0);
+  return total > 0 ? (got.place.w * got.place.h) / total : null;
 }
 
 /** Legger det tegnede mønsteret utenfor fotoet, eller i høyre halvdel. made(b): linjene som tegnes i rammen b. */

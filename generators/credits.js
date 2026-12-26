@@ -70,6 +70,17 @@ export const ALGO_CREDITS = {
     ['Stavanger kommune: veileder for natursteinsdekker i det historiske bymiljøet (2025). Fakta: smågatestein i buer og eldre kuppelstein.', 'https://stavanger.kommune.no/siteassets/vei-og-trafikk/torg-og-uterom/veileder-for-natursteinsdekker-i-det-historiske-bymiljoet_utkast.pdf'],
     ['Trondheim kommune: brosteinsveileder (2020). Fakta: rett forband, forband i 45 grader og fiskebein.', 'https://www.trondheim.kommune.no/contentassets/785d5a2e96d44f6d8cc725808b13081e/brosteinsveileder-trondheim-kommune-rev-110320.pdf'],
   ],
+  stone: [
+    ['Gunnar Raade og Haakon Fossen i Store norske leksikon: gneis (lyse bånd av feltspat og kvarts, mørke bånd av glimmer, øyegneis og folder)', 'https://snl.no/gneis'],
+    ['Gunnar Raade og Haakon Fossen i Store norske leksikon: granitt (kvarts, feltspat og mørk glimmer, grovkornet)', 'https://snl.no/granitt'],
+    ['Inge Bryhni og Rune S. Selbekk i Store norske leksikon: gang (en sprekk fylt med yngre stein, som skjærer gjennom den eldre)', 'https://snl.no/gang'],
+    ['Hobart M. King (Geology.com): marmor. Fakta: leire, jernoksid og andre blandinger gir farge.', 'https://geology.com/rocks/marble.shtml'],
+  ],
+  water: [
+    ['Wikipedia: kapillarbølger (små krusninger i svak vind, med bølgelengder under noen få centimeter)', 'https://en.wikipedia.org/wiki/Capillary_wave'],
+    ['Joseph A. Shaw (NOAA): «Glittering Light on Water» (1999). Fakta: hver bølge speiler lyset i sin egen retning, så lyset strekkes ut når sola står lavt.', 'https://psl.noaa.gov/outreach/education/science/glitter'],
+    ['Atmospheric Optics: lysmønstre på havbunnen. Fakta: bølgene virker som linser, og lyslinjene ligger der strålene begynner å krysse hverandre.', 'https://atoptics.co.uk/fz776.htm'],
+  ],
   cones: [
     ['Veronika Fierz: «Aberrant phyllotactic patterns in cones of some conifers: a quantitative study» (Acta Societatis Botanicorum Poloniae, 2015). Fakta: 8 og 13 spiraler hos svartfuru, 5 og 8 hos lerk.', 'https://agro.icm.edu.pl/agro/element/bwmeta1.element.agro-4d7b7f2a-dafe-4381-afd5-b51fc33de3f4/c/4689-11788-1-PB_261_265.pdf'],
     ['Dawson, Vincent og Rocca: «How pine cones open» (Nature, 1997). Fakta: skjellene åpner seg i tørt vær og lukker seg når det er fuktig.', 'https://link.springer.com/article/10.1038/37745'],

@@ -74,6 +74,8 @@ export const OWN_FILLS = {
   bulbCut: plain('cutFill', 'cutFillSpacingMm', 'cutFillAngleDeg'),
   cracks: plain('flakeFill', 'flakeFillSpacingMm', 'flakeFillAngleDeg'),
   cobbles: plain('stoneFill', 'stoneFillSpacingMm', 'stoneFillAngleDeg'),
+  stone: plain('rockFill', 'rockFillSpacingMm', 'rockFillAngleDeg'),
+  water: plain('waterFill', 'waterFillSpacingMm', 'waterFillAngleDeg'),
   cones: plain('coneFill', 'coneFillSpacingMm', 'coneFillAngleDeg'),
   seedHeads: plain('seedFill', 'seedFillSpacingMm', 'seedFillAngleDeg'),
   wood: {
