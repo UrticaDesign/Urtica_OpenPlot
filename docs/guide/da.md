@@ -95,6 +95,7 @@ Hvert lag får sit eget lagnummer i filen og kan plottes med sin egen pen. Når 
 - **[[gen:physarum]] og [[gen:reactionDiffusion]]:** Regner længe. Find udtrykket med få detaljer, og øg detaljerne til sidst.
 - **[[gen:jigsaw]] og [[gen:calendar]]:** Kan lægges som lag oven på et andet design.
 - **[[gen:jigsaw]]:** Vælg en form under [[Form]], så følger brikkerne formen: kanten bliver kanten af puslespillet, og flere former giver flere puslespil. Drejer, flytter eller skalerer du selve designet, klippes det firkantede puslespil i stedet af formen. Brug derfor indstillingerne for formen til at dreje og flytte den.
+- **[[gen:calendar]]:** Vælg en [[Oppsett]], for eksempel [[Rund årskalender]] eller [[Ukeplan]], og en [[Kant rundt kalenderen]]. Et eget design lægges ind i [[Design i kalenderen]] som SVG-fil eller som en gemt opsætning (JSON). Under [[Plass til et design]] vælger du, hvor det skal stå. Uden fil står feltet tomt, så du kan tegne i det i hånden. Bygger designet på et foto eller et kort, skal det indlæses som SVG.
 
 ## Fra billede til tegning {#bilde}
 

@@ -40,7 +40,7 @@ export const BASIC_FIELDS = {
   phyllotaxis: F('style count angleDeg element elementSize sizeMode polygonSides rings spirals'),
   rhythm: F('rule ratio count motif layout gapRatio repeatRows alternate echo rotateStepDeg'),
   jigsaw: F('kind cols rows tabStyle tabSize jitter drawFrame numbers'),
-  calendar: F('layout year month lang showTitle weekNumbers grid fontStyle'),
+  calendar: F('layout year month week lang weekNumbers grid fontStyle border artPlace artSharePct artRecompute'),
 
   // Støy, vekst og natur
   joyPlot: F('lineCount amplitudeMm noiseType noiseScaleX baselineEnvelope edgeFalloff hiddenLineRemoval perspectiveTilt'),

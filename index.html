@@ -140,6 +140,21 @@
         </details>
       </section>
 
+      <section class="group image-first" id="design-section" hidden>
+        <h2>Design i kalenderen</h2>
+        <label class="drop" id="design-drop">
+          <span id="design-file-name">Ingen fil: kalenderen vises uten design</span>
+          <span class="muted">Trykk for å velge et lagret oppsett (JSON) eller en SVG-fil, eller dra filen hit</span>
+          <input id="design-input" type="file" accept=".json,.svg,.dxf,.plt,.hpgl,application/json,image/svg+xml" />
+        </label>
+        <label class="field" id="design-saved-row" for="design-saved" hidden><span>Eller velg et lagret oppsett</span>
+          <select id="design-saved" class="no-i18n"></select>
+        </label>
+        <button id="btn-design-remove" type="button" class="link" hidden>Fjern designet</button>
+        <p id="design-file-status" class="muted status"></p>
+        <details class="explain"><summary>Forklaring</summary><p class="muted">Velg plasseringen med «Plass til et design» i innstillingene under. Et oppsett (JSON) lages med «Eksporter som fil» under «Lagrede oppsett» og tegnes på nytt i feltet. Bygger designet på et foto, et kart, lyd eller en annen fil, lagrer du det som SVG i stedet. Designet blir i nettleseren og sendes ikke noe sted. Det følger ikke med når kalenderen lagres som oppsett eller deles.</p></details>
+      </section>
+
       <section class="theme" id="theme-algo">
         <h2 class="theme-head"><span class="step-no">2</span> <span>Juster tegningen</span></h2>
       <div class="settings-search">
