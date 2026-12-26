@@ -54,6 +54,11 @@ export const ALGO_CREDITS = {
     ['Bruno Jobard og Wilfrid Lefer: «Creating Evenly-Spaced Streamlines of Arbitrary Density» (1997). Metodeidé for jevne linjer langs fibrene. Koden er skrevet på nytt.', 'https://doi.org/10.1007/978-3-7091-6876-9_5'],
     ['Inigo Quilez: domenevridning (domain warping)', 'https://iquilezles.org/articles/warp/'],
   ],
+  treeCrown: [
+    ['Glatthorn og Beckschäfer: «Standardizing the Protocol for Hemispherical Photographs» (PLoS ONE, 2014). Fakta: himmel og trekrone skilles best i den blå kanalen.', 'https://doi.org/10.1371/journal.pone.0111924'],
+    ['Zhang og Suen: «A Fast Parallel Algorithm for Thinning Digital Patterns» (1984). Metodeidé: midtlinjen i hver grein. Koden er skrevet på nytt.', 'https://doi.org/10.1145/357994.358023'],
+    ['Felzenszwalb og Huttenlocher: «Distance Transforms of Sampled Functions» (2012). Metodeidé: tykkelsen på greinene. Koden er skrevet på nytt.', 'https://doi.org/10.4086/toc.2012.v008a019'],
+  ],
   wood: [
     ['Lars Sandved Dalen (NIBIO) i Store norske leksikon: vedanatomi (ringporet og spredtporet ved, margstråler)', 'https://snl.no/vedanatomi'],
     ['Store norske leksikon: yteved (synlig kjerneved i furu og eik, ikke i gran og bjørk)', 'https://snl.no/yteved'],

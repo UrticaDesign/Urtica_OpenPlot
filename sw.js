@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = 'd3513626884c';
+const VERSION = 'a0ab7911e6da';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
@@ -113,6 +113,9 @@ const FILES = ["./",
   "core/toneBrush.js",
   "core/toneControls.js",
   "core/toneShading.js",
+  "core/treeDemo.js",
+  "core/treeFiction.js",
+  "core/treePhoto.js",
   "core/tsp.js",
   "core/tube.js",
   "core/uiLevel.js",
@@ -221,6 +224,7 @@ const FILES = ["./",
   "generators/textFrame.js",
   "generators/topoContours.js",
   "generators/torusKnot.js",
+  "generators/treeCrown.js",
   "generators/truchet.js",
   "generators/tspArt.js",
   "generators/vectorImport.js",
