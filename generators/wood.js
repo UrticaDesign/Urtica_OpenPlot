@@ -81,6 +81,14 @@ export const meta = {
   name: 'Treverk og årringer',
   category: 'Naturmønstre',
   presets: PRESETS,
+  // «Kom i gang»-knappene (core/starts.js)
+  starts: [
+    { name: 'Furustokk', params: {} },
+    { name: 'Eikeskive med margstråler', params: { species: 'oak', detail: '3' } },
+    { name: 'Furuplanke', params: { cut: 'plank' } },
+    { name: 'Masurbjørk', params: { species: 'curlyBirch' } },
+    { name: 'Årringer med mønster', params: { detail: '1', interpretation: 'creative', fillArea: 'bands', woodFill: 'cross', woodFillSpacingMm: 1.6 } },
+  ],
   params: [
     { key: 'species', label: 'Treslag', type: 'select', options: Object.keys(PRESETS), labels: PRESET_LABELS, default: 'pine', preset: true },
     { key: 'cut', label: 'Snitt', type: 'select', options: ['end', 'plank', 'quarter'], labels: { end: 'Endeved (tvers over stammen)', plank: 'Planke (langs stammen, med katedralmønster)', quarter: 'Stående årringer (skåret gjennom margen)' }, default: 'end', noRandom: true, help: 'En vanlig planke er skåret et stykke fra margen. Da blir årringene til buer. Skåret gjennom margen blir de nesten rette linjer.' },

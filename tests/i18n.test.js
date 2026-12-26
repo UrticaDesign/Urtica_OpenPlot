@@ -60,6 +60,7 @@ test('algoritmer, innstillinger, grupper, beskrivelser og kilder er oversatt', (
   for (const g of GENERATORS) {
     see(g.meta.name, g.meta.id);
     params(g.meta.params, g.meta.id);
+    for (const s of g.meta.starts || []) see(s.name, `${g.meta.id}.starts`);
   }
   params(PLACEMENT_PARAMS, 'plassering');
   for (const s of [...settings.GLOBAL_SECTIONS, settings.EXPORT_SECTION, settings.MAKER_SECTION]) {

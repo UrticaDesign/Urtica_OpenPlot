@@ -23,6 +23,14 @@ export const meta = {
   seedless: true,
   wholeSheet: fictive,
   readsRawImage: true,
+  // «Kom i gang»-knappene (core/starts.js)
+  starts: [
+    { name: 'Vintertre med greiner', params: {} },
+    { name: 'Løvtre som silhuett', params: { style: 'silhouette' } },
+    { name: 'Fylt silhuett', params: { style: 'silhouette', treeFill: 'parallel' } },
+    { name: 'Nye blader på greinene', params: { fiction: 'leaves' } },
+    { name: 'Tre med røtter', params: { fiction: 'roots' } },
+  ],
   params: [
     { key: 'style', label: 'Tegn treet som', type: 'select', options: ['branches', 'silhouette'], labels: { branches: 'Greinverk: én strek per grein (uten blader)', silhouette: 'Silhuett: omriss med lysåpninger (med blader)' }, default: 'branches' },
     {

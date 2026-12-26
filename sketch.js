@@ -4,7 +4,7 @@
 
 import { setLang, getLang, LANGS, LANG_NAMES, LANG_LOCALES, t as tr } from './core/i18n.js';
 import { translateDocument } from './core/i18nDom.js';
-import { GENERATORS, getGenerator, defaultParams } from './generators/index.js';
+import { GENERATORS, getGenerator, defaultParams, PLACEMENT_PARAMS } from './generators/index.js';
 import { OWN_FILLS, ownFillOf, ownFillOn, ownFillLinked, linkOwnFill, ownFillFromShared, FILL_DEFAULTS } from './core/ownFill.js';
 import { SHARED_FILL_KEYS, knotAreaOf, knotAreaChange, moveKnotFill } from './core/knotFill.js';
 import { GLOBAL_SECTIONS, KNOT_FILL_CONTROLS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, MAKER_SECTION, MARK_COLORS, defaultGlobals } from './core/settings.js';
@@ -42,6 +42,7 @@ import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.j
 import { loadImageFile, loadImageUrl, loadImageBlob, imageToPngBlob, loadDemoImage, imageFromPixels } from './core/imageLoader.js';
 import { endgrainDemo } from './core/endgrainDemo.js';
 import { plankDemo } from './core/plankDemo.js';
+import { applyStart } from './core/starts.js';
 import { treeDemo } from './core/treeDemo.js';
 import { webDemo } from './core/webDemo.js';
 import { parsePoints, formatPoints } from './generators/woodPhoto.js';
@@ -2038,6 +2039,37 @@ function resetGenerator() {
   scheduleRecompute();
 }
 
+const PLACEMENT_KEYS = new Set(PLACEMENT_PARAMS.map((d) => d.key));
+
+/** «Kom i gang»: ferdige utgangspunkt med ett trykk (bare algoritmer som har meta.starts). */
+function buildStartRow(gen) {
+  const id = gen.meta.id;
+  const box = document.createElement('div');
+  box.className = 'brush-box start-box';
+  const head = document.createElement('div');
+  head.className = 'param-heading';
+  head.textContent = 'Kom i gang';
+  const row = document.createElement('div');
+  row.className = 'brush-row';
+  for (const start of gen.meta.starts) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = start.name;
+    b.addEventListener('click', () => {
+      Object.assign(currentParams(), applyStart(gen.meta, currentParams(), start, keySet(state.locks, id), PLACEMENT_KEYS));
+      state.userSet[id] = [];
+      buildGeneratorPanel();
+      scheduleRecompute();
+    });
+    row.append(b);
+  }
+  const hint = document.createElement('p');
+  hint.className = 'hint';
+  hint.textContent = 'Velg et utgangspunkt, og endre det du vil i feltene under. «Alle innstillinger» har de samme feltene og alle de andre.';
+  box.append(head, row, hint);
+  return box;
+}
+
 function buildDiceRow() {
   const row = document.createElement('div');
   row.className = 'dice-row';
@@ -2140,6 +2172,7 @@ function buildGeneratorPanel() {
   root.innerHTML = '';
   sharedFillControls.clear();
   genControls.clear();
+  if (gen.meta.starts) root.append(buildStartRow(gen));
   root.append(buildDiceRow());
   if (needsImage(gen, currentParams()) && !gen.meta.readsRawImage) root.append(buildSuggestRow(gen));
   if (gen.meta.suggestGlobals) root.append(buildSuggestGlobalsRow(gen));
@@ -7542,7 +7575,7 @@ function updateWoodBox() {
     const note = box.querySelector('.wood-help');
     note.classList.toggle('warn', read.clarity < 0.6);
     note.textContent = read.clarity < 0.6
-      ? 'Trådene er utydelige i dette bildet. Beskjær det tettere rundt nettet, eller prøv en annen tykkelse på tråden.'
+      ? 'Trådene er utydelige i dette bildet. Beskjær det tettere rundt nettet, eller prøv en annen tykkelse på tråden under «Alle innstillinger».'
       : 'Strå og kvister fjernes med «Viskelær» på tegningen. Dra «Foto / tegning» for å se bildet mot tegningen.';
     return;
   }
@@ -7565,7 +7598,7 @@ function updateWoodBox() {
       : 'Skygger, råte og merkelapper fjernes med «Viskelær» på tegningen. Dra «Foto / tegning» for å se bildet mot tegningen.';
   } else {
     help.textContent = weak
-      ? 'Årringene er utydelige i dette bildet, så noen linjer kan være feil. Sett margen selv med «◎ Marg» på tegningen, beskjær bildet tettere, eller prøv den blå kanalen.'
+      ? 'Årringene er utydelige i dette bildet, så noen linjer kan være feil. Sett margen selv med «◎ Marg» på tegningen, beskjær bildet tettere, eller prøv den blå kanalen under «Alle innstillinger».'
       : 'Sitter margen eller barken feil, trykker du «◎ Marg» eller «◌ Bark» på tegningen og setter punktene selv. Dra «Foto / tegning» for å se bildet mot tegningen.';
   }
 }

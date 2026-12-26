@@ -23,6 +23,15 @@ export const meta = {
   usesImage: photo,
   wholeSheet: grows,
   readsRawImage: true,
+  // «Kom i gang»-knappene (core/starts.js)
+  starts: [
+    { name: 'Nett med dugg', params: { dew: 'spiral' } },
+    { name: 'Nett med åpen sektor', params: { species: 'sector' } },
+    { name: 'Herjet av vinden', params: { species: 'autumn', damage: 0.6 } },
+    { name: 'Tre nett i en vinduskarm', params: { species: 'mixed', count: 3, surround: 'corner' } },
+    { name: 'Blomsternett', params: { fantasy: 100, fantasyForm: 'flower' } },
+    { name: 'Eget foto av et nett', params: { source: 'photo', dew: 'photo' } },
+  ],
   params: [
     { key: 'source', label: 'Nettet kommer fra', type: 'select', options: ['species', 'photo'], labels: { species: 'Regnes ut etter art', photo: 'Leses fra et foto' }, default: 'species' },
     {

@@ -30,6 +30,13 @@ export const meta = {
   // En fiktiv del trenger plass utenfor fotoet, så tegneområdet krympes ikke til bildets format
   wholeSheet: (p) => fictive(p),
   readsRawImage: true, // kontrast og hvitgrense virker ikke her, så «Foreslå innstillinger» vises ikke
+  // «Kom i gang»-knappene (core/starts.js)
+  starts: [
+    { name: 'Endeved, nøyaktig', params: {} },
+    { name: 'Planke, nøyaktig', params: { cut: 'plank' } },
+    { name: 'Stokken vokser videre', params: { fiction: 'grow' } },
+    { name: 'Halvt foto, halvt fantasi', params: { fiction: 'split' } },
+  ],
   params: [
     { key: 'cut', label: 'Bildet viser', type: 'select', options: ['end', 'plank'], labels: { end: 'Endeved (stokken sett fra enden)', plank: 'Planke (langs fibrene)' }, default: 'end' },
     {

@@ -36,6 +36,8 @@ Pinch with two fingers or use the mouse wheel to zoom. [[Hele arket]] shows the 
 
 At the top of the panel you choose [[🌱 Enkel]] or [[🛠 Alle innstillinger]]. Simple shows the most important settings for each algorithm, and [[Plassering på arket]] with rotation, size and position. The drawing is the same, and nothing is lost when you switch.
 
+The algorithms in “Nature and culture” also have [[Kom i gang]] at the top: Press a starting point, and all the fields are set for you. Then change what you like. [[🛠 Alle innstillinger]] has the same fields as [[🌱 Enkel]], and all the others.
+
 At the bottom of each section you see how many settings are hidden. Click there to show them without switching view. If you cannot find a setting mentioned in this guide, click there, search for it or switch to [[🛠 Alle innstillinger]]. The dice leaves hidden settings alone, but a new style can have its own values for them.
 
 The ❔ button hides or shows the explanations below the settings. If you are looking for something specific, type it in the [[Søk i innstillingene]] field. The search also finds settings that are hidden.
