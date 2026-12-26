@@ -4183,7 +4183,7 @@ export const DA = [
 "Kan jeg bruge programmet uden net?",
 "Ja. Under «Brug uden net» kan programmet downloades og installeres med ikon på skrivebordet.",
 "Hvordan slår jeg de små forklaringer fra?",
-"Under «Udseende» kan du slå de forklaringer fra, der dukker op, når markøren holdes over. Knappen ❔ øverst skjuler hjælpeteksterne under indstillingerne.",
+"Under «Udseende» kan du slå de forklaringer fra, der dukker op, når markøren holdes over. Forklaringerne under indstillingerne er lukket, indtil du trykker på »?« ved navnet. Knappen ❔ øverst åbner eller lukker alle.",
 "Ja. Tryk «📲 Installér» øverst. Så får programmet sit eget ikon og virker uden net. Der findes også en offline-fil til din egen computer.",
 "📲 Installér",
 "Installér Urtica OpenPlot som app, eller download offline-versionen",
@@ -4889,6 +4889,12 @@ export const DA = [
 "Mønsterets egne felter (fliser, ruder, celler …)",
 "Mønsterets eget (valgt i panelet for mønsteret)",
 "Mønstre, der har deres eget fyld, for eksempel Truchet, Schotter, Mondrian, Voronoi, Low poly og cirkelpakning. Mønster, afstand og vinkel er de samme indstillinger som i panelet for mønsteret, og resten af valgene her lægges ovenpå. Hvilket lag fyldet får, vælges i panelet for mønsteret.",
+"Vis forklaringen",
+"Skjul forklaringen",
+"Vis alle forklaringerne",
+"Skjul alle forklaringerne",
+"Forklaring",
+"Om algoritmen",
 "Mindste kantbrik når en form er valgt (% af en hel brik)",
 "Vælger du en form i «Form», bliver kanten af formen til kanten af puslespillet. Stykker, der er mindre end dette, slås sammen med nabobrikken."
 ];

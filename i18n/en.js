@@ -4183,7 +4183,7 @@ export const EN = [
 "Can I use the program offline?",
 "Yes. Under «Use without internet» the program can be downloaded and installed with an icon on the desktop.",
 "How do I turn off the small explanations?",
-"Under «Appearance» you can turn off the explanations that pop up when the pointer rests on something. The ❔ button at the top hides the help texts under the settings.",
+"Under «Appearance» you can turn off the explanations that pop up when the pointer rests on something. The explanations below the settings stay closed until you press the “?” next to the name. The ❔ button at the top opens or closes them all.",
 "Yes. Press «📲 Install» at the top. The program then gets its own icon and works offline. There is also an offline file for your own computer.",
 "📲 Install",
 "Install Urtica OpenPlot as an app, or download the offline version",
@@ -4889,6 +4889,12 @@ export const EN = [
 "The pattern’s own areas (tiles, boxes, cells …)",
 "The pattern’s own (chosen in the panel for the pattern)",
 "Patterns that have their own fill, for example Truchet, Schotter, Mondrian, Voronoi, Low poly and circle packing. Pattern, spacing and angle are the same settings as in the panel for the pattern, and the other options here are added on top. Which layer the fill gets is chosen in the panel for the pattern.",
+"Show the explanation",
+"Hide the explanation",
+"Show all explanations",
+"Hide all explanations",
+"Explanation",
+"About the algorithm",
 "Smallest edge piece when a shape is chosen (% of a whole piece)",
 "If you choose a shape in “Shape”, the edge of the shape becomes the edge of the puzzle. Bits smaller than this are joined to the piece next to them."
 ];
