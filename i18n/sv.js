@@ -4896,5 +4896,6 @@ export const SV = [
 "Förklaring",
 "Om algoritmen",
 "Minsta kantbit när en form är vald (% av en hel bit)",
-"Väljer du en form i ”Form” blir formens kant pusslets kant. Delar som är mindre än så här slås ihop med biten bredvid."
+"Väljer du en form i ”Form” blir formens kant pusslets kant. Delar som är mindre än så här slås ihop med biten bredvid.",
+"Algoritmen finns alltid med i filnamnet, och arten eller typen när den är vald. Blir namnet långt förkortas allt annat först. Klistra in ett filnamn i ”Sök efter algoritm” för att hitta algoritmen igen."
 ];

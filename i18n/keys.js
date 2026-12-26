@@ -4897,5 +4897,6 @@ export const KEYS = [
 "Forklaring",
 "Om algoritmen",
 "Minste kantbrikke når en form er valgt (% av en hel brikke)",
-"Velger du en form i «Form», blir kanten av formen kanten av puslespillet. Biter som er mindre enn dette, slås sammen med nabobrikken."
+"Velger du en form i «Form», blir kanten av formen kanten av puslespillet. Biter som er mindre enn dette, slås sammen med nabobrikken.",
+"Algoritmen er alltid med i filnavnet, og arten eller typen når den er valgt. Blir navnet langt, forkortes alt annet først. Lim inn et filnavn i «Søk etter algoritme» for å finne algoritmen igjen."
 ];

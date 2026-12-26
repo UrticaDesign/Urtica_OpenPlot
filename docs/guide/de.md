@@ -442,9 +442,11 @@ Auf iPad und iPhone findest du die Dateien in der App Dateien. Hast du das Progr
 
 ### Dem Design einen Namen geben {#navn}
 
-Schreibe einen Namen in das Feld [[Designnavn]] unter der Algorithmusauswahl. Nennst du es „Vogel im Wald“, heißen die Dateien `Vogel-im-Wald_v01.svg`, `.pdf` und `.png`. Änderst du das Design, bekommt der nächste Download `v02`. Unter [[Versjoner]] kannst du eine frühere Version zurückholen. Das Bild wird nicht in der Version gespeichert und muss neu geladen werden.
+Schreibe einen Namen in das Feld [[Designnavn]] unter der Algorithmusauswahl. Zeichnest du ein keltisches Geflecht und nennst es „Vogel im Wald“, heißen die Dateien `Vogel-im-Wald_keltische-knoten-und-flechtwerk_einfaches-geflecht_v01.svg`, `.pdf` und `.png`. Änderst du das Design, bekommt der nächste Download `v02`. Unter [[Versjoner]] kannst du eine frühere Version zurückholen. Das Bild wird nicht in der Version gespeichert und muss neu geladen werden.
 
-Ohne Designnamen werden Algorithmus, Format, Seed, Datum und Uhrzeit verwendet. Unter [[Filnavn]] kannst du eine eigene Vorlage machen.
+Der Algorithmus steht immer im Dateinamen, ebenso die Art oder der Typ, wenn gewählt. Wird der Name lang, wird alles andere zuerst gekürzt. Füge einen Dateinamen in [[Søk etter algoritme]] ein, um den Algorithmus wiederzufinden.
+
+Ohne Designnamen werden Algorithmus, Typ, Format, Seed, Datum und Uhrzeit verwendet. Unter [[Filnavn]] kannst du eine eigene Vorlage machen.
 
 ## Mit iDraw und Inkscape plotten {#plott}
 

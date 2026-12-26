@@ -4896,5 +4896,6 @@ export const DA = [
 "Forklaring",
 "Om algoritmen",
 "Mindste kantbrik når en form er valgt (% af en hel brik)",
-"Vælger du en form i «Form», bliver kanten af formen til kanten af puslespillet. Stykker, der er mindre end dette, slås sammen med nabobrikken."
+"Vælger du en form i «Form», bliver kanten af formen til kanten af puslespillet. Stykker, der er mindre end dette, slås sammen med nabobrikken.",
+"Algoritmen er altid med i filnavnet, og arten eller typen, når den er valgt. Bliver navnet langt, forkortes alt andet først. Indsæt et filnavn i «Søg efter algoritme» for at finde algoritmen igen."
 ];

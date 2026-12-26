@@ -442,9 +442,11 @@ På iPad og iPhone finder du filerne i appen Arkiver. Har du installeret program
 
 ### Giv designet et navn {#navn}
 
-Skriv et navn i feltet [[Designnavn]] under algoritmevalget. Kalder du det «Fugl i skov», hedder filerne `Fugl-i-skov_v01.svg`, `.pdf` og `.png`. Når du ændrer designet, får næste download `v02`. Under [[Versjoner]] kan du hente en tidligere version frem. Billedet gemmes ikke i versionen og skal indlæses igen.
+Skriv et navn i feltet [[Designnavn]] under algoritmevalget. Tegner du en keltisk fletning og kalder den «Fugl i skov», hedder filerne `Fugl-i-skov_keltiske-knuder-og-fletvaerk_enkel-fletning_v01.svg`, `.pdf` og `.png`. Når du ændrer designet, får næste download `v02`. Under [[Versjoner]] kan du hente en tidligere version frem. Billedet gemmes ikke i versionen og skal indlæses igen.
 
-Uden designnavn bruges algoritme, format, seed, dato og tid. Du kan lave din egen skabelon under [[Filnavn]].
+Algoritmen er altid med i filnavnet, og arten eller typen, når den er valgt. Bliver navnet langt, forkortes alt andet først. Indsæt et filnavn i [[Søk etter algoritme]] for at finde algoritmen igen.
+
+Uden designnavn bruges algoritme, type, format, seed, dato og tid. Du kan lave din egen skabelon under [[Filnavn]].
 
 ## Plot med iDraw og Inkscape {#plott}
 
