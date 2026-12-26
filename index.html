@@ -124,6 +124,8 @@
           <input id="image-input" type="file" accept="image/*" />
         </label>
         <button id="btn-demo-image" type="button" class="link">Bruk demobilde (ammonitt)</button>
+        <button id="btn-photofix" type="button" title="For foto tatt på skrå, for eksempel en bokside, et fat eller en vegg">📐 Rett opp bildet …</button>
+        <p id="photofix-status" class="muted" hidden><span>Bildet er rettet opp.</span> <button id="btn-photofix-original" type="button" class="link">Hent originalbildet</button></p>
         <div class="layer-recipe" id="layer-recipe">
           <strong>Farge og strek i flere lag</strong>
           <details class="explain"><summary>Forklaring</summary><p class="muted">Løse fargelag nederst og en presis strektegning øverst. Hvert lag kan endres for seg, både innstillinger og farge.</p></details>
@@ -475,6 +477,19 @@
           <button id="btn-thread-clear" type="button" title="Fjern alle egne endringer av trådene">Fjern egne endringer</button>
           <button type="button" class="done" data-tool="view" title="Avslutt og gå tilbake til visning">✓ Ferdig</button>
         </div>
+        <div class="tool-row light-tools">
+          <button type="button" data-tool="light" title="Slå på skyggelegging, og dra sola dit lyset skal komme fra. Nær midten står lyset høyt.">☀ Lys</button>
+          <span id="light-info" class="zoom-level"></span>
+          <button type="button" class="done" data-tool="view" title="Avslutt og gå tilbake til visning">✓ Ferdig</button>
+        </div>
+        <div class="tool-row wood-tools">
+          <button type="button" data-tool="pith" title="Trykk midt i margen, eller dra punktet dit. Årringene leses på nytt.">◎ Marg</button>
+          <button type="button" data-tool="bark" title="Trykk rett innenfor barken noen steder rundt stokken. Dra et punkt for å flytte det.">◌ Bark</button>
+          <button id="btn-wood-reset" type="button" title="Ta bort egne punkter, så programmet finner marg og bark selv">Nullstill punktene</button>
+          <button type="button" class="done" data-tool="view" title="Avslutt og gå tilbake til visning">✓ Ferdig</button>
+          <label>Foto / tegning <input id="wood-split" type="range" min="0" max="100" step="1" value="0" /></label>
+          <span id="wood-info"></span>
+        </div>
         <div class="tool-row tone-tools">
           <label>Størrelse <input id="tone-size" type="range" min="1" max="60" step="0.5" /> <output id="tone-size-out"></output></label>
           <label>Styrke <input id="tone-strength" type="range" min="0.05" max="1" step="0.05" /> <output id="tone-strength-out"></output></label>
@@ -533,6 +548,28 @@
           <figure class="compare-pane"><figcaption>B (nå)</figcaption><img id="compare-img-b" alt="Variant B" /><p id="compare-stats-b" class="muted"></p><button id="btn-compare-keep-b" type="button">Behold B</button></figure>
         </div>
         <div class="compare-foot"><button id="btn-compare-new-a" type="button" class="link">Gjør B til ny A</button><button id="btn-compare-forget" type="button" class="link">Glem A</button></div>
+      </div>
+    </div>
+
+    <div id="photofix-modal" class="compare-modal" hidden>
+      <div class="compare-box" role="dialog" aria-modal="true" aria-labelledby="photofix-title">
+        <div class="compare-head"><strong id="photofix-title">Rett opp bildet</strong><button id="btn-photofix-close" type="button" title="Lukk">✕</button></div>
+        <div id="photofix-mode"></div>
+        <p id="photofix-help" class="muted"></p>
+        <div class="compare-panes">
+          <figure class="compare-pane"><figcaption>Fotoet</figcaption><canvas id="photofix-src" tabindex="0" aria-label="Fotoet med punkter som kan dras. Piltastene flytter det valgte punktet."></canvas></figure>
+          <figure class="compare-pane"><figcaption>Resultatet</figcaption><canvas id="photofix-out"></canvas><p id="photofix-bad" class="muted" hidden>Punktene krysser hverandre eller ligger for tett. Dra dem fra hverandre.</p></figure>
+        </div>
+        <div class="row photofix-tools">
+          <button id="btn-photofix-undo" type="button">↶ Angre</button>
+          <button id="btn-photofix-reset" type="button">Tilbakestill punkter</button>
+          <button id="btn-photofix-turn" type="button">↻ Drei resultatet</button>
+          <button id="btn-photofix-demo" type="button" class="link" title="Bytter til et bilde laget av programmet, så dette kan prøves uten eget foto"></button>
+        </div>
+        <div id="photofix-fields"></div>
+        <p id="photofix-more" class="muted">Under «Alle innstillinger» finnes også buet flate, vase, dyp skål og kant til frise.</p>
+        <p class="muted">Originalbildet beholdes, så dette kan endres senere. Viskelær og maling på bildet begynner på nytt.</p>
+        <div class="compare-foot"><button id="btn-photofix-use" type="button" class="primary">Bruk bildet</button><button id="btn-photofix-cancel" type="button">Avbryt</button></div>
       </div>
     </div>
 

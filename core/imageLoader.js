@@ -28,6 +28,15 @@ function drawToPixels(source, srcW, srcH, name, maxSide = MAX_SIDE) {
   return { id: newId(name), name, data: imgData.data, width: w, height: h, thumbnail: canvas.toDataURL('image/jpeg', 0.7) };
 }
 
+/** Bilde fra piksler programmet har regnet ut selv: { data, width, height }. */
+export function imageFromPixels({ data, width, height }, name) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
+  return drawToPixels(canvas, width, height, name);
+}
+
 /** Leser en File (fra <input type=file> eller dra-og-slipp). */
 export async function loadImageFile(file, maxSide = MAX_SIDE) {
   if (!file || !/^image\//.test(file.type)) throw new Error('Filen er ikke et bilde');

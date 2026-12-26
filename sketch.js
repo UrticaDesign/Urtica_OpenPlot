@@ -4,7 +4,7 @@
 
 import { setLang, getLang, LANGS, LANG_NAMES, LANG_LOCALES, t as tr } from './core/i18n.js';
 import { translateDocument } from './core/i18nDom.js';
-import { GENERATORS, getGenerator, defaultParams } from './generators/index.js';
+import { GENERATORS, getGenerator, defaultParams, PLACEMENT_PARAMS } from './generators/index.js';
 import { OWN_FILLS, ownFillOf, ownFillOn, ownFillLinked, linkOwnFill, ownFillFromShared, FILL_DEFAULTS } from './core/ownFill.js';
 import { SHARED_FILL_KEYS, knotAreaOf, knotAreaChange, moveKnotFill } from './core/knotFill.js';
 import { GLOBAL_SECTIONS, KNOT_FILL_CONTROLS, PREVIEW_ONLY_KEYS, EXPORT_SECTION, MAKER_SECTION, MARK_COLORS, defaultGlobals } from './core/settings.js';
@@ -29,6 +29,8 @@ import { imageColors } from './core/imageColors.js';
 import { PROFILE_KEYS, listProfiles, getProfile, saveProfile, deleteProfile, makeProfile, parseProfileText, analyzeDrawing, evaluateProfile } from './core/penProfile.js';
 import { listPresets, getPreset, savePreset, deletePreset, makePreset, parsePresetText } from './core/presetManager.js';
 import { compactPreset, expandPreset, encodeCode, decodeCode, chunkCode } from './core/shareCode.js';
+import { createPhotoDialog } from './core/photoDialog.js';
+import { cleanFix, straighten } from './core/straighten.js';
 import { installColorWheel } from './core/colorWheel.js';
 import { parseEdits as parseThreadEdits, formatEdit as formatThreadEdit } from './generators/connectedSketch.js';
 import { canvasToPng } from './core/pngDpi.js';
@@ -41,7 +43,18 @@ import { exportPDF, describeImage, dataUrlToBytes } from './core/pdfExporter.js'
 import { PlotWorkerClient } from './core/workerClient.js';
 import { motifCrop, paletteOfImage } from './core/imagePalette.js';
 import { IMAGE_SECTION, computePlacement, cropRect } from './core/imageSampler.js';
-import { loadImageFile, loadImageUrl, loadImageBlob, imageToPngBlob, loadDemoImage } from './core/imageLoader.js';
+import { loadImageFile, loadImageUrl, loadImageBlob, imageToPngBlob, loadDemoImage, imageFromPixels } from './core/imageLoader.js';
+import { endgrainDemo } from './core/endgrainDemo.js';
+import { plankDemo } from './core/plankDemo.js';
+import { applyStart } from './core/starts.js';
+import { treeDemo } from './core/treeDemo.js';
+import { webDemo } from './core/webDemo.js';
+import { leafDemo } from './core/leafDemo.js';
+import { coneDemo, cutDemo } from './core/cutDemo.js';
+import { naturalDemo } from './core/naturalDemo.js';
+import { surfaceDemo } from './core/surfaceDemo.js';
+import { seedDemo } from './core/seedDemo.js';
+import { parsePoints, formatPoints } from './generators/woodPhoto.js';
 import { refreshRelevance, isRelevant } from './core/relevance.js';
 import { getUiLevel, setUiLevel, isAdvanced, advancedKeys } from './core/uiLevel.js';
 import { applyEraseMarks } from './core/lineEraser.js';
@@ -496,6 +509,7 @@ async function recompute() {
   syncActiveLayer();
   const needsImage = stackUsesImage();
   if (needsImage && !currentImage) await ensureImage();
+  await matchDemoImage();
   const needsMap = stackUsesMap();
   if (needsMap) await ensureMapData();
   const needsAudio = stackUsesAudio();
@@ -606,6 +620,51 @@ function setImage(img, orient = true) {
   thumb.src = img.thumbnail;
   document.getElementById('image-name').textContent =
     img.name === 'demo' ? 'Demobilde: ammonitt (last opp ditt eget)' : `${img.name} · ${img.width}×${img.height}`;
+  updatePhotoFix();
+}
+
+// --- «Rett opp bildet»: det rettede bildet erstatter bildet i programmet, og originalen beholdes ved siden av
+let photoFix = null; // { id: bildet den gjelder, original: bilde eller null, png: originalen som bytes, fix }
+let photoDialog = null;
+const photoFixNow = () => (photoFix && currentImage && photoFix.id === currentImage.id ? photoFix : null);
+function updatePhotoFix() {
+  document.getElementById('photofix-status').hidden = !photoFixNow();
+}
+async function originalImage() {
+  const now = photoFixNow();
+  if (now && !now.original) now.original = await loadImageBlob(new Blob([now.png], { type: 'image/png' }), currentImage.name).catch(() => null);
+  return now?.original || currentImage;
+}
+function usePhoto(img, fix, original) {
+  woodDemoAuto = false;
+  clearWoodPoints();
+  // Beskjæringen gjaldt det gamle bildet
+  if (!state.autoCrop) for (const k of CROP_KEYS) if (state.globals[k]) setGlobal(k, 0);
+  photoFix = fix ? { id: img.id, original, fix } : null;
+  setImage(img);
+  if (img.name === 'demo' && !fix) forgetLastImage();
+  else rememberImage(img);
+  scheduleRecompute();
+}
+function setupPhotoDialog() {
+  photoDialog = createPhotoDialog({
+    control: buildControl,
+    isEasy: beginner,
+    apply: (fix, source) => {
+      const made = straighten(source, fix);
+      if (made) usePhoto(imageFromPixels(made, source.name), fix, source);
+    },
+  });
+  document.getElementById('btn-photofix').addEventListener('click', async () => {
+    if (!currentImage) await ensureImage();
+    const original = await originalImage();
+    photoDialog.open(original, photoFixNow()?.original ? cleanFix(photoFixNow().fix, original.width, original.height) : null);
+  });
+  document.getElementById('btn-photofix-original').addEventListener('click', async () => {
+    const now = photoFixNow();
+    const original = await originalImage();
+    if (now && original !== currentImage) usePhoto(original, null, null);
+  });
 }
 
 /** Sist brukte bilde huskes (også etter omlasting); ellers brukes demobildet. */
@@ -618,14 +677,16 @@ function ensureImage() {
   if (!ensuringImage) {
     ensuringImage = (async () => {
       let img = null;
+      let saved = null;
       try {
-        const saved = (await loadLastImage()) || JSON.parse(localStorage.getItem(LAST_IMAGE_KEY) || 'null');
+        saved = (await loadLastImage()) || JSON.parse(localStorage.getItem(LAST_IMAGE_KEY) || 'null');
         const name = saved?.name || 'bilde';
         if (saved?.png) img = await loadImageBlob(new Blob([saved.png], { type: 'image/png' }), name).catch(() => null);
         if (!img && saved?.dataUrl) img = await loadImageUrl(saved.dataUrl, name);
       } catch {
         img = null;
       }
+      if (img && saved?.original && saved.fix) photoFix = { id: img.id, original: null, png: saved.original, fix: saved.fix };
       if (!currentImage) setImage(img || (await loadDemoImage()), orientOnEnsure);
       orientOnEnsure = false;
       ensuringImage = null;
@@ -639,9 +700,11 @@ async function rememberImage(img) {
   // Tapsfri kopi av pikslene, så tegningen blir helt lik etter omlasting (JPEG-kopien alene ga små avvik)
   // Lagres som bytes, ikke Blob: WebKit (Safari) nekter å lagre Blob i privat vindu
   const png = await imageToPngBlob(img).then((b) => b && b.arrayBuffer()).catch(() => null);
+  const fixed = photoFixNow()?.id === img.id ? photoFix : null;
+  const original = fixed && (fixed.png || (await imageToPngBlob(fixed.original).then((b) => b && b.arrayBuffer()).catch(() => null)));
   if (currentImage !== img) return; // byttet eller glemt i mellomtiden
   // IndexedDB rommer store bilder; localStorage er reserve (og fjernes når IndexedDB virker, så plassen frigjøres)
-  (png ? saveLastImage({ ...entry, png }).then((ok) => ok || saveLastImage(entry)) : saveLastImage(entry)).then((ok) => {
+  (png ? saveLastImage({ ...entry, png, ...(original && { original, fix: fixed.fix }) }).then((ok) => ok || saveLastImage(entry)) : saveLastImage(entry)).then((ok) => {
     try {
       if (ok) localStorage.removeItem(LAST_IMAGE_KEY);
       else localStorage.setItem(LAST_IMAGE_KEY, JSON.stringify(entry));
@@ -660,10 +723,81 @@ function forgetLastImage() {
   }
 }
 
+// Årringer lest fra foto trenger et bilde av treverk. Er det bare demobildet (ammonitten) som ligger inne, byttes det
+// til et testbilde programmet har regnet ut, og tilbake igjen når en annen algoritme velges.
+// Arket snus etter bildet bare når brukeren bytter algoritme, ikke når siden lastes på nytt (da finnes ikke noe resultat ennå).
+const PHOTO_READERS = ['wood', 'treeCrown', 'spiderWeb', 'leafVeins', 'seedHeads', 'bulbCut', 'cones', 'cracks', 'cobbles', 'stone', 'water', 'beetleTracks', 'lichen', 'shells']; // leser et foto av naturen, og viser hva som ble funnet
+const WOOD_TESTS = [
+  { cut: 'end', name: 'Testbilde av furu', make: () => endgrainDemo('pine') },
+  { cut: 'end', name: 'Testbilde av bjørk', make: () => endgrainDemo('birch') },
+  { cut: 'end', name: 'Testbilde med sprekker', make: () => endgrainDemo('cracked') },
+  { cut: 'plank', name: 'Testbilde av planke med kvister', make: () => plankDemo('cathedral') },
+  { cut: 'plank', name: 'Testbilde med stående årringer', make: () => plankDemo('quarter') },
+  { cut: 'plank', name: 'Testbilde av lys planke', make: () => plankDemo('faint') },
+  { cut: 'tree', name: 'Testbilde av tre uten blader', make: () => treeDemo('winter') },
+  { cut: 'tree', name: 'Testbilde av tre med blader', make: () => treeDemo('summer') },
+  { cut: 'tree', name: 'Testbilde av tre i disig vær', make: () => treeDemo('hazy') },
+  { cut: 'web', name: 'Testbilde av nett med dugg', make: () => webDemo('dew') },
+  { cut: 'web', name: 'Testbilde av nett med åpen sektor', make: () => webDemo('sector') },
+  { cut: 'web', name: 'Testbilde av svakt nett', make: () => webDemo('faint') },
+  { cut: 'leaf', name: 'Testbilde av grønt blad', make: () => leafDemo('green') },
+  { cut: 'leaf', name: 'Testbilde av høstblad', make: () => leafDemo('autumn') },
+  { cut: 'leaf', name: 'Testbilde av blad på nært hold', make: () => leafDemo('close') },
+  { cut: 'leaf', name: 'Testbilde av bregne', make: () => leafDemo('fern') },
+  { cut: 'seeds', name: 'Testbilde av hundekjeks', make: () => seedDemo('umbel') },
+  { cut: 'seeds', name: 'Testbilde av valmuekapsler', make: () => seedDemo('poppy') },
+  { cut: 'seeds', name: 'Testbilde av tistel og havre i dis', make: () => seedDemo('mist') },
+  { cut: 'cut', name: 'Testbilde av rødkål', make: () => cutDemo('cabbage') },
+  { cut: 'cut', name: 'Testbilde av løk', make: () => cutDemo('onion') },
+  { cut: 'cone', name: 'Testbilde av furukongle', make: () => coneDemo('pine') },
+  { cut: 'cone', name: 'Testbilde av kongle sett rett på stilken', make: () => coneDemo('below') },
+  { cut: 'cracks', name: 'Testbilde av tørr leire', make: () => surfaceDemo('mud') },
+  { cut: 'cracks', name: 'Testbilde av sprekker i is', make: () => surfaceDemo('ice') },
+  { cut: 'cobbles', name: 'Testbilde av brostein i buer', make: () => surfaceDemo('arches') },
+  { cut: 'cobbles', name: 'Testbilde av kuppelstein', make: () => surfaceDemo('boulders') },
+  { cut: 'stone', name: 'Testbilde av gneis', make: () => naturalDemo('gneiss') },
+  { cut: 'stone', name: 'Testbilde av marmor', make: () => naturalDemo('marble') },
+  { cut: 'stone', name: 'Testbilde av rullestein', make: () => naturalDemo('pebbles') },
+  { cut: 'water', name: 'Testbilde av ringer i vann', make: () => naturalDemo('drops') },
+  { cut: 'water', name: 'Testbilde av trær som speiler seg', make: () => naturalDemo('posts') },
+  { cut: 'beetle', name: 'Testbilde av spor etter granbarkbille', make: () => naturalDemo('tracks') },
+  { cut: 'beetle', name: 'Testbilde av spor som en stjerne', make: () => naturalDemo('starTracks') },
+  { cut: 'lichen', name: 'Testbilde av kartlav', make: () => naturalDemo('mapLichen') },
+  { cut: 'lichen', name: 'Testbilde av bladlav', make: () => naturalDemo('leafLichen') },
+  { cut: 'shell', name: 'Testbilde av kamskjell', make: () => naturalDemo('scallop') },
+  { cut: 'shell', name: 'Testbilde av sneglehus', make: () => naturalDemo('snail') },
+];
+/** Hva bildet skal vise i algoritmene med egne testbilder: endeved, planke, tre, edderkoppnett, blad, vinterstander, snitt, kongle, sprekker, brostein, stein, vann, barkbillespor, lav eller skjell. */
+const PHOTO_KINDS = { treeCrown: 'tree', spiderWeb: 'web', leafVeins: 'leaf', seedHeads: 'seeds', bulbCut: 'cut', cones: 'cone', cracks: 'cracks', cobbles: 'cobbles', stone: 'stone', water: 'water', beetleTracks: 'beetle', lichen: 'lichen', shells: 'shell' };
+const photoKind = (id, params) => (PHOTO_KINDS[id] ? PHOTO_KINDS[id] : params?.photoCut === 'plank' ? 'plank' : 'end');
+let woodDemoAuto = false;
+async function matchDemoImage() {
+  if (!currentImage) return;
+  const woods = [{ generatorId: state.generatorId, params: currentParams() }, ...enabledStack()].filter((e) => PHOTO_READERS.includes(e.generatorId) && needsImage(getGenerator(e.generatorId), e.params));
+  if (woods.length) {
+    // Et testbilde av endeved byttes når planke velges, og omvendt. Egne bilder røres ikke.
+    const cut = photoKind(woods[0].generatorId, woods[0].params);
+    const test = WOOD_TESTS.find((t) => t.name === currentImage.name);
+    if (currentImage.name !== 'demo' && (!test || test.cut === cut)) return;
+    const next = WOOD_TESTS.find((t) => t.cut === cut);
+    const auto = woodDemoAuto || currentImage.name === 'demo';
+    const img = imageFromPixels(next.make(), next.name);
+    if (!auto) rememberImage(img);
+    setImage(img, !!rawResult);
+    woodDemoAuto = auto;
+  } else if (woodDemoAuto) {
+    woodDemoAuto = false;
+    if (stackUsesImage()) setImage(await loadDemoImage(), !!rawResult);
+    else currentImage = null;
+  }
+}
+
 async function handleImageFile(file) {
   if (!file) return;
   try {
     const img = await loadImageFile(file);
+    woodDemoAuto = false;
+    clearWoodPoints();
     setImage(img);
     rememberImage(img);
     if (!autoSuggestForImage()) scheduleRecompute();
@@ -684,6 +818,8 @@ function buildImagePanel() {
   input.addEventListener('change', () => handleImageFile(input.files[0]));
   document.getElementById('btn-demo-image').addEventListener('click', () => {
     loadDemoImage().then((img) => {
+      woodDemoAuto = false;
+      clearWoodPoints();
       setImage(img);
       forgetLastImage();
       scheduleRecompute();
@@ -2056,6 +2192,37 @@ function resetGenerator() {
   scheduleRecompute();
 }
 
+const PLACEMENT_KEYS = new Set(PLACEMENT_PARAMS.map((d) => d.key));
+
+/** «Kom i gang»: ferdige utgangspunkt med ett trykk (bare algoritmer som har meta.starts). */
+function buildStartRow(gen) {
+  const id = gen.meta.id;
+  const box = document.createElement('div');
+  box.className = 'brush-box start-box';
+  const head = document.createElement('div');
+  head.className = 'param-heading';
+  head.textContent = 'Kom i gang';
+  const row = document.createElement('div');
+  row.className = 'brush-row';
+  for (const start of gen.meta.starts) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = start.name;
+    b.addEventListener('click', () => {
+      Object.assign(currentParams(), applyStart(gen.meta, currentParams(), start, keySet(state.locks, id), PLACEMENT_KEYS));
+      state.userSet[id] = [];
+      buildGeneratorPanel();
+      scheduleRecompute();
+    });
+    row.append(b);
+  }
+  const hint = document.createElement('p');
+  hint.className = 'hint';
+  hint.textContent = 'Velg et utgangspunkt, og endre det du vil i feltene under. «Alle innstillinger» har de samme feltene og alle de andre.';
+  box.append(head, row, explainBox(hint));
+  return box;
+}
+
 function buildDiceRow() {
   const row = document.createElement('div');
   row.className = 'dice-row';
@@ -2159,8 +2326,9 @@ function buildGeneratorPanel() {
   root.innerHTML = '';
   sharedFillControls.clear();
   genControls.clear();
+  if (gen.meta.starts) root.append(buildStartRow(gen));
   root.append(buildDiceRow());
-  if (needsImage(gen, currentParams())) root.append(buildSuggestRow(gen));
+  if (needsImage(gen, currentParams()) && !gen.meta.readsRawImage) root.append(buildSuggestRow(gen));
   if (gen.meta.suggestGlobals) root.append(buildSuggestGlobalsRow(gen));
   const params = currentParams();
   const locks = keySet(state.locks, id);
@@ -2195,7 +2363,8 @@ function buildGeneratorPanel() {
             params[k] = tr(val);
             continue;
           }
-          params[k] = val;
+          // { min: 6 } hever tallet, men lar et høyere tall stå
+          params[k] = val?.min != null ? Math.max(params[k], val.min) : val;
         }
         buildGeneratorPanel();
       } else {
@@ -2497,7 +2666,7 @@ function switchGenerator(newId) {
 const autoTuned = new Set();
 function autoSuggestForImage() {
   const gen = currentGenerator();
-  if (!needsImage(gen, currentParams()) || state.globals.imageAutoSuggest === false || !currentImage || currentImage.name === 'demo') return false;
+  if (woodDemoAuto || gen.meta.readsRawImage || !needsImage(gen, currentParams()) || state.globals.imageAutoSuggest === false || !currentImage || currentImage.name === 'demo') return false;
   const key = `${currentImage.id}:${gen.meta.id}`;
   if (autoTuned.has(key)) return false;
   autoTuned.add(key);
@@ -4296,6 +4465,7 @@ function updateLegend() {
   updateColorAdvice();
   updatePaintKey();
   updateThreadBox();
+  updateWoodBox();
   updateBrushBox();
   const el = document.getElementById('layer-legend');
   el.innerHTML = '';
@@ -4402,7 +4572,7 @@ function designImageId() {
   const entries = state.stack.length > 1 ? state.stack.filter((e) => e.enabled !== false) : [{ generatorId: state.generatorId }];
   const design = calendarDesign && entries.some((e) => getGenerator(e.generatorId).meta.usesDesign) ? calendarDesign.id : '';
   if (!currentImage || !entries.some((e) => getGenerator(e.generatorId).meta.usesImage)) return design;
-  return `${design}${currentImage.name}:${currentImage.width}x${currentImage.height}:${eraser.version}:${tone.version}`;
+  return `${design}${currentImage.name}:${currentImage.width}x${currentImage.height}:${eraser.version}:${tone.version}${photoFixNow() ? JSON.stringify(photoFix.fix) : ''}`;
 }
 const currentDesignHash = () => designHash(currentPreset(), designImageId());
 /** Versjonsnummeret til filnavnet. peek = bare se (forhåndsvisningen), ellers lagres en ny versjon når designet er endret. */
@@ -6509,7 +6679,7 @@ function createSketch(holder) {
       if ((g.showImageUnderlay || imageToolActive()) && imageCanvas && stackUsesImage()) {
         const b = paper.boundsMm;
         const cr = cropRect(imageCanvas.width, imageCanvas.height, g);
-        const pl = computePlacement(cr.w, cr.h, b, g);
+        const pl = woodReading()?.place ?? computePlacement(cr.w, cr.h, b, g);
         ctx.save();
         ctx.beginPath();
         ctx.rect(b.x, b.y, b.w, b.h);
@@ -6649,6 +6819,9 @@ function createSketch(holder) {
         p.line(fx - arm, fy, fx + arm, fy);
         p.line(fx, fy - arm, fx, fy + arm);
       }
+
+      drawWoodPhoto(p.drawingContext, s);
+      if (tool === 'light') drawLight(p.drawingContext, s);
 
       // Trådene mellom fargeklattene (Sammenhengende skisse): stiplet, med lengde, bare på skjermen
       if (threadsEditable() && (tool === 'threads' || threadSel)) {
@@ -7366,11 +7539,13 @@ function bindToneControls() {
 
 function setTool(t) {
   tool = t;
+  if (t === 'light') openLight();
   for (const b of document.querySelectorAll('#stage-tools [data-tool], #brush-box [data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
   document.getElementById('stage-tools').dataset.tool = t;
-  document.getElementById('canvas-holder')?.classList.toggle('knot-cursor', t === 'knot');
+  document.getElementById('canvas-holder')?.classList.toggle('knot-cursor', t === 'knot' || t === 'pith' || t === 'bark' || t === 'light');
   brushCursor = null;
   updateEraserButtons();
+  if (woodPhotoOn()) updateWoodTools();
   requestRedraw();
 }
 
@@ -7524,6 +7699,295 @@ function updateThreadBox() {
   box.append(ul, explainBox(note));
 }
 
+// ---------------------------------------------------------------- lyskilden: en sol som dras på arket
+/** Feltet for skyggelegging, når algoritmen har det og det kan brukes nå (core/light.js). */
+function lightDef() {
+  if (!result) return null;
+  const { params } = currentGenerator().meta;
+  const def = params.some((d) => d.key === 'lightHeightDeg') && params.find((d) => d.key === 'shade');
+  return def && (typeof def.showIf !== 'function' || def.showIf(currentParams())) ? def : null;
+}
+/** Midten av arket er rett mot arket. Jo lenger ut, jo lavere står lyset. */
+function lightRing() {
+  const b = result.paper.boundsMm;
+  return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.min(b.w, b.h) * 0.48 };
+}
+function openLight() {
+  const def = lightDef();
+  if (!def) return;
+  if (currentParams().shade === 'none') {
+    currentParams().shade = 'form';
+    setKey(state.userSet, currentGenerator().meta.id, 'shade', true);
+    endLight();
+  }
+  showLightInfo();
+}
+function showLightInfo() {
+  const info = document.getElementById('light-info');
+  const p = currentParams();
+  if (info) info.textContent = `${Math.round(p.lightDeg)}°, ${tr('høyde')} ${Math.round(p.lightHeightDeg)}°`;
+}
+function moveLight([x, y]) {
+  const c = lightRing();
+  const [dx, dy] = [x - c.x, y - c.y];
+  const far = Math.min(1, Math.hypot(dx, dy) / c.r);
+  const p = currentParams();
+  if (far > 0.02) p.lightDeg = (Math.round((Math.atan2(dx, -dy) * 180) / Math.PI) + 360) % 360;
+  p.lightHeightDeg = Math.max(5, Math.min(90, Math.round((Math.acos(far) * 180) / Math.PI)));
+  for (const key of ['lightDeg', 'lightHeightDeg']) setKey(state.userSet, currentGenerator().meta.id, key, true);
+  showLightInfo();
+  requestRedraw();
+}
+/** Når sola slippes: feltene i panelet følger med, og tegningen regnes ut på nytt. */
+function endLight() {
+  recordNow();
+  buildGeneratorPanel();
+  scheduleRecompute();
+}
+function drawLight(ctx, s) {
+  if (!lightDef()) return;
+  const c = lightRing();
+  const p = currentParams();
+  const far = Math.cos((p.lightHeightDeg * Math.PI) / 180) * c.r;
+  const a = (p.lightDeg * Math.PI) / 180;
+  const [x, y] = [c.x + Math.sin(a) * far, c.y - Math.cos(a) * far];
+  ctx.save();
+  ctx.lineWidth = 1.5 / s;
+  ctx.strokeStyle = 'rgba(224,138,0,0.7)';
+  ctx.setLineDash([6 / s, 5 / s]);
+  ctx.beginPath();
+  ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+  ctx.moveTo(x, y);
+  ctx.lineTo(c.x, c.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.lineWidth = 3 / s;
+  ctx.strokeStyle = '#e08a00';
+  ctx.beginPath();
+  for (let k = 0; k < 8; k++) {
+    const [u, v] = [Math.cos((k * Math.PI) / 4) / s, Math.sin((k * Math.PI) / 4) / s];
+    ctx.moveTo(x + u * 15, y + v * 15);
+    ctx.lineTo(x + u * 22, y + v * 22);
+  }
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, 11 / s, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffc83d';
+  ctx.fill();
+  ctx.lineWidth = 2 / s;
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- årringer fra foto: marg, bark og før/etter
+let woodSplit = 0; // så stor del av tegningen som viser bildet i stedet (0–1), bare på skjermen
+let woodDrag = null; // { mm, i } mens et punkt dras (i = -1 for margen)
+const woodPhotoOn = () => PHOTO_READERS.includes(currentGenerator().meta.id) && needsImage(currentGenerator(), currentParams()) && !!result && !!currentImage;
+const woodReading = () => (woodPhotoOn() ? (result.layers || []).find((l) => l.photo)?.photo || null : null);
+
+/** Hvor bildet ligger på arket. */
+function imagePlacement() {
+  const g = state.globals;
+  const cr = cropRect(currentImage.width, currentImage.height, g);
+  const own = woodReading()?.place; // med en fiktiv del er fotoet mindre enn arket
+  if (own) return { cr, pl: own };
+  return { cr, pl: computePlacement(cr.w, cr.h, result.paper.boundsMm, g) };
+}
+/** Punkt på arket (mm) → andel av hele bildet, eller null utenfor bildet. */
+function mmToImageFraction([x, y]) {
+  const { cr, pl } = imagePlacement();
+  let u = (x - pl.x) / pl.w;
+  const v = (y - pl.y) / pl.h;
+  if (pl.flip) u = 1 - u;
+  if (u < 0 || v < 0 || u > 1 || v > 1) return null;
+  return [(cr.x + u * cr.w) / currentImage.width, (cr.y + v * cr.h) / currentImage.height];
+}
+function setWoodPoints(key, list) {
+  currentParams()[key] = formatPoints(list);
+  setKey(state.userSet, 'wood', key, true);
+  recordNow();
+  scheduleRecompute();
+  updateWoodTools();
+}
+/** Punktene hører til ett bilde. */
+function clearWoodPoints() {
+  const params = state.paramsByGenerator.wood;
+  if (params) Object.assign(params, { photoPithPoint: '', photoBarkPoints: '' });
+}
+/** Punktet som ligger under fingeren: -1 for margen, 0… for barken, null for ingen. */
+function woodPointAt(mm, tolMm) {
+  const read = woodReading();
+  if (!read || read.plank || read.tree || read.web || read.leaf || read.seeds || read.cut || read.cone || read.cracks || read.cobbles || read.stone || read.water || read.beetle || read.lichen || read.shell) return null;
+  const near = (q) => Math.hypot(q[0] - mm[0], q[1] - mm[1]) < tolMm;
+  if (tool === 'pith') return near(read.pith) ? -1 : null;
+  const i = read.bark.findIndex(near);
+  return i < 0 ? null : i;
+}
+function woodTap(mm, hit) {
+  const at = mmToImageFraction(mm);
+  if (tool === 'pith') {
+    if (at) setWoodPoints('photoPithPoint', [at]);
+    return;
+  }
+  const list = parsePoints(currentParams().photoBarkPoints);
+  if (hit != null) list.splice(hit, 1); // trykk på et punkt tar det bort
+  else if (at) list.push(at);
+  setWoodPoints('photoBarkPoints', list);
+}
+function woodMove(mm, i) {
+  const at = mmToImageFraction(mm);
+  if (!at) return;
+  if (i < 0) return setWoodPoints('photoPithPoint', [at]);
+  const list = parsePoints(currentParams().photoBarkPoints);
+  list[i] = at;
+  setWoodPoints('photoBarkPoints', list);
+}
+
+/** Bildet foran tegningen (før/etter), og punktene mens de settes. */
+function drawWoodPhoto(ctx, s) {
+  const read = woodReading();
+  if (!read) return;
+  const b = result.paper.boundsMm;
+  if (woodSplit > 0 && imageCanvas) {
+    const { cr, pl } = imagePlacement();
+    const x = b.x + b.w * woodSplit;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(b.x, b.y, b.w * woodSplit, b.h);
+    ctx.clip();
+    ctx.save();
+    ctx.translate(pl.flip ? pl.x + pl.w : pl.x, pl.y);
+    if (pl.flip) ctx.scale(-1, 1);
+    ctx.drawImage(imageCanvas, cr.x, cr.y, cr.w, cr.h, 0, 0, pl.w, pl.h);
+    ctx.restore();
+    ctx.restore();
+    ctx.save();
+    for (const [w, c] of [[4, 'rgba(255,255,255,0.9)'], [1.5, 'rgba(20,20,20,0.9)']]) {
+      ctx.lineWidth = w / s;
+      ctx.strokeStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(x, b.y);
+      ctx.lineTo(x, b.y + b.h);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (read.plank || read.tree || read.web || read.leaf || read.seeds || read.cut || read.cone || read.cracks || read.cobbles || read.stone || read.water || read.beetle || read.lichen || read.shell || (tool !== 'pith' && tool !== 'bark')) return;
+  ctx.save();
+  const dot = ([x, y], r, color) => {
+    ctx.beginPath();
+    ctx.arc(x, y, r / s, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 2 / s;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+  };
+  read.bark.forEach((q, i) => dot(woodDrag?.i === i ? woodDrag.mm : q, 7, '#1c6ed6'));
+  const c = woodDrag?.i === -1 ? woodDrag.mm : read.pith;
+  dot(c, 8, read.ownPith ? '#c62828' : '#e08a00');
+  ctx.restore();
+}
+
+function updateWoodTools() {
+  const params = currentParams();
+  const reset = document.getElementById('btn-wood-reset');
+  if (reset) reset.disabled = !params.photoPithPoint && !params.photoBarkPoints;
+  const info = document.getElementById('wood-info');
+  if (!info) return;
+  info.textContent = tool === 'pith'
+    ? 'Trykk midt i margen.'
+    : tool === 'bark'
+      ? 'Trykk rett innenfor barken, gjerne flere steder rundt. Trykk på et punkt for å ta det bort.'
+      : '';
+}
+
+/** Øverst i panelet: hva som ble lest, og testbildene programmet lager selv. */
+function updateWoodBox() {
+  const read = woodReading();
+  let box = document.getElementById('wood-box');
+  if (!read) {
+    if (!PHOTO_READERS.includes(currentGenerator().meta.id) || !needsImage(currentGenerator(), currentParams())) box?.remove();
+    return;
+  }
+  // Norsk tekst her; core/i18nDom.js oversetter den og bytter når språket byttes
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'wood-box';
+    box.className = 'brush-box wood-box';
+    box.innerHTML = '<p class="wood-found"></p><p class="hint wood-help"></p><div class="param-heading">Prøv med et testbilde</div><div class="brush-row"></div><details class="explain"><summary>Forklaring</summary><p class="hint">Testbildene er regnet ut av programmet. Ingen foto er kopiert.</p></details>';
+    document.getElementById('gen-params')?.before(box);
+  }
+  const cut = read.beetle ? 'beetle' : read.lichen ? 'lichen' : read.shell ? 'shell' : read.stone ? 'stone' : read.water ? 'water' : read.cracks ? 'cracks' : read.cobbles ? 'cobbles' : read.cut ? 'cut' : read.cone ? 'cone' : read.leaf ? 'leaf' : read.seeds ? 'seeds' : read.web ? 'web' : read.tree ? 'tree' : read.plank ? 'plank' : 'end';
+  if (box.dataset.cut !== cut) {
+    box.dataset.cut = cut;
+    const row = box.querySelector('.brush-row');
+    row.innerHTML = '';
+    for (const t of WOOD_TESTS.filter((q) => q.cut === cut)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = t.name;
+      b.addEventListener('click', () => {
+        const img = imageFromPixels(t.make(), t.name);
+        woodDemoAuto = false;
+        clearWoodPoints();
+        setImage(img);
+        rememberImage(img);
+        scheduleRecompute();
+      });
+      row.append(b);
+    }
+  }
+  const clear = `Tydelighet: ${Math.round(read.clarity * 100)} %`;
+  if (read.leaf || read.seeds || read.cut || read.cone || read.cracks || read.cobbles || read.stone || read.water || read.beetle || read.lichen || read.shell) {
+    box.querySelector('.wood-found').textContent = read.leaf ? `Fant ${read.veins} kraftige nerver. ${clear}` : read.cut || read.cone || read.cracks || read.cobbles || read.stone || read.water || read.beetle || read.lichen || read.shell ? `Fant ${read.veins} tydelige linjer. ${clear}` : `Fant ${read.branches} stilker og ${read.shapes} frø eller kapsler. ${clear}`;
+    const note = box.querySelector('.wood-help');
+    const weak = read.clarity < (read.leaf ? 0.3 : read.cut || read.cone || read.cracks || read.cobbles ? 0.45 : read.stone || read.water || read.beetle || read.lichen || read.shell ? 0.25 : 0.6);
+    note.classList.toggle('warn', weak);
+    if (read.leaf) note.textContent = weak
+      ? 'Nervene er utydelige i dette bildet. Hold bladet mot lyset, beskjær bildet tettere, eller øk følsomheten.'
+      : 'Mangler det fine nettet, velges nivå 4. Rusk fjernes med «Viskelær» på tegningen.';
+    else if (read.cut || read.cone || read.cracks || read.cobbles || read.stone || read.water || read.beetle || read.lichen || read.shell) note.textContent = weak
+      ? 'Linjene er utydelige i dette bildet. Ta det i jevnt lys mot en rolig bakgrunn, beskjær det tettere, eller øk følsomheten.'
+      : 'Dra «Foto / tegning» for å se bildet mot tegningen. Skygger og flekker fjernes med «Viskelær» på tegningen.';
+    else note.textContent = weak
+      ? 'Plantene skiller seg lite fra bakgrunnen. Et foto mot lys himmel eller snø virker best.'
+      : 'Dra «Foto / tegning» for å se bildet mot tegningen. Rusk fjernes med «Viskelær» på tegningen.';
+    return;
+  }
+  if (read.web) {
+    box.querySelector('.wood-found').textContent = `Fant ${read.spokes} eiker. ${clear}`;
+    const note = box.querySelector('.wood-help');
+    note.classList.toggle('warn', read.clarity < 0.6);
+    note.textContent = read.clarity < 0.6
+      ? 'Trådene er utydelige i dette bildet. Beskjær det tettere rundt nettet, eller prøv en annen tykkelse på tråden under «Alle innstillinger».'
+      : 'Strå og kvister fjernes med «Viskelær» på tegningen. Dra «Foto / tegning» for å se bildet mot tegningen.';
+    return;
+  }
+  if (read.tree) {
+    box.querySelector('.wood-found').textContent = currentParams().style === 'silhouette' ? `Fant ${read.holes} lysåpninger. ${clear}` : `Fant ${read.branches} greiner. ${clear}`;
+    const note = box.querySelector('.wood-help');
+    note.classList.toggle('warn', read.clarity < 0.6);
+    note.textContent = read.clarity < 0.6
+      ? 'Treet skiller seg lite fra bakgrunnen. Hus og andre trær bak kan tas bort med «Viskelær» på tegningen, eller bildet kan beskjæres tettere.'
+      : 'Hus, stolper og andre trær fjernes med «Viskelær» på tegningen. Dra «Foto / tegning» for å se bildet mot tegningen.';
+    return;
+  }
+  box.querySelector('.wood-found').textContent = read.plank ? `Fant ${read.rings} linjer. ${clear}` : `Fant ${read.rings} årringer. ${clear}`;
+  const help = box.querySelector('.wood-help');
+  const weak = read.clarity < 0.6;
+  help.classList.toggle('warn', weak);
+  if (read.plank) {
+    help.textContent = weak
+      ? 'Fibrene er utydelige i dette bildet. Beskjær det tettere, sett fiberretningen selv, eller velg jevne linjer langs fibrene.'
+      : 'Skygger, råte og merkelapper fjernes med «Viskelær» på tegningen. Dra «Foto / tegning» for å se bildet mot tegningen.';
+  } else {
+    help.textContent = weak
+      ? 'Årringene er utydelige i dette bildet, så noen linjer kan være feil. Sett margen selv med «◎ Marg» på tegningen, beskjær bildet tettere, eller prøv den blå kanalen under «Alle innstillinger».'
+      : 'Sitter margen eller barken feil, trykker du «◎ Marg» eller «◌ Bark» på tegningen og setter punktene selv. Dra «Foto / tegning» for å se bildet mot tegningen.';
+  }
+}
+
 /** Forsterk og Demp øverst i panelet for algoritmer som har meta.brushInPanel, så de er lette å finne. */
 function updateBrushBox() {
   const old = document.getElementById('brush-box');
@@ -7582,6 +8046,15 @@ function updateStageToolsVisibility() {
   el.classList.toggle('has-threads', thr);
   if (!thr && tool === 'threads') setTool('view');
   if (thr) updateThreadTools();
+  const lit = lightDef();
+  el.classList.toggle('has-light', !!lit);
+  if (!lit && tool === 'light') setTool('view');
+  const wood = woodPhotoOn();
+  el.classList.toggle('has-wood', wood);
+  const plank = currentParams().photoCut === 'plank' || !!PHOTO_KINDS[currentGenerator().meta.id];
+  el.classList.toggle('has-plank', wood && plank);
+  if ((!wood || plank) && (tool === 'pith' || tool === 'bark')) setTool('view');
+  if (wood) updateWoodTools();
 }
 
 /** Trykk på et kryss: bruddet slås av eller på (trykk igjen for å angre, eller bruk Angre). */
@@ -7626,6 +8099,12 @@ function bindStageTools() {
       if (threadRelink) gesture = { type: 'thread-relink', start: pt, last: pt };
       else if (hit) gesture = { type: 'thread-drag', t: hit, start: pt, last: pt, moved: false };
       else gesture = { type: 'knot-tap', start: pt, last: pt, threads: true };
+    } else if (tool === 'light') {
+      gesture = { type: 'light', start: pt, last: pt };
+      moveLight(screenToMm(pt[0], pt[1]));
+    } else if (tool === 'pith' || tool === 'bark') {
+      const hit = woodPointAt(screenToMm(pt[0], pt[1]), 14 / viewTransform().s);
+      gesture = { type: 'wood-point', start: pt, last: pt, hit, moved: false };
     } else if (tool === 'knot') {
       // Et kort trykk endrer krysset; drar man, flyttes visningen i stedet
       gesture = { type: 'knot-tap', start: pt, last: pt };
@@ -7725,6 +8204,19 @@ function bindStageTools() {
     if ((gesture.type === 'knot-tap' || gesture.type === 'thread-relink') && Math.hypot(pt[0] - gesture.start[0], pt[1] - gesture.start[1]) > 8) {
       gesture = { type: 'pan', last: gesture.last };
     }
+    if (gesture.type === 'light') {
+      moveLight(screenToMm(pt[0], pt[1]));
+      return;
+    }
+    if (gesture.type === 'wood-point') {
+      if (Math.hypot(pt[0] - gesture.start[0], pt[1] - gesture.start[1]) > 8) gesture.moved = true;
+      if (gesture.moved && gesture.hit == null) gesture = { type: 'pan', last: gesture.last };
+      else if (gesture.moved) {
+        woodDrag = { mm: screenToMm(pt[0], pt[1]), i: gesture.hit };
+        requestRedraw();
+        return;
+      }
+    }
     if (gesture.type === 'thread-drag') {
       if (Math.hypot(pt[0] - gesture.start[0], pt[1] - gesture.start[1]) > 6) gesture.moved = true;
       if (gesture.moved) {
@@ -7814,6 +8306,13 @@ function bindStageTools() {
         updateThreadBox();
         requestRedraw();
       } else knotTap(screenToMm(gesture.start[0], gesture.start[1]));
+    }
+    if (gesture?.type === 'light') endLight();
+    if (gesture?.type === 'wood-point') {
+      if (woodDrag) woodMove(woodDrag.mm, woodDrag.i);
+      else woodTap(screenToMm(gesture.start[0], gesture.start[1]), gesture.hit);
+      woodDrag = null;
+      requestRedraw();
     }
     if (gesture?.type === 'thread-drag') {
       const t = gesture.t;
@@ -7938,6 +8437,16 @@ function bindStageTools() {
     scheduleRecompute();
     updateThreadTools();
   });
+  document.getElementById('wood-split')?.addEventListener('input', (e) => {
+    woodSplit = e.target.value / 100;
+    requestRedraw();
+  });
+  document.getElementById('btn-wood-reset')?.addEventListener('click', () => {
+    clearWoodPoints();
+    recordNow();
+    scheduleRecompute();
+    updateWoodTools();
+  });
   document.getElementById('btn-knot-clear')?.addEventListener('click', () => {
     if (!knotEditable()) return;
     currentParams().tapEdits = '';
@@ -7952,6 +8461,7 @@ function bindStageTools() {
 function init() {
   // Egen fargesirkel for alle fargevalg (Urtica 25. des.)
   installColorWheel(tr);
+  setupPhotoDialog();
   if (typeof window.p5 !== 'function') {
     document.getElementById('canvas-holder').innerHTML =
       '<p style="padding:2rem;color:#f88">Klarte ikke å laste p5.js. Last siden på nytt.</p>';
