@@ -58,6 +58,18 @@ export const ALGO_CREDITS = {
     ['Universitetet i Oslo, Institutt for biovitenskap: løk (løkskive, saftige skjell, tørre ytterskjell og knopper)', 'https://www.mn.uio.no/ibv/tjenester/kunnskap/plantefys/leksikon/l/loek.html'],
     ['Liu, Alemán-Báez, Visser og Bonnema i «Plants» (2024): hvordan kålhoder dannes. Fakta: bladene legger seg over hverandre rundt skuddet og har bred midtnerve.', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10934306'],
   ],
+  cracks: [
+    ['Lucas Goehring: «Evolving fracture patterns: columnar joints, mud cracks, and polygonal terrain» (arXiv, 2012). Fakta: rette vinkler første gang leira tørker, tre og tre sprekker etter flere runder.', 'https://arxiv.org/abs/1211.6762'],
+    ['Erland M. Schulson: «Ice fracturing» (Physics Today, 2023). Fakta: sprekker i is som krysser hverandre.', 'https://physicstoday.aip.org/features/ice-fracturing'],
+    ['Kenneth G. Libbrecht (Caltech): rim på vinduer (greiner som i snøkrystaller)', 'https://www.its.caltech.edu/~atomic/snowcrystals/frost/frost.htm'],
+    ['Charles A. Knight i Scientific American: hvorfor snøkrystaller får greiner i 60 grader', 'https://www.scientificamerican.com/article/why-do-snowflakes-crystal/'],
+  ],
+  cobbles: [
+    ['Lars Roede i Store norske leksikon: wienermønster (buer i striper på 120–160 cm)', 'https://snl.no/wienerm%C3%B8nster'],
+    ['Store norske leksikon: brolegging (buer, rette og skrå rader)', 'https://snl.no/brolegging'],
+    ['Stavanger kommune: veileder for natursteinsdekker i det historiske bymiljøet (2025). Fakta: smågatestein i buer og eldre kuppelstein.', 'https://stavanger.kommune.no/siteassets/vei-og-trafikk/torg-og-uterom/veileder-for-natursteinsdekker-i-det-historiske-bymiljoet_utkast.pdf'],
+    ['Trondheim kommune: brosteinsveileder (2020). Fakta: rett forband, forband i 45 grader og fiskebein.', 'https://www.trondheim.kommune.no/contentassets/785d5a2e96d44f6d8cc725808b13081e/brosteinsveileder-trondheim-kommune-rev-110320.pdf'],
+  ],
   cones: [
     ['Veronika Fierz: «Aberrant phyllotactic patterns in cones of some conifers: a quantitative study» (Acta Societatis Botanicorum Poloniae, 2015). Fakta: 8 og 13 spiraler hos svartfuru, 5 og 8 hos lerk.', 'https://agro.icm.edu.pl/agro/element/bwmeta1.element.agro-4d7b7f2a-dafe-4381-afd5-b51fc33de3f4/c/4689-11788-1-PB_261_265.pdf'],
     ['Dawson, Vincent og Rocca: «How pine cones open» (Nature, 1997). Fakta: skjellene åpner seg i tørt vær og lukker seg når det er fuktig.', 'https://link.springer.com/article/10.1038/37745'],

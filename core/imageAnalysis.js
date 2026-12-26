@@ -441,6 +441,8 @@ export const IMAGE_NEEDS = {
   treeCrown: 'Beste bilde: ett tre mot en jevn, lys himmel, helst overskyet og uten vind. Unngå andre trær og hus rett bak kronen.',
   spiderWeb: 'Beste bilde: ett nett rett forfra mot mørk, rolig bakgrunn, gjerne med dugg og lys fra siden.',
   bulbCut: 'Beste bilde: et ferskt snitt tatt rett ovenfra i jevnt lys, mot en rolig bakgrunn. Tørk av fukten først.',
+  cracks: 'Beste bilde: tørr leire eller is, tatt rett mot flaten. Lavt lys fra siden får fram sprekkene.',
+  cobbles: 'Beste bilde: brostein tatt rett ovenfra. Lavt lys fra siden, eller mørke og fuktige fuger, gjør dem tydelige.',
   cones: 'Beste bilde: én kongle mot en rolig bakgrunn, i jevnt lys, tatt rett fra siden eller rett på stilken.',
   leafVeins: 'Beste bilde: ett blad holdt mot lyset, rett forfra, eller lagt på et lysbord eller hvitt papir.',
   seedHeads: 'Beste bilde: tørre planter mot lys himmel eller snø, skarpt og uten rot bak.',

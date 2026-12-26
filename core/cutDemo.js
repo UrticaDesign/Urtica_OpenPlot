@@ -22,7 +22,7 @@ export const CONE_DEMOS = {
 };
 
 /** Hvor mye hver piksel dekkes av strekene, 0–1. */
-function strokes(lines, W, H, r) {
+export function strokes(lines, W, H, r) {
   const out = new Float32Array(W * H);
   for (const pl of lines) for (let i = 1; i < pl.length; i++) {
     const [p, q] = [pl[i - 1], pl[i]];
@@ -39,7 +39,7 @@ function strokes(lines, W, H, r) {
   return out;
 }
 
-function paint(id, o, W, H, colorAt, truth) {
+export function paint(id, o, W, H, colorAt, truth) {
   const rng = createRng(o.seed + 50);
   const data = new Uint8ClampedArray(W * H * 4);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {

@@ -61,6 +61,8 @@ Temaknapperne [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]], [
 | Tørre planter, skærme og frøkapsler | [[gen:seedHeads]] |
 | Skiver af løg og rødkål | [[gen:bulbCut]] |
 | Kogler med spiraler | [[gen:cones]] |
+| Revner i ler, is og rim | [[gen:cracks]] |
+| Brosten i buer og vifter | [[gen:cobbles]] |
 | Et foto som tegning | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | Et kort over et sted, du kender | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Tekst, brev eller kort | [[gen:textFrame]] |
@@ -108,6 +110,8 @@ Hvert lag får sit eget lagnummer i filen og kan plottes med sin egen pen. Når 
 - **[[gen:seedHeads]]:** Vælg [[Art]] og [[Antall planter]], og lad [[Vind]] bøje dem. Stænglerne er enkle streger, mens frø og kapsler er lukkede former, der kan fyldes. [[Dråper]] lægger dug eller rim på enderne. Egne fotos virker bedst mod lys himmel eller sne.
 - **[[gen:bulbCut]]:** Vælg [[Snitt]]: rødkål, løg eller porre, skåret på langs eller på tværs. [[Folder (%)]] styrer, hvor meget bladene krøller sig, og [[Vekstpunkter i løken]] giver flere skud med ringe om hvert. Flyder blækket sammen, øger du [[Minste avstand mellom linjene (mm)]]. Med [[Snittet kommer fra]] et foto læses lagene i dit eget snit. Tør fugten af, og tag billedet lige ovenfra.
 - **[[gen:cones]]:** Vælg [[Art]], og træk i [[Hvor åpen kongla er (%)]]. Med 90° i [[Se kongla fra (0° = siden, 90° = stilken)]] ser du skællene som en roset. [[Tegn spiralene]] viser spiralerne, der krydser hinanden, for eksempel 8 den ene vej og 13 den anden. [[Fyll i skjellene]] kan fylde hver anden spiral. Egne fotos virker bedst med én kogle mod en rolig baggrund.
+- **[[gen:cracks]]:** Under [[Slags]] vælger du tørt ler, is eller rim på rude. [[Ganger leira har vært våt og tørr]] ændrer krydsene: første gang rette vinkler, efter flere runder sekskanter. Sættes [[Bredde på sprekkene (mm)]] til 0, tegnes hver revne som én streg. Med [[Sprekkene kommer fra]] et foto kan du vælge, om revnerne tegnes som streger eller flagerne som lukkede former.
+- **[[gen:cobbles]]:** Vælg [[Leggemønster]] og [[Bredde på steinene (mm)]]. [[Slitte hjørner (%)]] gør stenene gamle, og [[Gress i fugene (%)]] laver små totter i et eget lag. Træk i [[Fra virkelighet til fantasi (%)]] for at lade stenene gå i opløsning mod toppen. Egne fotos tages lige ovenfra i lavt lys fra siden.
 - **[[gen:harmonograph]]:** Små ændringer i afstemningen giver helt nye figurer.
 - **[[gen:landscape]] og de andre fiktive verdener:** Skift seed, til du kan lide stedet. Bagefter justerer du detaljerne.
 - **[[gen:physarum]] og [[gen:reactionDiffusion]]:** Regner længe. Find udtrykket med få detaljer, og øg detaljerne til sidst.

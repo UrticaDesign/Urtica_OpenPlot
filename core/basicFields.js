@@ -41,6 +41,8 @@ export const BASIC_FIELDS = {
   wood: F('species cut detail interpretation view age archLength knots mirrors heartwood bark fillArea woodFill woodFillSpacingMm'),
   woodPhoto: F('cut fiction fantasy photoPct method detail sensitivity minGapMm flowSpacingMm'),
   bulbCut: F('source kind detail count cutVariation fantasy fiction photoPct sensitivity cutFill'),
+  cracks: F('source kind detail sizeMm cycles crackCount frostFrom crackVariation fantasy fiction photoPct sensitivity cellsFromPhoto flakeFill'),
+  cobbles: F('source laying detail stoneMm stoneVariation fantasy fiction photoPct sensitivity cellsFromPhoto stoneFill'),
   cones: F('source species detail count openPct tiltDeg spirals fantasy fiction photoPct sensitivity'),
   leafVeins: F('source species detail count layout leafVariation fantasy fiction photoPct sensitivity leafFill dew'),
   seedHeads: F('source species detail count seedVariation fantasy fiction photoPct threshold thickMm seedFill dew'),
