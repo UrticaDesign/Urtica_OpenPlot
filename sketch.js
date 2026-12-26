@@ -1261,7 +1261,7 @@ function attachHelp(wrap, title, def, value) {
   help.className = 'field-help';
   // span og ikke button: feltet er en <label>, og en knapp foran feltet ville tatt over trykk på navnet
   const btn = document.createElement('span');
-  btn.className = 'help-btn no-i18n';
+  btn.className = 'help-btn';
   btn.textContent = '?';
   btn.setAttribute('role', 'button');
   btn.tabIndex = 0;
