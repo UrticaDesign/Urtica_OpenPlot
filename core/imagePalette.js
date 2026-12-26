@@ -69,9 +69,10 @@ export function backgroundMask(lab, W, H, bg) {
 /**
  * De viktigste fargene, lysest først. Små, men tydelige farger (messing, treverk) teller mer
  * enn arealet sitt, så de ikke drukner i de store flatene.
+ * feat: punktet fargene sammenlignes i (l, a, b) => [..]; bruk det samme i paletteIndex.
  * @returns {{ lab:number[], hex:string }[]}
  */
-export function findPalette(rgb, lab, skip, count) {
+export function findPalette(rgb, lab, skip, count, feat = feature) {
   const bins = new Map();
   const n = lab.length / 3;
   for (let i = 0; i < n; i++) {
@@ -89,7 +90,7 @@ export function findPalette(rgb, lab, skip, count) {
   const total = [...bins.values()].reduce((s, e) => s + e.n, 0);
   let pts = [...bins.values()]
     .filter((e) => e.n >= Math.max(2, total * 0.0004))
-    .map((e) => ({ f: feature(e.l / e.n, e.a / e.n, e.b / e.n), lab: [e.l / e.n, e.a / e.n, e.b / e.n], rgb: e.rgb.map((v) => v / e.n), w: Math.pow(e.n, 0.6) }));
+    .map((e) => ({ f: feat(e.l / e.n, e.a / e.n, e.b / e.n), lab: [e.l / e.n, e.a / e.n, e.b / e.n], rgb: e.rgb.map((v) => v / e.n), w: Math.pow(e.n, 0.6) }));
   if (!pts.length) return [];
   pts.sort((p, q) => q.w - p.w);
   const d2 = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
@@ -145,7 +146,7 @@ function nearestIndex(f, centers) {
 }
 
 /** Nærmeste farge i paletten for en Lab-verdi. */
-export const paletteIndex = (l, a, b, palette) => nearestIndex(feature(l, a, b), palette.map((p) => p.f));
+export const paletteIndex = (l, a, b, palette, feat = feature) => nearestIndex(feat(l, a, b), palette.map((p) => p.f));
 
 /** Lab-verdier for tre kanaler (0..1). */
 export function toLab(R, G, B) {

@@ -210,7 +210,7 @@ export const DESCRIPTIONS = {
   torusKnot: 'Torusknuter og andre matematiske knuter, med luke der tråden går under.',
   maze: 'Rektangulær eller rund labyrint, med løsningen på eget lag.',
   cellularAutomaton: 'Wolframs regler rad for rad, og spor av Conways Game of Life.',
-  crossStitch: 'Bildet som korssting: halve, hele og doble kryss, med baksting langs kantene.',
+  crossStitch: 'Bildet som korssting i farger fra bildet. Velg antall farger, og hvor tett kryssene skal stå.',
   schotter: 'Rutenett av kvadrater som blir mer uorden nedover (etter Georg Nees, med uorden som hos Vera Molnár).',
   truchet: 'Fliser med buer eller diagonaler som danner sammenhengende mønstre.',
   tenPrint: 'Tilfeldige / og \\ som danner en labyrint (etter et kjent program fra 1982).',

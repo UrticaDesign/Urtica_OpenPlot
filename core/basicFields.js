@@ -103,7 +103,7 @@ export const BASIC_FIELDS = {
   connectedSketch: F('colorCount skipPaper whiteAreas minSpacingMm maxSpacingMm lightBoostPct smoothing threadMode'),
   preciseLines: F('sensitivity detailMm shadowLift colorEdges evenOut minLengthMm smooth'),
   colorLayer: F('colorCount colorIndex skipBackground strokeStyle spacingMm looseness shiftXMm shiftYMm'),
-  crossStitch: F('cellMm levels threshold stitchInset backstitch backstitchLevel'),
+  crossStitch: F('colorMode colorCount skipBackground stitchMm gapMm colorStitch levels threshold backstitch backstitchLevel'),
   mapFromImage: F('imageType colorCount ignorePaper flattenPaper drawOutlines fillDefault fillSpacingMm minAreaMm2'),
 
   // Pensel og maling

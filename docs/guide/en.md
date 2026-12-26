@@ -158,7 +158,7 @@ Each layer gets its own layer number in the file and can be plotted with its own
 | Soft transitions | [[gen:crossHatching]], [[gen:flowHatching]], [[gen:imageFlow]] | Flat, grey images |
 | Clear areas of colour or a logo | [[gen:vectorize]], [[gen:connectedSketch]] | Many almost identical colours |
 | Simple subject with dark outlines | [[gen:stringArt]], [[gen:greedyLines]] | Many small details |
-| Icon or small subject with few tones | [[gen:crossStitch]] | Highly detailed photos |
+| One distinct subject with clear colours | [[gen:crossStitch]] | Highly detailed photos |
 
 ### Colour a photo in several layers {#fargelag}
 
@@ -177,6 +177,23 @@ A photo can become a precise line drawing with loose colours underneath, one lay
 | Colour that sits slightly beside the line | [[Forskyv fargen sidelengs (mm)]] |
 
 A sharp photo with an even background gives the best result. Plot light colours first and the line last.
+
+### Make cross-stitch in colours from the image {#korssting}
+
+The image becomes crosses as in embroidery, with one layer per colour. Each colour can have its own pen.
+
+1. Choose [[gen:crossStitch]] and load the image.
+2. Set [[Antall farger fra bildet (lag)]]. The colours come from the image, and each of them can be changed under pen colours.
+3. Drag [[Forstør bildet (ganger)]] if the subject is small. [[Flytt bildet]] lets you drag it into place on the sheet, and [[Vis hele bildet]] goes back.
+4. Set [[Størrelse på kryssene (mm)]] and [[Avstand mellom kryssene (mm)]]. At 0 the crosses meet in the same point.
+
+| You want | Change this |
+|---|---|
+| More detail | Smaller [[Størrelse på kryssene (mm)]] or larger [[Forstør bildet (ganger)]] |
+| More space and faster plotting | [[Avstand mellom kryssene (mm)]] |
+| Fewer stray crosses | [[Fjern enslige sting (minste gruppe, antall sting)]] |
+| Half and double crosses by the light | [[Kryssene i hver farge]] |
+| One pen | [[Farger]]: [[Én farge, etter lys og mørke]] |
 
 ### Prepare the image {#bildeklar}
 
