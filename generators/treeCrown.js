@@ -267,7 +267,7 @@ function growTrees(p, b) {
       kept.set(i, twigs.length - base);
       const len = br.len * size;
       twigs.push({ pts, r, parent: br.parent < 0 ? -1 : base + (kept.get(br.parent) ?? 0), at: 0, len, seen: len, loop: false, order: br.order });
-      for (let j = 0; j < pts.length; j++) disc(mask, ...pts[j], Math.max(0.8, r[j]));
+      for (let j = 0; j < pts.length; j++) disc(mask, ...pts[j], Math.max(br.order < 2 && p.style === 'silhouette' ? 0.45 / perPx : 0.8, r[j]));
       for (let j = 0; j < pts.length; j++) if (r[j] * perPx * 2 >= p.thickMm) disc(stout, ...pts[j], r[j]);
     }
     if (p.style === 'silhouette') {
