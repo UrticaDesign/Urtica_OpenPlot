@@ -65,7 +65,7 @@ test('skjell: ribber og folder følger arten, og spiralene vokser jevnt', () => 
   const o = { ribs: 0, lines: 10, level: 2, wobble: 0, fantasy: 0 };
   assert.equal(shell('scallop', { ...o, ...tools(1) }).ribs.length, 16); // kilden: 15 til 17 folder
   for (const kind of SHELL_KINDS) {
-    const s = shell(kind, { ...o, ...tools(1) });
+    const s = shell(kind, { ...o, cells: true, ...tools(1) });
     const ys = s.rim.flat().map((q) => q[1]);
     assert.ok(Math.abs(Math.max(...ys) - Math.min(...ys) - 1) < 1e-6, kind);
     assert.ok(s.cells.length > 2, kind);

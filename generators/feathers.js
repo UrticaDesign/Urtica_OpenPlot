@@ -1,9 +1,11 @@
 // generators/feathers.js
 // Fjær fra navngitte fugler og to fjærkledde dinosaurer, tegnet stråle for stråle ut fra skaftet, eller lest fra et foto.
 
+import { boneSolid } from '../core/boneShade.js';
 import { FEATHERS, FEATHER_FANTASIES, FEATHER_KINDS, feather, moveFeather, placeFeather } from '../core/feathers.js';
 import { gridSpots } from '../core/gridSpots.js';
-import { fillFields, isPhoto, isShaped, naturePattern, photoFields } from '../core/naturePattern.js';
+import { fillFields, isDrawn, isPhoto, isShaped, naturePattern, photoFields } from '../core/naturePattern.js';
+import { isLit, lightFields } from '../core/light.js';
 import { createNoise } from '../core/noise.js';
 import { surfaceGrows } from '../core/photoSurface.js';
 import { createRng } from '../core/prng.js';
@@ -61,6 +63,8 @@ export const meta = {
     { key: 'featherVariation', label: 'Variant av fjæren', type: 'range', min: 1, max: 99, step: 1, default: 1, showIf: isShaped },
     { key: 'fantasy', label: 'Fra virkelighet til fantasi (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, showIf: isShaped },
     { key: 'fantasyForm', label: 'Slags fantasi', type: 'select', options: FEATHER_FANTASIES, labels: FORMS, default: 'curl', showIf: (p) => isShaped(p) && p.fantasy > 0 },
+
+    ...lightFields(isDrawn),
 
     { type: 'heading', label: 'Form på fjæren' },
     { key: 'naturalPct', label: 'Naturlig variasjon (%)', type: 'range', min: 0, max: 200, step: 5, default: 60, showIf: isShaped, help: 'Hvor ulike fjærene er i bredde, bøy og mønster.' },
@@ -168,7 +172,9 @@ function make(p, b, { alone }) {
     }
   }
 
-  const out = { cells: [] };
+  // Fjæren er svakt hvelvet: høyest langs skaftet og lavest i kanten
+  const solids = isLit(p) ? [boneSolid(placed.map((f) => ({ ring: f.ring, holes: [], big: false, relief: 0.6 })).reverse())] : [];
+  const out = { cells: [], solids };
   placed.forEach((f, i) => {
     const covers = above(i).map((k) => placed[k].ring);
     const holes = covers.map((ring) => ({ ring }));

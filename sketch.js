@@ -6697,6 +6697,7 @@ function createSketch(holder) {
       }
 
       drawWoodPhoto(p.drawingContext, s);
+      if (tool === 'light') drawLight(p.drawingContext, s);
 
       // Trådene mellom fargeklattene (Sammenhengende skisse): stiplet, med lengde, bare på skjermen
       if (threadsEditable() && (tool === 'threads' || threadSel)) {
@@ -7414,9 +7415,10 @@ function bindToneControls() {
 
 function setTool(t) {
   tool = t;
+  if (t === 'light') openLight();
   for (const b of document.querySelectorAll('#stage-tools [data-tool], #brush-box [data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
   document.getElementById('stage-tools').dataset.tool = t;
-  document.getElementById('canvas-holder')?.classList.toggle('knot-cursor', t === 'knot' || t === 'pith' || t === 'bark');
+  document.getElementById('canvas-holder')?.classList.toggle('knot-cursor', t === 'knot' || t === 'pith' || t === 'bark' || t === 'light');
   brushCursor = null;
   updateEraserButtons();
   if (woodPhotoOn()) updateWoodTools();
@@ -7571,6 +7573,85 @@ function updateThreadBox() {
   note.className = 'hint';
   note.textContent = tr('Trykk «🧵 Tråder» på tegningen for å se trådene stiplet. Velg en tråd for å beholde, flytte, koble om eller fjerne den.');
   box.append(ul, explainBox(note));
+}
+
+// ---------------------------------------------------------------- lyskilden: en sol som dras på arket
+/** Feltet for skyggelegging, når algoritmen har det og det kan brukes nå (core/light.js). */
+function lightDef() {
+  if (!result) return null;
+  const def = currentGenerator().meta.params.find((d) => d.key === 'shade');
+  return def && (typeof def.showIf !== 'function' || def.showIf(currentParams())) ? def : null;
+}
+/** Midten av arket er rett mot arket. Jo lenger ut, jo lavere står lyset. */
+function lightRing() {
+  const b = result.paper.boundsMm;
+  return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.min(b.w, b.h) * 0.48 };
+}
+function openLight() {
+  const def = lightDef();
+  if (!def) return;
+  if (currentParams().shade === 'none') {
+    currentParams().shade = 'form';
+    setKey(state.userSet, currentGenerator().meta.id, 'shade', true);
+    endLight();
+  }
+  showLightInfo();
+}
+function showLightInfo() {
+  const info = document.getElementById('light-info');
+  const p = currentParams();
+  if (info) info.textContent = `${Math.round(p.lightDeg)}°, ${tr('høyde')} ${Math.round(p.lightHeightDeg)}°`;
+}
+function moveLight([x, y]) {
+  const c = lightRing();
+  const [dx, dy] = [x - c.x, y - c.y];
+  const far = Math.min(1, Math.hypot(dx, dy) / c.r);
+  const p = currentParams();
+  if (far > 0.02) p.lightDeg = (Math.round((Math.atan2(dx, -dy) * 180) / Math.PI) + 360) % 360;
+  p.lightHeightDeg = Math.max(5, Math.min(90, Math.round((Math.acos(far) * 180) / Math.PI)));
+  for (const key of ['lightDeg', 'lightHeightDeg']) setKey(state.userSet, currentGenerator().meta.id, key, true);
+  showLightInfo();
+  requestRedraw();
+}
+/** Når sola slippes: feltene i panelet følger med, og tegningen regnes ut på nytt. */
+function endLight() {
+  recordNow();
+  buildGeneratorPanel();
+  scheduleRecompute();
+}
+function drawLight(ctx, s) {
+  if (!lightDef()) return;
+  const c = lightRing();
+  const p = currentParams();
+  const far = Math.cos((p.lightHeightDeg * Math.PI) / 180) * c.r;
+  const a = (p.lightDeg * Math.PI) / 180;
+  const [x, y] = [c.x + Math.sin(a) * far, c.y - Math.cos(a) * far];
+  ctx.save();
+  ctx.lineWidth = 1.5 / s;
+  ctx.strokeStyle = 'rgba(224,138,0,0.7)';
+  ctx.setLineDash([6 / s, 5 / s]);
+  ctx.beginPath();
+  ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+  ctx.moveTo(x, y);
+  ctx.lineTo(c.x, c.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.lineWidth = 3 / s;
+  ctx.strokeStyle = '#e08a00';
+  ctx.beginPath();
+  for (let k = 0; k < 8; k++) {
+    const [u, v] = [Math.cos((k * Math.PI) / 4) / s, Math.sin((k * Math.PI) / 4) / s];
+    ctx.moveTo(x + u * 15, y + v * 15);
+    ctx.lineTo(x + u * 22, y + v * 22);
+  }
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, 11 / s, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffc83d';
+  ctx.fill();
+  ctx.lineWidth = 2 / s;
+  ctx.stroke();
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------- årringer fra foto: marg, bark og før/etter
@@ -7840,6 +7921,9 @@ function updateStageToolsVisibility() {
   el.classList.toggle('has-threads', thr);
   if (!thr && tool === 'threads') setTool('view');
   if (thr) updateThreadTools();
+  const lit = lightDef();
+  el.classList.toggle('has-light', !!lit);
+  if (!lit && tool === 'light') setTool('view');
   const wood = woodPhotoOn();
   el.classList.toggle('has-wood', wood);
   const plank = currentParams().photoCut === 'plank' || !!PHOTO_KINDS[currentGenerator().meta.id];
@@ -7890,6 +7974,9 @@ function bindStageTools() {
       if (threadRelink) gesture = { type: 'thread-relink', start: pt, last: pt };
       else if (hit) gesture = { type: 'thread-drag', t: hit, start: pt, last: pt, moved: false };
       else gesture = { type: 'knot-tap', start: pt, last: pt, threads: true };
+    } else if (tool === 'light') {
+      gesture = { type: 'light', start: pt, last: pt };
+      moveLight(screenToMm(pt[0], pt[1]));
     } else if (tool === 'pith' || tool === 'bark') {
       const hit = woodPointAt(screenToMm(pt[0], pt[1]), 14 / viewTransform().s);
       gesture = { type: 'wood-point', start: pt, last: pt, hit, moved: false };
@@ -7992,6 +8079,10 @@ function bindStageTools() {
     if ((gesture.type === 'knot-tap' || gesture.type === 'thread-relink') && Math.hypot(pt[0] - gesture.start[0], pt[1] - gesture.start[1]) > 8) {
       gesture = { type: 'pan', last: gesture.last };
     }
+    if (gesture.type === 'light') {
+      moveLight(screenToMm(pt[0], pt[1]));
+      return;
+    }
     if (gesture.type === 'wood-point') {
       if (Math.hypot(pt[0] - gesture.start[0], pt[1] - gesture.start[1]) > 8) gesture.moved = true;
       if (gesture.moved && gesture.hit == null) gesture = { type: 'pan', last: gesture.last };
@@ -8091,6 +8182,7 @@ function bindStageTools() {
         requestRedraw();
       } else knotTap(screenToMm(gesture.start[0], gesture.start[1]));
     }
+    if (gesture?.type === 'light') endLight();
     if (gesture?.type === 'wood-point') {
       if (woodDrag) woodMove(woodDrag.mm, woodDrag.i);
       else woodTap(screenToMm(gesture.start[0], gesture.start[1]), gesture.hit);

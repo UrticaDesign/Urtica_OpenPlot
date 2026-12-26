@@ -102,3 +102,12 @@ test('foto: fjæren leses, fyll og fiktiv del virker, og et tomt bilde gir ingen
   const blank = { id: 'x', width: 60, height: 60, data: new Uint8ClampedArray(14400).fill(120) };
   assert.ok(draw({ source: 'photo' }, blank).layers);
 });
+
+test('lyset kan flyttes, og er av fra start', () => {
+  assert.equal(named(draw(), 'Skygge').length, 0);
+  const middle = (p) => {
+    const s = named(draw({ shade: 'form', ...p }), 'Skygge').flat();
+    return s.reduce((m, q) => m + q[0], 0) / s.length;
+  };
+  assert.ok(middle({ lightDeg: 270 }) > middle({ lightDeg: 90 }) + 5, 'lys fra venstre gir skygge til høyre');
+});

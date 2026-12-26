@@ -3,12 +3,14 @@
 // foto og fyll, og selve sammensetningen av lagene. DOM-fri.
 
 import { FILL_LABELS, FILL_PATTERNS, fillRings, insideRings } from './fillEngine.js';
+import { isLit } from './light.js';
 import { longGrain } from './longGrain.js';
 import { createNoise } from './noise.js';
 import { coverFill, ownFiller } from './ownFill.js';
 import { joinSurface, readSurface, surfaceGrows } from './photoSurface.js';
 import { subjectBox } from './splitPhoto.js';
 import { createRng } from './prng.js';
+import { shadeLines } from './shade.js';
 import { cutAway } from './woodDetails.js';
 import { divide } from './woodFiction.js';
 
@@ -58,6 +60,7 @@ export const fillFields = (key, { share = false, when = () => true } = {}) => {
  * @param {object} o
  *   parts: lagene i tegningen, [[nøkkel, navn, farge], …]. Det første er hovedlaget.
  *   make(p, b, { size, alone }): tegner i rammen b og gir { [nøkkel]: polylines, cells }. alone: ett motiv som fyller rammen.
+ *   Med feltene fra lightFields gir make også solids: legemene som skyggelegges (core/shade.js), og eventuelt shadow: ferdige skyggestreker.
  *   kind: navnet på det som leses, til info-boksen. fillKey, seedKey: navnene på parametrene. minCell: minste felt i fotoet (mm). joined: se subjectMask
  */
 export function naturePattern({ parts, make, kind, fillKey, seedKey, minCell = 2.5, joined = false }) {
@@ -72,10 +75,12 @@ export function naturePattern({ parts, make, kind, fillKey, seedKey, minCell = 2
     let cells = [];
     let fiction = [];
     let info;
+    let shade = [];
     if (isDrawn(p)) {
       const q = make(p, b, { size: null, alone: false });
       lists = parts.map(([key]) => q[key] ?? []);
       cells = q.cells;
+      if (isLit(p)) shade = [...(q.shadow ?? []), ...shadeLines(p, q.solids ?? [], { seed })];
     } else {
       const got = readSurface(p, b, ctx.imageSampler, { kind, gap: 0.4, minSize: minCell, cells: p[fillKey] !== 'none', joined, progress: ctx.progress });
       info = got.info;
@@ -110,6 +115,7 @@ export function naturePattern({ parts, make, kind, fillKey, seedKey, minCell = 2
       ...parts.map(([, name, color], i) => ({ layerIndex: i, name: isPhoto(p) && i ? weak[i - 1] : name, color, polylines: clip(lists[i] ?? []), ...(info && i === 0 && { photo: info }) })),
       { layerIndex: n, name: 'Fyll', color: '#9a8f80', polylines: clip(fills) },
       { layerIndex: n + 1, name: 'Fiktiv del', color: '#1f6f8b', polylines: clip(fiction) },
+      { layerIndex: n + 2, name: 'Skygge', color: '#4a4f57', polylines: clip(shade) },
     ];
     if (!p.partLayers) return [{ ...layers[0], polylines: layers.flatMap((l) => l.polylines) }, ...own.guides];
     return [...layers.filter((l) => l.photo || l.polylines.length), ...own.guides];

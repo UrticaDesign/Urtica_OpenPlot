@@ -2,9 +2,10 @@
 // Skjeletter av navngitte arter, hele eller i deler: fisk, fugl, dinosaurer, fiskeøgle, katt, slange og frosk. Tegnet knokkel for
 // knokkel med lys fra valgt retning, eller lest fra et foto.
 
-import { edgeShade, hollowShade } from '../core/boneShade.js';
+import { boneSolid, edgeShade, hollowShade } from '../core/boneShade.js';
 import { gridSpots } from '../core/gridSpots.js';
-import { fillFields, isPhoto, isShaped, naturePattern, photoFields } from '../core/naturePattern.js';
+import { fillFields, isDrawn, isPhoto, isShaped, naturePattern, photoFields } from '../core/naturePattern.js';
+import { isLit, lightFields, lightFrom } from '../core/light.js';
 import { createNoise } from '../core/noise.js';
 import { surfaceGrows } from '../core/photoSurface.js';
 import { createRng } from '../core/prng.js';
@@ -18,7 +19,6 @@ const LABELS = {
 const PART_LABELS = { whole: 'Hele skjelettet', skull: 'Hodeskallen', chest: 'Ryggvirvler og ribbein', fore: 'Arm, vinge eller brystfinne', hind: 'Bekken og bein eller bukfinne', tail: 'Halen' };
 const FORMS = { wings: 'Vinger som en drage', heads: 'Flere hoder', swap: 'Hode fra en annen art', spikes: 'Pigger langs ryggen' };
 const drawnMany = (p) => !isPhoto(p) && p.count > 1;
-const shaded = (p) => isShaped(p) && Number(p.detail) > 2;
 
 export const meta = {
   id: 'skeletons',
@@ -44,19 +44,16 @@ export const meta = {
     { key: 'species', label: 'Art', type: 'select', options: [...SKELETON_KINDS, 'mixed'], labels: LABELS, default: 'trex', onPick: { mixed: { count: { min: 9 } } }, showIf: isShaped, help: 'Antall virvler, fingre og tenner følger kildene der de er oppgitt. Formene er tegnet for programmet, og er anslag.' },
     { key: 'part', label: 'Vis', type: 'select', options: ['whole', ...SKELETON_PARTS], labels: PART_LABELS, default: 'whole', showIf: isShaped, help: 'Mangler arten den delen, vises en annen. Slangen har for eksempel ingen bein.' },
     {
-      key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],
-      labels: { 1: 'Nivå 1: bare omriss', 2: 'Nivå 2: også sømmer og mørke hulrom', 3: 'Nivå 3: også skygge', 4: 'Nivå 4: tettere skygge og sprekker' }, default: '3', noRandom: true,
-      help: 'Nivå 1 passer til tykk tusj. Nivå 4 passer til en tynn penn og store knokler.',
+      key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3'],
+      labels: { 1: 'Nivå 1: bare omriss', 2: 'Nivå 2: også sømmer og mørke hulrom', 3: 'Nivå 3: også fine sprekker' }, default: '2', noRandom: true,
+      help: 'Nivå 1 passer til tykk tusj. Nivå 3 passer til en tynn penn og store knokler.',
     },
     { key: 'count', label: 'Antall skjeletter', type: 'range', min: 1, max: 24, step: 1, default: 1, showIf: isShaped },
-    { key: 'lightDeg', label: 'Lyset kommer fra (°)', type: 'range', min: 0, max: 360, step: 5, default: 315, showIf: shaded, help: '0 er rett ovenfra, 90 er fra høyre, 180 er nedenfra og 270 er fra venstre.' },
     { key: 'skeletonVariation', label: 'Variant av skjelettet', type: 'range', min: 1, max: 99, step: 1, default: 1, showIf: isShaped },
     { key: 'fantasy', label: 'Fra virkelighet til fantasi (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, showIf: isShaped },
     { key: 'fantasyForm', label: 'Slags fantasi', type: 'select', options: SKELETON_FANTASIES, labels: FORMS, default: 'wings', showIf: (p) => isShaped(p) && p.fantasy > 0 },
 
-    { type: 'heading', label: 'Skygge' },
-    { key: 'shadePct', label: 'Hvor mye skygge (%)', type: 'range', min: 0, max: 100, step: 5, default: 60, showIf: shaded },
-    { key: 'shadeMm', label: 'Avstand mellom skyggestrekene (mm)', type: 'range', min: 0.25, max: 3, step: 0.05, default: 0.6, showIf: (p) => isShaped(p) && Number(p.detail) > 1 },
+    ...lightFields(isDrawn, { shade: 'form' }),
 
     { type: 'heading', label: 'Form og funn' },
     { key: 'naturalPct', label: 'Naturlig variasjon (%)', type: 'range', min: 0, max: 200, step: 5, default: 60, showIf: isShaped, help: 'Hvor ulike dyrene er i størrelsesforhold og stilling.' },
@@ -160,7 +157,7 @@ function slab(b, holes, seed, level) {
       }
       lines.push(crack);
     }
-    const step = level > 3 ? 2.4 : 3.2;
+    const step = level > 2 ? 2.4 : 3.2;
     for (let y = b.y + step; y < b.y + b.h; y += step) for (let x = b.x + step; x < b.x + b.w; x += step) {
       const [u, v, l] = [x + rng.range(-0.5, 0.5) * step, y + rng.range(-0.5, 0.5) * step, rng.range(0.3, 1.5)];
       const c = Math.hypot((u - b.x - b.w / 2) / (b.w / 2), (v - b.y - b.h / 2) / (b.h / 2));
@@ -183,10 +180,13 @@ function make(p, b, { alone }) {
     return { bones, box: frameOf(bones.flatMap((q) => q.ring ?? q.line)) };
   });
   const spots = gridSpots(inner, n, made.reduce((s, { box }) => s + (box[3] - box[1]) / (box[2] - box[0]), 0) / n, n > 1 ? 1 - p.airPct / 100 : 1);
-  const a = (p.lightDeg * Math.PI) / 180;
-  const light = [Math.sin(a), -Math.cos(a)];
-  const spacing = p.shadeMm * (level > 3 ? 0.75 : 1);
-  const out = { main: [], sharp: [], shade: [], fine: [], stone: [], cells: [] };
+  const lit = isLit(p);
+  const sun = lightFrom(lit ? p.lightDeg : 315, lit ? p.lightHeightDeg : 40);
+  const low = Math.hypot(sun[0], sun[1]);
+  const light = low > 0.01 ? [sun[0] / low, sun[1] / low] : [0, -1];
+  // Lavt lys gir bredere skygge. «Streker som følger formen» er korte streker fra kanten, som i et kobberstikk.
+  const tone = lit && p.shade === 'form' ? Math.min(1.3, (0.78 * low * p.shadePct) / 100) : 0;
+  const out = { main: [], sharp: [], hollow: [], shadow: [], fine: [], stone: [], cells: [], solids: [] };
   const every = [];
   made.forEach(({ bones, box }, i) => {
     const k = Math.min(spots[i].w / (box[2] - box[0]), spots[i].h / (box[3] - box[1])) * 0.985;
@@ -212,10 +212,10 @@ function make(p, b, { alone }) {
       put(q.sharp ? 'sharp' : 'main', [q.ring, ...q.holes]);
       if (level > 1) {
         put('fine', q.lines);
-        for (const h of q.holes) put('shade', hollowShade(h, { light, spacing: p.shadeMm, rng, noise }));
+        for (const h of q.holes) put('hollow', hollowShade(h, { light, spacing: p.shadeSpacingMm, rng, noise }));
       }
-      if (level > 2 && p.shadePct > 0) put('shade', cutAway(edgeShade(q.ring, { light, spacing, tone: p.shadePct / 100, flat: q.big, rng }), q.holes.map((ring) => ({ ring }))));
-      if (level > 3 && q.big) {
+      if (tone > 0.02) put('shadow', cutAway(edgeShade(q.ring, { light, spacing: p.shadeSpacingMm, tone, flat: q.big, rng }), q.holes.map((ring) => ({ ring }))));
+      if (level > 2 && q.big) {
         // Fine sprekker i de store platene
         const c = frameOf(q.ring);
         for (let j = 0; j < 3; j++) {
@@ -230,8 +230,9 @@ function make(p, b, { alone }) {
         }
       }
       if (p.boneFill !== 'none') out.cells.push([q.ring, ...front.filter((f) => touches(f.box, frameOf(q.ring))).map((f) => f.ring), ...q.holes]);
-      front.push({ ring: q.ring, box: frameOf(q.ring) });
+      front.push({ ring: q.ring, box: frameOf(q.ring), holes: q.holes, big: q.big });
     }
+    if (lit && front.length && (p.shade !== 'form' || p.castShadow)) out.solids.push(boneSolid(front.map((f) => ({ holes: [], ...f })), { plain: p.shade === 'form' ? sun : null }));
     every.push(...front);
   });
   if (p.stone && every.length) {
@@ -252,6 +253,6 @@ function inside(ring, [x, y]) {
 }
 
 export const generate = naturePattern({
-  parts: [['main', 'Knokler'], ['sharp', 'Tenner, klør og horn', '#7a5a34'], ['shade', 'Skygge', '#6f6458'], ['fine', 'Fine detaljer', '#8a7d6c'], ['stone', 'Stein', '#a08a6c']],
+  parts: [['main', 'Knokler'], ['sharp', 'Tenner, klør og horn', '#7a5a34'], ['hollow', 'Hulrom', '#6f6458'], ['fine', 'Fine detaljer', '#8a7d6c'], ['stone', 'Stein', '#a08a6c']],
   make, kind: 'bones', fillKey: 'boneFill', seedKey: 'skeletonVariation', minCell: 1.5, joined: true,
 });
