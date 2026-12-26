@@ -224,16 +224,20 @@ function drawLeaves(p, b) {
     const l = placeLeaf(one, { at: q.at, dir: q.dir + 0.22 * vary(1), size: q.size * (1 - 0.22 * Math.abs(vary(2))), bend: turned + 0.3 * vary(3), mainMm: Math.min(p.mainMm, q.size * 0.03) });
     if (fern || !p.damage) return l;
     // Gnag og hull tas ut av alt som er tegnet på bladet
-    const holes = bites(l.rims, p.damage / 100, own);
+    const holes = bites(l.rims, p.damage / 100, { ...own, base: q.at });
     const cuts = holes.map((ring) => ({ ring }));
-    l.rims = subtract(l.rim, holes);
+    // Biter som er gnagd løs fra bladet, faller av
+    const rings = subtract(l.rim, holes);
+    const whole = rings.reduce((m, r) => (length(r) > length(m) ? r : m), rings[0]);
+    l.rims = rings.filter((r) => r === whole || insideRings([whole], ...r[0]));
+    const loose = (pl) => !pl.some(([x, y]) => insideRings([whole], x, y) || Math.hypot(x - q.at[0], y - q.at[1]) < 1);
     l.rimLines = l.rims;
-    for (const k of ['main', 'side', 'fine', 'net']) l[k] = cutAway(l[k], cuts, 0.4);
+    for (const k of ['main', 'side', 'fine', 'net']) l[k] = cutAway(l[k], cuts, 0.4).filter((pl) => !loose(pl));
     if (p.leafFill !== 'none' && p.leafFillArea === 'fields') l.fields = l.fields.map((f) => ({ ...f, rings: subtract(f.ring, holes) }));
     return l;
   });
-  // Ett enkelt blad og en rosett får fylle arket, også når de er bøyd eller rullet inn
-  if (n > 1 ? p.layout === 'rosette' : isFern(kinds[0]) || (p.fantasy > 0 && p.fantasyForm !== 'curl')) placed = fit(placed, b);
+  // Ett enkelt blad og en rosett fyller arket. Ellers gjøres bladene bare mindre når noen stikker utenfor.
+  placed = fit(placed, b, n === 1 || p.layout === 'rosette' ? 1.6 : 1);
   // Blader som nesten er dekket, tas bort. Det fremste bladet avgjøres først.
   const kept = [];
   const seen = (l) => {
@@ -261,9 +265,10 @@ function drawLeaves(p, b) {
 }
 
 /** Flytter og skalerer bladene samlet så de fyller arket. */
-function fit(list, b) {
+function fit(list, b, most) {
   const [x0, x1, y0, y1] = list.flatMap((l) => [...l.rims, ...l.main]).flat().reduce((m, [x, y]) => [Math.min(m[0], x), Math.max(m[1], x), Math.min(m[2], y), Math.max(m[3], y)], [Infinity, -Infinity, Infinity, -Infinity]);
-  const k = Math.min((b.w * 0.98) / (x1 - x0), (b.h * 0.98) / (y1 - y0), 1.6);
+  const k = Math.min((b.w * 0.98) / (x1 - x0), (b.h * 0.98) / (y1 - y0), most);
+  if (most === 1 && x0 >= b.x && x1 <= b.x + b.w && y0 >= b.y && y1 <= b.y + b.h) return list;
   const put = ([x, y]) => [b.x + b.w / 2 + (x - (x0 + x1) / 2) * k, b.y + b.h / 2 + (y - (y0 + y1) / 2) * k];
   const all = (lines) => lines.map((pl) => pl.map(put));
   return list.map((l) => {
