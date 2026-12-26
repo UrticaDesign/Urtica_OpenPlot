@@ -1,11 +1,11 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = '99091a90efbf';
+const VERSION = 'ece4633e4966';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
-const GUIDE = 'urtica-openplot-guide-735f4be2319d';
+const GUIDE = 'urtica-openplot-guide-4779f962d38f';
 const GUIDES = ["assets/guide/veiledning-nb.pdf",
   "assets/guide/vejledning-da.pdf",
   "assets/guide/guide-en.pdf",
@@ -26,6 +26,8 @@ const FILES = ["./",
   "core/boneShade.js",
   "core/bulbCut.js",
   "core/centerline.js",
+  "core/charcoal.js",
+  "core/charcoalView.js",
   "core/clipper.js",
   "core/cobbles.js",
   "core/colorHelp.js",
@@ -204,6 +206,7 @@ const FILES = ["./",
   "generators/celticKnot.js",
   "generators/centerline.js",
   "generators/chaosPendulum.js",
+  "generators/charcoalGuide.js",
   "generators/chladni.js",
   "generators/circleMap.js",
   "generators/circlePacking.js",
@@ -340,6 +343,7 @@ const FILES = ["./",
   "docs/guide/thumbs/celticKnot.jpg",
   "docs/guide/thumbs/centerline.jpg",
   "docs/guide/thumbs/chaosPendulum.jpg",
+  "docs/guide/thumbs/charcoalGuide.jpg",
   "docs/guide/thumbs/chladni.jpg",
   "docs/guide/thumbs/circleMap.jpg",
   "docs/guide/thumbs/circlePacking.jpg",
@@ -464,7 +468,7 @@ self.addEventListener('install', (e) => {
         GUIDES.map(async (f) => {
           try {
             if (await g.match(f)) return;
-            const res = await fetch(new Request(f + '?v=735f4be2319d', { cache: 'reload' }));
+            const res = await fetch(new Request(f + '?v=4779f962d38f', { cache: 'reload' }));
             if (res.ok) await g.put(f, res);
           } catch {
             /* hentes neste gang */
