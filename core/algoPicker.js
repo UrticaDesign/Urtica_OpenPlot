@@ -31,14 +31,17 @@ export function searchText(meta, tr) {
   return fold([...texts, ...texts.map(tr), meta.id].join(' '));
 }
 
-/** Algoritmene som har alle ordene i søket, med treff i navnet først. */
-export function searchAlgos(metas, query, tr) {
+/**
+ * Algoritmene som har alle ordene i søket, med treff i navnet først.
+ * named: id-er søket peker direkte på (for eksempel et innlimt filnavn). De står aller først.
+ */
+export function searchAlgos(metas, query, tr, named = new Set()) {
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   const has = (text) => words.every((w) => text.includes(w));
-  const hits = metas.filter((m) => has(searchText(m, tr)));
+  const hits = metas.filter((m) => !named.has(m.id) && has(searchText(m, tr)));
   const inName = (m) => has(fold(`${m.name} ${tr(m.name)}`));
-  return [...hits.filter(inName), ...hits.filter((m) => !inName(m))];
+  return [...metas.filter((m) => named.has(m.id)), ...hits.filter(inName), ...hits.filter((m) => !inName(m))];
 }
 
 /** «Harmonograf (pendeltegning)» → ['Harmonograf', 'pendeltegning'], så kortene får korte navn. */
@@ -101,9 +104,10 @@ const ns = 'http://www.w3.org/2000/svg';
 
 /**
  * Kobler velgeren til <dialog id="algo-dialog">.
+ * findNamed(tekst) kan gi id-er som søket peker direkte på, se searchAlgos.
  * current(), favorites() og recent() gir id-er, toggleFavorite(id) endrer en favoritt, choose(id) bytter algoritme.
  */
-export function createAlgoPicker({ metas, tr, current, favorites, recent, toggleFavorite, choose }) {
+export function createAlgoPicker({ metas, tr, current, favorites, recent, toggleFavorite, choose, findNamed = () => new Set() }) {
   const dialog = document.getElementById('algo-dialog');
   const title = document.getElementById('algo-dialog-title');
   const back = document.getElementById('btn-algo-back');
@@ -208,7 +212,7 @@ export function createAlgoPicker({ metas, tr, current, favorites, recent, toggle
   }
 
   function showSearch(q) {
-    const hits = searchAlgos(metas, q, tr);
+    const hits = searchAlgos(metas, q, tr, findNamed(q));
     search.classList.toggle('no-match', !hits.length);
     if (hits.length) view.append(section('Treff', hits, true));
     else view.append(el('p', 'muted', 'Ingen treff. Prøv et kortere ord, eller velg et område.'));

@@ -38,6 +38,10 @@ test('søket finner navn, beskrivelse, gruppe og oversatte navn, med navnetreff 
   assert.deepEqual(ids('  '), []);
 });
 
+test('algoritmer søket peker direkte på, står først selv om teksten ikke passer', () => {
+  assert.deepEqual(searchAlgos(metas, 'fugl_truch_v02', nb, new Set(['truchet'])).map((m) => m.id), ['truchet']);
+});
+
 test('navn med parentes deles i navn og tillegg', () => {
   assert.deepEqual(splitName('Harmonograf (pendeltegning)'), ['Harmonograf', 'pendeltegning']);
   assert.deepEqual(splitName('Labyrint'), ['Labyrint', '']);
