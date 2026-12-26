@@ -54,6 +54,8 @@ import { saveLastImage, loadLastImage, clearLastImage } from './core/imageStore.
 import { ALGO_CREDITS, ENGINE_CREDITS, DATA_CREDITS, DESIGN_CREDITS, creditsFor } from './generators/credits.js';
 import { analyzeImage, describeBits as describeImageBits, suggestSettings, rankAlgorithms, IMAGE_NEEDS } from './core/imageAnalysis.js';
 import { ringsFromImage, ringsFromSvgText } from './core/customShape.js';
+import { clearOwnKeys, clearRuntimeCache } from './core/localData.js';
+import { isHexColor, safeColors } from './core/safePreset.js';
 import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './core/imageEraser.js';
 import { createToneMask, paintTone, applyTone, countTone, toneOverlayPixels } from './core/toneBrush.js';
 import { MAP_SECTION } from './core/mapContext.js';
@@ -2716,16 +2718,16 @@ function buildPrivacySection() {
   btn.addEventListener('click', () => {
     if (!armed) {
       armed = true;
-      btn.textContent = 'Trykk igjen for å slette innstillinger, lagrede oppsett, tema og siste bilde';
+      btn.textContent = 'Trykk igjen for å slette innstillinger, lagrede oppsett, tekstutkast, skrifter, håndskrift, tema og siste bilde';
       setTimeout(() => { armed = false; btn.textContent = 'Glem alt som er lagret på denne enheten'; }, 6000);
       return;
     }
-    const keys = [];
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('penplotter')) keys.push(k); }
-    keys.forEach((k) => localStorage.removeItem(k));
+    const n = clearOwnKeys(localStorage);
+    clearOwnKeys(sessionStorage);
     clearLastImage();
+    clearRuntimeCache();
     skipSave = true;
-    status.textContent = `Slettet ${keys.length} lagrede elementer. Siden lastes på nytt …`;
+    status.textContent = `Slettet ${n} lagrede elementer. Siden lastes på nytt …`;
     setTimeout(() => location.reload(), 900);
   });
 }
@@ -4252,9 +4254,17 @@ function updateLegend() {
     s.classList.toggle('off', off);
     s.setAttribute('aria-pressed', String(!off));
     s.title = off ? 'Vis laget på skjermen' : 'Skjul laget på skjermen (filen får alltid alle lag)';
-    s.innerHTML = `<span class="eye" aria-hidden="true">${off ? '○' : '●'}</span><i class="swatch" style="background:${layerColor(layer.layerIndex)}"></i>${layer.layerIndex + 1} <span>${
-      layer.name || 'Lag ' + (layer.layerIndex + 1)
-    }</span> · ${layer.polylines.length}`;
+    // Navn og farge kan komme fra en delingslenke eller en fil, så de settes som tekst og stil, aldri som HTML
+    const eye = document.createElement('span');
+    eye.className = 'eye';
+    eye.setAttribute('aria-hidden', 'true');
+    eye.textContent = off ? '○' : '●';
+    const swatch = document.createElement('i');
+    swatch.className = 'swatch';
+    swatch.style.background = layerColor(layer.layerIndex);
+    const label = document.createElement('span');
+    label.textContent = layer.name || 'Lag ' + (layer.layerIndex + 1);
+    s.append(eye, swatch, `${layer.layerIndex + 1} `, label, ` · ${layer.polylines.length}`);
     s.addEventListener('click', () => {
       if (hiddenLayers.has(layer.layerIndex)) hiddenLayers.delete(layer.layerIndex);
       else hiddenLayers.add(layer.layerIndex);
@@ -5859,11 +5869,12 @@ function applyPreset(preset, opts = {}) {
   const seed = state.globals.seed;
   const designName = state.globals.designName;
   state.generatorId = gen.meta.id;
-  state.paramsByGenerator[gen.meta.id] = { ...defaultParams(gen), ...upgradeParams(gen, preset.params) };
-  state.globals = { ...state.globals, ...(preset.globals || {}) };
+  const own = defaultParams(gen);
+  state.paramsByGenerator[gen.meta.id] = { ...own, ...safeColors(upgradeParams(gen, preset.params), own) };
+  state.globals = { ...state.globals, ...safeColors(preset.globals, defaultGlobals()) };
   const stack = (preset.stack || []).filter((e) => getGenerator(e.generatorId).meta.id === e.generatorId);
   if (stack.length > 1) {
-    state.stack = stack.map((e) => ({ generatorId: e.generatorId, params: { ...upgradeParams(getGenerator(e.generatorId), e.params) }, enabled: e.enabled !== false, shapeArea: e.shapeArea, color: e.color }));
+    state.stack = stack.map((e) => ({ generatorId: e.generatorId, params: safeColors(upgradeParams(getGenerator(e.generatorId), e.params), defaultParams(getGenerator(e.generatorId))), enabled: e.enabled !== false, shapeArea: e.shapeArea, color: isHexColor(e.color) ? e.color : undefined }));
     state.activeLayer = 0;
     const g0 = getGenerator(state.stack[0].generatorId);
     state.generatorId = g0.meta.id;
@@ -7751,7 +7762,7 @@ function init() {
   installColorWheel(tr);
   if (typeof window.p5 !== 'function') {
     document.getElementById('canvas-holder').innerHTML =
-      '<p style="padding:2rem;color:#f88">Klarte ikke å laste p5.js fra CDN. Sjekk nettforbindelsen.</p>';
+      '<p style="padding:2rem;color:#f88">Klarte ikke å laste p5.js. Last siden på nytt.</p>';
   }
   buildThemeSection();
   buildPrivacySection();

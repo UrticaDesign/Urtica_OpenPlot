@@ -1,7 +1,7 @@
 // tools/build-guide-images.mjs
 // Bildene i brukerveiledningen: et eksempel av hver algoritme (docs/guide/thumbs) og skjermbilder på hvert
 // språk med nummererte merker (docs/guide/shots). Kjøres når utseendet eller algoritmene endres.
-//   P5_FILE=/sti/til/p5.min.js node tools/build-guide-images.mjs [thumbs] [shots] [språk …]
+//   node tools/build-guide-images.mjs [thumbs] [shots] [språk …]
 // Krever playwright, og python3 med Pillow for å gjøre eksempelbildene små.
 
 import fs from 'node:fs';
@@ -30,7 +30,6 @@ const browser = await chromium.launch();
 async function open(lang, scale) {
   const ctx = await browser.newContext({ viewport: { width: 1480, height: 900 }, deviceScaleFactor: scale, serviceWorkers: 'block', acceptDownloads: true });
   const page = await ctx.newPage();
-  await page.route('**/cdn.jsdelivr.net/**', (r) => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(process.env.P5_FILE) }));
   await page.goto(base);
   await page.waitForFunction(() => document.querySelector('#generator-select option'));
   await page.selectOption('#lang-select', lang);

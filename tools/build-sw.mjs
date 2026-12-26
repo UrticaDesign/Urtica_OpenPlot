@@ -7,7 +7,6 @@ import crypto from 'node:crypto';
 import { GUIDES } from './build-guide.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const P5_URL = 'https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js';
 const include = ['index.html', 'style.css', 'sketch.js', 'feedback.config.js', 'manifest.webmanifest', 'LICENSE'];
 const dirs = ['core', 'generators', 'i18n', 'vendor', 'assets/icon'];
 const extra = ['assets/urtica-design-logo.png', 'assets/demo-ammonite.jpg'];
@@ -58,7 +57,6 @@ const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
 const GUIDE = 'urtica-openplot-guide-${guideVersion}';
 const GUIDES = ${JSON.stringify(guides, null, 0).replace(/","/g, '",\n  "')};
-const P5_URL = '${P5_URL}';
 const FILES = ${JSON.stringify(['./', ...files], null, 0).replace(/","/g, '",\n  "')};
 
 self.addEventListener('install', (e) => {
@@ -74,12 +72,6 @@ self.addEventListener('install', (e) => {
           await c.put(f, res);
         })
       );
-      try {
-        const r = await fetch(P5_URL, { mode: 'no-cors' });
-        await c.put(P5_URL, r);
-      } catch {
-        /* p5 lagres neste gang appen er på nett */
-      }
       // Mangler en PDF, installeres appen likevel. Den hentes da fra nettet når den trengs
       const g = await caches.open(GUIDE);
       await Promise.all(
@@ -116,7 +108,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const same = url.origin === self.location.origin;
-  if (!same && req.url !== P5_URL) return;
+  if (!same) return;
   // version.json brukes til å se etter nye utgaver og skal alltid hentes fra nettet
   if (same && url.pathname.endsWith('/version.json')) return;
   e.respondWith(
