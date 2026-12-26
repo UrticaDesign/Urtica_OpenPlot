@@ -94,6 +94,7 @@ Varje lager får ett eget lagernummer i filen och kan plottas med en egen penna.
 - **[[gen:landscape]] och de andra påhittade världarna:** Byt seed tills du gillar platsen. Justera sedan detaljerna.
 - **[[gen:physarum]] och [[gen:reactionDiffusion]]:** Tar tid att beräkna. Hitta uttrycket med låg detalj, och öka detaljen till sist.
 - **[[gen:jigsaw]] och [[gen:calendar]]:** Kan läggas som lager ovanpå en annan design.
+- **[[gen:jigsaw]]:** Välj en form under [[Form]] så följer bitarna formen: formens kant blir pusslets kant, och flera former ger flera pussel. Om du vrider, flyttar eller skalar själva designen klipps det rektangulära pusslet av formen i stället. Använd därför inställningarna för formen när du vill vrida och flytta den.
 
 ## Från bild till teckning {#bilde}
 

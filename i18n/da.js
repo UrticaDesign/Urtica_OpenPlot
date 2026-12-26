@@ -3997,7 +3997,7 @@ export const DA = [
 "Lige kanter (gitter)",
 "Knopstørrelse (% af brikken)",
 "Variation (%)",
-"Hvor forskellige brikkerne bliver: knoppens placering, størrelse og skæve kanter.",
+"Hvor forskellige brikkerne bliver: # giver ens knopper, # giver hver knop sin egen placering, størrelse, bredde og hældning og buede kanter.",
 "Afrundede ydre hjørner (mm)",
 "Tegn yderkanten",
 "Yderkanten kommer på sit eget lag, så den kan tegnes eller skæres til sidst.",
@@ -4888,5 +4888,7 @@ export const DA = [
 "Drejer alt fyldet. Hver rude vælger stadig mellem fire retninger.",
 "Mønsterets egne felter (fliser, ruder, celler …)",
 "Mønsterets eget (valgt i panelet for mønsteret)",
-"Mønstre, der har deres eget fyld, for eksempel Truchet, Schotter, Mondrian, Voronoi, Low poly og cirkelpakning. Mønster, afstand og vinkel er de samme indstillinger som i panelet for mønsteret, og resten af valgene her lægges ovenpå. Hvilket lag fyldet får, vælges i panelet for mønsteret."
+"Mønstre, der har deres eget fyld, for eksempel Truchet, Schotter, Mondrian, Voronoi, Low poly og cirkelpakning. Mønster, afstand og vinkel er de samme indstillinger som i panelet for mønsteret, og resten af valgene her lægges ovenpå. Hvilket lag fyldet får, vælges i panelet for mønsteret.",
+"Mindste kantbrik når en form er valgt (% af en hel brik)",
+"Vælger du en form i «Form», bliver kanten af formen til kanten af puslespillet. Stykker, der er mindre end dette, slås sammen med nabobrikken."
 ];
