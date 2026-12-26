@@ -10,6 +10,7 @@ import { createNoise } from './noise.js';
 import { createRng } from './prng.js';
 import { layered, marble, pebbles } from './rock.js';
 import { placeShell, shell } from './shells.js';
+import { urchin } from './seaUrchins.js';
 import { skeleton } from './skeletons.js';
 import { drops, reflection } from './water.js';
 import { cutAway } from './woodDetails.js';
@@ -30,6 +31,8 @@ export const NATURAL_DEMOS = {
   peacockFeather: { seed: 3, light: [226, 222, 212], dark: [132, 160, 126], ink: [30, 62, 54], inkW: 2.4, grain: 5, draw: (b, o) => oneFeather(b, 'peacock', o), shapes: 'sets' },
   dinoSkull: { seed: 5, light: [104, 88, 70], dark: [226, 210, 178], ink: [70, 50, 34], inkW: 2.2, grain: 8, draw: (b) => bones(b, 'trex', 'skull'), shapes: 'sets' },
   frogBones: { seed: 6, light: [64, 72, 76], dark: [230, 220, 196], ink: [70, 56, 44], inkW: 1.4, grain: 4, draw: (b) => bones(b, 'frog', 'whole'), shapes: 'sets' },
+  urchinTest: { seed: 7, light: [58, 74, 84], dark: [214, 170, 160], ink: [96, 52, 58], inkW: 1.8, grain: 4, draw: (b, q) => oneUrchin(b, 'edible', q), shapes: 'sets' },
+  sandDollar: { seed: 8, light: [168, 140, 104], dark: [232, 226, 212], ink: [92, 78, 62], inkW: 1.8, grain: 7, draw: (b, q) => oneUrchin(b, 'dollar', q), shapes: 'sets' },
 };
 
 function tracks(b, kind, o) {
@@ -50,6 +53,14 @@ function oneFeather(b, kind, o) {
   const loose = kind === 'peacock';
   const q = placeFeather(feather(kind, { size: b.h * 0.86, level: 2, barbMm: loose ? 3.2 : 1.1, natural: 0.4, ...o }), { x: b.x + b.w / 2, y: b.y + b.h / 2, a: 0.25 });
   return { main: [...q.main, ...q.dark, ...q.gleam], veins: loose ? q.barbs : q.down, sets: [[q.ring]] };
+}
+
+function oneUrchin(b, kind, { rng, noise }) {
+  const r = Math.min(b.w, b.h) * 0.41;
+  const body = urchin(kind, { mm: r, level: 2, dressed: 'bare', view: 'top', rng, noise }).find((q) => q.body);
+  const go = (l) => l.map(([x, y]) => [b.x + b.w / 2 + x * r, b.y + b.h / 2 + y * r]);
+  const by = (key) => body.lines.filter(([k]) => k === key).map(([, l]) => go(l));
+  return { main: [go(body.ring), ...by('main')], veins: by('knobs'), sets: [[body.ring, ...body.holes].map(go)] };
 }
 
 function bones(b, kind, part) {

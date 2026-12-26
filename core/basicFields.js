@@ -50,6 +50,7 @@ export const BASIC_FIELDS = {
   cones: F('source species detail count openPct tiltDeg naturalPct fantasy fiction photoPct sensitivity'),
   suminagashi: F('source places rings ringMm unrestPct drag sumiVariation fantasy'),
   feathers: F('source species detail count arrange featherVariation fantasy fantasyForm shade fiction photoPct sensitivity featherFill'),
+  seaUrchins: F('source species spines detail count shade seaVariation fantasy fantasyForm fiction photoPct sensitivity'),
   skeletons: F('source species part detail count shade skeletonVariation fantasy fantasyForm fiction photoPct sensitivity'),
   leafVeins: F('source species detail count layout leafVariation fantasy fiction photoPct sensitivity leafFill dew'),
   seedHeads: F('source species detail count seedVariation fantasy fiction photoPct threshold thickMm seedFill dew'),

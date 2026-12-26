@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = '363c49163fce';
+const VERSION = '1a145564173e';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
@@ -38,6 +38,7 @@ const FILES = ["./",
   "core/demTools.js",
   "core/designVersions.js",
   "core/download.js",
+  "core/echinoParts.js",
   "core/echoRings.js",
   "core/edgeTrace.js",
   "core/elevation.js",
@@ -129,6 +130,8 @@ const FILES = ["./",
   "core/rock.js",
   "core/safePreset.js",
   "core/safeSvg.js",
+  "core/seaStars.js",
+  "core/seaUrchins.js",
   "core/seedDemo.js",
   "core/seedHeads.js",
   "core/series.js",
@@ -150,6 +153,7 @@ const FILES = ["./",
   "core/starData.js",
   "core/starts.js",
   "core/stipple.js",
+  "core/stoneSlab.js",
   "core/straighten.js",
   "core/strokeEffects.js",
   "core/strokeFont.js",
@@ -269,6 +273,7 @@ const FILES = ["./",
   "generators/schotter.js",
   "generators/scribbleSketch.js",
   "generators/seaChart.js",
+  "generators/seaUrchins.js",
   "generators/seedHeads.js",
   "generators/shells.js",
   "generators/shortStrokes.js",

@@ -10,6 +10,7 @@ import { createNoise } from '../core/noise.js';
 import { surfaceGrows } from '../core/photoSurface.js';
 import { createRng } from '../core/prng.js';
 import { SKELETONS, SKELETON_FANTASIES, SKELETON_KINDS, SKELETON_PARTS, skeleton } from '../core/skeletons.js';
+import { stoneAround } from '../core/stoneSlab.js';
 import { cutAway } from '../core/woodDetails.js';
 
 const LABELS = {
@@ -130,44 +131,6 @@ function thickness(ring) {
 const FINE = 0.45; // mm. Smalere knokler tegnes som én strek
 const TIGHT = 0.75; // mm. Står virvler og ribbein tettere, tas noen bort
 
-/** Steinplaten: en ujevn kant, sprekker og korn rundt knoklene. */
-function slab(b, holes, seed, level) {
-  const rng = createRng(seed);
-  const noise = createNoise(seed);
-  const at = (t) => {
-    const a = t * Math.PI * 2;
-    const [c, s] = [Math.cos(a), Math.sin(a)];
-    const k = 1 / (Math.abs(c) ** 7 + Math.abs(s) ** 7) ** (1 / 7);
-    const rough = 0.955 + 0.03 * noise.simplex2(c * 2.4, s * 2.4) + 0.012 * noise.simplex2(c * 11, s * 11);
-    return [b.x + b.w / 2 + (b.w / 2) * c * k * rough, b.y + b.h / 2 + (b.h / 2) * s * k * rough];
-  };
-  const rim = Array.from({ length: 241 }, (_, i) => at((i % 240) / 240));
-  const lines = [];
-  if (level > 1) {
-    for (let i = 0; i < 4; i++) {
-      // Sprekker som starter i kanten og vandrer innover
-      const from = at(rng.random());
-      let a = Math.atan2(b.y + b.h / 2 - from[1], b.x + b.w / 2 - from[0]) + rng.range(-0.5, 0.5);
-      const crack = [from];
-      const steps = Math.round(rng.range(10, 24));
-      for (let k = 0; k < steps; k++) {
-        a += rng.range(-0.45, 0.45);
-        const far = Math.min(b.w, b.h) * 0.022;
-        crack.push([crack[k][0] + Math.cos(a) * far, crack[k][1] + Math.sin(a) * far]);
-      }
-      lines.push(crack);
-    }
-    const step = level > 2 ? 2.4 : 3.2;
-    for (let y = b.y + step; y < b.y + b.h; y += step) for (let x = b.x + step; x < b.x + b.w; x += step) {
-      const [u, v, l] = [x + rng.range(-0.5, 0.5) * step, y + rng.range(-0.5, 0.5) * step, rng.range(0.3, 1.5)];
-      const c = Math.hypot((u - b.x - b.w / 2) / (b.w / 2), (v - b.y - b.h / 2) / (b.h / 2));
-      const edge = Math.max(Math.abs(u - b.x - b.w / 2) / (b.w / 2), Math.abs(v - b.y - b.h / 2) / (b.h / 2));
-      if (edge < 0.9 && c < 1.24 && noise.simplex2(u * 0.02, v * 0.02) > -0.35) lines.push([[u, v], [u + l, v + rng.range(-0.25, 0.25)]]);
-    }
-  }
-  return [rim, ...cutAway(lines, holes, 0.25)];
-}
-
 function make(p, b, { alone }) {
   const seed = Math.round(p.skeletonVariation) * 71;
   const n = alone ? 1 : Math.round(p.count);
@@ -235,14 +198,7 @@ function make(p, b, { alone }) {
     if (lit && front.length && (p.shade !== 'form' || p.castShadow)) out.solids.push(boneSolid(front.map((f) => ({ holes: [], ...f })), { plain: p.shade === 'form' ? sun : null }));
     every.push(...front);
   });
-  if (p.stone && every.length) {
-    const c = frameOf([...every.flatMap((f) => [[f.box[0], f.box[1]], [f.box[2], f.box[3]]])]);
-    // Platen er litt større enn knoklene, og aldri veldig smal
-    const [mw, mh] = [(c[2] - c[0]) * 1.17, (c[3] - c[1]) * 1.17];
-    const w = Math.min(b.w, Math.max(mw + 6, mh * 0.6));
-    const h = Math.min(b.h, Math.max(mh + 6, mw * 0.6));
-    out.stone = slab({ x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) / 2, w, h }, every, seed + 800, level);
-  }
+  if (p.stone && every.length) out.stone = stoneAround(b, every, seed + 800, level);
   return out;
 }
 const touches = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];

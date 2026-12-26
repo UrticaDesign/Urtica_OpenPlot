@@ -53,7 +53,8 @@ export function hollowShade(ring, { light, spacing, rng, noise }) {
 }
 
 /**
- * Knoklene i ett dyr som avrundede former i rommet, til core/shade.js. bones: [{ ring, holes, big, relief }] med de forreste først, i mm.
+ * Knoklene i ett dyr som avrundede former i rommet, til core/shade.js. bones: [{ ring, holes, big, relief, lift, facing, n, open }] med de forreste først, i mm.
+ * lift: hvor høyt delen ligger. facing: formen er regnet ut fra før, som i core/surface3d.js. n: fast retning. open: hullene går tvers gjennom.
  * plain: retningen mot lyset. Da er alle flater lyse, og bare den kastede skyggen tegnes.
  */
 export function boneSolid(bones, { plain = null } = {}) {
@@ -89,7 +90,7 @@ export function boneSolid(bones, { plain = null } = {}) {
       }
     }
   };
-  for (const { ring, holes, big, relief = big ? 0.7 : 0.9 } of bones) {
+  for (const { ring, holes, big, relief = big ? 0.7 : 0.9, lift = 0, facing = null, n = null, open = false } of bones) {
     // Avstanden til kanten gir høyden: rund på tvers, og flat midt på de store platene
     const [bx0, bx1] = [Math.min(...ring.map((q) => q[0])), Math.max(...ring.map((q) => q[0]))];
     const [by0, by1] = [Math.min(...ring.map((q) => q[1])), Math.max(...ring.map((q) => q[1]))];
@@ -117,15 +118,19 @@ export function boneSolid(bones, { plain = null } = {}) {
       const o = j * cols + i;
       if (z[o] >= 0) return;
       const q = (j - j0) * bw + i - i0;
-      z[o] = height[q] * cell;
-      nx[o] = (height[q - 1] - height[q + 1]) / 2;
-      ny[o] = (height[q - bw] - height[q + bw]) / 2;
+      const got = facing?.(left + (i + 0.5) * cell, top + (j + 0.5) * cell);
+      z[o] = Math.max(0, got ? got.z + lift : height[q] * cell + lift);
+      const flat = got && Math.max(0.05, got.n[2]);
+      nx[o] = n ? n[0] / n[2] : got ? got.n[0] / flat : (height[q - 1] - height[q + 1]) / 2;
+      ny[o] = n ? n[1] / n[2] : got ? got.n[1] / flat : (height[q - bw] - height[q + bw]) / 2;
       mine.push(o);
     });
     if (holes.length) {
       const own = new Set(mine);
       for (const hole of holes) scan(hole, (i, j) => {
-        if (own.has(j * cols + i)) deep[j * cols + i] = 1;
+        if (!own.has(j * cols + i)) return;
+        if (open) z[j * cols + i] = -1;
+        else deep[j * cols + i] = 1;
       });
     }
   }
