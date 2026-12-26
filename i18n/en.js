@@ -4931,5 +4931,7 @@ export const EN = [
 "Forces and motion",
 "Photo: colour and line in layers",
 "Files from other machines (experimental)",
-"Rosettes, pendulums, op art and solids"
+"Rosettes, pendulums, op art and solids",
+"🖼 Show image",
+"Show or hide the image behind the lines. On screen only; the drawing and the file do not change."
 ];

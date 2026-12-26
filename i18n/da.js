@@ -4931,5 +4931,7 @@ export const DA = [
 "Kræfter og bevægelse",
 "Foto: farve og streg i lag",
 "Filer fra andre maskiner (eksperimentelt)",
-"Rosetter, penduler, op-art og legemer"
+"Rosetter, penduler, op-art og legemer",
+"🖼 Vis billedet",
+"Vis eller skjul billedet bag stregerne. Kun på skærmen; tegningen og filen ændres ikke."
 ];

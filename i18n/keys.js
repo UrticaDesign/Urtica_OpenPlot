@@ -4932,5 +4932,7 @@ export const KEYS = [
 "Krefter og bevegelse",
 "Foto: farge og strek i lag",
 "Filer fra andre maskiner (eksperimentelt)",
-"Rosetter, pendler, op-art og legemer"
+"Rosetter, pendler, op-art og legemer",
+"🖼 Vis bildet",
+"Vis eller skjul bildet bak strekene. Bare på skjermen; tegningen og filen endres ikke."
 ];

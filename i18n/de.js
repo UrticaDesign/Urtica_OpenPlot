@@ -4931,5 +4931,7 @@ export const DE = [
 "Kräfte und Bewegung",
 "Foto: Farbe und Strich in Ebenen",
 "Dateien von anderen Maschinen (experimentell)",
-"Rosetten, Pendel, Op-Art und Körper"
+"Rosetten, Pendel, Op-Art und Körper",
+"🖼 Bild zeigen",
+"Bild hinter den Strichen ein- oder ausblenden. Nur auf dem Bildschirm; Zeichnung und Datei ändern sich nicht."
 ];
