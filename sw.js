@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = '99091a90efbf';
+const VERSION = '718f0a95fe3e';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
@@ -31,6 +31,7 @@ const FILES = ["./",
   "core/colorHelp.js",
   "core/colorWheel.js",
   "core/cones.js",
+  "core/connectDetails.js",
   "core/convex.js",
   "core/crackNet.js",
   "core/customShape.js",

@@ -239,6 +239,7 @@ Der Algorithmus zeichnet den Bereich im gleichen Stil wie den Rest neu. Stelle u
 2. Stelle [[Minste avstand mellom linjene, i mørke områder (mm)|short]] so ein, dass dunkle Bereiche nicht zu dicht werden, und [[Største avstand mellom linjene, i lyse områder (mm)|short]] so, dass auch helle Bereiche Linien bekommen.
 3. Wähle unter [[Trådene går]], ob die Fäden zwischen den Farbflecken den Konturen folgen, versteckt unter dunkleren Farben laufen oder den kürzesten Weg nehmen sollen.
 4. Drücke unter der Zeichnung auf [[🧵 Tråder]], um die Fäden gestrichelt und mit Länge zu sehen. Drücke auf einen Faden, um ihn auszuwählen, oder ziehe ihn dorthin, wo er verlaufen soll. Du kannst ihn auch mit einem anderen Fleck verbinden oder entfernen.
+5. Soll mehr vom Bild erscheinen, drücke oben in den Einstellungen auf „Feine Details“ oder „Sehr feine Details“. Passe dann [[Fine streker fra bildet]], [[Linjene følger lys og skygge i klatten]] und [[Detalj (fin ← → grov; mm per rute)|short]] an. Feine Details bedeuten viel mehr Linie, also nimm einen dünnen Stift und rechne mit längerer Plotzeit.
 
 Das Panel zeigt, ob jede Ebene eine zusammenhängende Linie ist. Das Ergebnis wird als SVG heruntergeladen. Möchtest du das ganze Bild als eine Linie ohne Kreuzungen, nimm [[gen:tspArt]].
 

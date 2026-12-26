@@ -6540,4 +6540,13 @@ export const SV = [
 "Hur mycket nacke, rygg, svans och ben är böjda. Noll ger en rak och stel ställning.",
 "Rundade ben (%)",
 "Höga värden ger mjuka, runda former. Tänder, klor och horn är alltid spetsiga.",
+"Mycket fina detaljer",
+"Lugn och enkel",
+"Fina streck från bilden",
+"Tar med ögon, hår, sprickor och mönster som färgfläckarna inte visar. Varje streck hänger fast i lagret med en kort bro, och linjen går tillbaka över strecket. # ger inga.",
+"Kortaste fina streck (mm)",
+"Längsta bro till ett fint streck (mm)",
+"Streck som ligger längre bort än så här tas inte med.",
+"Linjerna följer ljus och skugga i fläcken",
+"Linjerna ligger tätare där motivet är mörkt och glesare där det är ljust, även inom samma färg.",
 ];

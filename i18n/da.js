@@ -6540,4 +6540,13 @@ export const DA = [
 "Hvor meget nakke, ryg, hale og ben er bøjet. Nul giver en ret og stiv stilling.",
 "Afrundede knogler (%)",
 "Høje værdier giver bløde, runde former. Tænder, kløer og horn er altid spidse.",
+"Meget fine detaljer",
+"Rolig og enkel",
+"Fine streger fra billedet",
+"Tager øjne, hår, revner og mønstre med, som farveklatterne ikke viser. Hver streg hænger fast i laget med en kort bro, og linjen går tilbage over stregen. # giver ingen.",
+"Korteste fine streg (mm)",
+"Længste bro til en fin streg (mm)",
+"Streger, der ligger længere væk end dette, tages ikke med.",
+"Linjerne følger lys og skygge i klatten",
+"Linjerne ligger tættere, hvor motivet er mørkt, og mere åbent, hvor det er lyst, også inden for samme farve.",
 ];

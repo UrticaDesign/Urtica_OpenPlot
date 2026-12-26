@@ -9,6 +9,8 @@
 import { segmentImage, components, distanceInside } from '../core/paintSegment.js';
 import { isolines } from '../core/marchingSquares.js';
 import { simplify, chaikin } from '../core/polyline.js';
+import { preciseLines } from '../core/preciseLines.js';
+import { connectDetails } from '../core/connectDetails.js';
 
 export const meta = {
   id: 'connectedSketch',
@@ -16,18 +18,29 @@ export const meta = {
   category: 'Bilde: sammenhengende skisse',
   usesImage: true,
   maxLayers: 12,
+  starts: [
+    { name: 'Rolig og enkel', params: {} },
+    { name: 'Fine detaljer', params: { colorCount: 4, detailMm: 0.25, presmoothing: 0.8, cleanup: 1, minPatchMm2: 4, minSpacingMm: 0.7, maxSpacingMm: 2.6, wobbleMm: 0.08, smoothing: 1, toneFollow: 0.7, fineLines: 0.55, fineLineMm: 1.2 } },
+    { name: 'Svært fine detaljer', params: { colorCount: 6, detailMm: 0.15, presmoothing: 0.6, cleanup: 1, minPatchMm2: 1, minSpacingMm: 0.45, maxSpacingMm: 1.8, wobbleMm: 0, smoothing: 1, toneFollow: 1, fineLines: 0.75, fineLineMm: 0.7 } },
+  ],
   params: [
-    { key: 'colorCount', label: 'Antall farger fra bildet (lag)', type: 'range', min: 1, max: 8, step: 1, default: 3, help: 'Hver farge blir ett lag med én sammenhengende linje. Fargen hentes fra bildet og kan byttes under pennefarger.' },
+    { key: 'colorCount', label: 'Antall farger fra bildet (lag)', type: 'range', min: 1, max: 12, step: 1, default: 3, help: 'Hver farge blir ett lag med én sammenhengende linje. Fargen hentes fra bildet og kan byttes under pennefarger.' },
     { key: 'skipPaper', label: 'Lyseste farge er papiret (tegnes ikke)', type: 'checkbox', default: true },
     { key: 'whiteAreas', label: 'Hvite flater', type: 'select', options: ['open', 'calm'], labels: { open: 'Står åpne', calm: 'Får noen få rolige linjer' }, default: 'open', showIf: { skipPaper: true } },
-    { key: 'detailMm', label: 'Detalj (fin ← → grov; mm per rute)', type: 'range', min: 0.3, max: 1.5, step: 0.05, default: 0.6 },
+    { key: 'detailMm', label: 'Detalj (fin ← → grov; mm per rute)', type: 'range', min: 0.12, max: 1.5, step: 0.01, default: 0.6 },
     { key: 'presmoothing', label: 'Utjevning av bildet (blur)', type: 'range', min: 0, max: 5, step: 0.1, default: 1.5 },
     { key: 'cleanup', label: 'Rydd bort små flekker (ruter)', type: 'range', min: 0, max: 5, step: 1, default: 2 },
-    { key: 'minPatchMm2', label: 'Minste fargeklatt (mm²)', type: 'range', min: 2, max: 400, step: 1, default: 20, help: 'Mindre klatter slås sammen med naboen, så det blir færre tråder.' },
+    { key: 'minPatchMm2', label: 'Minste fargeklatt (mm²)', type: 'range', min: 0.2, max: 400, step: 0.2, default: 20, help: 'Mindre klatter slås sammen med naboen, så det blir færre tråder.' },
+
+    { type: 'heading', label: 'Fine detaljer' },
+    { key: 'fineLines', label: 'Fine streker fra bildet', type: 'range', min: 0, max: 1, step: 0.01, default: 0, help: 'Tar med øyne, hår, sprekker og mønster som fargeklattene ikke viser. Hver strek henger fast i laget med en kort bro, og linjen går tilbake over streken. 0 gir ingen.' },
+    { key: 'fineLineMm', label: 'Korteste fine strek (mm)', type: 'range', min: 0.3, max: 10, step: 0.1, default: 1.2, showIf: { fineLines: (v) => v > 0 } },
+    { key: 'fineReachMm', label: 'Lengste bro til en fin strek (mm)', type: 'range', min: 0.5, max: 15, step: 0.1, default: 3, showIf: { fineLines: (v) => v > 0 }, help: 'Streker som ligger lenger unna enn dette, tas ikke med.' },
+    { key: 'toneFollow', label: 'Linjene følger lys og skygge i klatten', type: 'range', min: 0, max: 1, step: 0.01, default: 0, help: 'Linjene ligger tettere der motivet er mørkt og mer åpent der det er lyst, også innenfor samme farge.' },
 
     { type: 'heading', label: 'Linjene' },
-    { key: 'minSpacingMm', label: 'Minste avstand mellom linjene, i mørke områder (mm)', type: 'range', min: 0.4, max: 6, step: 0.05, default: 1.0, help: 'Hindrer at linjene ligger for tett der bildet er mørkt.' },
-    { key: 'maxSpacingMm', label: 'Største avstand mellom linjene, i lyse områder (mm)', type: 'range', min: 1, max: 15, step: 0.1, default: 4 },
+    { key: 'minSpacingMm', label: 'Minste avstand mellom linjene, i mørke områder (mm)', type: 'range', min: 0.2, max: 6, step: 0.05, default: 1.0, help: 'Hindrer at linjene ligger for tett der bildet er mørkt.' },
+    { key: 'maxSpacingMm', label: 'Største avstand mellom linjene, i lyse områder (mm)', type: 'range', min: 0.3, max: 15, step: 0.1, default: 4 },
     { key: 'lightBoostPct', label: 'Forsterk lyse områder automatisk (%)', type: 'range', min: 0, max: 100, step: 1, default: 50, help: 'Gir lyse farger tettere linjer, og sørger for at selv smale, lyse klatter får minst én linje rundt seg, så alt henger sammen.' },
     { key: 'outlineFirst', label: 'Ytterste linje følger kanten av klatten', type: 'checkbox', default: true, help: 'Av: første linje ligger en halv avstand inn fra kanten.' },
     { key: 'wobbleMm', label: 'Uro i linjene, som en håndtegnet skisse (mm)', type: 'range', min: 0, max: 1.5, step: 0.05, default: 0.25 },
@@ -39,17 +52,19 @@ export const meta = {
   ],
 };
 
-const TAU = Math.PI * 2;
-
 export function generate({ boundsMm, params: p, imageSampler: img, rng, noise, progress }) {
   progress?.(0.02);
-  const res = Math.max(0.3, p.detailMm || 0.6);
-  const nColors = Math.max(1, Math.min(8, Math.round(p.colorCount))) + (p.skipPaper ? 1 : 0);
+  // Høyst 3 millioner ruter, så store ark ikke tar for lang tid
+  const res = Math.max(0.12, p.detailMm || 0.6, Math.sqrt((boundsMm.w * boundsMm.h) / 3e6));
+  const nColors = Math.max(1, Math.min(12, Math.round(p.colorCount))) + (p.skipPaper ? 1 : 0);
   const seg = segmentImage(img, boundsMm, { resMm: res, colors: Math.max(2, nColors), blur: p.presmoothing, cleanup: p.cleanup, minAreaMm2: p.minPatchMm2, rng });
   progress?.(0.25);
   const { W, H, labels, centers } = seg;
+  // Siste kolonne og rad kan ligge så vidt utenfor bildet og bli hvite; de følger naboen, ellers blir det en ramme
+  if ((W - 0.5) * res > boundsMm.w) for (let i = W - 1; i < W * H; i += W) labels[i] = labels[i - 1];
+  if ((H - 0.5) * res > boundsMm.h) for (let i = W * (H - 1); i < W * H; i++) labels[i] = labels[i - W];
   const edits = parseEdits(p.threadEdits);
-  const minSp = Math.max(0.3, p.minSpacingMm);
+  const minSp = Math.max(0.2, p.minSpacingMm);
   const maxSp = Math.max(minSp, p.maxSpacingMm);
   const boost = Math.max(0, Math.min(1, (p.lightBoostPct ?? 50) / 100));
   const wob = Math.max(0, p.wobbleMm || 0);
@@ -62,18 +77,31 @@ export function generate({ boundsMm, params: p, imageSampler: img, rng, noise, p
   const isDrawn = new Uint8Array(centers.length);
   for (const k of drawn) isDrawn[k] = 1;
 
+  // Linjer som så vidt går utenfor tegneområdet, ville blitt klippet i biter
+  const keep = (v, from, size) => Math.max(from + 0.01, Math.min(from + size - 0.01, v));
+  const inside = ([x, y]) => [keep(x, boundsMm.x, boundsMm.w), keep(y, boundsMm.y, boundsMm.h)];
   const { comp, list } = components(labels, W, H);
   const cellArea = res * res;
   const layers = [];
   const extraLayers = [];
+  const spacingFor = (L) => {
+    const l = Math.max(0, Math.min(1, L));
+    return (minSp + (maxSp - minSp) * Math.pow(l, 1.2)) * (1 - 0.5 * boost * l);
+  };
+  const follow = Math.max(0, Math.min(1, p.toneFollow || 0));
+  const fine = fineLinesByLayer(img, boundsMm, p, seg, res, drawn);
+  progress?.(0.3);
 
   drawn.forEach((k, di) => {
     const L = centers[k].lab[0] / 100;
     const paperCalm = p.skipPaper && k === 0;
-    let s = minSp + (maxSp - minSp) * Math.pow(Math.max(0, Math.min(1, L)), 1.2);
-    s *= 1 - 0.5 * boost * L;
+    let s = spacingFor(L);
     if (paperCalm) s = maxSp * 2.5;
     s = Math.max(minSp, s);
+    // Avstanden i hver rute: forskjellen fra fargens egen lyshet forsterkes, så detaljene synes
+    const local = follow > 0 && !paperCalm
+      ? (i) => Math.max(minSp, res * 1.5, s + follow * (spacingFor(L + (seg.lum[i] - L) * (1 + 1.5 * follow)) - s))
+      : null;
 
     // Klattene i denne fargen
     const patches = [];
@@ -86,7 +114,7 @@ export function generate({ boundsMm, params: p, imageSampler: img, rng, noise, p
     if (!patches.length) return;
     // Linjene i hver klatt, som én lukket rute
     for (const pat of patches) {
-      pat.route = patchRoute(pat, comp, W, seg, res, s, p, wob, nz);
+      pat.route = patchRoute(pat, comp, W, seg, res, s, p, wob, nz, local);
     }
     const live = patches.filter((pt) => pt.route && pt.route.length > 1);
     if (!live.length) return;
@@ -98,8 +126,14 @@ export function generate({ boundsMm, params: p, imageSampler: img, rng, noise, p
     threads = result.threads;
     const groups = result.groups; // [{patches:[...], threads:[...], own:boolean}]
     const color = centers[k].hex;
+    let paths = groups.map((g) => layerPath(g.patches, g.threads));
+    if (fine[k]?.length) {
+      const some = paths.map((_, i) => i).filter((i) => paths[i].length > 1);
+      const joined = connectDetails(some.map((i) => paths[i]), fine[k], { reachMm: p.fineReachMm || 3, clearMm: Math.max(0.25, minSp * 0.45), minLengthMm: p.fineLineMm || 1 });
+      paths = paths.map((pl, i) => (some.includes(i) ? joined.paths[some.indexOf(i)] : pl));
+    }
     groups.forEach((g, gi) => {
-      const path = layerPath(g.patches, g.threads);
+      const path = paths[gi].map(inside);
       const entry = {
         name: gi === 0 ? `Farge ${k + 1}` : `Farge ${k + 1} (del ${gi + 1})`,
         color,
@@ -120,6 +154,36 @@ export function generate({ boundsMm, params: p, imageSampler: img, rng, noise, p
   all.forEach((l, i) => (l.layerIndex = i));
   progress?.(1);
   return all;
+}
+
+/** Fine streker fra bildet, fordelt på fargene: hver strek hører til den mørkeste fargen den følger. */
+function fineLinesByLayer(img, boundsMm, p, seg, res, drawn) {
+  const out = [];
+  if (!(p.fineLines > 0) || !drawn.length) return out;
+  const { W, H, labels } = seg;
+  const lines = preciseLines(img, boundsMm, {
+    detailMm: Math.max(0.12, res * 0.8), sensitivity: p.fineLines, shadowLift: 0.5, colorEdges: 0.6, evenOut: 0.5,
+    minLengthMm: p.fineLineMm || 1, mergeMm: Math.max(0.3, Math.min(0.6, p.minSpacingMm * 0.6)), joinMm: 0.8, smooth: 2, simplifyMm: 0.03,
+  });
+  const r = Math.max(1, Math.round(0.4 / res));
+  for (const pl of lines) {
+    const votes = new Map();
+    const step = Math.max(1, Math.floor(pl.length / 24));
+    for (let i = 0; i < pl.length; i += step) {
+      const cx = Math.floor((pl[i][0] - seg.x0) / res), cy = Math.floor((pl[i][1] - seg.y0) / res);
+      let k = -1;
+      for (const [dx, dy] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) {
+        const x = cx + dx, y = cy + dy;
+        if (x >= 0 && y >= 0 && x < W && y < H) k = Math.max(k, labels[y * W + x]);
+      }
+      votes.set(k, (votes.get(k) || 0) + 1);
+    }
+    let best = -1, bv = 0;
+    for (const [k, v] of votes) if (v > bv) { bv = v; best = k; }
+    const k = Math.max(best, drawn[0]); // på papiret: den lyseste fargen som tegnes
+    (out[k] ||= []).push(pl);
+  }
+  return out;
 }
 
 /** Endringer fra arket: «L|ax,ay|bx,by|act|vx,vy|drop» skilt med «;». */
@@ -179,25 +243,35 @@ function patchInfo(c, comp, W, H, seg, res) {
 }
 
 /** Konturlinjer innover i klatten, koblet med broer til én lukket rute. */
-function patchRoute(pat, comp, W, seg, res, s, p, wob, nz) {
+function patchRoute(pat, comp, W, seg, res, s, p, wob, nz, local) {
   const pw = pat.bw + 2, ph = pat.bh + 2;
   const mask = new Uint8Array(pw * ph);
   for (const i of pat.cells) {
     const x = (i % W) - pat.bx + 1, y = ((i / W) | 0) - pat.by + 1;
     mask[y * pw + x] = 1;
   }
-  const d = distanceInside(mask, pw, ph);
+  // d måles i mm, eller i antall linjer innover når avstanden varierer med lyset (u = mm per enhet)
+  let d, u = 1;
+  if (local) {
+    d = new Float32Array(pw * ph);
+    for (const i of pat.cells) d[(((i / W) | 0) - pat.by + 1) * pw + (i % W) - pat.bx + 1] = res / local(i);
+    d = weightedInside(d, pw, ph);
+    u = s;
+  } else {
+    d = distanceInside(mask, pw, ph);
+    for (let i = 0; i < d.length; i++) d[i] *= res;
+  }
   let maxD = 0;
   for (let i = 0; i < d.length; i++) {
-    d[i] *= res;
     if (d[i] > maxD) maxD = d[i];
   }
   const grid = { cols: pw, rows: ph, data: d, cellMm: res, x0: seg.x0 + (pat.bx - 1) * res, y0: seg.y0 + (pat.by - 1) * res };
   // Nivåene: ytterste nær kanten (eller en halv avstand inn), så én avstand mellom hver
-  const firstLevel = p.outlineFirst ? Math.min(res * 0.6, maxD * 0.5) : Math.min(s * 0.5, maxD * 0.6);
+  const edge = res / u; // én rute, i samme enhet som d
+  const firstLevel = p.outlineFirst ? Math.min(edge * 0.6, maxD * 0.5) : Math.min((s / u) * 0.5, maxD * 0.6);
   const levels = [];
-  for (let lv = Math.max(res * 0.5, firstLevel); lv < maxD - res * 0.25; lv += s) levels.push(lv);
-  if (!levels.length) levels.push(Math.max(res * 0.5, maxD * 0.5));
+  for (let lv = Math.max(local ? 0 : edge * 0.5, firstLevel); lv < maxD - edge * 0.25; lv += s / u) levels.push(lv);
+  if (!levels.length) levels.push(local ? maxD * 0.5 : Math.max(edge * 0.5, maxD * 0.5));
   const rings = [];
   levels.forEach((lv, li) => {
     for (let pl of isolines(grid, lv)) {
@@ -245,6 +319,36 @@ function patchRoute(pat, comp, W, seg, res, s, p, wob, nz) {
   const out = [];
   walkRing(top, 0, out);
   return out;
+}
+
+/** Antall linjer innover fra kanten når hver rute har sin egen avstand (cost = linjer per rute, 0 utenfor). */
+export function weightedInside(cost, W, H) {
+  const d = new Float32Array(W * H);
+  for (let i = 0; i < d.length; i++) d[i] = cost[i] ? 1e9 : 0;
+  const D = Math.SQRT2;
+  // Masken har alltid én tom rute rundt seg, så naboene finnes
+  for (let round = 0; round < 12; round++) {
+    let changed = false;
+    const relax = (i, a, b, c, e) => {
+      const w = cost[i];
+      if (!w) return;
+      const v = Math.min(d[a] + w, d[b] + w, d[c] + w * D, d[e] + w * D);
+      if (v < d[i] - 1e-6) {
+        if (d[i] - v > 0.01) changed = true;
+        d[i] = v;
+      }
+    };
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      relax(i, i - 1, i - W, i - W - 1, i - W + 1);
+    }
+    for (let y = H - 2; y > 0; y--) for (let x = W - 2; x > 0; x--) {
+      const i = y * W + x;
+      relax(i, i + 1, i + W, i + W + 1, i + W - 1);
+    }
+    if (!changed) break;
+  }
+  return d;
 }
 
 /** Nærmeste punktpar mellom en ring og en liste ringer (punktene tynnes ut for fart). */
@@ -309,6 +413,16 @@ function patchThreads(patches, k, seg, comp, isDrawn, mode, res) {
     const i = pt.cells[pt.cells.length >> 1];
     const c = Math.min(chh - 1, Math.floor(((i / W) | 0) / f)) * cw + Math.min(cw - 1, Math.floor((i % W) / f));
     if (owner[c] < 0) owner[c] = pi;
+  });
+  // Bitte små klatter kan dele rute med en annen; de kobles rett til den som eier ruten
+  const owns = new Uint8Array(patches.length);
+  for (let c = 0; c < n; c++) if (owner[c] >= 0) owns[owner[c]] = 1;
+  const tiny = [];
+  patches.forEach((pt, pi) => {
+    if (owns[pi]) return;
+    const i = pt.cells[pt.cells.length >> 1];
+    const c = Math.min(chh - 1, Math.floor(((i / W) | 0) / f)) * cw + Math.min(cw - 1, Math.floor((i % W) / f));
+    tiny.push({ a: owner[c], b: pi, path: closestCells(patches[owner[c]], pt) });
   });
   const cost = new Float32Array(n);
   for (let c = 0; c < n; c++) {
@@ -377,7 +491,7 @@ function patchThreads(patches, k, seg, comp, isDrawn, mode, res) {
     }
     return out;
   };
-  const threads = [];
+  const threads = tiny;
   for (const e of edges) {
     const ra = find(e.a), rb = find(e.b);
     if (ra === rb) continue;
@@ -591,5 +705,3 @@ class MinHeap {
     return top;
   }
 }
-
-void TAU;

@@ -6540,4 +6540,13 @@ export const DE = [
 "Wie stark Hals, Rücken, Schwanz und Beine gebogen sind. Null ergibt eine gerade, steife Haltung.",
 "Abgerundete Knochen (%)",
 "Hohe Werte ergeben weiche, runde Formen. Zähne, Krallen und Hörner sind immer spitz.",
+"Sehr feine Details",
+"Ruhig und einfach",
+"Feine Striche aus dem Bild",
+"Nimmt Augen, Haare, Risse und Muster mit, die die Farbflecken nicht zeigen. Jeder Strich hängt mit einer kurzen Brücke an der Ebene, und die Linie läuft über den Strich zurück. # ergibt keine.",
+"Kürzester feiner Strich (mm)",
+"Längste Brücke zu einem feinen Strich (mm)",
+"Striche, die weiter entfernt liegen, werden weggelassen.",
+"Linien folgen Licht und Schatten im Fleck",
+"Die Linien liegen dichter, wo das Motiv dunkel ist, und offener, wo es hell ist, auch innerhalb derselben Farbe.",
 ];

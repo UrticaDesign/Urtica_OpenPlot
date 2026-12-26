@@ -6541,4 +6541,13 @@ export const KEYS = [
 "Hvor mye nakke, rygg, hale og bein er bøyd. Null gir en rett og stiv stilling.",
 "Avrundede knokler (%)",
 "Høye verdier gir myke, runde former. Tenner, klør og horn er alltid spisse.",
+"Svært fine detaljer",
+"Rolig og enkel",
+"Fine streker fra bildet",
+"Tar med øyne, hår, sprekker og mønster som fargeklattene ikke viser. Hver strek henger fast i laget med en kort bro, og linjen går tilbake over streken. # gir ingen.",
+"Korteste fine strek (mm)",
+"Lengste bro til en fin strek (mm)",
+"Streker som ligger lenger unna enn dette, tas ikke med.",
+"Linjene følger lys og skygge i klatten",
+"Linjene ligger tettere der motivet er mørkt og mer åpent der det er lyst, også innenfor samme farge.",
 ];

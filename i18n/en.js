@@ -6540,4 +6540,13 @@ export const EN = [
 "How much the neck, back, tail and legs are bent. Zero gives a straight, stiff pose.",
 "Rounded bones (%)",
 "High values give soft, round shapes. Teeth, claws and horns are always pointed.",
+"Very fine details",
+"Calm and simple",
+"Fine strokes from the image",
+"Brings in eyes, hair, cracks and patterns that the patches of colour do not show. Each stroke is tied to the layer with a short bridge, and the line goes back over the stroke. # gives none.",
+"Shortest fine stroke (mm)",
+"Longest bridge to a fine stroke (mm)",
+"Strokes farther away than this are left out.",
+"Lines follow light and shadow in the patch",
+"Lines are closer where the subject is dark and more open where it is light, also within the same colour.",
 ];
