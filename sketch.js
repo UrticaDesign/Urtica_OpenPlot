@@ -32,6 +32,8 @@ import { compactPreset, expandPreset, encodeCode, decodeCode, chunkCode } from '
 import { installColorWheel } from './core/colorWheel.js';
 import { parseEdits as parseThreadEdits, formatEdit as formatThreadEdit } from './generators/connectedSketch.js';
 import { canvasToPng } from './core/pngDpi.js';
+import { variantSlug } from './core/moduleName.js';
+import { moduleNamesFor, modulesInFilename } from './generators/moduleIndex.js';
 import { designHash, peekVersion, registerVersion, listVersions, removeVersion, listDesigns, versionLabel } from './core/designVersions.js';
 import qrcode from './vendor/qrcode.mjs';
 import { FEEDBACK_EMAIL, PUBLIC_URL } from './feedback.config.js';
@@ -1390,7 +1392,12 @@ function buildGlobalPanel() {
       const prev = document.createElement('p');
       prev.id = 'filename-preview';
       prev.className = 'filename-preview';
-      det.insertBefore(explainBox(help), rs);
+      const mod = document.createElement('p');
+      mod.className = 'muted';
+      mod.textContent = 'Algoritmen er alltid med i filnavnet, og arten eller typen når den er valgt. Blir navnet langt, forkortes alt annet først. Lim inn et filnavn i «Søk etter algoritme» for å finne algoritmen igjen.';
+      const text = document.createElement('div');
+      text.append(mod, help);
+      det.insertBefore(explainBox(text), rs);
       det.insertBefore(prev, rs);
       det.addEventListener('toggle', updateFilenamePreview);
     }
@@ -2438,6 +2445,8 @@ function fillGeneratorOptions(filter = '') {
   const sel = document.getElementById('generator-select');
   sel.innerHTML = '';
   const q = fold(filter.trim());
+  // Et helt filnavn eller en forkortelse fra et filnavn finner delmodulen, uansett språk
+  const fromFile = q ? modulesInFilename(filter) : new Set();
   const byGroup = new Map(GROUPS.map(([name]) => [name, []]));
   const order = new Map(GROUPS.flatMap(([, ids]) => ids).map((id, i) => [id, i]));
   const gens = [...GENERATORS].sort((a, b) => (order.get(a.meta.id) ?? 999) - (order.get(b.meta.id) ?? 999));
@@ -2446,9 +2455,9 @@ function fillGeneratorOptions(filter = '') {
   for (const g of gens) {
     const group = groupOf(g.meta);
     // Tema (nivå 1): bare gruppene i valgt tema, men den valgte algoritmen står alltid i listen
-    if (themeGroups && !themeGroups.has(group) && g.meta.id !== state.generatorId) continue;
+    if (themeGroups && !themeGroups.has(group) && !fromFile.has(g.meta.id) && g.meta.id !== state.generatorId) continue;
     const hay = fold(`${g.meta.name} ${tr(g.meta.name)} ${DESCRIPTIONS[g.meta.id] || ''} ${tr(DESCRIPTIONS[g.meta.id] || '')} ${group} ${tr(group)} ${g.meta.id}`);
-    const match = !q || q.split(/\s+/).every((w) => hay.includes(w));
+    const match = !q || fromFile.has(g.meta.id) || q.split(/\s+/).every((w) => hay.includes(w));
     if (!match && g.meta.id !== state.generatorId) continue;
     if (!byGroup.has(group)) byGroup.set(group, []);
     byGroup.get(group).push(g);
@@ -4374,11 +4383,12 @@ function exportMeta() {
 
 function filenameFields() {
   const entries = state.stack.length > 1 ? state.stack.filter((e) => e.enabled !== false) : [{ generatorId: state.generatorId }];
-  const names = entries.map((e) => tr(getGenerator(e.generatorId).meta.name));
+  const all = moduleNamesFor(getLang());
+  const names = (entries.length ? entries : [{ generatorId: state.generatorId }]).map((e) => all.get(e.generatorId) || getGenerator(e.generatorId).meta.name);
+  // Arten eller typen gjelder én delmodul, så med flere ulike i samme tegning utelates den
   const gen = currentGenerator();
-  const styleDef = gen.meta.params.find((d) => d.preset);
-  const styleVal = styleDef ? currentParams()[styleDef.key] : '';
-  const style = styleVal && styleVal !== 'custom' ? tr(styleDef.labels?.[styleVal] || styleVal) : '';
+  const single = entries.every((e) => e.generatorId === state.generatorId);
+  const style = single ? variantSlug(gen.meta, { ...defaultParams(gen), ...currentParams() }, tr) : '';
   const used = result?.layers ? result.layers.filter((l) => l.polylines?.length).length : 0;
   const g = state.globals;
   return {

@@ -4896,5 +4896,6 @@ export const EN = [
 "Explanation",
 "About the algorithm",
 "Smallest edge piece when a shape is chosen (% of a whole piece)",
-"If you choose a shape in “Shape”, the edge of the shape becomes the edge of the puzzle. Bits smaller than this are joined to the piece next to them."
+"If you choose a shape in “Shape”, the edge of the shape becomes the edge of the puzzle. Bits smaller than this are joined to the piece next to them.",
+"The algorithm is always part of the file name, and so is the species or type when one is chosen. If the name gets long, everything else is shortened first. Paste a file name into «Search for an algorithm» to find the algorithm again."
 ];

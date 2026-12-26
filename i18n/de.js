@@ -4896,5 +4896,6 @@ export const DE = [
 "Erklärung",
 "Über den Algorithmus",
 "Kleinstes Randteil, wenn eine Form gewählt ist (% eines ganzen Teils)",
-"Wählst du eine Form unter „Form“, wird der Rand der Form zum Rand des Puzzles. Stücke, die kleiner sind, werden mit dem Nachbarteil verbunden."
+"Wählst du eine Form unter „Form“, wird der Rand der Form zum Rand des Puzzles. Stücke, die kleiner sind, werden mit dem Nachbarteil verbunden.",
+"Der Algorithmus steht immer im Dateinamen, ebenso die Art oder der Typ, wenn gewählt. Wird der Name lang, wird alles andere zuerst gekürzt. Füge einen Dateinamen in „Algorithmus suchen“ ein, um den Algorithmus wiederzufinden."
 ];
