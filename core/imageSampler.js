@@ -281,6 +281,8 @@ export function createImageSampler(sourceImage, boundsMm, settings = {}) {
         return getSobel();
       },
       dog: getDog,
+      /** Bildet slik det er, uten kontrast, hvitgrense og de andre toneinnstillingene. 'grey' | 'r' | 'g' | 'b' */
+      raw: (ch) => (ch === 'grey' ? toLuminance(image.data, W, H) : toChannel(image.data, W, H, { r: 0, g: 1, b: 2 }[ch])),
       channel: getChannel,
     },
 

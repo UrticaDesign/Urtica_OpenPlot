@@ -25,9 +25,9 @@ som tar SVG (AxiDraw, NextDraw, iDraw og vinylkuttere som Silhoette Cameo 1-5, C
 
 ## Hva programmet gjør
 
-- **97 algoritmer i 18 grupper og 5 temaer:** matematiske kurver, tegnemaskiner og pendler, geometriske mønstre og
+- **113 algoritmer i 19 grupper og 8 områder:** matematiske kurver, tegnemaskiner og pendler, geometriske mønstre og
   fliser (blant annet Schotter, Truchet, keltiske knuter og labyrinter), optiske effekter, støy og flyt,
-  vekst og naturprosesser, fysikk, 3D-former, bilde til strek (konturer, skravering, punkter, én
+  vekst og naturprosesser, naturmønstre (treverk, blader, skjell, stein, vann og mer), fysikk, 3D-former, bilde til strek (konturer, skravering, punkter, én
   sammenhengende linje, sammenhengende skisse der hver farge er én linje), kart og stjernehimmel fra ekte data (blant annet verdenskart, orienteringskart,
   sjøkart, relieffkart, elver og «by i sirkel»), fiktive verdener, pensel og maling, tekst og lyd
   (også kalender og puslespill), og en eksperimentell gruppe for andre makerspace-maskiner.
@@ -207,6 +207,16 @@ node tools/build-guide.mjs                              # PDF-ene i assets/guide
 node tools/build-sw.mjs                                 # til slutt, som ved alle endringer
 ```
 
+### Wikien
+
+Sidene i wikien lages fra `docs/guide/<språk>.md` og startsidene i `docs/wiki`. Endringer gjøres der, ikke i wikien.
+Jobben `.github/workflows/wiki.yml` legger dem ut når de er på `main`. For å se sidene før det:
+
+```bash
+mkdir ../wiki
+node tools/build-wiki.mjs ../wiki
+```
+
 ### Bygge offline-filen
 
 ```bash
@@ -217,7 +227,7 @@ ESBUILD_MODULE=node_modules/esbuild/lib/main.js node tools/build-offline.mjs
 ## English summary
 
 **Urtica OpenPlot** is a browser app that makes plot-ready SVG files for pen plotters in real
-millimetres. It has 97 algorithms in 18 groups and 5 themes (mathematical curves, drawing machines, tiles and Celtic
+millimetres. It has 113 algorithms in 19 groups and 8 areas (mathematical curves, drawing machines, tiles and Celtic
 knots, op art, flow fields, growth, 3D, image to line art (including a connected sketch where each colour is one line), maps from real data (world, orienteering, sea charts, relief, rivers, city in a circle) and star maps, calendars and jigsaw puzzles, brush and
 paint, text and sound) and shared tools for shapes, fills, stroke effects, frames, proportions and colour.
 The interface is in Norwegian, Danish and English (🌐 menu at the top).

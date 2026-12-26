@@ -36,6 +36,8 @@ Nyp med två fingrar eller använd mushjulet för att zooma. [[Hele arket]] visa
 
 Högst upp i panelen väljer du [[🌱 Enkel]] eller [[🛠 Alle innstillinger]]. Enkel visar de viktigaste inställningarna för varje algoritm och [[Plassering på arket]] med rotation, storlek och flyttning. Teckningen är densamma, och inget går förlorat när du byter.
 
+Algoritmerna i ”Natur och kultur” har också [[Kom i gang]] överst: Tryck på en utgångspunkt, så ställs alla fält in åt dig. Ändra sedan det du vill. [[🛠 Alle innstillinger]] har samma fält som [[🌱 Enkel]], och alla de andra.
+
 Längst ner i varje sektion står det hur många inställningar som är dolda. Tryck där för att visa dem utan att byta visning. Hittar du inte en inställning från bruksanvisningen, tryck där, sök efter den eller byt till [[🛠 Alle innstillinger]]. Tärningen låter dolda inställningar vara, men en ny stil kan ha egna värden för dem.
 
 Förklaringarna är stängda från start. Tryck på ”?” vid namnet på en inställning för att läsa förklaringen, och tryck igen för att stänga den. Knappen ❔ högst upp öppnar eller stänger alla på en gång. Letar du efter något särskilt, skriv det i fältet [[Søk i innstillingene]]. Sökningen hittar även inställningar som är dolda.
@@ -44,13 +46,28 @@ Förklaringarna är stängda från start. Tryck på ”?” vid namnet på en in
 
 ### Hitta rätt algoritm {#finn}
 
-Tryck på [[Velg hva du vil tegne]] och välj ett område: [[Spiraler, kurver og 3D]], [[Geometriske mønstre]], [[Organiske mønstre]], [[Foto til tegning]], [[Kart og landskap]], [[Pensel og maling]] eller [[Tekst, kalender og lyd]]. Då visas algoritmerna i området med en bild av varje. Knapparna överst visar bara en grupp i taget. Sökningen hittar algoritmer efter namn eller efter vad de gör. Favoriterna och de senast använda ligger under områdena. Knappen [[🏠 Hovedside]] ovanför teckningen tar dig alltid tillbaka till översikten. [Alla algoritmer](#alle) visas med exempelbilder längst bak i bruksanvisningen.
+Tryck på [[Velg hva du vil tegne]] och välj ett område: [[Spiraler, kurver og 3D]], [[Geometriske mønstre]], [[Organiske mønstre]], [[Natur og kultur]], [[Foto til tegning]], [[Kart og landskap]], [[Pensel og maling]] eller [[Tekst, kalender og lyd]]. Då visas algoritmerna i området med en bild av varje. Knapparna överst visar bara en grupp i taget. Sökningen hittar algoritmer efter namn eller efter vad de gör. Favoriterna och de senast använda ligger under områdena. Knappen [[🏠 Hovedside]] ovanför teckningen tar dig alltid tillbaka till översikten. [Alla algoritmer](#alle) visas samlat, med exempelbilder.
 
 | Du vill ha | Prova |
 |---|---|
 | En lugn, matematisk figur | [[gen:mathCurves]], [[gen:harmonograph]], [[gen:spirograph]] |
 | Ett mönster som fyller arket | [[gen:truchet]], [[gen:celticKnot]], [[gen:voronoi]] |
 | Något organiskt | [[gen:flowField]], [[gen:differentialGrowth]], [[gen:phyllotaxis]] |
+| Årsringar i en trädstam eller en planka | [[gen:wood]] |
+| Årsringarna i en stock eller planka du har fotograferat | [[gen:wood]] |
+| Ett träd efter art, eller ett träd fotograferat mot himlen | [[gen:treeCrown]] |
+| Ett spindelnät, med eller utan dagg | [[gen:spiderWeb]] |
+| Ett blad med alla nerver | [[gen:leafVeins]] |
+| Torra växter, flockar och frökapslar | [[gen:seedHeads]] |
+| Skivor av lök och rödkål | [[gen:bulbCut]] |
+| Kottar med spiraler | [[gen:cones]] |
+| Sprickor i lera, is och rimfrost | [[gen:cracks]] |
+| Gatsten i bågar och solfjädrar | [[gen:cobbles]] |
+| Sten: gnejs, marmor och granit | [[gen:stone]] |
+| Ringar, vågor och spegling i vatten | [[gen:water]] |
+| Gångar efter barkborrar | [[gen:beetleTracks]] |
+| Lav på sten | [[gen:lichen]] |
+| Musslor, snäckor och nautilus | [[gen:shells]] |
 | Ett foto som teckning | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | En karta över en plats du känner till | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Text, brev eller kort | [[gen:textFrame]] |
@@ -90,6 +107,22 @@ Varje lager får ett eget lagernummer i filen och kan plottas med en egen penna.
 
 - **[[gen:celticKnot]]:** Välj en [[Stil]] först. Tryck på [[✂ Endre knuten]] under teckningen, och tryck på en korsning för att göra den till en vändning. Tryck en gång till för att ångra.
 - **[[gen:spaceFilling]]:** Börja med få nivåer. Varje nivå gör linjen mycket längre.
+- **[[gen:wood]]:** Välj [[Treslag]] och [[Detaljgrad]] först. Med [[Kreativt: fyll valgte deler med mønster]] kan du till exempel fylla bara kärnveden. Öka [[Minste avstand mellom linjene (mm)]] om bläcket flyter ihop. Med [[Snitt]] väljer du ändträ eller planka. I en planka styr [[Lengde på buene]] och [[Avstand fra margen]] katedralmönstret, och årsringarna böjer sig runt kvistarna. [[Stående årringer (skåret gjennom margen)]] ger raka linjer, och i ek och bok syns speglar. Under [[Tørkesprekker]] kan du låta årsringarna brytas, och [[Etikett med latinsk navn og antall årringer]] skriver namnet längst ned på arket.
+- **[[gen:wood]] från foto:** Välj [[Leses fra et foto]] under [[Årringene kommer fra]] och ladda upp ett foto av ändträ, taget rakt uppifrån i jämnt ljus. Programmet hittar märgen, barken och årsringarna och skriver hur tydliga de är. Sitter märgen fel trycker du på [[◎ Marg]] på ritningen och trycker mitt i den. Med [[◌ Bark]] sätter du punkter precis innanför barken. Dra i [[Foto / tegning]] för att se bilden mot ritningen. Välj blå kanal under [[Les årringene i]] om de är svaga. Visar bilden en planka väljer du det under [[Bildet viser]]. Då följs årsringarna längs fibrerna, även runt kvistar. Med [[Jevne linjer langs fibrene]] blir även svaga träslag fina. Under [[Tegningen viser]] väljer du om bara fotot ska ritas eller om träet ska fortsätta i en fiktiv del. Den fiktiva delen använder årsringarnas bredder från fotot och ligger i egna lager. Dra i [[Fra virkelighet til fantasi (%)]] för att göra den vildare.
+- **[[gen:treeCrown]]:** Välj [[Art]], så växer det fram ett träd med artens kronform och grenar. [[Variant av trærne]] ger ett nytt träd av samma art, och [[Fra virkelighet til fantasi (%)]] ger krullar, kanter eller en stam som skruvar sig. Med [[Legg til]] får trädet blad, rötter eller ringar i ett eget lager. Välj [[Leses fra et foto]] under [[Treet kommer fra]] för att använda din egen bild av ett träd mot ljus himmel. [[Tegn treet som]] grenverk ger ett streck per gren och kontur på stammen och passar träd utan blad. Siluett ger en sluten kontur med ljusöppningar och passar träd med blad och skärmaskin. Fyll siluetten med [[Fyll i treet]]. [[Detaljnivå]] går från bara huvudformen till alla kvistar. Under [[Tegningen viser]] kan kvistarna växa vidare, eller så kan trädet få blad, rötter eller ringar i egna lager.
+- **[[gen:spiderWeb]]:** Välj [[Art]], så ritas nätet som den spindeln bygger det. [[Duggdråper]] lägger dagg på trådarna i ett eget lager, och [[Vind og slitasje]] gör hål. [[Fra virkelighet til fantasi (%)]] gör om nätet till bågar, blomma, stjärna eller virvel. Med [[Nettet kommer fra]] ett foto läses ekrar, fångsttråd och droppar från din egen bild. Ta den rakt framifrån mot mörk bakgrund.
+- **[[gen:leafVeins]]:** [[Detaljnivå]] bestämmer om bara huvudnerven ritas, eller även sidonerverna, tvärnerverna och det fina nätet. Flera blad kan ligga i rader, utspridda, i en krans eller på en kvist. Med [[Bladet kommer fra]] ett foto läses nerverna i ditt eget blad. Håll bladet mot ljuset när du tar bilden. Ormbunkar väljs under [[Art]]. [[Hvor utrullet bregna er (%)]] rullar ihop spetsen som hos en ung ormbunke, och [[Vis undersiden med sporehoper]] ritar sporerna i ett eget lager. [[Naturlige ulikheter (%)]] gör varje blad till en egen individ, och [[Gnag og hull (%)]] ger slitna blad. Med [[Fra virkelighet til fantasi (%)]] väljer du också [[Fantasien går mot]]: rullar, taggar, krusningar eller djupa flikar.
+- **[[gen:seedHeads]]:** Välj [[Art]] och [[Antall planter]], och låt [[Vind]] böja dem. Stjälkarna är enkla streck, medan frön och kapslar är slutna former som kan fyllas. [[Når noe går foran noe annet]] avgör om det som är bakom döljs eller visas. [[Dråper]] lägger dagg eller rimfrost på ändarna. Egna foton fungerar bäst mot ljus himmel eller snö.
+- **[[gen:bulbCut]]:** Välj [[Snitt]]: rödkål, lök eller purjolök, delad på längden eller tvären. [[Folder (%)]] styr hur mycket bladen veckar sig, och [[Vekstpunkter i løken]] ger flera skott med ringar runt vart och ett. Flyter bläcket ihop ökar du [[Minste avstand mellom linjene (mm)]]. Med [[Snittet kommer fra]] ett foto läses lagren i ditt eget snitt. Torka av fukten och ta bilden rakt ovanifrån.
+- **[[gen:cones]]:** Välj [[Art]] och dra i [[Hvor åpen kongla er (%)]]. Med 90° i [[Se kongla fra (0° = siden, 90° = stilken)]] ser du fjällen som en rosett. [[Naturlige ulikheter (%)]] gör fjällen olika, och under ”Kottens form” kan kotten böjas, öppna sig snett och tappa fjäll. [[Fantasien går mot]] ger rullar, kronblad, taggar eller en vriden kotte. [[Tegn spiralene]] visar spiralerna som korsar varandra, till exempel 8 åt ena hållet och 13 åt andra. [[Fyll i skjellene]] kan fylla varannan spiral. Egna foton fungerar bäst med en kotte mot lugn bakgrund.
+- **[[gen:cracks]]:** Under [[Slags]] väljer du torr lera, is eller rimfrost på fönster. [[Ganger leira har vært våt og tørr]] ändrar korsningarna: räta vinklar första gången, sexkanter efter fler omgångar. Sätts [[Bredde på sprekkene (mm)]] till 0 ritas varje spricka som ett streck. Med [[Sprekkene kommer fra]] ett foto kan du välja om sprickorna ritas som streck eller flagorna som slutna former.
+- **[[gen:cobbles]]:** Välj [[Leggemønster]] och [[Bredde på steinene (mm)]]. [[Slitte hjørner (%)]] gör stenarna gamla, och [[Gress i fugene (%)]] ger små tuvor i ett eget lager. Dra i [[Fra virkelighet til fantasi (%)]] för att låta stenarna lösas upp mot toppen. Egna foton tas rakt ovanifrån i lågt ljus från sidan.
+- **[[gen:stone]]:** Under [[Slags stein]] väljer du gnejs, kvartsådror, berghäll, marmor, granit eller rullsten. I gnejs styr [[Folder (%)]] hur mycket lagren böjer sig, och [[Antall øyne av feltspat]] lägger in stora kristaller. Med [[Fyll]] får de mörka lagren ton. I egna foton av bandad sten läses gränserna mellan ljust och mörkt; för marmor väljer du ådror under [[Tegn det som er lest, som]].
+- **[[gen:water]]:** Under [[Vannet viser]] väljer du ringar efter droppar, krusningar, spegling eller ljusmönster på botten. Där ringar möts läggs vågorna ihop. I speglingen gör [[Uro i vannet (%)]] stammarna mer upplösta. Med [[Fyll]] skrafferas vågtopparna. Egna foton fungerar bäst när vattnet har tydliga ljusa och mörka fält.
+- **[[gen:beetleTracks]]:** Välj [[Slags barkbille]]. Varje art har sitt eget mönster: stjärna, promenadkäpp, mås eller solfjäder. [[Lengde på larvegangene (%)]] och [[Antall larver (%)]] gör mönstret tätare. Med nivå 4 ritas även fibrerna i veden, i ett eget lager. Egna foton tas rakt mot barken i lågt ljus från sidan.
+- **[[gen:lichen]]:** Under [[Slags lav]] väljer du kartlav, ringlav eller bladlav. [[Hvor mye av steinen som er dekket (%)]] avgör om fläckarna växer ihop till en karta. [[Bredde på den svarte kanten (mm)]] gör gränserna tjockare. Slutna fläckar kan fyllas med [[Fyll]].
+- **[[gen:shells]]:** Välj [[Slags skjell]], eller olika skal på samma ark. [[Alder (%)]], [[Bredde (%)]] och [[Slitt av havet (%)]] ger naturliga skillnader, och [[Slags fantasi]] ger taggar, lösa spiraler och krusiga kanter. Med [[Skyggelegging]] kan du dra ljuskällan dit du vill: tryck på ”☀ Ljus” på teckningen. [[Plassering]] lägger dem på rad eller utspridda som på en strand. [[Antall vekstlinjer]] ger ljus eller mörk ton. Egna foton fungerar bäst med ett skal mot lugn bakgrund.
+- **Ljus och skugga i naturmönstren:** Tryck på ”☀ Ljus” på teckningen och dra solen dit ljuset ska komma ifrån. Nära mitten står ljuset högt, och längs cirkeln är det lågt. Skuggan får ett eget lager. Den fungerar för musslor och snäckor, kottar, vinterståndare, lök och kål, gatsten, rullsten, torr lera, barkborrespår, lav, blad, träd, ringar och krusningar i vatten, och för egna foton av de flesta av dem.
 - **[[gen:harmonograph]]:** Små ändringar i stämningen ger helt nya figurer.
 - **[[gen:landscape]] och de andra påhittade världarna:** Byt seed tills du gillar platsen. Justera sedan detaljerna.
 - **[[gen:physarum]] och [[gen:reactionDiffusion]]:** Tar tid att beräkna. Hitta uttrycket med låg detalj, och öka detaljen till sist.
@@ -146,6 +179,25 @@ Ett skarpt foto med jämn bakgrund ger bäst resultat. Plotta ljusa färger för
 - **Ton:** Mörka områden får många streck. Är teckningen för mörk, öka [[Hvitpunkt: så mye av det lyseste blir helt hvitt|short]]. Är den för blek, öka [[Svartpunkt: så mye av det mørkeste blir helt mørkt|short]].
 - **Kontroll:** [[Vis bildet under (kun skjerm)]] visar fotot svagt under strecken. Det kommer inte med i filen.
 - **Invertering** ger vita streck på svart papper. Använd då en vit gelpenna eller någon annan täckande penna.
+
+### Räta upp ett snett foto {#rettopp}
+
+Är fotot taget snett, tryck på [[📐 Rett opp bildet …]] under bilden. Punkterna sätts på fotot, och resultatet visas bredvid.
+
+1. Välj [[Hva skal rettes opp?]]. [[Skjev flate: sett fire hjørner]] passar för boksidor, ramar och golv. [[Rund ting sett fra siden: sett en oval]] passar för fat, mynt och skålgropar.
+2. Dra punkterna på plats. En lupp visar stället under fingret. Piltangenterna flyttar den valda punkten lite i taget.
+3. Tryck på [[Bruk bildet]]. Alla bildalgoritmer använder nu den uppriktade bilden. [[Hent originalbildet]] går tillbaka.
+
+Höjd och bredd räknas ut från perspektivet. Är bilden beskuren kan förhållandet bli lite fel. Rätta det då med [[Høyde i forhold til bredde (%)]] under [[🛠 Alle innstillinger]].
+
+Där finns också:
+
+- [[Buet flate: sett ni punkter]] för en berghäll eller en vägg som buktar lite.
+- [[Vase eller søyle: brett ut mønsteret]] gör mönstret runt en vas platt.
+- [[Kanten brettet ut til en rett frise]] gör kanten på ett fat till en rak bård. [[Rett bord: legg den i en ring]] gör tvärtom.
+- [[Dybde på skålen (°)]] och [[Sett midten for seg]] ger riktigare form på djupa skålar och närbilder.
+
+Varje sätt har en testbild, så att det kan provas utan eget foto. Räta upp bilden innan du använder suddgummi eller pensel, för de börjar om.
 
 ### Ta bort något från bilden {#viskelaer}
 
@@ -389,6 +441,10 @@ Mönster med egen fyllning fungerar på samma sätt, till exempel [[gen:truchet]
 - **Märken:** Samma sektion har skärmärken, vikmärken, hål för ringpärm, klipplinje och en QR-kod med inställningarna. Prova att skanna QR-koden innan du plottar mycket.
 - **Signatur:** Slå på [[Skriv signatur i margen]] under [[Signatur]]. `{år}`, `{dato}` och `{seed}` fylls i. Du kan också ladda upp din egen namnteckning som SVG.
 - **Flera kopior:** [[Flere kopier på arket]] fördelar teckningen i rader och kolumner, till exempel för kort. Varje kopia kan vara likadan eller en ny variant. Klippmärkena ligger på ett eget lager.
+- **Serie på ett ark:** [[Serie: hver kopi viser]] i [[Flere kopier på arket]] gör en ruta för varje steg: mer och mer fantasi, nya arter, nya varianter eller nya detaljnivåer. Stegets namn står under varje teckning, i ett eget lager.
+- **Harmonisera teckningen:** [[Harmonisering]] i [[Harmoniske proporsjoner]] ger mjukare kurvor, jämnare tyngd och tydliga huvudlinjer. Slå på [[Vis den rå tegningen bak (bare på skjermen)]] för att jämföra. Med [[Rå tegning, uendret]] är allt som förut.
+- **Plattor:** [[Lag en flis]] i [[Flere kopier på arket]] gör mönstret till en platta som kan upprepas utan att skarven syns. Välj antal i [[Fliser i bredden]]: en för att använda plattan i ett annat program, fler för att se dem tillsammans.
+- **Tjocka och tunna streck:** [[Tykkelsen langs streken]] i [[Streker: forstyrrelser, hjørner og noder]] kan ge tjocka huvudlinjer och tunna småstreck, eller ett streck som varierar som om det är ritat för hand. Ställ in [[Strektykkelse (mm, 0 = pennens egen)]] först.
 - **Utställning:** [[Utstilling og vegg]] under [[Papir & layout]] ger passepartout, optisk mitt och flera paneler på samma ark.
 
 ## Pensel och färg {#maling}

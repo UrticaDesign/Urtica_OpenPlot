@@ -685,6 +685,13 @@ body.searching .level-more { display: none; }
 .compare-pane p { margin: 0; }
 .compare-foot { display: flex; gap: 16px; margin-top: 10px; }
 #btn-compare.on { outline: 2px solid var(--accent, #1c7ed6); }
+#photofix-src { width: 100%; touch-action: none; cursor: grab; border: 1px solid var(--line); border-radius: 4px; }
+#photofix-out { max-width: 100%; max-height: 48vh; margin: 0 auto; background: #fff; border: 1px solid var(--line); border-radius: 4px; }
+.photofix-tools button.link { border: 0; background: none; }
+#photofix-modal .compare-foot { position: sticky; bottom: -12px; background: var(--panel, #fff); padding: 8px 0 10px; margin-bottom: -10px; }
+.photofix-tools { margin: 10px 0; flex-wrap: wrap; }
+#btn-photofix { width: 100%; margin: 6px 0 4px; }
+@media (max-width: 640px) { #photofix-out { max-height: 28vh; } }
 @media (max-width: 640px) { .compare-panes { grid-template-columns: 1fr; } .compare-pane img { max-height: 40vh; } }
 
 /* Seed: liten og diskret, under lagene */
@@ -993,6 +1000,19 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .version-list img { width: 36px; height: 36px; object-fit: contain; background: #fff; border: 1px solid var(--track, #ddd); border-radius: 3px; }
 .version-list span { flex: 1; }
 .design-name-label { display: block; font-weight: 600; margin-bottom: 3px; }
+/* Lyskilden for skyggelegging */
+#stage-tools .light-tools { display: none; }
+#stage-tools.has-light .light-tools { display: flex; }
+#stage-tools:not([data-tool='light']) .light-tools .done, #stage-tools:not([data-tool='light']) #light-info { display: none; }
+#stage-tools[data-tool='light'] .line-tools .line-done { display: none; }
+/* Årringer fra foto: marg, bark og før/etter */
+#stage-tools .wood-tools { display: none; }
+#stage-tools.has-wood .wood-tools { display: flex; }
+#stage-tools.has-plank .wood-tools button { display: none; }
+#stage-tools .wood-tools #wood-info:empty { display: none; }
+#stage-tools .wood-tools #wood-info { max-width: 30em; font-size: 12px; }
+.wood-box .wood-found { margin: 0 0 4px; font-weight: 600; }
+.wood-box .hint.warn { color: #b3261e; }
 /* Sammenhengende skisse: trådene mellom klattene */
 #stage-tools .thread-tools { display: none; }
 #stage-tools.has-threads .thread-tools { display: flex; }
