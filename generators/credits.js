@@ -102,6 +102,10 @@ export const ALGO_CREDITS = {
     ['Angus Jackson i MarLIN: Littorina littorea (strandsnegl, 5–6 omganger og spiss topp)', 'https://www.marlin.ac.uk/species/detail/1328'],
     ['Cybele Tamulonis i Science Friday: nautilskall og det gylne snitt. Fakta: målte skall passer ikke med det gylne snitt.', 'https://www.sciencefriday.com/educational-resources/nautilus-shell-golden-ratio/'],
   ],
+  suminagashi: [
+    ['The Metropolitan Museum of Art: «Playing with Paper». Fakta: to pensler, én med blekk og én med såpeløsning, berører vannet etter tur, så ringene skyver hverandre utover.', 'https://www.metmuseum.org/perspectives/playing-with-paper'],
+    ['Aubrey Jaffer: «Dropping Paint» (matematikken for hvordan en dråpe skyver det som ligger rundt; koden er skrevet på nytt)', 'https://people.csail.mit.edu/jaffer/Marbling/Dropping-Paint'],
+  ],
   cones: [
     ['Veronika Fierz: «Aberrant phyllotactic patterns in cones of some conifers: a quantitative study» (Acta Societatis Botanicorum Poloniae, 2015). Fakta: 8 og 13 spiraler hos svartfuru, 5 og 8 hos lerk.', 'https://agro.icm.edu.pl/agro/element/bwmeta1.element.agro-4d7b7f2a-dafe-4381-afd5-b51fc33de3f4/c/4689-11788-1-PB_261_265.pdf'],
     ['Dawson, Vincent og Rocca: «How pine cones open» (Nature, 1997). Fakta: skjellene åpner seg i tørt vær og lukker seg når det er fuktig.', 'https://link.springer.com/article/10.1038/37745'],

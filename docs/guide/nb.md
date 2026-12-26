@@ -68,6 +68,7 @@ Temaknappene [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]], [[
 | Ganger etter barkbiller | [[gen:beetleTracks]] |
 | Lav på stein | [[gen:lichen]] |
 | Skjell, snegler og nautil | [[gen:shells]] |
+| Blekk på vann i ringer, som suminagashi | [[gen:suminagashi]] |
 | Et foto som tegning | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | Et kart over et sted du kjenner | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Tekst, brev eller kort | [[gen:textFrame]] |
@@ -122,6 +123,7 @@ Hvert lag får sitt eget lagnummer i filen og kan plottes med sin egen penn. Med
 - **[[gen:beetleTracks]]:** Velg [[Slags barkbille]]. Hver art har sitt eget mønster: stjerne, spaserstokk, måke eller vifte. [[Lengde på larvegangene (%)]] og [[Antall larver (%)]] gjør mønsteret tettere. Med nivå 4 tegnes også fibrene i veden, i et eget lag. Egne foto tas rett mot barken i lavt lys fra siden.
 - **[[gen:lichen]]:** Under [[Slags lav]] velger du kartlav, ringlav eller bladlav. [[Hvor mye av steinen som er dekket (%)]] bestemmer om flekkene vokser sammen til et kart. [[Bredde på den svarte kanten (mm)]] gjør grensene tykkere. Lukkede flekker kan fylles med [[Fyll]].
 - **[[gen:shells]]:** Velg [[Slags skjell]], eller ulike skjell på samme ark. [[Plassering]] legger dem på rekke eller strødd utover som på en strand. [[Antall vekstlinjer]] gir lys eller mørk tone. Egne foto virker best med ett skjell mot rolig bakgrunn.
+- **[[gen:suminagashi]]:** Velg hvor mange [[Steder det dryppes blekk]] og [[Blekkringer på hvert sted]]. [[Pust over vannet (%)]] bøyer ringene, og [[Drag gjennom ringene]] trekker dem ut som med et hårstrå eller en vifte. Ringene krysser aldri hverandre. Velg foto under [[Ringene viser]], så blir det flere streker der bildet er mørkt.
 - **[[gen:harmonograph]]:** Små endringer i avstemmingen gir helt nye figurer.
 - **[[gen:landscape]] og de andre fiktive verdenene:** Bytt seed til du liker stedet. Etterpå justerer du detaljene.
 - **[[gen:physarum]] og [[gen:reactionDiffusion]]:** Regner lenge. Finn uttrykket med lite detalj, og øk detaljen til slutt.

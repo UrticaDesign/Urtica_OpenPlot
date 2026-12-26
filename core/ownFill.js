@@ -79,6 +79,7 @@ export const OWN_FILLS = {
   beetleTracks: plain('trackFill', 'trackFillSpacingMm', 'trackFillAngleDeg'),
   lichen: plain('lichenFill', 'lichenFillSpacingMm', 'lichenFillAngleDeg'),
   shells: plain('shellFill', 'shellFillSpacingMm', 'shellFillAngleDeg'),
+  suminagashi: plain('inkFill', 'inkFillSpacingMm', 'inkFillAngleDeg', { avail: (p) => p.source !== 'motif' }),
   cones: plain('coneFill', 'coneFillSpacingMm', 'coneFillAngleDeg'),
   seedHeads: plain('seedFill', 'seedFillSpacingMm', 'seedFillAngleDeg'),
   wood: {
