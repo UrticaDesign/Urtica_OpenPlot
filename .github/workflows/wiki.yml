@@ -1,0 +1,37 @@
+# Lager wikien på nytt fra brukerveiledningen når den endres på main (se tools/build-wiki.mjs).
+name: Wiki
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/wiki.yml
+      - docs/**
+      - i18n/**
+      - generators/**
+      - core/i18n.js
+      - tools/build-guide.mjs
+      - tools/build-wiki.mjs
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: wiki
+jobs:
+  wiki:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: .wiki
+      - run: node tools/build-wiki.mjs .wiki
+      - name: Legg ut
+        working-directory: .wiki
+        run: |
+          git add -A
+          if git diff --cached --quiet; then echo "Ingen endringer"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Wiki fra veiledningen (${GITHUB_SHA::7})"
+          git push
