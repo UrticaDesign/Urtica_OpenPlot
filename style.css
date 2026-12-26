@@ -725,6 +725,7 @@ body.searching #global-params .param-heading, body.searching #gen-params .param-
 .fav-star.on { color: #e0a800; }
 .fav-section summary { color: #b88600; }
 .ui-level .help-toggle { flex: 0 0 auto; width: 38px; padding: 0; }
+.ui-level .help-toggle[aria-pressed="false"] { background: var(--head-blue); border-color: var(--head-blue); } /* det hvite tegnet er usynlig på grått */
 
 /* Beskjed på tegneflaten når kartdata mangler (GPX-spor, gatedata) */
 .stage-notice {
