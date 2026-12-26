@@ -4,9 +4,13 @@ import assert from 'node:assert/strict';
 import { darkness, lightFrom } from '../core/light.js';
 import { createNoise } from '../core/noise.js';
 import { createRng } from '../core/prng.js';
+import { runPipeline } from '../core/pipeline.js';
+import { relief } from '../core/relief.js';
+import { defaultGlobals } from '../core/settings.js';
 import { shadeLines } from '../core/shade.js';
 import { SHELL_FANTASIES, SHELL_KINDS, SHELL_VIEWS, shell } from '../core/shells.js';
 import { makeScene, turner } from '../core/surface3d.js';
+import { GENERATORS, defaultParams } from '../generators/index.js';
 
 const length = (list) => list.reduce((s, pl) => s + pl.slice(1).reduce((m, q, i) => m + Math.hypot(q[0] - pl[i][0], q[1] - pl[i][1]), 0), 0);
 const R = 40;
@@ -44,8 +48,39 @@ test('skyggen ligger på siden bort fra lyset, i alle strekmåter', () => {
 
 test('mer styrke gir mer skygge, og kastet skygge faller på arket bak legemet', () => {
   assert.ok(length(shadeLines({ ...p, shadePct: 140 }, [ball])) > length(shadeLines({ ...p, shadePct: 60 }, [ball])) * 1.3);
-  const cast = shadeLines({ ...p, castShadow: true }, [ball]).filter((pl) => pl.every(([x, y]) => Math.hypot(x - 100, y - 100) > R - 1));
+  const cast = shadeLines({ ...p, castShadow: true }, [ball]).filter((pl) => pl.some(([x, y]) => Math.hypot(x - 100, y - 100) > R + 2));
   assert.ok(cast.length > 10 && cast.flat().every(([x]) => x > 85));
+});
+
+test('alle naturmønstre med lys: av som standard, og skyggen følger lyset, holder seg på arket og får eget lag', () => {
+  const on = GENERATORS.filter((g) => g.meta.params.some((d) => d.key === 'lightHeightDeg'));
+  assert.ok(on.length >= 12, on.map((g) => g.meta.id).join());
+  const extra = { stone: { kind: 'pebbles' } };
+  for (const g of on) {
+    const base = { ...defaultParams(g), detail: '1', ...extra[g.meta.id] };
+    const draw = (o) => runPipeline({ generator: g, params: { ...base, ...o }, globals: defaultGlobals() });
+    const light = (r) => r.layers.find((l) => l.name === 'Lys og skygge')?.polylines ?? [];
+    assert.equal(base.shade, 'none');
+    assert.equal(light(draw({})).length, 0, g.meta.id);
+    const [a, b] = [draw({ shade: 'form' }), draw({ shade: 'form', lightDeg: 135 })];
+    assert.ok(light(a).length > 5, `${g.meta.id}: ${light(a).length}`);
+    assert.notDeepEqual(light(a), light(b), g.meta.id);
+    const { x, y, w, h } = a.paper.boundsMm;
+    assert.ok(light(a).flat().every(([u, v]) => u >= x - 0.01 && v >= y - 0.01 && u <= x + w + 0.01 && v <= y + h + 0.01), g.meta.id);
+    // Resten av tegningen er den samme (brosteinens faste skygge finnes først fra nivå 3)
+    assert.ok(draw({}).layers.length > 0 && a.layers.length > draw({}).layers.length, g.meta.id);
+  }
+});
+
+test('relieff: en form buer ut mot lyset, og en grop motsatt', () => {
+  const ring = Array.from({ length: 60 }, (_, i) => [50 + 20 * Math.cos((i / 60) * 2 * Math.PI), 50 + 20 * Math.sin((i / 60) * 2 * Math.PI)]);
+  const [up] = relief([{ rings: [ring] }]);
+  const [down] = relief([{ rings: [ring] }], { sign: -1 });
+  assert.ok(up.facing(62, 50).n[0] > 0.2 && down.facing(62, 50).n[0] < -0.2);
+  assert.equal(up.facing(75, 50), null);
+  assert.deepEqual(relief([]), []);
+  // Den fremste formen dekker den bak
+  assert.equal(relief([{ rings: [ring] }, { rings: [ring.map(([x, y]) => [x + 15, y])] }])[0].facing(60, 50).id, 1);
 });
 
 test('det som ligger bak en flate, skjules', () => {

@@ -15,6 +15,9 @@ import { roundRing } from '../core/shapes.js';
 import { tileNoise } from '../core/tiles.js';
 import { lens, ribbon } from '../core/woodDetails.js';
 import { divide } from '../core/woodFiction.js';
+import { isLit, lightFields } from '../core/light.js';
+import { relief } from '../core/relief.js';
+import { shadeLayer } from '../core/shade.js';
 
 const TAU = Math.PI * 2;
 const photo = (p) => p.source === 'photo';
@@ -82,6 +85,8 @@ export const meta = {
     { type: 'heading', label: 'Kun bilde eller fiktiv del' },
     { key: 'fiction', label: 'Tegningen viser', type: 'select', options: ['none', 'grow', 'split'], labels: { none: 'Kun bilde: bare det fotoet viser', grow: 'Fiktiv del: mønsteret fortsetter utenfor fotoet', split: 'Fiktiv del: foto og fantasi på hver sin side' }, default: 'none', showIf: photo, help: 'Det som er lest i fotoet, ligger alltid urørt i det første laget. Den fiktive delen får sine egne lag.' },
     { key: 'photoPct', label: 'Størrelse på fotoet (%)', type: 'range', min: 15, max: 100, step: 1, default: 65, showIf: surfaceGrows },
+
+    ...lightFields((p) => photo(p) || p.kind === 'mud'),
 
     { type: 'heading', label: 'Fyll' },
     { key: 'flakeFill', label: 'Fyll i flakene', type: 'select', options: ['none', ...FILL_PATTERNS], labels: { none: 'Ingen', ...FILL_LABELS }, default: 'none', showIf: (p) => photo(p) || p.kind === 'mud' },
@@ -235,7 +240,7 @@ export function generate(ctx) {
   if (drawn(p)) part = make(p, b, p.sizeMm, ctx.tile);
   else {
     const asCells = p.cellsFromPhoto === 'cells';
-    const got = readSurface(p, b, ctx.imageSampler, { kind: 'cracks', gap: p.crackMm, minSize: 2.5, cells: asCells || p.flakeFill !== 'none', progress: ctx.progress });
+    const got = readSurface(p, b, ctx.imageSampler, { kind: 'cracks', gap: p.crackMm, minSize: 2.5, cells: asCells || isLit(p) || p.flakeFill !== 'none', progress: ctx.progress });
     info = got.info;
     const lists = asCells ? [got.cells, [], []] : [[...got.rims, ...got.main], got.side, got.fine];
     const all = (box) => {
@@ -261,6 +266,8 @@ export function generate(ctx) {
     { layerIndex: 2, name: 'Fine detaljer', color: '#7f93a6', polylines: clip(part.extra) },
     { layerIndex: 3, name: 'Fyll', color: '#b98a5a', polylines: clip(fills) },
     { layerIndex: 4, name: 'Fiktiv del', color: '#1f6f8b', polylines: clip(fiction) },
+    // Tørre flak bretter kantene opp, så de er groper
+    ...shadeLayer(p, () => (drawn(p) && p.kind !== 'mud' ? [] : relief(part.rings.map((ring) => ({ rings: [ring] })), { sign: -1, round: p.sizeMm * 0.3 })), { layerIndex: 5, seed, clip }),
   ];
   if (!p.partLayers) return [{ ...layers[0], polylines: layers.flatMap((l) => l.polylines) }, ...own.guides];
   return [...layers.filter((l) => l.photo || l.polylines.length), ...own.guides];

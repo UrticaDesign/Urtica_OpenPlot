@@ -9,6 +9,8 @@ import { surfaceGrows } from '../core/photoSurface.js';
 import { simplify } from '../core/polyline.js';
 import { createRng } from '../core/prng.js';
 import { cutAway } from '../core/woodDetails.js';
+import { isLit, lightFields } from '../core/light.js';
+import { relief } from '../core/relief.js';
 
 const LABELS = {
   spruce: 'Stor granbarkbille: to eller tre loddrette ganger',
@@ -24,6 +26,7 @@ export const meta = {
   id: 'beetleTracks',
   name: 'Barkbillespor',
   category: 'Natur og kultur',
+  maxLayers: 7, // også «Lys og skygge»
   seedless: true, // «Variant av sporene» bestemmer i stedet
   usesImage: isPhoto,
   wholeSheet: surfaceGrows,
@@ -62,6 +65,7 @@ export const meta = {
     { key: 'airPct', label: 'Luft mellom gangsystemene (%)', type: 'range', min: 0, max: 60, step: 1, default: 8, showIf: (p) => isShaped(p) && p.count > 1 },
 
     ...photoFields({ heading: 'Lese sporene i fotoet', grow: 'Fiktiv del: nye ganger utenfor fotoet' }),
+    ...lightFields((p) => isPhoto(p) || p.trackStyle === 'outline'),
     ...fillFields('trackFill', { when: (p) => isPhoto(p) || p.trackStyle === 'outline' }),
   ],
 };
@@ -111,10 +115,10 @@ function make(p, b, { alone }) {
       }
     }
   }
-  return { mothers: out.mothers, larvae: out.larvae, small: [...out.pupae, ...out.holes], fibres: single ? fibres : cutAway(fibres, out.rings.map((ring) => ({ ring })), 1.5), cells: out.rings.map((r) => [r]) };
+  return { mothers: out.mothers, larvae: out.larvae, small: [...out.pupae, ...out.holes], fibres: single ? fibres : cutAway(fibres, out.rings.map((ring) => ({ ring })), 1.5), cells: out.rings.map((r) => [r]), solids: isLit(p) && !single ? relief(out.rings.map((r) => ({ rings: [r] })), { sign: -1 }) : [] };
 }
 
 export const generate = naturePattern({
   parts: [['mothers', 'Morganger'], ['larvae', 'Larveganger', '#8a5a34'], ['small', 'Hull og kammer', '#5a4636'], ['fibres', 'Fibrer i veden', '#c0a27c']],
-  make, kind: 'beetle', fillKey: 'trackFill', seedKey: 'trackVariation',
+  make, kind: 'beetle', photoRelief: { sign: -1 }, fillKey: 'trackFill', seedKey: 'trackVariation',
 });

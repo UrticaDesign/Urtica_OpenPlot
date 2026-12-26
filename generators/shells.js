@@ -51,7 +51,7 @@ export const meta = {
     { key: 'fantasy', label: 'Fra virkelighet til fantasi (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, showIf: isShaped },
     { key: 'fantasyForm', label: 'Slags fantasi', type: 'select', options: [...SHELL_FANTASIES, 'mixed'], labels: { twist: 'Vridd: ribbene og åpningen vrir seg', spikes: 'Lange pigger', uncoil: 'Løs spiral: omgangene slipper hverandre', frill: 'Bølger og krusete kanter', mixed: 'Ulikt for hvert skjell' }, default: 'twist', showIf: (p) => isShaped(p) && p.fantasy > 0 },
 
-    ...lightFields(isDrawn),
+    ...lightFields(),
 
     { type: 'heading', label: 'Form på skjellet' },
     { key: 'view', label: 'Skjellet sees', type: 'select', options: SHELL_VIEWS, labels: { species: 'Slik arten kjennes best igjen', front: 'Forfra', back: 'Bakfra eller fra innsiden', top: 'Rett ovenfra', tilted: 'På skrå' }, default: 'species', showIf: solid },
@@ -143,5 +143,5 @@ function make(p, b, { alone }) {
 
 export const generate = naturePattern({
   parts: [['rim', 'Omriss'], ['ribs', 'Ribber og vegger', '#6b5646'], ['growth', 'Vekstlinjer', '#b07a4a'], ['fine', 'Fine detaljer', '#5f7f95'], ['marks', 'Tegninger på skallet', '#8a4f3d']],
-  make, kind: 'shell', fillKey: 'shellFill', seedKey: 'shellVariation', minCell: 1.5, joined: true,
+  make, kind: 'shell', fillKey: 'shellFill', seedKey: 'shellVariation', minCell: 1.5, joined: true, photoRelief: { body: 0.8 },
 });

@@ -6170,4 +6170,7 @@ export const DA = [
 "Wikipedia: Turritella communis (tårnsnegl, # til # vindinger med lister på langs)",
 "BBC Countryfile: guide til britiske strandskaller (østers, albueskæl og knivmusling)",
 "Fowler, Meinhardt og Prusinkiewicz: «Modeling seashells» (SIGGRAPH, #). Metoden: en åbning, der vokser langs en spiral. Koden er egen.",
+"Valmuekapsler i skråt lys",
+"Løg i skråt lys",
+"Blad i skråt lys",
 ];

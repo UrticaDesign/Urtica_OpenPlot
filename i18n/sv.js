@@ -6170,4 +6170,7 @@ export const SV = [
 "Wikipedia: Turritella communis (tornsnäcka, # till # vindlingar med lister längs)",
 "BBC Countryfile: guide till brittiska strandskal (ostron, skålsnäcka och knivmussla)",
 "Fowler, Meinhardt och Prusinkiewicz: ”Modeling seashells” (SIGGRAPH, #). Metoden: en öppning som växer längs en spiral. Koden är egen.",
+"Vallmokapslar i snett ljus",
+"Lök i snett ljus",
+"Blad i snett ljus",
 ];

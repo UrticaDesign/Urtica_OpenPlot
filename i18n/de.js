@@ -6170,4 +6170,7 @@ export const DE = [
 "Wikipedia: Turritella communis (Turmschnecke, # bis # Windungen mit Längsleisten)",
 "BBC Countryfile: Führer zu britischen Strandmuscheln (Auster, Napfschnecke und Schwertmuschel)",
 "Fowler, Meinhardt und Prusinkiewicz: „Modeling seashells“ (SIGGRAPH, #). Die Methode: eine Öffnung, die entlang einer Spirale wächst. Der Code ist eigener.",
+"Mohnkapseln im schrägen Licht",
+"Zwiebel im schrägen Licht",
+"Blatt im schrägen Licht",
 ];

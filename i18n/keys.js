@@ -6171,4 +6171,7 @@ export const KEYS = [
 "Wikipedia: Turritella communis (tårnsnegl, # til # omganger med lister langs)",
 "BBC Countryfile: guide til britiske strandskjell (østers, albueskjell og knivskjell)",
 "Fowler, Meinhardt og Prusinkiewicz: «Modeling seashells» (SIGGRAPH, #). Metoden: en åpning som vokser langs en spiral. Koden er egen.",
+"Valmuekapsler i skrått lys",
+"Løk i skrått lys",
+"Blad i skrått lys",
 ];

@@ -14,6 +14,9 @@ import { cellAt } from '../core/photoPlace.js';
 import { createRng } from '../core/prng.js';
 import { fitTo, sides, subjectBox } from '../core/splitPhoto.js';
 import { divide } from '../core/woodFiction.js';
+import { lightFields } from '../core/light.js';
+import { relief } from '../core/relief.js';
+import { shadeLayer } from '../core/shade.js';
 
 const photo = (p) => p.source === 'photo';
 const drawn = (p) => p.source !== 'photo';
@@ -26,6 +29,7 @@ export const meta = {
   id: 'bulbCut',
   name: 'Løk og kål i snitt',
   category: 'Natur og kultur',
+  maxLayers: 7, // også «Lys og skygge»
   seedless: true, // «Variant av snittet» bestemmer i stedet
   usesImage: photo,
   wholeSheet: grows,
@@ -35,6 +39,7 @@ export const meta = {
     { name: 'Rødkål', params: {} },
     { name: 'Løkringer', params: { kind: 'onion' } },
     { name: 'Løk med røtter', params: { kind: 'onionLong' } },
+    { name: 'Løk i skrått lys', params: { kind: 'onion', detail: '2', shade: 'form' } },
     { name: 'Ni ulike snitt', params: { kind: 'mixed', count: 9, detail: '2' } },
     { name: 'Virvlende løk', params: { kind: 'onion', centers: 3, fantasy: 70 } },
     { name: 'Eget foto av et snitt', params: { source: 'photo' } },
@@ -73,6 +78,8 @@ export const meta = {
     { key: 'echoMm', label: 'Avstand mellom lagene (mm)', type: 'range', min: 0.8, max: 20, step: 0.1, default: 3, showIf: (p) => photo(p) && p.fiction === 'echo' },
     { key: 'echoCount', label: 'Antall nye lag', type: 'range', min: 1, max: 80, step: 1, default: 12, showIf: (p) => photo(p) && p.fiction === 'echo' },
 
+    ...lightFields(),
+
     { type: 'heading', label: 'Fyll' },
     { key: 'cutFill', label: 'Fyll i lagene', type: 'select', options: ['none', ...FILL_PATTERNS], labels: { none: 'Ingen', ...FILL_LABELS }, default: 'none' },
     { key: 'cutFillArea', label: 'Hva fylles', type: 'select', options: ['all', 'second'], labels: { all: 'Alle lagene', second: 'Annethvert lag' }, default: 'second', showIf: (p) => drawn(p) && p.cutFill !== 'none' },
@@ -81,6 +88,18 @@ export const meta = {
     { key: 'partLayers', label: 'Eget lag for hver del', type: 'checkbox', default: true, advanced: true },
   ],
 };
+
+/** Omrisset av alle linjene, sett fra midten. */
+function around(lines, [x, y]) {
+  const n = 180;
+  const far = new Float32Array(n);
+  for (const pl of lines) for (const q of pl) {
+    const k = Math.floor((Math.atan2(q[1] - y, q[0] - x) / (2 * Math.PI) + 1) * n) % n;
+    far[k] = Math.max(far[k], Math.hypot(q[0] - x, q[1] - y));
+  }
+  const near = (k) => [-2, -1, 0, 1, 2].map((d) => far[(k + d + n) % n]).sort((a, b) => a - b)[2];
+  return Array.from(far, (_, k) => [x + Math.cos(((k + 0.5) / n) * 2 * Math.PI) * near(k), y + Math.sin(((k + 0.5) / n) * 2 * Math.PI) * near(k)]);
+}
 
 /** Ett snitt, tilpasset ruten. */
 function oneCut(p, kind, { x, y, w, h }, i) {
@@ -93,7 +112,9 @@ function oneCut(p, kind, { x, y, w, h }, i) {
     folds: (p.foldPct / 100) * (1 + fantasy * (kind.startsWith('cabbage') ? 0.8 : 9)), twist: fantasy * 3.5, rng: createRng(seed), noise: createNoise(seed),
   });
   const [rim, core, lines, fine] = keepApart([cut.rim, cut.core, cut.lines, cut.fine], p.minGapMm, Math.max(0.8, radius * 0.035));
-  return { rim, core, lines, fine, bands: cut.bands };
+  return { rim, core, lines, fine, bands: cut.bands,
+    // Til skyggen: løkskjellene er brede nok til å bue hver for seg, mens kålbladene er furer i ett snitt
+    plates: kind.startsWith('cabbage') ? [{ rings: [around([...rim, ...lines], [x, y])], furrows: [...lines, ...rim] }, ...cut.core.map((q) => ({ rings: [q] }))] : cut.bands.map((rings) => ({ rings })) };
 }
 
 export function generate(ctx) {
@@ -107,6 +128,7 @@ export function generate(ctx) {
   const kindAt = (i) => (p.kind === 'mixed' ? all[(i + seed - 1) % all.length] : p.kind);
   let part = { rim: [], core: [], lines: [], fine: [] };
   let bands = [];
+  let plates = [];
   let fiction = [];
   let info;
   if (drawn(p)) {
@@ -115,6 +137,7 @@ export function generate(ctx) {
       const one = oneCut(p, kindAt(i), q, i);
       for (const k of Object.keys(part)) part[k].push(...one[k]);
       bands.push(one.bands);
+      plates.push(one.plates);
       ctx.progress?.((i + 1) / n);
     });
   } else {
@@ -125,6 +148,7 @@ export function generate(ctx) {
     got.fine = dropEchoes(got.fine, [...got.main, ...got.side], got.place.perPx * 9);
     part = { rim: got.rims, core: [], lines: [...got.main, ...got.side], fine: got.fine };
     bands = got.rims.length ? [[got.rims]] : [];
+    plates = got.rims.length ? [[{ rings: got.rims, furrows: [...got.main, ...got.side] }]] : [];
     if (p.fiction === 'echo') {
       fiction = echoRings(b, (x, y) => {
         const i = cellAt(got.place, got.W, got.H, x, y);
@@ -139,6 +163,7 @@ export function generate(ctx) {
       for (const k of ['rim', 'lines', 'fine']) part[k] = sides(part[k], mid).left;
       fiction = sides([...made.rim, ...made.core, ...made.lines, ...made.fine].map((pl) => pl.map(fit)), mid).right;
       bands = [];
+      plates = [];
     }
   }
   const fills = [];
@@ -156,6 +181,7 @@ export function generate(ctx) {
     { layerIndex: 3, name: 'Årer og røtter', color: '#a07a9c', polylines: clip(part.fine) },
     { layerIndex: 4, name: 'Fyll', color: '#b48ab8', polylines: clip(fills) },
     { layerIndex: 5, name: 'Fiktiv del', color: '#1f6f8b', polylines: clip(fiction) },
+    ...shadeLayer(p, () => plates.flatMap((list) => relief(list)), { layerIndex: 6, seed, clip }),
   ];
   if (!p.partLayers) return [{ ...layers[0], polylines: layers.flatMap((l) => l.polylines) }, ...own.guides];
   return [...layers.filter((l) => l.photo || l.polylines.length), ...own.guides];

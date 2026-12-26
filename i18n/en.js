@@ -6170,4 +6170,7 @@ export const EN = [
 "Wikipedia: Turritella communis (tower shell, # to # whorls with ridges along them)",
 "BBC Countryfile: guide to British seashells (oyster, limpet and razor shell)",
 "Fowler, Meinhardt and Prusinkiewicz: “Modeling seashells” (SIGGRAPH, #). The method: an opening that grows along a spiral. The code is our own.",
+"Poppy heads in slanting light",
+"Onion in slanting light",
+"Leaf in slanting light",
 ];

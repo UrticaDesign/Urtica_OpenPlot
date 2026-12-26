@@ -5,13 +5,13 @@
 // Et legeme er { box: { x, y, w, h }, facing(x, y) → { n: [x, y, z], z, id, hollow } | null } i mm på arket.
 
 import { darkness, isLit, lightFrom } from './light.js';
-import { simplify } from './polyline.js';
+import { resample, simplify } from './polyline.js';
 import { createRng } from './prng.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Rekkefølgen linjene kommer i når det blir mørkere: først hver åttende, så de midt mellom
 const ORDER = [0, 4, 2, 6, 1, 5, 3, 7];
-const threshold = (k) => 0.26 + (0.7 * ORDER[((k % 8) + 8) % 8]) / 8;
+const threshold = (k) => 0.35 + (0.61 * ORDER[((k % 8) + 8) % 8]) / 8;
 
 /** Skyggene på legemene, som polylines. p: feltene fra lightFields. */
 export function shadeLines(p, solids, { seed = 1 } = {}) {
@@ -22,6 +22,40 @@ export function shadeLines(p, solids, { seed = 1 } = {}) {
   const out = [];
   for (const solid of solids) out.push(...shadeOne(p, solid, { light, power, sp, rng: createRng(seed + 900) }));
   return out;
+}
+
+/** Skyggesiden av tynne strå og stengler: en strek til, på siden bort fra lyset, der strået står på tvers av det. */
+export function lineShadows(p, lines, least = 20) {
+  if (!isLit(p)) return [];
+  const [lx, ly] = lightFrom(p.lightDeg, p.lightHeightDeg);
+  const off = Math.min(0.6, p.shadeSpacingMm * 0.7);
+  const out = [];
+  for (const line of lines) {
+    if (length(line) < least) continue;
+    const pts = resample(line, 1);
+    let run = [];
+    const end = () => {
+      if (run.length > 3) out.push(simplify(run, 0.03));
+      run = [];
+    };
+    pts.forEach(([x, y], i) => {
+      const [a, b] = [pts[Math.max(0, i - 2)], pts[Math.min(pts.length - 1, i + 2)]];
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const [nx, ny] = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+      const lit = nx * lx + ny * ly;
+      if (Math.abs(lit) * p.shadePct < 25) return end();
+      const side = lit > 0 ? -1 : 1;
+      run.push([x + nx * side * off, y + ny * side * off]);
+    });
+    end();
+  }
+  return out;
+}
+
+/** Laget med skygge, klart til å legges sammen med de andre lagene. Tomt når skyggen er av. stems: tynne linjer som får en skyggeside. */
+export function shadeLayer(p, solids, { layerIndex, seed = 1, stems = [], clip = (l) => l }) {
+  const polylines = isLit(p) ? clip([...shadeLines(p, solids(), { seed }), ...lineShadows(p, stems)]) : [];
+  return polylines.length ? [{ layerIndex, name: 'Lys og skygge', color: '#4a4f57', polylines }] : [];
 }
 
 function shadeOne(p, { box, facing }, { light, power, sp, rng }) {

@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = 'ef45daae865e';
+const VERSION = '402557faf2cc';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
@@ -122,6 +122,7 @@ const FILES = ["./",
   "core/ranges.js",
   "core/raster.js",
   "core/relevance.js",
+  "core/relief.js",
   "core/ringTrace.js",
   "core/rock.js",
   "core/safePreset.js",

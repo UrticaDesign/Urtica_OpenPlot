@@ -11,6 +11,9 @@ import { joinSurface, readSurface, surfaceGrows, usualGap } from '../core/photoS
 import { createRng } from '../core/prng.js';
 import { caustics, drops, reflection, ripples } from '../core/water.js';
 import { divide } from '../core/woodFiction.js';
+import { lightFields } from '../core/light.js';
+import { fieldRelief } from '../core/relief.js';
+import { shadeLayer } from '../core/shade.js';
 
 const photo = (p) => p.source === 'photo';
 const drawn = (p) => p.source !== 'photo';
@@ -74,6 +77,8 @@ export const meta = {
     { key: 'fiction', label: 'Tegningen viser', type: 'select', options: ['none', 'grow', 'split'], labels: { none: 'Kun bilde: bare det fotoet viser', grow: 'Fiktiv del: mønsteret fortsetter utenfor fotoet', split: 'Fiktiv del: foto og fantasi på hver sin side' }, default: 'none', showIf: photo, help: 'Det som er lest i fotoet, ligger alltid urørt i det første laget. Den fiktive delen får sine egne lag.' },
     { key: 'photoPct', label: 'Størrelse på fotoet (%)', type: 'range', min: 15, max: 100, step: 1, default: 65, showIf: surfaceGrows },
 
+    ...lightFields((p) => drawn(p) && (p.kind === 'drops' || p.kind === 'wind')),
+
     { type: 'heading', label: 'Fyll' },
     { key: 'waterFill', label: 'Fyll', type: 'select', options: ['none', ...FILL_PATTERNS], labels: { none: 'Ingen', ...FILL_LABELS }, default: 'none', showIf: fillable },
     { key: 'waterFillSpacingMm', label: 'Avstand i fyllet (mm)', type: 'range', min: 0.2, max: 10, step: 0.05, default: 1, showIf: (p) => fillable(p) && p.waterFill !== 'none' },
@@ -106,12 +111,14 @@ export function generate(ctx) {
   const clip = (list) => (list.every((pl) => pl.every((q) => sheet(...q))) ? list : divide(list, sheet, 0.6).yes);
   let lists;
   let regions;
+  let waves = null; // høyden på vannet, til skyggen
   let fiction = [];
   let info;
   if (drawn(p)) {
     const q = make(p, b, null);
     lists = [q.main, q.second, q.fine];
     regions = q.rings;
+    waves = q.height;
   } else {
     const lined = p.readAs === 'veins' || p.readAs === 'cells';
     const grows = surfaceGrows(p);
@@ -144,6 +151,7 @@ export function generate(ctx) {
     { layerIndex: 2, name: 'Fine detaljer', color: '#8fb4c6', polylines: clip(lists[2]) },
     { layerIndex: 3, name: 'Fyll', color: '#6fa3bd', polylines: clip(fills) },
     { layerIndex: 4, name: 'Fiktiv del', color: '#1f6f8b', polylines: clip(fiction) },
+    ...shadeLayer(p, () => (waves ? fieldRelief(waves.grid, waves.amount) : []), { layerIndex: 5, seed, clip }),
   ];
   if (!p.partLayers) return [{ ...layers[0], polylines: layers.flatMap((l) => l.polylines) }, ...own.guides];
   return [...layers.filter((l) => l.photo || l.polylines.length), ...own.guides];

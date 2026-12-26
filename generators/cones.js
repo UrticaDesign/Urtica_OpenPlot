@@ -15,6 +15,9 @@ import { createRng } from '../core/prng.js';
 import { fitTo, sides, subjectBox } from '../core/splitPhoto.js';
 import { cutAway } from '../core/woodDetails.js';
 import { divide } from '../core/woodFiction.js';
+import { lightFields } from '../core/light.js';
+import { relief } from '../core/relief.js';
+import { shadeLayer } from '../core/shade.js';
 
 const photo = (p) => p.source === 'photo';
 const drawn = (p) => p.source !== 'photo';
@@ -27,6 +30,7 @@ export const meta = {
   id: 'cones',
   name: 'Kongler',
   category: 'Natur og kultur',
+  maxLayers: 7, // også «Lys og skygge»
   seedless: true, // «Variant av kongla» bestemmer i stedet
   usesImage: photo,
   wholeSheet: grows,
@@ -34,7 +38,7 @@ export const meta = {
   // «Kom i gang»-knappene (core/starts.js)
   starts: [
     { name: 'Furukongle', params: {} },
-    { name: 'Åpen grankongle', params: { species: 'spruce', openPct: 60 } },
+    { name: 'Åpen grankongle', params: { species: 'spruce', openPct: 60, detail: '2', shade: 'form' } },
     { name: 'Gammel, slitt kongle', params: { species: 'corsican', openPct: 45, naturalPct: 100, wornPct: 60 } },
     { name: 'Elleve arter', params: { species: 'mixed', count: 11, detail: '2' } },
     { name: 'Kongle med ruller', params: { fantasy: 100, detail: '2' } },
@@ -87,6 +91,8 @@ export const meta = {
     { key: 'photoPct', label: 'Størrelse på fotoet (%)', type: 'range', min: 15, max: 100, step: 1, default: 75, showIf: grows },
     { key: 'echoMm', label: 'Avstand mellom lagene (mm)', type: 'range', min: 0.8, max: 20, step: 0.1, default: 3, showIf: (p) => photo(p) && p.fiction === 'echo' },
     { key: 'echoCount', label: 'Antall nye lag', type: 'range', min: 1, max: 80, step: 1, default: 12, showIf: (p) => photo(p) && p.fiction === 'echo' },
+
+    ...lightFields(),
 
     { type: 'heading', label: 'Fyll' },
     { key: 'coneFill', label: 'Fyll i skjellene', type: 'select', options: ['none', ...FILL_PATTERNS], labels: { none: 'Ingen', ...FILL_LABELS }, default: 'none' },
@@ -146,6 +152,7 @@ export function generate(ctx) {
     });
     if (guide) for (const f of front) coverFill(guide, f.ring);
   };
+  let plates = [];
   let info;
   if (drawn(p)) {
     const n = Math.round(p.count);
@@ -155,6 +162,8 @@ export function generate(ctx) {
     gridSpots(b, n, Math.abs(Math.sin((p.turnDeg * Math.PI) / 180)) > 0.7 ? 1 / ratio : ratio, n > 1 ? 1 - p.airPct / 100 : 1).forEach((q, i) => {
       const one = oneCone(p, kindAt(i), q, i, p.turnDeg);
       for (const k of ['lines', 'detail', 'shade', 'stem', 'spirals']) out[k].push(...one[k]);
+      // Skjellene ligger forfra og bakover, så de skyggelegges i motsatt rekkefølge
+      plates.push([...one.scales].reverse().map((s) => ({ rings: [s.ring] })));
       if (p.coneFill !== 'none') for (const s of one.scales) if (p.coneFillArea === 'all' || (s.k % one.step) % 2 === 1) fill([s.ring], s.front);
       ctx.progress?.((i + 1) / n);
     });
@@ -165,6 +174,7 @@ export function generate(ctx) {
     if (got.rims.length) for (const k of ['main', 'side', 'fine']) got[k] = awayFrom(got[k], got.rims, got.place.perPx * 9);
     got.fine = dropEchoes(got.fine, [...got.main, ...got.side], got.place.perPx * 9);
     Object.assign(out, { lines: [...got.rims, ...got.main], detail: got.side, shade: got.fine });
+    if (got.rims.length) plates = [[{ rings: got.rims, furrows: [...got.main, ...got.side] }]];
     if (p.fiction === 'echo') {
       out.fiction = echoRings(b, (x, y) => {
         const i = cellAt(got.place, got.W, got.H, x, y);
@@ -172,6 +182,7 @@ export function generate(ctx) {
       }, { gap: p.echoMm, count: Math.round(p.echoCount) });
     } else if (p.fiction === 'split') {
       // Venstre side er fotoet, høyre side en tegnet kongle i samme størrelse
+      plates = [];
       const to = subjectBox(got);
       const mid = (to[0] + to[2]) / 2;
       const made = oneCone(p, kindAt(0), { x: mid, y: (to[1] + to[3]) / 2, w: to[2] - to[0], h: to[3] - to[1] }, 0);
@@ -188,6 +199,7 @@ export function generate(ctx) {
     { layerIndex: 3, name: 'Spiraler', color: '#c0392b', polylines: clip(out.spirals) },
     { layerIndex: 4, name: 'Fyll', color: '#c49a6c', polylines: clip(out.fills) },
     { layerIndex: 5, name: 'Fiktiv del', color: '#1f6f8b', polylines: clip(out.fiction) },
+    ...shadeLayer(p, () => plates.flatMap((list) => relief(list, { body: 0.8 })), { layerIndex: 6, seed, clip }),
   ];
   if (!p.partLayers) return [{ ...layers[0], polylines: layers.flatMap((l) => l.polylines) }, ...own.guides];
   return [...layers.filter((l) => l.photo || l.polylines.length), ...own.guides];
