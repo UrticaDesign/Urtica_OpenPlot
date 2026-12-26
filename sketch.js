@@ -5065,7 +5065,7 @@ async function downloadMaker() {
     if (g.makerMachine === 'embroidery') {
       const pat = Maker.makeStitches(layers, { stitchMm: g.embStitchMm, type: g.embStitchType, trimMm: g.embTrimMm, hoop: g.embHoop, fitToHoop: g.embHoop !== 'free' });
       const name = (state.globals.fileTitle || currentGenerator().meta.id || 'design').slice(0, 16);
-      const bytes = g.embFormat === 'dst' ? Maker.exportDST(pat, name) : g.embFormat === 'exp' ? Maker.exportEXP(pat) : Maker.exportPES(pat, name);
+      const bytes = g.embFormat === 'dst' ? Maker.exportDST(pat, name) : g.embFormat === 'exp' ? Maker.exportEXP(pat) : g.embFormat === 'jef' ? Maker.exportJEF(pat) : Maker.exportPES(pat, name);
       const mime = 'application/octet-stream';
       save(`${base}.${g.embFormat}`, new Blob([bytes], { type: mime }), mime);
       const st = pat.stats;
@@ -5073,6 +5073,11 @@ async function downloadMaker() {
       if (st.scale < 0.999 && g.embHoop !== 'free') msg.push(`Tegningen er skalert til ${fmt(st.scale * 100)} % for å passe i rammen.`);
       if (st.stitches > 60000) msg.push('Svært mange sting: velg en enklere tegning eller lengre sting.');
       if (!st.fits) msg.push('Designet er større enn rammen.');
+      if (g.embFormat === 'jef' && st.stitches) {
+        const h = Maker.jefHoop(st);
+        if (h.turned) msg.push('Tegningen er dreid 90° så den passer i rammen.');
+        msg.push(h.fits ? `Ramme i filen: ${h.hoop[0]} × ${h.hoop[1]} mm.` : 'JEF har ingen ramme som er stor nok (største er 200 × 200 mm). Sjekk at maskinen din godtar filen.');
+      }
       return makerStatus(msg, !st.fits || st.stitches > 60000);
     }
   } catch (err) {
@@ -5091,11 +5096,11 @@ async function handleVectorFile(file) {
     if (file.size > 30 * 1024 * 1024) throw new Error('Filen er større enn 30 MB.');
     const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
     const kind = detectKind(file.name, head);
-    if (!kind) throw new Error('Ukjent filtype. Bruk SVG, DXF, G-code, HPGL, DST, EXP eller PES.');
+    if (!kind) throw new Error('Ukjent filtype. Bruk SVG, DXF, G-code, HPGL, DST, EXP, JEF eller PES.');
     const parsed = BINARY_KINDS.has(kind) ? parseVectorFile(file.name, { bytes: new Uint8Array(await file.arrayBuffer()) }) : parseVectorFile(file.name, { text: await file.text() });
     const n = parsed.layers.reduce((s2, l) => s2 + (l.travel ? 0 : l.polylines.length), 0);
     currentVector = { id: `${file.name}:${file.size}:${Date.now()}`, ...parsed };
-    const kindName = { svg: 'SVG', dxf: 'DXF', gcode: 'G-code', hpgl: 'HPGL', dst: 'DST', exp: 'EXP', pes: 'PES' }[kind];
+    const kindName = { svg: 'SVG', dxf: 'DXF', gcode: 'G-code', hpgl: 'HPGL', dst: 'DST', exp: 'EXP', jef: 'JEF', pes: 'PES' }[kind];
     document.getElementById('vector-name').textContent = `${file.name} · ${kindName} · ${n.toLocaleString(LANG_LOCALES[getLang()])} linjer`;
     const z = parsed.gcode?.zLevels?.length > 1 ? `${parsed.gcode.zLevels.length} Z-høyder.` : '';
     sentenceStatus(status, [...(parsed.notes || []), z.trim()]);

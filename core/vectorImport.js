@@ -1,10 +1,12 @@
 // core/vectorImport.js
 // Fase 11 «Eksperimentelt»: leser filer fra andre maskiner og program som streker.
 // SVG (fra Inkscape, laserprogram, kutterprogram), DXF (CAD og laser), G-code (fres, laser,
-// 3D-printer, plotter), HPGL (vinylkutter og eldre plottere) og broderifiler (DST, EXP, PES).
+// 3D-printer, plotter), HPGL (vinylkutter og eldre plottere) og broderifiler (DST, EXP, JEF, PES).
 // DOM-fri, så den kan testes i Node. Resultatet er alltid i mm med y nedover:
 //   { kind, name, layers: [{ name, color, polylines: [[[x,y],...], ...], z?: number[] }], notes: [] }
 // Broderiformatene følger beskrivelsen i pyembroidery (MIT, https://github.com/EmbroidePy/pyembroidery).
+
+import { JEF_COLORS } from './makerspace.js';
 
 const DEFAULT_COLORS = ['#111111', '#d0312d', '#1f5fbf', '#2e8b57', '#c77d00', '#7b3fa0', '#008b8b', '#8b4513'];
 
@@ -19,6 +21,7 @@ export function detectKind(name, bytes) {
   if (ext === 'dst') return 'dst';
   if (ext === 'exp') return 'exp';
   if (ext === 'pes') return 'pes';
+  if (ext === 'jef') return 'jef';
   if (bytes && bytes.length > 8) {
     const head = String.fromCharCode(...bytes.slice(0, 8));
     if (head.startsWith('#PES')) return 'pes';
@@ -28,12 +31,12 @@ export function detectKind(name, bytes) {
   return null;
 }
 
-export const BINARY_KINDS = new Set(['dst', 'exp', 'pes']);
+export const BINARY_KINDS = new Set(['dst', 'exp', 'jef', 'pes']);
 
 /** Leser en fil. text for tekstformater, bytes (Uint8Array) for broderi. */
 export function parseVectorFile(name, { text = null, bytes = null } = {}) {
   const kind = detectKind(name, bytes || (text ? new TextEncoder().encode(text.slice(0, 64)) : null));
-  if (!kind) throw new Error('Ukjent filtype. Bruk SVG, DXF, G-code, HPGL, DST, EXP eller PES.');
+  if (!kind) throw new Error('Ukjent filtype. Bruk SVG, DXF, G-code, HPGL, DST, EXP, JEF eller PES.');
   let r;
   if (kind === 'svg') r = parseSVG(text);
   else if (kind === 'dxf') r = parseDXF(text);
@@ -41,6 +44,7 @@ export function parseVectorFile(name, { text = null, bytes = null } = {}) {
   else if (kind === 'hpgl') r = parseHPGL(text);
   else if (kind === 'dst') r = embroideryToLayers(readDST(bytes), 'dst');
   else if (kind === 'exp') r = embroideryToLayers(readEXP(bytes), 'exp');
+  else if (kind === 'jef') r = embroideryToLayers(readJEF(bytes), 'jef');
   else r = embroideryToLayers(readPES(bytes), 'pes');
   r.kind = kind;
   r.name = name;
@@ -918,6 +922,42 @@ export function readPES(bytes) {
     y += dy;
     if (trim) out.push({ x: x - dx, y: y - dy, cmd: 'trim' });
     out.push({ x, y, cmd: jump || trim ? 'jump' : 'stitch' });
+  }
+  return { stitches: out, colors };
+}
+
+/** Leser JEF (Janome). Fargenummer 0 betyr bare stopp, ikke ny tråd. */
+export function readJEF(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const start = bytes.length > 0x74 ? view.getInt32(0, true) : 0;
+  const count = start ? view.getInt32(0x18, true) : 0;
+  if (count < 1 || start < 0x74 + count * 4 || start >= bytes.length) throw new Error('Ikke en JEF-fil.');
+  const threads = Array.from({ length: count }, (_, k) => Math.abs(view.getInt32(0x74 + k * 4, true)));
+  const rgb = (n) => JEF_COLORS[(n - 1) % JEF_COLORS.length];
+  const colors = [rgb(threads[0] || 1)];
+  const out = [];
+  let x = 0;
+  let y = 0;
+  let k = 0;
+  for (let i = start; i + 1 < bytes.length; ) {
+    let cmd = 'stitch';
+    if (bytes[i] === 0x80) {
+      const ctrl = bytes[i + 1];
+      if ((ctrl !== 0x01 && ctrl !== 0x02) || i + 3 >= bytes.length) break;
+      cmd = ctrl === 0x01 ? 'color' : 'jump';
+      i += 2;
+    }
+    const dx = s8(bytes[i]);
+    const dy = s8(bytes[i + 1]);
+    i += 2;
+    x += dx;
+    y -= dy;
+    if (cmd === 'color') {
+      k++;
+      if (threads[k] === 0) cmd = 'trim';
+      else if (threads[k]) colors.push(rgb(threads[k]));
+    } else if (cmd === 'jump' && !dx && !dy) cmd = 'trim';
+    out.push({ x, y, cmd });
   }
   return { stitches: out, colors };
 }
