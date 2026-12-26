@@ -104,6 +104,12 @@ export const ALGO_CREDITS = {
     ['The Metropolitan Museum of Art: «Playing with Paper». Fakta: to pensler, én med blekk og én med såpeløsning, berører vannet etter tur, så ringene skyver hverandre utover.', 'https://www.metmuseum.org/perspectives/playing-with-paper'],
     ['Aubrey Jaffer: «Dropping Paint» (matematikken for hvordan en dråpe skyver det som ligger rundt; koden er skrevet på nytt)', 'https://people.csail.mit.edu/jaffer/Marbling/Dropping-Paint'],
   ],
+  marbling: [
+    ['University of Washington Libraries, Decorated Paper Collection: mønstrene i marmorert papir. Fakta: hvilke kammer som trekkes, i hvilken rekkefølge og hvor tett tennene står.', 'https://content.lib.washington.edu/dpweb/patterns.html'],
+    ['Aubrey Jaffer: «The Mathematics of Marbling» (hvordan en tann drar fargen med seg; koden er skrevet på nytt)', 'https://people.csail.mit.edu/jaffer/Marbling/Mathematics'],
+    ['Kultur- og turismedepartementet i Tyrkia: ebru. Fakta: mønstrene battal, gelgit, taraklı og hatip.', 'https://yakegm.ktb.gov.tr/TR-345124/ebru-turkish-art-of-marbling.html'],
+    ['UNESCO: ebru, tyrkisk marmorering, på listen over menneskehetens immaterielle kulturarv (2014)', 'https://ich.unesco.org/en/RL/ebru-turkish-art-of-marbling-00644'],
+  ],
   feathers: [
     ['Edvard K. Barth og Arnold Åbro i Store norske leksikon: fjær (pose, skaft, stråler, bistråler og fane)', 'https://snl.no/fj%C3%A6r%2Fzoologi'],
     ['Cornell Lab of Ornithology, Bird Academy: «How Feathers Are Built». Fakta: hvordan strålene hektes sammen til en fane.', 'https://academy.allaboutbirds.org/features/all-about-feathers/how-feathers-are-built.php'],

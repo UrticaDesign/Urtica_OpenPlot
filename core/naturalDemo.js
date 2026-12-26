@@ -1,11 +1,13 @@
 // core/naturalDemo.js
-// Testbilder av stein, vann, barkbillespor, lav, skjell, fjær og skjeletter, regnet ut av programmet selv (ingen foto, ingen kilder å klarere). Fasiten følger med.
+// Testbilder av stein, vann, barkbillespor, lav, skjell, fjær, skjeletter og marmorert papir, regnet ut av programmet selv (ingen foto, ingen kilder å klarere). Fasiten følger med.
 
 import { beetleTracks } from './beetleTracks.js';
 import { paint, strokes } from './cutDemo.js';
 import { feather, placeFeather } from './feathers.js';
+import { marbleMoves, sprinkle } from './combs.js';
 import { fillMask } from './leafDemo.js';
 import { lichens } from './lichens.js';
+import { dropParents, dropRing } from './marbling.js';
 import { createNoise } from './noise.js';
 import { createRng } from './prng.js';
 import { layered, marble, pebbles } from './rock.js';
@@ -33,6 +35,8 @@ export const NATURAL_DEMOS = {
   frogBones: { seed: 6, light: [64, 72, 76], dark: [230, 220, 196], ink: [70, 56, 44], inkW: 1.4, grain: 4, draw: (b) => bones(b, 'frog', 'whole'), shapes: 'sets' },
   urchinTest: { seed: 7, light: [58, 74, 84], dark: [214, 170, 160], ink: [96, 52, 58], inkW: 1.8, grain: 4, draw: (b, q) => oneUrchin(b, 'edible', q), shapes: 'sets' },
   sandDollar: { seed: 8, light: [168, 140, 104], dark: [232, 226, 212], ink: [92, 78, 62], inkW: 1.8, grain: 7, draw: (b, q) => oneUrchin(b, 'dollar', q), shapes: 'sets' },
+  marbledPaper: { seed: 6, light: [236, 224, 200], dark: [46, 70, 104], ink: [150, 60, 50], inkW: 1.2, grain: 6, draw: (b, q) => paper(b, 'nonpareil', q), shapes: 'sets' },
+  turkishPaper: { seed: 9, light: [228, 214, 190], dark: [150, 58, 48], ink: [70, 40, 36], inkW: 1.2, grain: 6, draw: (b, q) => paper(b, 'stone', q), shapes: 'sets' },
 };
 
 function tracks(b, kind, o) {
@@ -61,6 +65,17 @@ function oneUrchin(b, kind, { rng, noise }) {
   const go = (l) => l.map(([x, y]) => [b.x + b.w / 2 + x * r, b.y + b.h / 2 + y * r]);
   const by = (key) => body.lines.filter(([k]) => k === key).map(([, l]) => go(l));
   return { main: [go(body.ring), ...by('main')], veins: by('knobs'), sets: [[body.ring, ...body.holes].map(go)] };
+}
+
+/** Marmorert papir i to farger. */
+function paper(b, pattern, { rng }) {
+  const drops = sprinkle(b, { size: 36, colors: 2, cover: 1.7, vary: 0.5, rng });
+  const moves = marbleMoves(pattern, b, { gap: 15, deep: 0.7, rng });
+  const flow = moves.length ? (q) => moves.reduce((r, f) => f(r), q) : null;
+  const rings = drops.map((_, i) => dropRing(drops, i, { flow, fine: 0.1 }));
+  const above = drops.map(() => []);
+  dropParents(drops).forEach((q, i) => q >= 0 && above[q].push(rings[i]));
+  return { main: rings, sets: drops.flatMap((d, i) => (d.color ? [] : [[rings[i], ...above[i]]])) };
 }
 
 function bones(b, kind, part) {

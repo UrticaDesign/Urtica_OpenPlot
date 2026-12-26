@@ -1,11 +1,11 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = '99091a90efbf';
+const VERSION = '1d8f25ec9edb';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
-const GUIDE = 'urtica-openplot-guide-735f4be2319d';
+const GUIDE = 'urtica-openplot-guide-04670e76161d';
 const GUIDES = ["assets/guide/veiledning-nb.pdf",
   "assets/guide/vejledning-da.pdf",
   "assets/guide/guide-en.pdf",
@@ -30,6 +30,7 @@ const FILES = ["./",
   "core/cobbles.js",
   "core/colorHelp.js",
   "core/colorWheel.js",
+  "core/combs.js",
   "core/cones.js",
   "core/convex.js",
   "core/crackNet.js",
@@ -248,6 +249,7 @@ const FILES = ["./",
   "generators/lissajous.js",
   "generators/lowPoly.js",
   "generators/mapFromImage.js",
+  "generators/marbling.js",
   "generators/mathCurves.js",
   "generators/maze.js",
   "generators/meshModel.js",
@@ -380,6 +382,7 @@ const FILES = ["./",
   "docs/guide/thumbs/lissajous.jpg",
   "docs/guide/thumbs/lowPoly.jpg",
   "docs/guide/thumbs/mapFromImage.jpg",
+  "docs/guide/thumbs/marbling.jpg",
   "docs/guide/thumbs/mathCurves.jpg",
   "docs/guide/thumbs/maze.jpg",
   "docs/guide/thumbs/meshModel.jpg",
@@ -464,7 +467,7 @@ self.addEventListener('install', (e) => {
         GUIDES.map(async (f) => {
           try {
             if (await g.match(f)) return;
-            const res = await fetch(new Request(f + '?v=735f4be2319d', { cache: 'reload' }));
+            const res = await fetch(new Request(f + '?v=04670e76161d', { cache: 'reload' }));
             if (res.ok) await g.put(f, res);
           } catch {
             /* hentes neste gang */
