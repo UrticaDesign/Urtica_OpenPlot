@@ -414,6 +414,8 @@ Mönster med egen fyllning fungerar på samma sätt, till exempel [[gen:truchet]
 - **Märken:** Samma sektion har skärmärken, vikmärken, hål för ringpärm, klipplinje och en QR-kod med inställningarna. Prova att skanna QR-koden innan du plottar mycket.
 - **Signatur:** Slå på [[Skriv signatur i margen]] under [[Signatur]]. `{år}`, `{dato}` och `{seed}` fylls i. Du kan också ladda upp din egen namnteckning som SVG.
 - **Flera kopior:** [[Flere kopier på arket]] fördelar teckningen i rader och kolumner, till exempel för kort. Varje kopia kan vara likadan eller en ny variant. Klippmärkena ligger på ett eget lager.
+- **Serie på ett ark:** [[Serie: hver kopi viser]] i [[Flere kopier på arket]] gör en ruta för varje steg: mer och mer fantasi, nya arter, nya varianter eller nya detaljnivåer. Stegets namn står under varje teckning, i ett eget lager.
+- **Harmonisera teckningen:** [[Harmonisering]] i [[Harmoniske proporsjoner]] ger mjukare kurvor, jämnare tyngd och tydliga huvudlinjer. Slå på [[Vis den rå tegningen bak (bare på skjermen)]] för att jämföra. Med [[Rå tegning, uendret]] är allt som förut.
 - **Utställning:** [[Utstilling og vegg]] under [[Papir & layout]] ger passepartout, optisk mitt och flera paneler på samma ark.
 
 ## Pensel och färg {#maling}

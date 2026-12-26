@@ -194,6 +194,13 @@ export const GLOBAL_SECTIONS = [
       { key: 'propGuides', label: 'Vis hjelpelinjer (bare på skjermen)', type: 'checkbox', default: false, showIf: (g) => g.propRule && g.propRule !== 'none' },
       { key: 'propGuideKind', label: 'Hjelpelinjer', type: 'select', options: ['lines', 'diagonals', 'spiral', 'islamic', 'vesica'], labels: { lines: 'Delingslinjer', diagonals: 'Diagonaler (dynamisk symmetri)', spiral: 'Spiral med kvadrater', islamic: 'Islamsk åttedeling', vesica: 'Gotisk vesica piscis' }, default: 'lines', showIf: (g) => g.propRule && g.propRule !== 'none' && g.propGuides },
       { key: 'propDice', label: 'Terningen følger regelen', type: 'checkbox', default: true, showIf: (g) => g.propRule && g.propRule !== 'none', help: 'Antall (armer, løkker, kopier …) blir tall fra rekken (f.eks. Fibonacci 3, 5, 8, 13), vinkler blir den gylne vinkelen (137,5°) eller jevne delinger, og forhold blir regelens forhold.' },
+      { type: 'heading', label: 'Harmoniser tegningen' },
+      { key: 'harmony', label: 'Harmonisering', type: 'select', options: ['none', 'light', 'clear', 'strong', 'own'], labels: { none: 'Rå tegning, uendret', light: 'Litt', clear: 'Tydelig', strong: 'Sterkt', own: 'Velg selv' }, default: 'none', help: 'Mykere kurver, jevnere tyngde, tydelige hovedlinjer og bedre plassering. Velg «Rå tegning» for å få alt tilbake.' },
+      { key: 'harmonyShowRaw', label: 'Vis den rå tegningen bak (bare på skjermen)', type: 'checkbox', default: false, showIf: { harmony: '!none' } },
+      { key: 'harmonySmoothPct', label: 'Mykere kurver (%)', type: 'range', min: 0, max: 100, step: 1, default: 50, showIf: { harmony: 'own' } },
+      { key: 'harmonyEvenPct', label: 'Jevnere tyngde (%)', type: 'range', min: 0, max: 100, step: 1, default: 50, showIf: { harmony: 'own' }, help: 'Fjerner korte streker der tegningen er mye tettere enn ellers.' },
+      { key: 'harmonyOrderPct', label: 'Tydeligere hovedlinjer (%)', type: 'range', min: 0, max: 100, step: 1, default: 35, showIf: { harmony: 'own' }, help: 'De lengste linjene får én eller to ekstra streker tett inntil.' },
+      { key: 'harmonyPlacePct', label: 'Bedre plassering (%)', type: 'range', min: 0, max: 100, step: 1, default: 100, showIf: { harmony: 'own' }, help: 'Tyngdepunktet flyttes mot den optiske midten, eller mot delingslinjen når en regel er valgt. Virker når det er luft rundt motivet.' },
       { type: 'heading', label: 'Symmetri' },
       { key: 'symMode', label: 'Symmetri for designet', type: 'select', options: SYMMETRY_MODES, labels: SYMMETRY_LABELS, default: 'none', help: 'En del av designet beholdes og speiles eller kopieres rundt midten. Virker for alle algoritmer. Med rotasjon og kalejdoskop kan hjørnene bli tomme: en sirkel under «Form» gir en ren avslutning.' },
       { key: 'symFolds', label: 'Antall deler rundt midten', type: 'range', min: 2, max: 24, step: 1, default: 6, showIf: { symMode: ['rotate', 'kaleido'] } },
@@ -333,6 +340,9 @@ export const GLOBAL_SECTIONS = [
   {
     title: 'Flere kopier på arket',
     params: [
+      { key: 'series', label: 'Serie: hver kopi viser', type: 'select', options: ['none', 'fantasy', 'variation', 'kind', 'detail'], labels: { none: 'Det samme (ingen serie)', fantasy: 'Mer og mer fantasi, fra 0 til 100 %', variation: 'En ny variant', kind: 'En ny art eller et nytt slag', detail: 'Et nytt detaljnivå' }, default: 'none', help: 'Laget for «Natur og kultur». Rutenettet velges av seg selv så lenge kolonner og rader står på 1. Algoritmer uten slike valg får en ny variant i hver kopi.' },
+      { key: 'seriesLabels', label: 'Etikett under hver tegning', type: 'checkbox', default: true, showIf: { series: '!none' } },
+      { key: 'seriesLabelMm', label: 'Høyde på etikettene (mm)', type: 'range', min: 1.5, max: 12, step: 0.1, default: 3.5, showIf: (g) => g.series && g.series !== 'none' && g.seriesLabels !== false },
       { key: 'multiUpLayout', label: 'Oppstilling', type: 'select', options: ['grid', 'brick', 'mirror', 'rotate', 'random', 'circle', 'cascade'], labels: { grid: 'Rutenett', brick: 'Forskjøvet (som murstein)', mirror: 'Rutenett, annenhver speilvendt', rotate: 'Rutenett, annenhver rotert', random: 'Tilfeldig spredt', circle: 'I ring', cascade: 'Trapp (diagonalt, mindre og mindre)' }, default: 'grid' },
       { key: 'multiUpCols', label: 'Kolonner (bestemmer også størrelsen på kopiene)', type: 'range', min: 1, max: 12, step: 1, default: 1 },
       { key: 'multiUpRows', label: 'Rader (bestemmer også størrelsen på kopiene)', type: 'range', min: 1, max: 12, step: 1, default: 1 },

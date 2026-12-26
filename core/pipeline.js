@@ -25,6 +25,8 @@ import { optimizeLayers, computeStats } from './optimizer.js';
 import { applyPenBefore, applyPenAfter, penAllowsReverse, strokeDirectionOf } from './penTypes.js';
 import { createImageSampler, IMAGE_PARAM_KEYS, fitBoundsToImage, cropRect } from './imageSampler.js';
 import { buildMapContext } from './mapContext.js';
+import { harmonize, harmonyOf } from './harmonize.js';
+import { seriesGrid, seriesLabel, seriesOn, seriesStep } from './series.js';
 import { maskPolygon, clipToConvex, mapDecorations } from './mapGeometry.js';
 
 // Bufrer siste bildemotor: forbehandling (blur, skarphet) skal ikke kjøres på nytt
@@ -89,14 +91,20 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   }
 
   // Flere kopier på ett ark (multi-up): arket deles i celler, og tegningen lages i første celle
-  const grid = multiUpCells(paper.boundsMm, globals);
+  // En serie viser et nytt trinn i hver kopi, og velger selv et rutenett hvis det ikke er satt noe
+  const series = seriesOn(globals);
+  const upGlobals = series ? seriesGrid(globals, entries, paper.boundsMm) : globals;
+  const grid = multiUpCells(paper.boundsMm, upGlobals);
+  if (upGlobals.seriesCount) grid.cells.length = Math.min(grid.cells.length, upGlobals.seriesCount);
   const cell0 = grid.base || grid.cells[0];
-  let drawBounds = cell0;
+  // Etikettene får en stripe under hver tegning
+  const labelMm = series && grid.cells.length > 1 && globals.seriesLabels !== false ? Math.min(globals.seriesLabelMm ?? 3.5, cell0.h / 6) : 0;
+  let drawBounds = labelMm ? { ...cell0, h: cell0.h - labelMm * 1.7 } : cell0;
 
   // Bildegeneratorer: tilpass tegneområdet til bildets format (ingenting av bildet kuttes)
   // (meta.wholeSheet: algoritmen legger selv bildet på arket, og bruker resten til noe annet)
   if (usesImage && inputs.image && globals.fitAreaToImage && !entries.some((e) => e.generator.meta.wholeSheet?.(e.params || {}))) {
-    drawBounds = fitBoundsToImage(cell0, inputs.image.width, inputs.image.height, globals);
+    drawBounds = fitBoundsToImage(drawBounds, inputs.image.width, inputs.image.height, globals);
   }
   if (grid.cells.length === 1) {
     paper.boundsMm = drawBounds;
@@ -129,13 +137,17 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   }
 
   const ownFill = ownFillExtended(globals);
-  const variants = grid.cells.length > 1 && !!globals.multiUpVariants;
+  const variants = grid.cells.length > 1 && (series || !!globals.multiUpVariants);
   const runs = variants ? grid.cells.length : 1;
   const copies = [];
+  const labels = [];
+  const raws = [];
   for (let c = 0; c < runs; c++) {
-    const runSeed = c === 0 ? seed : hashSeed(seed, 5000 + c) >>> 0;
+    const step = series && runs > 1 ? seriesStep(globals, entries, c, runs) : null;
+    if (labelMm) labels.push(seriesLabel(step.label, cell0.x, cell0.y + cell0.h, cell0.w, labelMm));
+    const runSeed = c === 0 || (step && !step.newSeed) ? seed : hashSeed(seed, 5000 + c) >>> 0;
     let layers = generateAll({
-      entries,
+      entries: step ? step.entries : entries,
       paper,
       uiLang: globals.uiLang || 'nb',
       boundsMm: drawBounds,
@@ -169,6 +181,11 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     layers = applyShape(layers, globals, drawBounds, runSeed, colors, { noClip: !!builtForShape });
     // Paneler (diptyk, triptyk, rutenett): ett motiv delt opp med luft imellom
     layers = applyPanels(layers, exhibitPanels(drawBounds, globals), !!globals.exhibitPanelOutline);
+    // Harmonisering: mykere kurver, jevnere tyngde, tydelige hovedlinjer og plassering (av som standard)
+    if (harmonyOf(globals)) {
+      if (globals.harmonyShowRaw) raws.push(layers.flatMap((l) => l.polylines));
+      layers = harmonize(layers, drawBounds, globals);
+    }
     // Lagfordeling: linjene fordeles på pennene etter valgt regel
     if (globals.layerDistribution && globals.layerDistribution !== 'generator') {
       layers = distributeLayers(layers, globals.layerDistribution, layerCount, drawBounds, runSeed, colors);
@@ -184,6 +201,13 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     }
     copies.push(layers);
   }
+  // Etikettene og den rå tegningen får egne lag, med samme nummer i alle kopiene
+  const extraLayer = (lists, props) => {
+    const idx = Math.min(MAX_LAYERS - 1, Math.max(-1, ...copies.flatMap((ls) => ls.map((l) => l.layerIndex))) + 1);
+    lists.forEach((polylines, c) => copies[c].push({ layerIndex: idx, color: colors[idx % colors.length], ...props, polylines }));
+  };
+  if (labels.length) extraLayer(labels, { name: 'Etiketter' });
+  if (raws.length) extraLayer(raws, { name: 'Rå tegning (bare på skjermen)', color: '#c4c4c4', screenOnly: true });
   const t1 = now();
 
   // Flytt kopiene på plass i hver celle
@@ -264,7 +288,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     }
   }
   // Skjæremerker for multi-up: eget lag, plottes til slutt
-  if (grid.cells.length > 1 && globals.cutMarks && grid.layout === 'grid' && grid.cells.length === grid.cols * grid.rows) {
+  if (grid.cells.length > 1 && globals.cutMarks && !upGlobals.seriesCount && grid.layout === 'grid' && grid.cells.length === grid.cols * grid.rows) {
     const marks = buildCutMarks(grid, paper);
     if (marks.length) {
       const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);

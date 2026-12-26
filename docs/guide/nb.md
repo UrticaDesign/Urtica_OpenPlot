@@ -414,6 +414,8 @@ Mønstre med eget fyll virker på samme måte, for eksempel [[gen:truchet]], [[g
 - **Merker:** Samme seksjon har beskjæringsmerker, brettemerker, hull for ringperm, kuttlinje og en QR-kode med innstillingene. Prøv å skanne QR-koden før du plotter mye.
 - **Signatur:** Slå på [[Skriv signatur i margen]] under [[Signatur]]. `{år}`, `{dato}` og `{seed}` fylles inn. Du kan også laste opp din egen underskrift som SVG.
 - **Flere kopier:** [[Flere kopier på arket]] fordeler tegningen i rader og kolonner, for eksempel til kort. Hver kopi kan være lik eller en ny variant. Skjæremerkene ligger på et eget lag.
+- **Serie på ett ark:** [[Serie: hver kopi viser]] i [[Flere kopier på arket]] lager en rute for hvert trinn: mer og mer fantasi, nye arter, nye varianter eller nye detaljnivåer. Navnet på trinnet står under hver tegning, i et eget lag.
+- **Harmoniser tegningen:** [[Harmonisering]] i [[Harmoniske proporsjoner]] gir mykere kurver, jevnere tyngde og tydelige hovedlinjer. Slå på [[Vis den rå tegningen bak (bare på skjermen)]] for å sammenligne. Med [[Rå tegning, uendret]] er alt som før.
 - **Utstilling:** [[Utstilling og vegg]] under [[Papir & layout]] gir passepartout, optisk midte og flere paneler på samme ark.
 
 ## Pensel og maling {#maling}

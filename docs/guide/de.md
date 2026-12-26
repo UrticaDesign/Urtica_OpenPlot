@@ -414,6 +414,8 @@ Muster mit eigener Füllung funktionieren genauso, zum Beispiel [[gen:truchet]],
 - **Marken:** Im selben Abschnitt gibt es Schnittmarken, Falzmarken, Löcher für Ringordner, eine Schnittlinie und einen QR-Code mit den Einstellungen. Probiere den QR-Code mit einem Scanner aus, bevor du viel plottest.
 - **Signatur:** Schalte [[Skriv signatur i margen]] unter [[Signatur]] ein. `{år}`, `{dato}` und `{seed}` werden ausgefüllt. Du kannst auch deine eigene Unterschrift als SVG hochladen.
 - **Mehrere Kopien:** [[Flere kopier på arket]] verteilt die Zeichnung in Reihen und Spalten, zum Beispiel für Karten. Jede Kopie kann gleich oder eine neue Variante sein. Die Schneidemarken liegen auf einer eigenen Ebene.
+- **Serie auf einem Blatt:** [[Serie: hver kopi viser]] in [[Flere kopier på arket]] macht für jeden Schritt ein Feld: immer mehr Fantasie, neue Arten, neue Varianten oder neue Detailstufen. Der Name des Schritts steht unter jeder Zeichnung, auf einer eigenen Ebene.
+- **Zeichnung harmonisieren:** [[Harmonisering]] in [[Harmoniske proporsjoner]] gibt weichere Kurven, gleichmäßigeres Gewicht und klare Hauptlinien. Zum Vergleichen [[Vis den rå tegningen bak (bare på skjermen)]] einschalten. Mit [[Rå tegning, uendret]] ist alles wie vorher.
 - **Ausstellung:** [[Utstilling og vegg]] unter [[Papir & layout]] bietet Passepartout, optische Mitte und mehrere Tafeln auf demselben Blatt.
 
 ## Pinsel und Farbe {#maling}
