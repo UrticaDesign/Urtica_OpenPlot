@@ -126,6 +126,7 @@ Jede Ebene bekommt in der Datei eine eigene Ebenennummer und kann mit einem eige
 - **[[gen:landscape]] und die anderen erfundenen Welten:** Wechsle den Seed, bis dir der Ort gefällt. Danach passt du die Details an.
 - **[[gen:physarum]] und [[gen:reactionDiffusion]]:** Rechnen lange. Finde den Ausdruck mit wenig Details, und erhöhe die Details zum Schluss.
 - **[[gen:jigsaw]] und [[gen:calendar]]:** Können als Ebene über ein anderes Design gelegt werden.
+- **[[gen:jigsaw]]:** Wähle eine Form unter [[Form]], dann folgen die Teile der Form: Ihr Rand wird zum Rand des Puzzles, und mehrere Formen ergeben mehrere Puzzles. Wenn du das Design selbst drehst, verschiebst oder skalierst, wird stattdessen das rechteckige Puzzle an der Form abgeschnitten. Drehe und verschiebe die Form deshalb mit ihren eigenen Einstellungen.
 
 ## Vom Bild zur Zeichnung {#bilde}
 
