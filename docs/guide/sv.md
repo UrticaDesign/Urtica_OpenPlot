@@ -8,9 +8,9 @@ Om du är ny kan du läsa kapitel 1 och göra den första teckningen. Resten av 
 
 1. Öppna [urticadesign.github.io/Urtica_OpenPlot](https://urticadesign.github.io/Urtica_OpenPlot/).
 2. Välj språk i menyn 🌐 högst upp.
-3. Välj en algoritm i den gröna rutan högst upp till vänster. [[gen:mathCurves]] är en bra början.
+3. Första gången frågar programmet vad du vill rita. Tryck på ett område, till exempel [[Geometriske mønstre]], och sedan på en bild. Senare kommer du dit med den gröna knappen [[Velg hva du vil tegne]]. [[gen:mathCurves]] är en bra början.
 4. Tryck på [[🎲 Tilfeldig design]] några gånger tills du ser något du gillar.
-5. Dra i två eller tre reglage under [[Innstillinger for algoritmen]] och se vad som händer på arket.
+5. Dra i två eller tre reglage under [[Juster tegningen]] och se vad som händer på arket.
 6. Tryck på [[▶ Simuler]] under teckningen för att se hur plottern kommer att rita den.
 7. Tryck på [[Eksporter SVG]]. Filen hamnar bland dina hämtade filer.
 8. Öppna filen i Inkscape och plotta den. Stegen finns i [Plotta med iDraw och Inkscape](#plott).
@@ -23,7 +23,7 @@ Om du är ny kan du läsa kapitel 1 och göra den första teckningen. Resten av 
 
 | Nr | Del | Vad du gör där |
 |---|---|---|
-| 1 | Välj algoritm | Sök, välj tema och välj vad som ska ritas. ☆ lägger algoritmen överst i listan nästa gång. |
+| 1 | Börja här | Tryck på [[Velg hva du vil tegne]] för att välja vad som ska ritas. 🔍 går direkt till sökningen, och ☆ gör algoritmen till favorit. |
 | 2 | Inställningar | Allt som kan justeras. Tryck på en rubrik för att öppna en sektion. |
 | 3 | Arket | Visar teckningen som den blir på papperet. Den streckade linjen är marginalen. |
 | 4 | Verktyg på arket | Zoom, simulering, jämförelse och suddgummi. Knapparna ändras efter vilken algoritm du använder. |
@@ -46,7 +46,7 @@ Förklaringarna är stängda från start. Tryck på ”?” vid namnet på en in
 
 ### Hitta rätt algoritm {#finn}
 
-Temaknapparna [[Mønstre]], [[Natur og flyt]], [[Natur og kultur]], [[Bilde]], [[Kart]] och [[Maling, tekst og verktøy]] gör listan kortare. Du kan också söka på namn eller på det algoritmen gör. Under listan finns en kort beskrivning. [Alla algoritmer](#alle) visas med exempelbilder längst bak i bruksanvisningen.
+Tryck på [[Velg hva du vil tegne]] och välj ett område: [[Spiraler, kurver og 3D]], [[Geometriske mønstre]], [[Organiske mønstre]], [[Natur og kultur]], [[Foto til tegning]], [[Kart og landskap]], [[Pensel og maling]] eller [[Tekst, kalender og lyd]]. Då visas algoritmerna i området med en bild av varje. Knapparna överst visar bara en grupp i taget. Sökningen hittar algoritmer efter namn eller efter vad de gör. Favoriterna och de senast använda ligger under områdena. Knappen [[🏠 Hovedside]] ovanför teckningen tar dig alltid tillbaka till översikten. [Alla algoritmer](#alle) visas med exempelbilder längst bak i bruksanvisningen.
 
 | Du vill ha | Prova |
 |---|---|
@@ -141,7 +141,7 @@ Varje lager får ett eget lagernummer i filen och kan plottas med en egen penna.
 
 {{shot:image}}
 
-1. Välj temat [[Bilde]] och en algoritm.
+1. Välj området [[Foto til tegning]] och en algoritm.
 2. Tryck på fältet under [[Bilde]] och välj en bild, eller dra dit bilden. Den senaste bilden sparas på din enhet.
 3. Tryck på [[✨ Foreslå innstillinger ut fra bildet]]. Programmet läser bilden och ställer in lämpliga startvärden. Under knappen står det varför, och vilka andra algoritmer som också passar.
 4. Finjustera med reglagen.
@@ -248,7 +248,7 @@ I [[gen:tspArt]] bestämmer [[Finhet (grov ← → fin; mm mellom linjene i det 
 
 ### Gör en karta {#kartlag}
 
-1. Välj temat [[Kart]] och en kartalgoritm.
+1. Välj området [[Kart og landskap]] och en kartalgoritm.
 2. Välj en plats under [[Område]] i sektionen [[Kart]]. Till de färdiga områdena följer höjddata med.
 3. Öppna [[Område, målestokk, form og pynt]] och ställ in radie eller skala, form och vad som ska skrivas på kartan.
 4. Vill du ha en annan plats, sök efter den och tryck på [[Hent kartdata]]. Sökningen täcker Norge, Sverige och Danmark.

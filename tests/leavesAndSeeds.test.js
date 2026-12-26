@@ -149,3 +149,13 @@ test('vinterstander: en skjult kapsel går helt bort, uten lokk eller stilk igje
     if (count < 10) assert.equal(shapes.length, count * 2, name);
   }
 });
+
+test('blader: det som er gnagd løs, faller av, og stilken sitter fast', () => {
+  for (const species of Object.keys(LEAVES)) for (const leafVariation of [1, 2, 3]) {
+    const all = lines(draw('leafVeins', { species, damage: 100, leafVariation, detail: '2' }), 0);
+    const big = all.reduce((m, pl) => (isClosed(pl, 1.5) && length(pl) > length(m) ? pl : m), [[0, 0]]);
+    // Alle strekene ligger helt eller delvis i det største stykket, eller i enden av stilken
+    const alone = all.filter((pl) => pl !== big && !pl.some((q) => insideRings([big], ...q) || big.some((r) => Math.hypot(r[0] - q[0], r[1] - q[1]) < 1.5)));
+    assert.equal(alone.length, 0, `${species} ${leafVariation}`);
+  }
+});

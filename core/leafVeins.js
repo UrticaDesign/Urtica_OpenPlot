@@ -422,7 +422,7 @@ export function placeLeaf(leaf, { at, dir, size, bend = 0, mainMm = 0 }) {
 }
 
 /** Gnag og hull i et blad: biter tatt fra kanten og hull mellom nervene. Gir lukkede ringer i bladets mål. */
-export function bites(rims, amount, { rng, noise }) {
+export function bites(rims, amount, { rng, noise, base = null }) {
   const big = rims.reduce((m, q) => (length(q) > length(m) ? q : m), rims[0]);
   const xs = big.map((q) => q[0]);
   const ys = big.map((q) => q[1]);
@@ -433,6 +433,8 @@ export function bites(rims, amount, { rng, noise }) {
     const onEdge = rng.random() < 0.45;
     const q = onEdge ? big[Math.floor(rng.random() * big.length)] : [rng.range(x0, x1), rng.range(y0, y1)];
     const r = (x1 - x0 + y1 - y0) * rng.range(0.008, 0.02 + 0.03 * amount) * (onEdge ? 1.5 : 1);
+    // Festet av stilken får stå, ellers faller bladet av
+    if (base && Math.hypot(q[0] - base[0], q[1] - base[1]) < r * 1.5 + (x1 - x0 + y1 - y0) * 0.05) continue;
     if (out.some((o) => Math.hypot(o.q[0] - q[0], o.q[1] - q[1]) < (o.r + r) * 1.5)) continue;
     if (!onEdge && ![0, 1, 2, 3, 4, 5, 6, 7].every((k) => insideRings([big], q[0] + Math.cos(k * 0.785) * r * 1.6, q[1] + Math.sin(k * 0.785) * r * 1.6))) continue;
     const s = rng.range(0, 99);
