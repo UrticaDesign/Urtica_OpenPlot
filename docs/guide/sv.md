@@ -497,7 +497,7 @@ Tryck på [[▶ Simuler]]. Pricken visar pennan: röd när den ritar och vit nä
 | Tangent | Knapp | Använd den till |
 |---|---|---|
 | 1 | [[Eksporter SVG]] | Plottning från Inkscape. Rätt mått i millimeter och ett lager per penna. |
-| 2 | [[PDF med innstillinger]] | Arkiv. Teckningen, alla inställningar och en inställningskod. |
+| 2 | [[PDF med innstillinger]] | Arkiv. Framsidan har ”PDF” i stor text, så filen är lätt att hitta bland de små bilderna i mappen. Teckningen finns på sidan 2, och sedan kommer alla inställningar och en inställningskod. |
 | 3 | [[PNG]] | Att visa upp eller dela. |
 
 [[Mer ▾]] har fler format: PDF med bara teckningen, en SVG per lager, G-code, HPGL, DXF och flera filer samlade i en zip. Inställningarna för dem finns under [[Eksport til andre formater]].

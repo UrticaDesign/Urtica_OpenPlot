@@ -5648,9 +5648,11 @@ async function downloadPDF() {
     paper: result.paper,
     penWidthMm: g.penWidthMm,
     title: `${tr(gen.meta.name)} – seed ${g.seed}`,
-    subtitle: `${tr('Laget med Urtica OpenPlot.')} ${tr('Side 1 er vektortegningen.')} ${new Date().toLocaleString(LANG_LOCALES[getLang()])}`,
+    subtitle: `${tr('Laget med Urtica OpenPlot.')} ${tr('Side 2 er vektortegningen.')} ${new Date().toLocaleString(LANG_LOCALES[getLang()])}`,
     sections,
     image,
+    coverLabel: tr('PDF med innstillinger'),
+    tr,
   });
   save(filename('pdf'), new Blob([bytes], { type: 'application/pdf' }), 'application/pdf');
 }

@@ -497,7 +497,7 @@ Tryk på [[▶ Simuler]]. Prikken viser pennen: rød, når den tegner, og hvid, 
 | Tast | Knap | Brug den til |
 |---|---|---|
 | 1 | [[Eksporter SVG]] | Plotning fra Inkscape. Rigtige mål i millimeter og ét lag pr. pen. |
-| 2 | [[PDF med innstillinger]] | Arkiv. Tegningen, alle indstillingerne og en indstillingskode. |
+| 2 | [[PDF med innstillinger]] | Arkiv. Forsiden har «PDF» med stor skrift, så filen er let at finde blandt de små billeder i mappen. Tegningen er på side 2, og derefter kommer alle indstillingerne og en indstillingskode. |
 | 3 | [[PNG]] | At vise frem eller dele. |
 
 [[Mer ▾]] har flere formater: PDF med kun tegningen, én SVG pr. lag, G-code, HPGL, DXF og flere filer samlet i en zip. Indstillingerne til dem ligger under [[Eksport til andre formater]].
