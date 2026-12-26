@@ -36,9 +36,7 @@ function lichen(b, o) {
 function oneShell(b, kind, o) {
   const s = shell(kind, { ribs: 0, lines: 7, level: 2, wobble: 0.4, fantasy: 0, ...o });
   const q = placeShell(s, { x: b.x + b.w / 2, y: b.y + b.h / 2, h: Math.min(b.h, b.w / s.width) * 0.84 });
-  // Sneglehuset er fylt omgang for omgang, for omrisset er en spiral
-  const body = kind === 'snail' ? q.cells.map(([r]) => [r]) : q.rim.map((r) => [r]);
-  return { main: q.rim, veins: [...q.ribs, ...q.growth], sets: body };
+  return { main: q.rim, veins: [...q.ribs, ...q.growth], sets: [q.outline] };
 }
 
 /** Testbilde: { data, width, height, truth: { lines, rings } }, der tallene er piksler. */

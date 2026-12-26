@@ -942,6 +942,11 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .version-list img { width: 36px; height: 36px; object-fit: contain; background: #fff; border: 1px solid var(--track, #ddd); border-radius: 3px; }
 .version-list span { flex: 1; }
 .design-name-label { display: block; font-weight: 600; margin-bottom: 3px; }
+/* Lyskilden for skyggelegging */
+#stage-tools .light-tools { display: none; }
+#stage-tools.has-light .light-tools { display: flex; }
+#stage-tools:not([data-tool='light']) .light-tools .done, #stage-tools:not([data-tool='light']) #light-info { display: none; }
+#stage-tools[data-tool='light'] .line-tools .line-done { display: none; }
 /* Årringer fra foto: marg, bark og før/etter */
 #stage-tools .wood-tools { display: none; }
 #stage-tools.has-wood .wood-tools { display: flex; }

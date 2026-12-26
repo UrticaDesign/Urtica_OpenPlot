@@ -92,6 +92,12 @@ export const ALGO_CREDITS = {
     ['Lauritz S. Sømme i Store norske leksikon: hjerteskjell (kraftige ribber ut fra toppen)', 'https://snl.no/hjerteskjell'],
     ['Olwen Ager i MarLIN: Buccinum undatum (kongsnegl, 7–8 omganger, den siste er størst)', 'https://www.marlin.ac.uk/species/detail/1560'],
     ['Angus Jackson i MarLIN: Littorina littorea (strandsnegl, 5–6 omganger og spiss topp)', 'https://www.marlin.ac.uk/species/detail/1328'],
+    ['MarLIN: Cerastoderma edule (hjerteskjell, 22 til 28 ribber)', 'https://www.marlin.ac.uk/species/detail/1384'],
+    ['M. Skewes i MarLIN: Epitonium clathrus (trappesnegl, opptil 15 omganger med høye ribber)', 'https://marlin.ac.uk/species/detail/1652'],
+    ['National Museum Wales: British Bivalves (kamskjell med 14 til 17 ribber og like store ører)', 'https://naturalhistory.museumwales.ac.uk/BritishBivalves/Browserecord.php?-recid=294'],
+    ['Wikipedia: Turritella communis (tårnsnegl, 16 til 20 omganger med lister langs)', 'https://en.wikipedia.org/wiki/Turritella_communis'],
+    ['BBC Countryfile: guide til britiske strandskjell (østers, albueskjell og knivskjell)', 'https://www.countryfile.com/marine-life/british-seashell-guide-how-to-identify-and-where-to-find'],
+    ['Fowler, Meinhardt og Prusinkiewicz: «Modeling seashells» (SIGGRAPH, 1992). Metoden: en åpning som vokser langs en spiral. Koden er egen.', 'https://history.siggraph.org/?p=120453'],
     ['Cybele Tamulonis i Science Friday: nautilskall og det gylne snitt. Fakta: målte skall passer ikke med det gylne snitt.', 'https://www.sciencefriday.com/educational-resources/nautilus-shell-golden-ratio/'],
   ],
   cones: [

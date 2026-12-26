@@ -46,7 +46,7 @@ export const BASIC_FIELDS = {
   water: F('source kind detail dropCount ringMm waveMm windDeg mirrored roughPct lightMm depthPct waterVariation fantasy fiction photoPct sensitivity readAs waterFill'),
   beetleTracks: F('source species detail count reachPct trackVariation fantasy fiction photoPct sensitivity trackFill'),
   lichen: F('source kind detail patchMm coverPct lichenVariation fantasy fiction photoPct sensitivity lichenFill'),
-  shells: F('source species detail count arrange lines shellVariation fantasy fiction photoPct sensitivity shellFill'),
+  shells: F('source species detail count arrange shellVariation fantasy fantasyForm shade fiction photoPct sensitivity shellFill'),
   cones: F('source species detail count openPct tiltDeg naturalPct fantasy fiction photoPct sensitivity'),
   leafVeins: F('source species detail count layout leafVariation fantasy fiction photoPct sensitivity leafFill dew'),
   seedHeads: F('source species detail count seedVariation fantasy fiction photoPct threshold thickMm seedFill dew'),
