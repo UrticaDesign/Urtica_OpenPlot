@@ -6112,4 +6112,5 @@ export const DE = [
 "Tree Guide UK: durchgehender Stamm oder ein Stamm, der sich teilt",
 "John Magne Grindeland und Øyvind Stranna Larsen in Store norske leksikon: Hängebirke",
 "Universität Oslo, Institut für Biowissenschaften: Fichte (Astquirle und Hängefichte)",
+"Der Algorithmus steht immer im Dateinamen, ebenso die Art oder der Typ, wenn gewählt. Wird der Name lang, wird alles andere zuerst gekürzt. Füge einen Dateinamen in „Algorithmus suchen“ ein, um den Algorithmus wiederzufinden."
 ];

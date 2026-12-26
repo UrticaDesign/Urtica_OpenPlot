@@ -497,9 +497,11 @@ On iPad and iPhone you find the files in the Files app. If you have installed th
 
 ### Give the design a name {#navn}
 
-Type a name in the [[Designnavn]] field below the algorithm list. If you call it «Bird in forest», the files are named `Bird-in-forest_v01.svg`, `.pdf` and `.png`. When you change the design, the next download gets `v02`. Under [[Versjoner]] you can bring back an earlier version. The image is not saved in the version and must be loaded again.
+Type a name in the [[Designnavn]] field below the algorithm list. If you draw a Celtic plait and call it «Bird in forest», the files are named `Bird-in-forest_celtic-knots-and-interlace_simple-plait_v01.svg`, `.pdf` and `.png`. When you change the design, the next download gets `v02`. Under [[Versjoner]] you can bring back an earlier version. The image is not saved in the version and must be loaded again.
 
-Without a design name, the algorithm, format, seed, date and time are used. You can make your own template under [[Filnavn]].
+The algorithm is always part of the file name, and so is the species or type when one is chosen. If the name gets long, everything else is shortened first. Paste a file name into [[Søk etter algoritme]] to find the algorithm again.
+
+Without a design name, the algorithm, type, format, seed, date and time are used. You can make your own template under [[Filnavn]].
 
 ## Plot with iDraw and Inkscape {#plott}
 

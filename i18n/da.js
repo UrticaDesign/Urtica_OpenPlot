@@ -6112,4 +6112,5 @@ export const DA = [
 "Tree Guide UK: gennemgående stamme eller stamme der deler sig",
 "John Magne Grindeland og Øyvind Stranna Larsen i Store norske leksikon: vortebirk",
 "Universitetet i Oslo, Institut for biovidenskab: gran (grenkranse og hængegran)",
+"Algoritmen er altid med i filnavnet, og arten eller typen, når den er valgt. Bliver navnet langt, forkortes alt andet først. Indsæt et filnavn i «Søg efter algoritme» for at finde algoritmen igen."
 ];

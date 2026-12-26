@@ -6113,4 +6113,5 @@ export const KEYS = [
 "Tree Guide UK: gjennomgående stamme eller stamme som deler seg",
 "John Magne Grindeland og Øyvind Stranna Larsen i Store norske leksikon: hengebjørk",
 "Universitetet i Oslo, Institutt for biovitenskap: gran (greinkranser og hengegran)",
+"Algoritmen er alltid med i filnavnet, og arten eller typen når den er valgt. Blir navnet langt, forkortes alt annet først. Lim inn et filnavn i «Søk etter algoritme» for å finne algoritmen igjen."
 ];

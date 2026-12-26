@@ -497,9 +497,11 @@ På iPad och iPhone hittar du filerna i appen Filer. Har du installerat programm
 
 ### Ge designen ett namn {#navn}
 
-Skriv ett namn i fältet [[Designnavn]] under algoritmvalet. Kallar du den ”Fågel i skog” heter filerna `Fågel-i-skog_v01.svg`, `.pdf` och `.png`. När du ändrar designen får nästa nedladdning `v02`. Under [[Versjoner]] kan du ta fram en tidigare version. Bilden sparas inte i versionen och måste laddas in på nytt.
+Skriv ett namn i fältet [[Designnavn]] under algoritmvalet. Ritar du en keltisk fläta och kallar den ”Fågel i skog” heter filerna `Fagel-i-skog_keltiska-knutar-och-flatverk_enkel-flata_v01.svg`, `.pdf` och `.png`. När du ändrar designen får nästa nedladdning `v02`. Under [[Versjoner]] kan du ta fram en tidigare version. Bilden sparas inte i versionen och måste laddas in på nytt.
 
-Utan designnamn används algoritm, format, seed, datum och tid. Du kan göra en egen mall under [[Filnavn]].
+Algoritmen finns alltid med i filnamnet, och arten eller typen när den är vald. Blir namnet långt förkortas allt annat först. Klistra in ett filnamn i [[Søk etter algoritme]] för att hitta algoritmen igen.
+
+Utan designnamn används algoritm, typ, format, seed, datum och tid. Du kan göra en egen mall under [[Filnavn]].
 
 ## Plotta med iDraw och Inkscape {#plott}
 

@@ -6112,4 +6112,5 @@ export const EN = [
 "Tree Guide UK: one continuous trunk or a trunk that divides",
 "John Magne Grindeland and Øyvind Stranna Larsen in Store norske leksikon: silver birch",
 "University of Oslo, Department of Biosciences: spruce (whorls of branches and weeping spruce)",
+"The algorithm is always part of the file name, and so is the species or type when one is chosen. If the name gets long, everything else is shortened first. Paste a file name into «Search for an algorithm» to find the algorithm again."
 ];

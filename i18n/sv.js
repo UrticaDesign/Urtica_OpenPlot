@@ -6112,4 +6112,5 @@ export const SV = [
 "Tree Guide UK: genomgående stam eller stam som delar sig",
 "John Magne Grindeland och Øyvind Stranna Larsen i Store norske leksikon: vårtbjörk",
 "Oslo universitet, institutionen för biovetenskap: gran (grenkransar och hänggran)",
+"Algoritmen finns alltid med i filnamnet, och arten eller typen när den är vald. Blir namnet långt förkortas allt annat först. Klistra in ett filnamn i ”Sök efter algoritm” för att hitta algoritmen igen."
 ];
