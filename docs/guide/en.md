@@ -40,7 +40,7 @@ The algorithms in “Nature and culture” also have [[Kom i gang]] at the top: 
 
 At the bottom of each section you see how many settings are hidden. Click there to show them without switching view. If you cannot find a setting mentioned in this guide, click there, search for it or switch to [[🛠 Alle innstillinger]]. The dice leaves hidden settings alone, but a new style can have its own values for them.
 
-The ❔ button hides or shows the explanations below the settings. If you are looking for something specific, type it in the [[Søk i innstillingene]] field. The search also finds settings that are hidden.
+The explanations are closed from the start. Press the “?” next to the name of a setting to read its explanation, and press again to close it. The ❔ button at the top opens or closes them all at once. If you are looking for something specific, type it in the [[Søk i innstillingene]] field. The search also finds settings that are hidden.
 
 ## Choose and adjust an algorithm {#algoritme}
 

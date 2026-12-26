@@ -1380,30 +1380,74 @@ function buildControl(def, getValue, onChange) {
     wrap.append(input, title);
     wrap._set = (v) => (input.checked = !!v);
   }
-  if (def.help || def.helpByValue) attachHelp(wrap, def, value);
+  if (def.help || def.helpByValue) attachHelp(wrap, title, def, value);
   return wrap;
 }
 
-/** Hjelpetekst under et felt. `helpByValue` gir en tekst per valgt verdi (for valglister). */
-function attachHelp(wrap, def, value) {
+// Forklaringene er lukket fra start og åpnes én og én med «?», eller alle samlet med ❔ øverst.
+// Valget huskes ikke, så de kan ikke bli borte for godt av et uheldig trykk.
+let allHelpOpen = false;
+const SHOW_HELP = 'Vis forklaringen';
+const HIDE_HELP = 'Skjul forklaringen';
+
+/** Hjelpetekst under et felt, bak et «?» ved navnet. `helpByValue` gir en tekst per valgt verdi (for valglister). */
+function attachHelp(wrap, title, def, value) {
   const help = document.createElement('small');
   help.className = 'field-help';
-  const text = (v) => def.helpByValue?.[v] ?? def.help ?? '';
-  help.textContent = text(value);
-  help.hidden = !help.textContent;
+  // span og ikke button: feltet er en <label>, og en knapp foran feltet ville tatt over trykk på navnet
+  const btn = document.createElement('span');
+  btn.className = 'help-btn';
+  btn.textContent = '?';
+  btn.setAttribute('role', 'button');
+  btn.tabIndex = 0;
+  let open = allHelpOpen;
+  const paint = () => {
+    btn.hidden = !help.textContent;
+    help.hidden = !open || !help.textContent;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.title = open ? HIDE_HELP : SHOW_HELP;
+  };
+  const setText = (v) => {
+    help.textContent = def.helpByValue?.[v] ?? def.help ?? '';
+    paint();
+  };
+  const toggle = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    open = !open;
+    paint();
+  };
+  btn.addEventListener('click', toggle);
+  btn.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') toggle(e);
+  });
+  btn._setOpen = (on) => {
+    open = on;
+    paint();
+  };
+  setText(value);
+  title.append(' ', btn);
   wrap.append(help);
   const set = wrap._set;
   wrap._set = (v) => {
     set?.(v);
-    help.textContent = text(v);
-    help.hidden = !help.textContent;
+    setText(v);
   };
   wrap.addEventListener('change', (e) => {
     const t = e.target;
-    const v = t.type === 'checkbox' ? t.checked : t.value;
-    help.textContent = text(v);
-    help.hidden = !help.textContent;
+    setText(t.type === 'checkbox' ? t.checked : t.value);
   });
+}
+
+/** Legger en fast forklaring i en lukket boks. Beskjeder om feil og status skal ikke hit, de må synes. */
+function explainBox(el, title = 'Forklaring') {
+  const d = document.createElement('details');
+  d.className = 'explain';
+  d.open = allHelpOpen;
+  const sm = document.createElement('summary');
+  sm.textContent = title;
+  d.append(sm, el);
+  return d;
 }
 
 function formatValue(v, step) {
@@ -1463,7 +1507,7 @@ function buildGlobalPanel() {
       const prev = document.createElement('p');
       prev.id = 'filename-preview';
       prev.className = 'filename-preview';
-      det.insertBefore(help, rs);
+      det.insertBefore(explainBox(help), rs);
       det.insertBefore(prev, rs);
       det.addEventListener('toggle', updateFilenamePreview);
     }
@@ -1730,24 +1774,16 @@ function bindUiLevel() {
 }
 
 /** Hjelpetekster under innstillingene: kan skjules for et mer kompakt panel. Huskes på enheten. */
+/** ❔ øverst åpner eller lukker alle forklaringene. */
 function bindHelpToggle() {
   const btn = document.getElementById('btn-help-toggle');
   if (!btn) return;
-  const KEY = 'penplotter-generator:hidehelp';
-  const apply = (hide) => {
-    document.body.classList.toggle('hide-help', hide);
-    btn.setAttribute('aria-pressed', String(!hide));
-    btn.title = hide ? 'Vis forklaringene under innstillingene' : 'Skjul forklaringene under innstillingene';
-  };
-  apply(localStorage.getItem(KEY) === '1');
   btn.addEventListener('click', () => {
-    const hide = !document.body.classList.contains('hide-help');
-    try {
-      localStorage.setItem(KEY, hide ? '1' : '0');
-    } catch {
-      /* ikke lagret */
-    }
-    apply(hide);
+    allHelpOpen = !allHelpOpen;
+    btn.setAttribute('aria-pressed', String(allHelpOpen));
+    btn.title = allHelpOpen ? 'Skjul alle forklaringene' : 'Vis alle forklaringene';
+    for (const b of document.querySelectorAll('.help-btn')) b._setOpen(allHelpOpen);
+    for (const d of document.querySelectorAll('details.explain')) d.open = allHelpOpen;
   });
 }
 
@@ -1980,9 +2016,9 @@ function buildSuggestRow(gen) {
   wrap.append(btn);
   if (IMAGE_NEEDS[gen.meta.id]) {
     const need = document.createElement('p');
-    need.className = 'muted field-help image-need';
+    need.className = 'muted image-need';
     need.textContent = IMAGE_NEEDS[gen.meta.id];
-    wrap.append(need);
+    wrap.append(explainBox(need));
   }
   // Fagtekster: om prikkekunst og om å forberede bildet (lukket til man åpner dem)
   if (DOT_ART_IDS.includes(gen.meta.id)) wrap.append(aboutBox(ABOUT_DOT_ART));
@@ -2150,7 +2186,7 @@ function buildStartRow(gen) {
   const hint = document.createElement('p');
   hint.className = 'hint';
   hint.textContent = 'Velg et utgangspunkt, og endre det du vil i feltene under. «Alle innstillinger» har de samme feltene og alle de andre.';
-  box.append(head, row, hint);
+  box.append(head, row, explainBox(hint));
   return box;
 }
 
@@ -2406,7 +2442,7 @@ function updatePaintKey() {
   btn.type = 'button';
   btn.textContent = 'Last ned fargenøkkel (SVG til utskrift)';
   btn.addEventListener('click', () => downloadPaintKey(items));
-  box.append(ul, note, btn);
+  box.append(ul, explainBox(note), btn);
 }
 
 /** Blandingsrådet på valgt språk: «2 deler Ultramarin + 1 del Titanhvit». */
@@ -3961,7 +3997,7 @@ function buildColorHelp() {
   const advice = document.createElement('ul');
   advice.id = 'color-advice';
   advice.className = 'color-advice';
-  box.append(h, row, pal, buildImageColorRow(), note, buildPenSetBox(), buildColorBlindRow(), advice);
+  box.append(h, row, pal, buildImageColorRow(), explainBox(note), buildPenSetBox(), buildColorBlindRow(), advice);
   return box;
 }
 
@@ -6193,7 +6229,7 @@ function buildProfileSection() {
   const intro = document.createElement('p');
   intro.className = 'muted';
   intro.textContent = 'En profil husker papir (format, type, farge) og penn (type og tykkelse). Tegningen sjekkes mot profilen, og du velger hver gang om forslagene bare er råd eller skal brukes.';
-  det.append(intro);
+  det.append(explainBox(intro));
   const row1 = document.createElement('div');
   row1.className = 'preset-row';
   const sel = document.createElement('select');
@@ -7501,7 +7537,7 @@ function updateThreadBox() {
   const note = document.createElement('p');
   note.className = 'hint';
   note.textContent = tr('Trykk «🧵 Tråder» på tegningen for å se trådene stiplet. Velg en tråd for å beholde, flytte, koble om eller fjerne den.');
-  box.append(ul, note);
+  box.append(ul, explainBox(note));
 }
 
 // ---------------------------------------------------------------- «Årringer fra foto»: marg, bark og før/etter
@@ -7640,7 +7676,7 @@ function updateWoodBox() {
     box = document.createElement('div');
     box.id = 'wood-box';
     box.className = 'brush-box wood-box';
-    box.innerHTML = '<p class="wood-found"></p><p class="hint wood-help"></p><div class="param-heading">Prøv med et testbilde</div><div class="brush-row"></div><p class="hint">Testbildene er regnet ut av programmet. Ingen foto er kopiert.</p>';
+    box.innerHTML = '<p class="wood-found"></p><p class="hint wood-help"></p><div class="param-heading">Prøv med et testbilde</div><div class="brush-row"></div><details class="explain"><summary>Forklaring</summary><p class="hint">Testbildene er regnet ut av programmet. Ingen foto er kopiert.</p></details>';
     document.getElementById('gen-params')?.before(box);
   }
   const cut = read.beetle ? 'beetle' : read.lichen ? 'lichen' : read.shell ? 'shell' : read.stone ? 'stone' : read.water ? 'water' : read.cracks ? 'cracks' : read.cobbles ? 'cobbles' : read.cut ? 'cut' : read.cone ? 'cone' : read.leaf ? 'leaf' : read.seeds ? 'seeds' : read.web ? 'web' : read.tree ? 'tree' : read.plank ? 'plank' : 'end';
@@ -7742,7 +7778,7 @@ function updateBrushBox() {
   const note = document.createElement('p');
   note.className = 'hint';
   note.textContent = 'Velg et verktøy og mal rett på tegningen. Bare området du maler på, endres. Størrelse, styrke og myk kant stilles under tegningen.';
-  box.append(h, row, note);
+  box.append(h, row, explainBox(note));
   document.getElementById('gen-params')?.before(box);
 }
 
