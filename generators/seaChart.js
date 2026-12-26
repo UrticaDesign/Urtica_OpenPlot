@@ -1,7 +1,7 @@
 // generators/seaChart.js
 // Sjøkart: dybdekurver i havet (2, 5, 10, 20 … m), strandlinje, grunt vann skravert, dybdetall
 // spredt utover sjøen og en kompassrose. Dybdene kommer fra de samme høydedataene som høydekotene
-// (havbunnen er med der dataene har den, for eksempel Livø, Hjørring og Frederikshavn).
+// (havbunnen er med der dataene har den, for eksempel Livø).
 // IKKE til navigasjon.
 
 import { elevationGrid } from './topoContours.js';
