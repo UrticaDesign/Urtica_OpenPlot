@@ -46,6 +46,10 @@ export const ALGO_CREDITS = {
   differentialGrowth: [['Anders Hoff (inconvergent): «Differential Line»', 'https://inconvergent.net/generative/differential-line/'], ['Jason Webb: eksperimenter med differensiell vekst', 'https://github.com/jasonwebb/2d-differential-growth-experiments']],
   spaceColonization: [['Runions, Lane og Prusinkiewicz: «Modeling Trees with a Space Colonization Algorithm» (2007)', 'http://algorithmicbotany.org/papers/colonization.egwnp2007.html'], ['Jason Webb: eksperimenter med romkolonisering', 'https://github.com/jasonwebb/2d-space-colonization-experiments']],
   lSystem: [['Aristid Lindenmayer (1968) og boka «The Algorithmic Beauty of Plants» (Prusinkiewicz og Lindenmayer, 1990)', 'http://algorithmicbotany.org/papers/#abop'], ['L-system', W('L-system')]],
+  woodPhoto: [
+    ['Marichal, Passarella og Randall: «CS-TRD: a Cross-Section Tree Ring Detection Method» (Image Processing On Line, 2025). Metodeidé: ringene følges rundt margen. Koden er skrevet på nytt.', 'https://doi.org/10.5201/ipol.2025.485'],
+    ['Marichal, Passarella og Randall: «Automatic Wood Pith Detector: Local Orientation Estimation and Robust Accumulation» (arXiv, 2024). Metodeidé: margen er punktet årringenes retninger peker mot. Koden er skrevet på nytt.', 'https://arxiv.org/abs/2404.01952'],
+  ],
   wood: [
     ['Lars Sandved Dalen (NIBIO) i Store norske leksikon: vedanatomi (ringporet og spredtporet ved, margstråler)', 'https://snl.no/vedanatomi'],
     ['Store norske leksikon: yteved (synlig kjerneved i furu og eik, ikke i gran og bjørk)', 'https://snl.no/yteved'],

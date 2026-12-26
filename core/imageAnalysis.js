@@ -437,6 +437,7 @@ export const IMAGE_NEEDS = {
   preciseLines: 'Beste bilde: skarpt foto med tydelige detaljer og rolig bakgrunn.',
   colorLayer: 'Beste bilde: tydelige farger og jevn bakgrunn.',
   photoSketch: 'Beste bilde: tydelige kanter og rolig bakgrunn. Uskarpe foto gir rotete streker.',
+  woodPhoto: 'Beste bilde: endeved fotografert rett ovenfra i jevnt lys, med hele stokken synlig og en rolig bakgrunn. En pusset eller fuktet flate viser årringene best.',
   centerline: 'Beste bilde: strektegning, gravyr eller håndskrift med mørke linjer på lys bakgrunn.',
   vectorize: 'Beste bilde: tydelige flater og kanter, få farger. Logoer, silhuetter og illustrasjoner.',
   shortStrokes: 'Beste bilde: tydelig lys og skygge. Konturfølgende retning passer portretter og dyr; kryss passer flater.',

@@ -451,6 +451,14 @@
           <button id="btn-thread-clear" type="button" title="Fjern alle egne endringer av trådene">Fjern egne endringer</button>
           <button type="button" class="done" data-tool="view" title="Avslutt og gå tilbake til visning">✓ Ferdig</button>
         </div>
+        <div class="tool-row wood-tools">
+          <button type="button" data-tool="pith" title="Trykk midt i margen, eller dra punktet dit. Årringene leses på nytt.">◎ Marg</button>
+          <button type="button" data-tool="bark" title="Trykk rett innenfor barken noen steder rundt stokken. Dra et punkt for å flytte det.">◌ Bark</button>
+          <button id="btn-wood-reset" type="button" title="Ta bort egne punkter, så programmet finner marg og bark selv">Nullstill punktene</button>
+          <button type="button" class="done" data-tool="view" title="Avslutt og gå tilbake til visning">✓ Ferdig</button>
+          <label>Foto / tegning <input id="wood-split" type="range" min="0" max="100" step="1" value="0" /></label>
+          <span id="wood-info"></span>
+        </div>
         <div class="tool-row tone-tools">
           <label>Størrelse <input id="tone-size" type="range" min="1" max="60" step="0.5" /> <output id="tone-size-out"></output></label>
           <label>Styrke <input id="tone-strength" type="range" min="0.05" max="1" step="0.05" /> <output id="tone-strength-out"></output></label>
