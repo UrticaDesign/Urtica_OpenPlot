@@ -5,7 +5,7 @@ import { createPaper } from '../core/paper.js';
 
 const latin = (b) => Buffer.from(b).toString('latin1');
 
-test('PDF: gyldig struktur, vektorlinjer på side 1, A3 skaleres til A4, æøå i tekst', () => {
+test('PDF: gyldig struktur, forside, vektorlinjer på side 2, A3 skaleres til A4, æøå i tekst', () => {
   const paper = createPaper({ format: 'A3' });
   const bytes = exportPDF({
     layers: [{ layerIndex: 0, color: '#d6336c', polylines: [[[25, 25], [272, 395]]] }],
@@ -16,7 +16,7 @@ test('PDF: gyldig struktur, vektorlinjer på side 1, A3 skaleres til A4, æøå 
   const s = latin(bytes);
   assert.ok(s.startsWith('%PDF-1.4'));
   assert.ok(s.trimEnd().endsWith('%%EOF'));
-  assert.match(s, /\/Count 2/);
+  assert.match(s, /\/Count 3/);
   // A4 i punkter: 595.276 x 841.89
   assert.match(s, /\/MediaBox \[0 0 595\.27\d 841\.8\d+\]/);
   assert.match(s, / m [\d.]+ [\d.]+ l S/);
@@ -35,6 +35,27 @@ test('PDF: A5 beholder ekte størrelse, mange rader gir flere sider', () => {
   const s = latin(exportPDF({ layers: [], paper, sections: [{ title: 'Mye', rows }] }));
   assert.match(s, /\/MediaBox \[0 0 419\.52\d* 595\.27\d*\]/);
   assert.ok(parseInt(s.match(/\/Count (\d+)/)[1], 10) >= 3);
+});
+
+test('PDF: forsiden har «PDF» i stor skrift, tegningen lagres én gang, og bare-tegningen er uendret', () => {
+  const paper = createPaper({ format: 'A4', orientation: 'landscape' });
+  const layers = [{ layerIndex: 0, color: '#000000', polylines: [[[25, 25], [272, 185]]] }];
+  const s = latin(exportPDF({ layers, paper, title: 'Tittel', coverLabel: 'PDF med innstillinger', sections: [{ title: 'A', rows: [] }] }));
+  assert.match(s, /\(PDF\) Tj/);
+  assert.match(s, /\(PDF med innstillinger\) Tj/);
+  assert.equal(s.match(/\/Dr1 Do/g).length, 2); // forsiden og side 2
+  assert.equal(s.match(/ l S/g).length, 2); // én strek i tegningen og én skillelinje i teksten
+  const boxes = [...s.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map((m) => [+m[1], +m[2]]);
+  assert.ok(boxes[0][0] < boxes[0][1], 'forsiden er stående');
+  assert.ok(boxes[1][0] > boxes[1][1], 'side 2 har arkets eget format');
+  const only = latin(exportPDF({ layers, paper, title: 'Tittel', drawingOnly: true }));
+  assert.match(only, /\/Count 1/);
+  assert.doesNotMatch(only, /Dr1|\(PDF\)/);
+});
+
+test('PDF: setningen om skalering oversettes', () => {
+  const s = latin(exportPDF({ layers: [], paper: createPaper({ format: 'A3' }), tr: () => 'Scaled' }));
+  assert.match(s, /Scaled/);
 });
 
 test('bildebeskrivelse', () => {
