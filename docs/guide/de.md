@@ -68,6 +68,10 @@ Drücke [[Velg hva du vil tegne]] und wähle einen Bereich: [[Spiraler, kurver o
 | Gänge von Borkenkäfern | [[gen:beetleTracks]] |
 | Flechten auf Stein | [[gen:lichen]] |
 | Muscheln, Schnecken und Nautilus | [[gen:shells]] |
+| Tusche auf Wasser in Ringen, wie Suminagashi | [[gen:suminagashi]] |
+| Federn von Vögeln und gefiederten Dinosauriern | [[gen:feathers]] |
+| Skelette, Schädel und Fossilien | [[gen:skeletons]] |
+| Seeigel, Sanddollars und Seesterne | [[gen:seaUrchins]] |
 | Ein Foto als Zeichnung | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | Eine Karte von einem Ort, den du kennst | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Text, Brief oder Karte | [[gen:textFrame]] |
@@ -122,7 +126,11 @@ Jede Ebene bekommt in der Datei eine eigene Ebenennummer und kann mit einem eige
 - **[[gen:beetleTracks]]:** Unter [[Slags barkbille]] wird die Art gewählt. Jede hat ihr eigenes Muster: Stern, Spazierstock, Möwe oder Fächer. [[Lengde på larvegangene (%)]] und [[Antall larver (%)]] machen das Muster dichter. Stufe 4 zeichnet auch die Holzfasern, auf einer eigenen Ebene. Eigene Fotos gerade auf die Rinde und in flachem Seitenlicht aufnehmen.
 - **[[gen:lichen]]:** Unter [[Slags lav]] stehen Landkartenflechte, Ringflechte und Blattflechte zur Wahl. [[Hvor mye av steinen som er dekket (%)]] bestimmt, ob die Flecken zu einer Karte zusammenwachsen. [[Bredde på den svarte kanten (mm)]] macht die Grenzen dicker. Geschlossene Flecken lassen sich mit [[Fyll]] füllen.
 - **[[gen:shells]]:** Unter [[Slags skjell]] wird die Art gewählt, oder verschiedene Muscheln auf einem Blatt. [[Alder (%)]], [[Bredde (%)]] und [[Slitt av havet (%)]] ergeben natürliche Unterschiede, und [[Slags fantasi]] ergibt Stacheln, lose Spiralen und gekräuselte Ränder. Mit [[Skyggelegging]] lässt sich die Lichtquelle frei verschieben: „☀ Licht“ auf der Zeichnung drücken. [[Plassering]] legt sie in Reihen oder verstreut wie am Strand. [[Antall vekstlinjer]] ergibt einen hellen oder dunklen Ton. Eigene Fotos gelingen am besten mit einer Muschel vor ruhigem Hintergrund.
-- **Licht und Schatten in den Naturmustern:** „☀ Licht“ auf der Zeichnung drücken und die Sonne dorthin ziehen, woher das Licht kommen soll. Nahe der Mitte steht das Licht hoch, am Kreis entlang niedrig. Der Schatten bekommt eine eigene Ebene. Er funktioniert für Muscheln und Schnecken, Zapfen, Wintersteher, Zwiebel und Kohl, Pflastersteine, Kiesel, trockenen Lehm, Borkenkäferspuren, Flechten, Blätter, Bäume, Ringe und Kräuselungen im Wasser sowie für eigene Fotos der meisten davon.
+- **[[gen:suminagashi]]:** Wähle die Anzahl der [[Steder det dryppes blekk]] und [[Blekkringer på hvert sted]]. [[Pust over vannet (%)]] biegt die Ringe, und [[Drag gjennom ringene]] zieht sie aus wie mit einem Haar oder einem Fächer. Die Ringe kreuzen sich nie. Wähle das Foto unter [[Ringene viser]], dann gibt es mehr Striche, wo das Bild dunkel ist.
+- **[[gen:feathers]]:** Wähle [[Art]], von Eichelhäher und Waldkauz bis Pfau und Microraptor. [[Plassering]] legt mehrere Federn in Reihen, als Fächer, als Kranz oder verstreut. [[Slitasje og glipper i fanen (%)]] lässt die Feder gebrauchter wirken. Unter [[Slags fantasi]] können sich die Enden zu Spiralen rollen, oder die Fahne bekommt Pfauenaugen.
+- **[[gen:skeletons]]:** Wähle [[Art]], von Kabeljau und Katze bis Tyrannosaurus, und das ganze Skelett oder einen Teil unter [[Vis]]. [[Myk kroppsholdning (%)]] biegt Hals, Rücken, Schwanz und Beine, und [[Avrundede knokler (%)]] macht die Formen runder. [[Skyggelegging]] ergibt Schatten, und das Licht wird mit „☀ Licht“ auf der Zeichnung verschoben. Unter [[🛠 Alle innstillinger]] lassen sich die Knochen verstreuen und in eine Steinplatte legen, wie ein Fund. Mit [[Slags fantasi]] bekommt das Tier Flügel, mehrere Köpfe oder Stacheln.
+- **[[gen:seaUrchins]]:** Wähle [[Art]]. Die Liste enthält Seeigel, Herzigel, einen Sanddollar, Seesterne, Schlangensterne und Seelilien, lebende und fossile. [[Pigger på skallet]] zeigt das Tier mit Stacheln oder als leere Schale. Mit [[Skyggelegging]] lässt sich das Licht bewegen. Unter [[🛠 Alle innstillinger]] wählst du, wie die Schale gesehen wird ([[Skallet sees]]), und kannst Fossilien in eine Steinplatte legen. Mit [[Slags fantasi]] bekommen die Tiere eine andere Zahl von Strahlen, Zweige oder Spiralen.
+- **Licht und Schatten in den Naturmustern:** „☀ Licht“ auf der Zeichnung drücken und die Sonne dorthin ziehen, woher das Licht kommen soll. Nahe der Mitte steht das Licht hoch, am Kreis entlang niedrig. Der Schatten bekommt eine eigene Ebene. Er funktioniert für Muscheln und Schnecken, Federn, Skelette, Seeigel und Seesterne, Zapfen, Wintersteher, Zwiebel und Kohl, Pflastersteine, Kiesel, trockenen Lehm, Borkenkäferspuren, Flechten, Blätter, Bäume, Ringe und Kräuselungen im Wasser sowie für eigene Fotos der meisten davon.
 - **[[gen:harmonograph]]:** Kleine Änderungen an der Stimmung ergeben ganz neue Figuren.
 - **[[gen:landscape]] und die anderen erfundenen Welten:** Wechsle den Seed, bis dir der Ort gefällt. Danach passt du die Details an.
 - **[[gen:physarum]] und [[gen:reactionDiffusion]]:** Rechnen lange. Finde den Ausdruck mit wenig Details, und erhöhe die Details zum Schluss.
@@ -577,7 +585,16 @@ Dieser Teil ist experimentell. Teste immer zuerst in der Luft oder an einem Prob
 | Aufkleber (print and cut) | Zip mit Druck und Schnittlinie | Genug Rand für die Eckmarken. |
 | Silhouette Cameo | DXF oder SVG | Die kostenlose Version von Silhouette Studio liest DXF. |
 | CNC-Fräse | G-code oder DXF | Jede Ebene kann eine eigene Tiefe haben. |
-| Stickmaschine | PES, DST oder EXP | Einfache Strichzeichnungen werden am besten. |
+| Stickmaschine | PES, DST oder EXP. JEF entsteht aus PES, siehe unter der Tabelle | Einfache Strichzeichnungen werden am besten. |
+
+**Stickmaschine von Janome oder Elna:** Diese Maschinen verwenden JEF (`.jef`). Urtica OpenPlot erstellt JEF nicht selbst, aber eine PES-Datei lässt sich kostenlos umwandeln:
+
+1. Lade die Zeichnung als PES herunter.
+2. Installiere [Ink/Stitch](https://inkstitch.org/), eine kostenlose Erweiterung für Inkscape.
+3. Öffne die PES-Datei in Inkscape und wähle, eine Kopie zu speichern.
+4. Wähle JEF als Dateityp. Die Schritte stehen auch [bei Ink/Stitch](https://inkstitch.org/docs/import-export).
+
+Prüfe, ob die Zeichnung in den Stickrahmen passt, und sticke zuerst eine Probe.
 
 Für den umgekehrten Weg öffnet [[gen:vectorImport]] eine Datei aus einer anderen Maschine oder einem Zeichenprogramm und zeichnet sie mit dem Stift. Wandle Text vorher in Pfade um. Steuerst du den Plotter ohne Inkscape, gibt es G-code für GRBL, Marlin und Klipper unter [[Eksport til andre formater]].
 
