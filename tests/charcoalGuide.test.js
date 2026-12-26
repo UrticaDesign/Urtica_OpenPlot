@@ -95,3 +95,31 @@ test('turene: plotteren og du bytter på', () => {
   assert.deepEqual(shownAt(3), { coal: 1, lines: 2 });
   assert.equal(shownAt(null).lines, Infinity);
 });
+
+test('kulltegning: flere detaljer gir flere smale streker og en tegning som ligner mer på bildet', () => {
+  // Tynne mørke striper og en liten lys prikk i en mørk flate
+  const n = 160, px = new Uint8ClampedArray(n * n * 4).fill(255);
+  for (let y = 20; y < 140; y++) for (let x = 20; x < 140; x++) {
+    const v = x < 80 ? (Math.floor(x / 4) % 2 ? 60 : 190) : Math.hypot(x - 110, y - 80) < 9 ? 235 : 60;
+    px.set([v, v, v], (y * n + x) * 4);
+  }
+  const stripes = { id: 'striper', width: n, height: n, data: px };
+  const count = (detail) => {
+    const r = runPipeline({ generator: gen, params: { ...defaultParams(gen), detail, contours: false, keyRow: false }, globals: { ...defaultGlobals(), seed: 5 }, inputs: { image: stripes } });
+    return r.charcoal.filter((c) => c.widthMm < 2).reduce((a, c) => a + c.polylines.length, 0);
+  };
+  assert.equal(count(0), 0);
+  assert.ok(count(0.7) > 15, String(count(0.7)));
+  assert.ok(count(1) >= count(0.5));
+});
+
+test('kulltegning: prøvefeltene under kutter ikke bort noe av bildet', () => {
+  // En mørk stripe helt nederst i bildet må være med også når det er prøvefelt
+  const n = 100, px = new Uint8ClampedArray(n * n * 4).fill(255);
+  for (let y = 88; y < 99; y++) for (let x = 5; x < 95; x++) px.set([20, 20, 20], (y * n + x) * 4);
+  const image = { id: 'bunn', width: n, height: n, data: px };
+  for (const detail of [0, 0.7]) {
+    const r = runPipeline({ generator: gen, params: { ...defaultParams(gen), detail, contours: false }, globals: { ...defaultGlobals(), seed: 5 }, inputs: { image } });
+    assert.ok(r.charcoal.some((c) => !c.flat && c.polylines.length), String(detail));
+  }
+});

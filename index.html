@@ -430,7 +430,11 @@
           <button id="btn-compare" type="button" class="view-toggle" title="Lagre denne varianten som A, endre noe, og trykk igjen for å se A og den nye ved siden av hverandre">⇄ Sammenlign</button>
         </div>
         <div class="tool-row coal-tools">
-          <button id="btn-coal-show" type="button" class="view-toggle on" aria-pressed="true" title="Vis eller skjul kullet over blyantlinjene. Bare på skjermen.">● Kull</button>
+          <span id="coal-view" class="coal-view" role="group" aria-label="Hva som vises på tegningen">
+            <button type="button" class="view-toggle" data-coal-view="coal" title="Vis bare den ferdige kulltegningen">● Kulltegningen</button>
+            <button type="button" class="view-toggle" data-coal-view="lines" title="Vis bare de tynne strekene plotteren tegner">✎ Strekene under</button>
+            <button type="button" class="view-toggle" data-coal-view="both" title="Vis strekene oppå kulltegningen">◐ Begge</button>
+          </span>
           <button id="btn-coal-play" type="button" title="Se plotteren og deg tegne annenhver gang, gruppe for gruppe">▶ Tur for tur</button>
           <button id="btn-coal-prev" type="button" title="Forrige tur" aria-label="Forrige tur">◀</button>
           <span id="coal-info" class="coal-info no-i18n"></span>

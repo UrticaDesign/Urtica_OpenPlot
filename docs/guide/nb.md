@@ -236,9 +236,9 @@ Algoritmen tegner området på nytt i samme stil som resten. Still inn [[Større
 [[gen:charcoalGuide]] gjør et bilde om til tynne blyantstreker. Hver strek står for en tykk kullstrek som du tegner over for hånd. Tallet ved streken er tonen: 1 er lysest, og det høyeste er mørkest.
 
 1. Prøv kullstiften på et løst ark, og still [[Bredeste kullstrek (mm)|short]] og [[Smaleste kullstrek (mm)|short]] etter det du måler.
-2. Velg [[Antall toner eller farger]]. Med [[Fargede kritt (farger fra bildet)]] er hvert tall en farge.
+2. Velg [[Antall toner eller farger]]. Med [[Fargede kritt (farger fra bildet)]] er hvert tall en farge. Med [[Detaljer fra bildet (få ← → mange)|short]] velger du hvor mye av øyne, kanter og mønster som blir med. Flere detaljer gir flere små streker.
 3. Velg [[Antall grupper]]. De minste strekene kommer først, og strekene i en gruppe ligger så langt fra hverandre som det er plass til. Listen i panelet viser avstanden. Flere grupper gir mer luft.
-4. Trykk [[▶ Tur for tur]] under tegningen for å se hvordan dere bytter på.
+4. Bytt mellom [[● Kulltegningen]], [[✎ Strekene under]] og [[◐ Begge]] under tegningen. Trykk [[▶ Tur for tur]] for å se hvordan dere bytter på.
 5. Last ned SVG. Hver gruppe er et eget lag. Plott lag 1, fyll strekene med kull, og plott neste lag på samme ark. La arket ligge fast til alle gruppene er ferdige.
 
 Kullet vises bare på skjermen. Filen har bare blyantstrekene. [[Pause før hver gruppe]] virker i AxiDraw-utvidelsen. Prøv den på et løst ark om du bruker en annen plotter.

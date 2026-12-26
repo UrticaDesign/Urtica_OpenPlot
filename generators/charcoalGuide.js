@@ -7,10 +7,10 @@
 import { sampleGrid, detectEdgeLines } from '../core/edgeTrace.js';
 import { gaussianBlur } from '../core/imageFilters.js';
 import { segmentImage, mergeSmallRegions, chop, rgbHex } from '../core/paintSegment.js';
-import { strokeDirections, layCharcoal, groupStrokes, strokeArea } from '../core/charcoal.js';
+import { strokeDirections, layCharcoal, layDetails, groupStrokes, strokeArea } from '../core/charcoal.js';
 import { chaikin, length, simplify } from '../core/polyline.js';
 import { textPolylines, textWidth } from '../core/strokeFont.js';
-import { majority } from './mapFromImage.js';
+import { majority, srgbToLab } from './mapFromImage.js';
 
 export const meta = {
   id: 'charcoalGuide',
@@ -24,13 +24,15 @@ export const meta = {
     { key: 'levels', label: 'Antall toner eller farger', type: 'range', min: 1, max: 8, step: 1, default: 4, help: 'Tone 1 er lysest og tegnes med lett hånd. Den høyeste er mørkest og tegnes med hardt trykk. Med kritt er hvert tall én farge.' },
     { key: 'paperPct', label: 'Hvor mye av det lyse som blir stående som papir (%)', type: 'range', min: 0, max: 80, step: 1, default: 25, showIf: { colorMode: 'tone' } },
     { key: 'skipPaper', label: 'Lyseste farge er papiret (tegnes ikke)', type: 'checkbox', default: true, showIf: { colorMode: 'color' } },
+    { key: 'detail', label: 'Detaljer fra bildet (få ← → mange)', type: 'range', min: 0, max: 1, step: 0.05, default: 0.7, help: 'Tydeligere forskjell mellom lyst og mørkt, og små, smale streker der de brede ikke får med øyne, kanter og mønster. 0 gir bare de store flatene.' },
+    { key: 'detailWidthMm', label: 'Bredde på detaljstrekene (mm)', type: 'range', min: 0.8, max: 6, step: 0.1, default: 1.5, help: 'Tegnes med spissen eller kanten av kullstiften.', showIf: { detail: (v) => v > 0 } },
     { key: 'smoothMm', label: 'Forenkle bildet (mm)', type: 'range', min: 0, max: 8, step: 0.1, default: 1.5, help: 'Høyere verdi gir større og roligere flater og færre streker.' },
     { key: 'minAreaMm2', label: 'Minste flate (mm²)', type: 'range', min: 5, max: 600, step: 5, default: 60 },
 
     { type: 'heading', label: 'Kullstrekene' },
     { key: 'maxWidthMm', label: 'Bredeste kullstrek (mm)', type: 'range', min: 2, max: 40, step: 0.5, default: 10, help: 'Hvor bred strek kullstiften gir når den legges på siden. Prøv på et løst ark og mål.' },
-    { key: 'minWidthMm', label: 'Smaleste kullstrek (mm)', type: 'range', min: 1, max: 20, step: 0.5, default: 4, help: 'Hvor smal strek kullstiften gir med spissen.' },
-    { key: 'widthCount', label: 'Antall bredder', type: 'range', min: 1, max: 5, step: 1, default: 3 },
+    { key: 'minWidthMm', label: 'Smaleste kullstrek (mm)', type: 'range', min: 1, max: 20, step: 0.5, default: 3, help: 'Hvor smal strek kullstiften gir med spissen.' },
+    { key: 'widthCount', label: 'Antall bredder', type: 'range', min: 1, max: 5, step: 1, default: 4 },
     { key: 'maxLenMm', label: 'Lengste kullstrek (mm)', type: 'range', min: 10, max: 250, step: 5, default: 70 },
     { key: 'minLenMm', label: 'Korteste kullstrek (mm)', type: 'range', min: 2, max: 40, step: 1, default: 6 },
     { key: 'overlapPct', label: 'Overlapp mellom strekene (%)', type: 'range', min: -60, max: 60, step: 5, default: 10, help: 'Under null blir det luft mellom kullstrekene.' },
@@ -38,7 +40,7 @@ export const meta = {
     { key: 'angleDeg', label: 'Vinkel for strøkene (°)', type: 'range', min: -90, max: 90, step: 1, default: -50 },
     { key: 'contours', label: 'Egne konturstreker i mørkeste tone', type: 'checkbox', default: true },
     { key: 'contourDetail', label: 'Hvor mange konturer', type: 'range', min: 0, max: 1, step: 0.05, default: 0.35, showIf: { contours: true } },
-    { key: 'contourWidthMm', label: 'Bredde på konturstrekene (mm)', type: 'range', min: 1, max: 15, step: 0.5, default: 2, showIf: { contours: true } },
+    { key: 'contourWidthMm', label: 'Bredde på konturstrekene (mm)', type: 'range', min: 1, max: 15, step: 0.5, default: 1.5, showIf: { contours: true } },
 
     { type: 'heading', label: 'Tegne på skift: grupper' },
     { key: 'groups', label: 'Antall grupper', type: 'range', min: 1, max: 10, step: 1, default: 6, help: 'Plotteren tegner én gruppe, du fyller den med kull, og så tegner plotteren neste. Flere grupper gir større avstand mellom strekene i hver gruppe.' },
@@ -59,12 +61,19 @@ export const meta = {
 const KEY_H = 16;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
-export function generate({ boundsMm, params: p, imageSampler: img, rng, progress }) {
+export function generate({ boundsMm, params, imageSampler, rng, progress }) {
+  // Flere detaljer betyr også mindre forenkling og mindre flater
+  const less = clamp01(params.detail ?? 0);
+  const p = { ...params, smoothMm: params.smoothMm * (1 - 0.6 * less), minAreaMm2: params.minAreaMm2 * (1 - 0.7 * less) };
   progress?.(0.02);
   const keyH = p.keyRow ? Math.min(KEY_H, boundsMm.h * 0.15) : 0;
-  const area = { ...boundsMm, h: boundsMm.h - keyH };
+  // Med prøvefelt under krympes bildet litt, så ingenting av det blir kuttet
+  const k = (boundsMm.h - keyH) / boundsMm.h;
+  const area = { x: boundsMm.x + (boundsMm.w * (1 - k)) / 2, y: boundsMm.y, w: boundsMm.w * k, h: boundsMm.h * k };
+  const img = shrunk(imageSampler, area, boundsMm, k);
   const wMax = Math.max(p.minWidthMm, p.maxWidthMm), wMin = Math.min(p.minWidthMm, p.maxWidthMm);
-  const res = Math.max(0.4, Math.min(1.5, wMin / 6, 1), Math.sqrt((area.w * area.h) / 400000));
+  const detail = clamp01(p.detail ?? 0);
+  const res = Math.max(0.4, Math.min(1.5, wMin / 6, 1, detail > 0 ? Math.max(0.4, p.detailWidthMm / 3) : 1), Math.sqrt((area.w * area.h) / 400000));
   const seg = p.colorMode === 'color' ? colourLevels(img, area, res, p, rng) : toneLevels(img, area, res, p);
   progress?.(0.3);
 
@@ -73,11 +82,19 @@ export function generate({ boundsMm, params: p, imageSampler: img, rng, progress
   const widths = Array.from({ length: nW }, (_, i) => (nW === 1 ? wMax : wMin * Math.pow(wMax / wMin, i / (nW - 1))));
   const dirs = strokeDirections(seg.lum, seg.W, seg.H, { angleDeg: p.angleDeg, follow: p.follow, smoothCells: Math.max(2, (wMin * 0.7) / res) });
   let strokes = layCharcoal(seg, dirs, {
-    widths, maxLenMm: Math.max(p.maxLenMm, p.minLenMm), minLenMm: p.minLenMm, overlap: p.overlapPct / 100, rng,
+    widths, maxLenMm: Math.max(p.maxLenMm, p.minLenMm), minLenMm: p.minLenMm, overlap: p.overlapPct / 100, strict: detail, rng,
+    miss: detail > 0 ? seg.fine.map((d, i) => (seg.labels[i] ? (d - seg.value[seg.labels[i]]) ** 2 : 0)) : null, missMax: ((seg.missStep || 0.1) * (2.4 - 1.5 * detail)) ** 2,
     progress: (f) => progress?.(0.3 + 0.45 * f),
   });
   if (p.contours) strokes = strokes.concat(contourStrokes(seg, p));
   strokes = strokes.filter((s) => s.pts.length > 1);
+  if (detail > 0) {
+    const along = strokeDirections(seg.fine, seg.W, seg.H, { angleDeg: p.angleDeg, follow: 1, smoothCells: Math.max(1, (p.detailWidthMm * 0.6) / seg.res) });
+    strokes = strokes.concat(layDetails(seg, along, strokes, {
+      target: seg.fine, value: seg.value, widthMm: p.detailWidthMm, levelAt: seg.levelAt,
+      maxLenMm: Math.min(p.maxLenMm, 40), minLenMm: Math.max(1.5, p.detailWidthMm * (3 - 1.6 * detail)), threshold: 0.3 - 0.22 * detail,
+    }));
+  }
 
   // Gruppene
   const N = Math.max(1, Math.min(10, Math.round(p.groups)));
@@ -143,6 +160,17 @@ export function generate({ boundsMm, params: p, imageSampler: img, rng, progress
   return [...out, ...coal.values()];
 }
 
+/** Bildet lest gjennom et mindre felt. */
+function shrunk(img, area, full, k) {
+  if (k === 1) return img;
+  const at = (x, y) => [full.x + (x - area.x) / k, full.y + (y - area.y) / k];
+  return {
+    sampleDarkness: (x, y) => img.sampleDarkness(...at(x, y)),
+    sampleChannel: (x, y, c) => img.sampleChannel(...at(x, y), c),
+    ...(img.insideImage ? { insideImage: (x, y) => img.insideImage(...at(x, y)) } : {}),
+  };
+}
+
 function toneName(p, a, b = a) {
   const word = p.colorMode === 'color' ? 'Farge' : 'Tone';
   return a === b ? `${word} ${a}` : `${word} ${a}–${b}`;
@@ -164,12 +192,31 @@ function toneLevels(img, area, res, p) {
   const g = sampleGrid(area, res, (x, y) => img.sampleDarkness(x, y));
   const { cols: W, rows: H } = g;
   const dark = p.smoothMm > 0 ? gaussianBlur(g.data, W, H, Math.max(0.3, (p.smoothMm / res) * 0.6)) : g.data;
+  const outline = p.detail > 0 ? dark.map((d) => 1 - d) : null;
+  const share = (list, q) => list[Math.min(list.length - 1, Math.floor(list.length * q))];
   const v = Float32Array.from(dark).sort();
-  const lo = v[Math.floor(v.length * 0.02)], hi = v[Math.floor(v.length * 0.98)];
+  const lo = share(v, 0.02), hi = share(v, 0.98);
   const K = Math.max(1, Math.round(p.levels));
   // Grensene ligger mellom det lyseste og det mørkeste i bildet, så alle tonene blir brukt
   const from = Math.max(0.04, lo + (hi - lo) * (p.paperPct / 100));
   const span = Math.max(1e-6, hi - from);
+  let fine = g.data;
+  if (p.detail > 0) {
+    fine = localContrast(gaussianBlur(g.data, W, H, Math.max(0.4, 0.3 / res)), W, H, res, p.detail, from);
+    const soft = localContrast(dark, W, H, res, p.detail * 0.7, from);
+    // Halvveis mot like mye av hver tone, så et motiv som mest er mørkt, ikke blir én svart flate
+    const drawn = Float32Array.from(soft.filter((d) => d > from)).sort();
+    const even = 0.6 * p.detail, top = drawn.length ? Math.max(from + 1e-3, share(drawn, 0.95)) - from : span;
+    const map = Float32Array.from({ length: 257 }, (_, i) => {
+      const t = i / 256, d = from + t * top;
+      let a = 0, b = drawn.length;
+      while (a < b) (drawn[(a + b) >> 1] < d ? (a = ((a + b) >> 1) + 1) : (b = (a + b) >> 1));
+      return from + span * (t * (1 - even) + (drawn.length ? a / drawn.length : t) * even);
+    });
+    const spread = (d) => (d <= from ? d : map[Math.min(256, Math.round(((d - from) / top) * 256))]);
+    fine = fine.map(spread);
+    for (let i = 0; i < dark.length; i++) dark[i] = spread(soft[i]);
+  }
   let labels = new Uint8Array(W * H);
   for (let i = 0; i < labels.length; i++) labels[i] = dark[i] <= from ? 0 : Math.min(K, 1 + Math.floor(((dark[i] - from) / span) * K));
   labels = tidy(labels, W, H, K + 1, res, p);
@@ -178,7 +225,17 @@ function toneLevels(img, area, res, p) {
     const grey = 0.68 - 0.55 * t;
     return { hex: '#1c1a19', alpha: K === 1 ? 0.85 : 0.22 + 0.73 * t, line: rgbHex([grey, grey, grey]) };
   });
-  return { W, H, res, x0: g.x0, y0: g.y0, labels, lum: dark.map((d) => 1 - d), colors };
+  return { W, H, res, x0: g.x0, y0: g.y0, labels, lum: dark.map((d) => 1 - d), colors, fine, outline, missStep: span / K, value: [from, ...colors.map((_, k) => from + ((k + 0.5) / K) * span)] };
+}
+
+/**
+ * Løfter fram det som skiller seg fra området rundt (omtrent 8 mm), så små ting synes i lyse og mørke
+ * partier. Papiret (lysere enn paper) teller ikke med i området, ellers blir motivet mørkt langs kanten.
+ */
+function localContrast(dark, W, H, res, amount, paper) {
+  const mask = dark.map((d) => (d > paper ? 1 : 0));
+  const sum = gaussianBlur(dark.map((d, i) => d * mask[i]), W, H, 8 / res), weight = gaussianBlur(mask, W, H, 8 / res);
+  return dark.map((d, i) => (mask[i] ? clamp01(d + 1.2 * amount * (d - sum[i] / Math.max(1e-3, weight[i]))) : d));
 }
 
 /** Bildet i farger, lysest først. Papiret er 0. */
@@ -189,7 +246,20 @@ function colourLevels(img, area, res, p, rng) {
   // Utenfor bildet er det papir, også når lyseste farge tegnes
   const labels = s.labels.map((l, i) => (img.insideImage && !img.insideImage(s.x0 + ((i % s.W) + 0.5) * res, s.y0 + (Math.floor(i / s.W) + 0.5) * res) ? 0 : l + 1 - skip));
   const colors = s.centers.slice(skip).map((c) => ({ hex: c.hex, alpha: 0.85, line: c.hex === '#000000' ? '#010101' : c.hex }));
-  return { ...s, labels, colors: colors.length ? colors : [{ hex: '#1c1a19', alpha: 0.85, line: '#333333' }] };
+  const labs = s.centers.map((c) => c.lab);
+  const nearest = (i) => {
+    const q = srgbToLab(s.R[i], s.G[i], s.B[i]);
+    let best = 0, bd = Infinity;
+    labs.forEach((c, k) => {
+      const d = (q[0] - c[0]) ** 2 + (q[1] - c[1]) ** 2 + (q[2] - c[2]) ** 2;
+      if (d < bd) [bd, best] = [d, k];
+    });
+    return best + 1 - skip;
+  };
+  const value = labs.map((c) => 1 - c[0] / 100);
+  if (!skip) value.unshift(0);
+  if (value.length < 2) value.push(1);
+  return { ...s, labels, fine: s.lum.map((l) => 1 - l), value, levelAt: nearest, colors: colors.length ? colors : [{ hex: '#1c1a19', alpha: 0.85, line: '#333333' }] };
 }
 
 function tidy(labels, W, H, n, res, p) {
@@ -200,7 +270,7 @@ function tidy(labels, W, H, n, res, p) {
 
 /** Konturene i bildet som egne, smale streker i den mørkeste tonen. */
 function contourStrokes(seg, p) {
-  const lines = detectEdgeLines({ cols: seg.W, rows: seg.H, cellMm: seg.res, x0: seg.x0, y0: seg.y0, data: seg.lum }, { method: 'canny', sensitivity: 0.35 + 0.6 * clamp01(p.contourDetail), blurCells: Math.max(1, 1 / seg.res) });
+  const lines = detectEdgeLines({ cols: seg.W, rows: seg.H, cellMm: seg.res, x0: seg.x0, y0: seg.y0, data: seg.outline || seg.lum }, { method: 'canny', sensitivity: 0.35 + 0.6 * clamp01(p.contourDetail), blurCells: Math.max(1, 1 / seg.res) });
   const min = Math.max(p.minLenMm, 8 + 22 * (1 - clamp01(p.contourDetail)));
   return lines
     .filter((pl) => length(pl) >= min)

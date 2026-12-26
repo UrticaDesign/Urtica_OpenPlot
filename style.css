@@ -1014,7 +1014,8 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .wood-box .hint.warn { color: #b3261e; }
 /* Sammenhengende skisse: trådene mellom klattene */
 #stage-tools .coal-tools { display: none; }
-#stage-tools.has-coal .coal-tools { display: flex; }
+#stage-tools.has-coal .coal-tools { display: flex; order: -1; }
+#stage-tools .coal-view { display: inline-flex; gap: 2px; }
 #stage-tools .coal-info { min-width: 14em; text-align: center; color: var(--muted); }
 #stage-tools .thread-tools { display: none; }
 #stage-tools.has-threads .thread-tools { display: flex; }

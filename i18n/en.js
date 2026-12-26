@@ -6593,8 +6593,6 @@ export const EN = [
 "Charcoal drawing",
 "Best image: one large subject with clear light and shade and a calm background. Small details disappear in the wide charcoal strokes.",
 "thin lines you draw over with charcoal",
-"Show or hide the charcoal over the pencil lines. On screen only.",
-"● Charcoal",
 "Watch the plotter and you take turns, group by group",
 "▶ Turn by turn",
 "Previous turn",
@@ -6615,5 +6613,16 @@ export const EN = [
 "usually more than # mm apart",
 "usually # mm apart",
 "Many strokes are closer together than you want. More groups, wider strokes or a simpler image give more distance.",
-"Press “▶ Turn by turn” below the drawing to see how you take turns. The charcoal is only shown on the screen. The file only has the thin pencil lines."
+"Press “▶ Turn by turn” below the drawing to see how you take turns. The charcoal is only shown on the screen. The file only has the thin pencil lines.",
+"Detail from the picture (little ← → much)",
+"Clearer difference between light and dark, and small, narrow strokes where the wide ones miss eyes, edges and patterns. # gives only the large areas.",
+"Width of the detail strokes (mm)",
+"Drawn with the tip or edge of the charcoal stick.",
+"● Charcoal drawing",
+"✎ Lines underneath",
+"◐ Both",
+"Show only the finished charcoal drawing",
+"Show only the thin lines the plotter draws",
+"Show the lines on top of the charcoal drawing",
+"What is shown on the drawing"
 ];

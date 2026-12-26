@@ -6593,7 +6593,7 @@ function createSketch(holder) {
         const shown = drawCharcoal(ctx, paper);
         for (const layer of layers) {
           // Støttet kulltegning, tur for tur: gruppene plotteren ikke har kommet til, er skjult
-          if (layer.turn > shown.lines || shown.own) continue;
+          if (layer.turn > shown.lines || shown.own || shown.hide) continue;
           const c = p.color(layerColor(layer.layerIndex));
           c.setAlpha(shown.dim(layer) ? 90 : 225);
           p.stroke(c);
@@ -6773,18 +6773,21 @@ function createSketch(holder) {
 // ---------------------------------------------------------------- kull på skjermen (Støttet kulltegning)
 // Viser de brede kullstrekene under blyantlinjene, og spiller av turene: plotteren tegner en gruppe,
 // du fyller den med kull, plotteren tegner neste.
-const coalRun = { show: true, turn: null, timer: null };
+// view: 'coal' = bare den ferdige kulltegningen, 'lines' = bare strekene plotteren tegner, 'both' = begge
+const coalRun = { view: 'coal', turn: null, timer: null };
 const coalData = () => (result?.charcoal?.length ? result.charcoal : null);
 /** Tegner kullet, og gir hvilke grupper som vises nå. */
 function drawCharcoal(ctx, paper) {
   const coal = coalData();
   if (!coal) return { lines: Infinity, dim: () => false };
+  const { view } = coalRun;
   // Der kullet er lagt på, er blyanten svakere, så tegningen kan bedømmes
-  const now = { ...shownAt(coalRun.turn), dim: (l) => coalRun.show && l.turn <= now.coal };
-  if (coalRun.show && now.coal > 0) ctx.drawImage(charcoalCanvas(coal, paper, now.coal), 0, 0, paper.widthMm, paper.heightMm);
+  const now = { ...shownAt(coalRun.turn), dim: (l) => view === 'both' && l.turn <= now.coal };
+  now.hide = view === 'coal';
+  if (view !== 'lines' && now.coal > 0) ctx.drawImage(charcoalCanvas(coal, paper, now.coal), 0, 0, paper.widthMm, paper.heightMm);
   // Lag etter tone har alle gruppene i seg: vis da midten av strekene i gruppene plotteren har kommet til
   now.own = coalRun.turn != null && !result.layers.some((l) => l.turn);
-  if (now.own) {
+  if (now.own && !now.hide) {
     ctx.beginPath();
     for (const c of coal) if (c.group <= now.lines) for (const pl of c.polylines) pl.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.save();
@@ -6798,6 +6801,8 @@ function setCoalTurn(t) {
   const coal = coalData();
   const max = coal ? turnCount(coal) : 0;
   coalRun.turn = t == null || t > max ? null : Math.max(1, t);
+  // Turene viser både strekene og kullet
+  if (coalRun.turn != null) coalRun.view = 'both';
   if (coalRun.turn == null) stopCoal();
   updateCoalTools();
   requestRedraw();
@@ -6810,8 +6815,7 @@ function playCoal() {
   if (coalRun.timer) stopCoal();
   else {
     if (simRun.on) simStop();
-    coalRun.show = true;
-    if (coalRun.turn == null) setCoalTurn(1);
+    setCoalTurn(coalRun.turn ?? 1);
     coalRun.timer = setInterval(() => setCoalTurn(coalRun.turn + 1), 1400);
   }
   updateCoalTools();
@@ -6826,9 +6830,10 @@ function updateCoalTools() {
   }
   const max = turnCount(coal);
   if (coalRun.turn > max) coalRun.turn = null;
-  const show = document.getElementById('btn-coal-show');
-  show.classList.toggle('on', coalRun.show);
-  show.setAttribute('aria-pressed', String(coalRun.show));
+  for (const b of document.querySelectorAll('[data-coal-view]')) {
+    b.classList.toggle('on', b.dataset.coalView === coalRun.view);
+    b.setAttribute('aria-pressed', String(b.dataset.coalView === coalRun.view));
+  }
   document.getElementById('btn-coal-play').textContent = coalRun.timer ? tr('⏸ Pause') : tr('▶ Tur for tur');
   const t = coalRun.turn == null ? null : turnOf(coalRun.turn);
   document.getElementById('coal-info').textContent = !t
@@ -8482,8 +8487,11 @@ function init() {
   bindSettingsSearch();
   bindStackControls();
   bindStageTools();
-  document.getElementById('btn-coal-show').addEventListener('click', () => {
-    coalRun.show = !coalRun.show;
+  document.getElementById('coal-view').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-coal-view]');
+    if (!b) return;
+    if (simRun.on) simStop();
+    coalRun.view = b.dataset.coalView;
     updateCoalTools();
     requestRedraw();
   });

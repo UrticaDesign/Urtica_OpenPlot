@@ -6593,8 +6593,6 @@ export const DE = [
 "Kohlezeichnung",
 "Bestes Bild: ein großes Motiv mit deutlichem Licht und Schatten und ruhigem Hintergrund. Kleine Details verschwinden in den breiten Kohlestrichen.",
 "dünne Striche, die du mit Kohle nachzeichnest",
-"Kohle über den Bleistiftlinien zeigen oder ausblenden. Nur auf dem Bildschirm.",
-"● Kohle",
 "Sieh zu, wie der Plotter und du abwechselnd zeichnen, Gruppe für Gruppe",
 "▶ Zug um Zug",
 "Vorheriger Zug",
@@ -6615,5 +6613,16 @@ export const DE = [
 "meist mehr als # mm dazwischen",
 "meist # mm dazwischen",
 "Viele Striche liegen näher beieinander als gewünscht. Mehr Gruppen, breitere Striche oder ein einfacheres Bild ergeben mehr Abstand.",
-"Drücke „▶ Zug um Zug“ unter der Zeichnung, um zu sehen, wie ihr euch abwechselt. Die Kohle erscheint nur auf dem Bildschirm. Die Datei enthält nur die dünnen Bleistiftlinien."
+"Drücke „▶ Zug um Zug“ unter der Zeichnung, um zu sehen, wie ihr euch abwechselt. Die Kohle erscheint nur auf dem Bildschirm. Die Datei enthält nur die dünnen Bleistiftlinien.",
+"Details aus dem Bild (wenige ← → viele)",
+"Deutlicherer Unterschied zwischen Hell und Dunkel und kleine, schmale Striche, wo die breiten Augen, Kanten und Muster nicht erfassen. # ergibt nur die großen Flächen.",
+"Breite der Detailstriche (mm)",
+"Mit der Spitze oder Kante des Kohlestifts gezeichnet.",
+"● Kohlezeichnung",
+"✎ Striche darunter",
+"◐ Beides",
+"Nur die fertige Kohlezeichnung zeigen",
+"Nur die dünnen Striche zeigen, die der Plotter zeichnet",
+"Die Striche über der Kohlezeichnung zeigen",
+"Was auf der Zeichnung gezeigt wird"
 ];

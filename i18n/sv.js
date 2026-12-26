@@ -6593,8 +6593,6 @@ export const SV = [
 "Kolteckning",
 "Bästa bild: ett stort motiv med tydligt ljus och skugga och lugn bakgrund. Små detaljer försvinner i de breda kolstrecken.",
 "tunna streck som du ritar över med kol",
-"Visa eller dölj kolet över blyertslinjerna. Bara på skärmen.",
-"● Kol",
 "Se plottern och dig rita turvis, grupp för grupp",
 "▶ Tur för tur",
 "Föregående tur",
@@ -6615,5 +6613,16 @@ export const SV = [
 "oftast över # mm mellan dem",
 "oftast # mm mellan dem",
 "Många streck ligger närmare varandra än du vill. Fler grupper, bredare streck eller en enklare bild ger större avstånd.",
-"Tryck ”▶ Tur för tur” under teckningen för att se hur ni turas om. Kolet visas bara på skärmen. Filen har bara de tunna blyertslinjerna."
+"Tryck ”▶ Tur för tur” under teckningen för att se hur ni turas om. Kolet visas bara på skärmen. Filen har bara de tunna blyertslinjerna.",
+"Detaljer från bilden (få ← → många)",
+"Tydligare skillnad mellan ljust och mörkt, och små, smala streck där de breda inte får med ögon, kanter och mönster. # ger bara de stora ytorna.",
+"Bredd på detaljstrecken (mm)",
+"Ritas med spetsen eller kanten av kolstiftet.",
+"● Kolteckningen",
+"✎ Strecken under",
+"◐ Båda",
+"Visa bara den färdiga kolteckningen",
+"Visa bara de tunna streck som plottern ritar",
+"Visa strecken ovanpå kolteckningen",
+"Vad som visas på ritningen"
 ];

@@ -6593,8 +6593,6 @@ export const DA = [
 "Kultegning",
 "Bedste billede: ét stort motiv med tydeligt lys og skygge og rolig baggrund. Små detaljer forsvinder i de brede kulstreger.",
 "tynde streger, du tegner over med kul",
-"Vis eller skjul kullet over blyantslinjerne. Kun på skærmen.",
-"● Kul",
 "Se plotteren og dig tegne på skift, gruppe for gruppe",
 "▶ Tur for tur",
 "Forrige tur",
@@ -6615,5 +6613,16 @@ export const DA = [
 "normalt over # mm mellem dem",
 "normalt # mm mellem dem",
 "Mange streger ligger tættere på hinanden, end du ønsker. Flere grupper, bredere streger eller et enklere billede giver større afstand.",
-"Tryk «▶ Tur for tur» under tegningen for at se, hvordan I skiftes. Kullet vises kun på skærmen. Filen har kun de tynde blyantslinjer."
+"Tryk «▶ Tur for tur» under tegningen for at se, hvordan I skiftes. Kullet vises kun på skærmen. Filen har kun de tynde blyantslinjer.",
+"Detaljer fra billedet (få ← → mange)",
+"Tydeligere forskel mellem lyst og mørkt, og små, smalle streger, hvor de brede ikke får øjne, kanter og mønstre med. # giver kun de store flader.",
+"Bredde på detaljestregerne (mm)",
+"Tegnes med spidsen eller kanten af kulstiften.",
+"● Kultegningen",
+"✎ Stregerne under",
+"◐ Begge",
+"Vis kun den færdige kultegning",
+"Vis kun de tynde streger, plotteren tegner",
+"Vis stregerne oven på kultegningen",
+"Hvad der vises på tegningen"
 ];

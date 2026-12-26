@@ -82,7 +82,7 @@ export const BASIC_FIELDS = {
   isometric: F('mode cols rows maxHeight emptyChance rounding shadeRightMm shadeLeftMm'),
 
   // Bilde
-  charcoalGuide: F('colorMode levels paperPct maxWidthMm minWidthMm groups groupGapMm layerBy'),
+  charcoalGuide: F('colorMode levels detail paperPct maxWidthMm groups groupGapMm layerBy'),
   photoSketch: F('sketchPreset enableOutlinePass enableShadingPass edgeSensitivity shadingStyle toneLevels hatchSpacingMinMm handJitterMm'),
   vectorize: F('mode thresholdLevel levels colorCount ignoreLightest edgeSensitivity drawOutlines fillMode fillPattern hatchSpacingMm hatchAngleDeg minAreaMm2'),
   centerline: F('imageType autoThreshold threshold lineSensitivity spurLengthMm minSpeckMm2 smoothCurves thickLines shadingMode shadeAmount shadeContrast hatchSpacingMinMm angleJitterDeg handJitterMm curvatureAmount'),

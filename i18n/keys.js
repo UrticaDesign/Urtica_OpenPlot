@@ -6594,8 +6594,6 @@ export const KEYS = [
 "Kulltegning",
 "Beste bilde: ett stort motiv med tydelig lys og skygge og rolig bakgrunn. Små detaljer blir borte i de brede kullstrekene.",
 "tynne streker du tegner over med kull",
-"Vis eller skjul kullet over blyantlinjene. Bare på skjermen.",
-"● Kull",
 "Se plotteren og deg tegne annenhver gang, gruppe for gruppe",
 "▶ Tur for tur",
 "Forrige tur",
@@ -6616,5 +6614,16 @@ export const KEYS = [
 "vanligvis over # mm mellom dem",
 "vanligvis # mm mellom dem",
 "Mange streker ligger nærmere hverandre enn du ønsker. Flere grupper, bredere streker eller et enklere bilde gir større avstand.",
-"Trykk «▶ Tur for tur» under tegningen for å se hvordan dere bytter på. Kullet vises bare på skjermen. Filen har bare de tynne blyantlinjene."
+"Trykk «▶ Tur for tur» under tegningen for å se hvordan dere bytter på. Kullet vises bare på skjermen. Filen har bare de tynne blyantlinjene.",
+"Detaljer fra bildet (få ← → mange)",
+"Tydeligere forskjell mellom lyst og mørkt, og små, smale streker der de brede ikke får med øyne, kanter og mønster. # gir bare de store flatene.",
+"Bredde på detaljstrekene (mm)",
+"Tegnes med spissen eller kanten av kullstiften.",
+"● Kulltegningen",
+"✎ Strekene under",
+"◐ Begge",
+"Vis bare den ferdige kulltegningen",
+"Vis bare de tynne strekene plotteren tegner",
+"Vis strekene oppå kulltegningen",
+"Hva som vises på tegningen"
 ];

@@ -39,10 +39,12 @@ export function strokeDirections(lum, W, H, { angleDeg = 45, follow = 0.7, smoot
 
 /**
  * Legger brede streker i hver tone, de bredeste først, og smalere der de brede ikke får plass.
- * seg: { W, H, res, x0, y0, labels } der 0 er papiret. widths i mm.
+ * seg: { W, H, res, x0, y0, labels } der 0 er papiret. widths i mm. strict 0..1: hold strekene bedre
+ * innenfor tonen, når små detaljstreker skal ta resten etterpå.
+ * miss: hvor feil tonen er i hver rute (kvadrert), og missMax det meste en strek får dekke i snitt.
  * @returns {{ pts:number[][], widthMm:number, level:number }[]}
  */
-export function layCharcoal(seg, dirs, { widths, maxLenMm, minLenMm, overlap = 0.2, rng, progress }) {
+export function layCharcoal(seg, dirs, { widths, maxLenMm, minLenMm, overlap = 0.2, strict = 0, miss = null, missMax = 1, rng, progress }) {
   const { W, H, res, x0, y0, labels } = seg;
   const covered = new Uint8Array(W * H);
   const edge = distanceToBoundary(labels, W, H);
@@ -65,19 +67,21 @@ export function layCharcoal(seg, dirs, { widths, maxLenMm, minLenMm, overlap = 0
       n++;
       if (!covered[i] && labels[i] === level) ok++;
     });
-    return n > 0 && ok / n >= 0.6;
+    return n > 0 && ok / n >= 0.6 + 0.2 * strict;
   };
   const sorted = widths.slice().sort((a, b) => b - a);
   const out = [];
   sorted.forEach((w, wi) => {
     const last = wi === sorted.length - 1;
     // Midten av streken må ligge så langt inne i tonen at det meste av bredden er innenfor
-    const need = ((last ? 0.2 : 0.4) * w) / res;
+    const need = ((last ? 0.2 + 0.2 * strict : 0.4 + 0.1 * strict) * w) / res;
     const sp = w * (1 - overlap);
     const step = Math.max(res, w * 0.12);
+    // Der bildet skifter mye innenfor streken (øyne, mønster), er en bred strek for grov
+    const busy = miss ? gaussianBlur(miss, W, H, Math.max(0.5, (w * 0.35) / res)) : null;
     const usable = (x, y, level) => {
       const i = at(x, y);
-      return i >= 0 && labels[i] === level && !covered[i] && edge[i] >= need;
+      return i >= 0 && labels[i] === level && !covered[i] && edge[i] >= need && !(busy && busy[i] > missMax);
     };
     const trace = (sx, sy, level, sign) => {
       const pts = [];
@@ -129,6 +133,79 @@ export function layCharcoal(seg, dirs, { widths, maxLenMm, minLenMm, overlap = 0
     progress?.((wi + 1) / sorted.length);
   });
   for (const s of out) s.pts = simplify(chaikin(simplify(s.pts, 0.15), 2), 0.05);
+  return out;
+}
+
+/**
+ * Detaljene de brede strekene ikke fikk med: små, smale streker der bildet er mørkere enn kullet som
+ * alt ligger der. value[nivå] er hvor mørkt hvert nivå blir (0 er papiret), target er bildet i samme skala.
+ * De tydeligste stedene tas først. levelAt(i, x, y) kan velge nivået (farger), ellers brukes det som passer best.
+ */
+export function layDetails(seg, dirs, strokes, { target, value, widthMm: w, maxLenMm, minLenMm, threshold, levelAt }) {
+  const { W, H, res, x0, y0 } = seg;
+  const now = new Float32Array(W * H).fill(value[0]);
+  const stamp = (pts, r, v) => {
+    const R = r / res;
+    for (const [x, y] of resample(pts, Math.max(res, r * 0.5))) {
+      const cx = (x - x0) / res, cy = (y - y0) / res;
+      for (let j = Math.max(0, Math.floor(cy - R)); j <= Math.min(H - 1, Math.ceil(cy + R)); j++)
+        for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(W - 1, Math.ceil(cx + R)); i++) if ((i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2 <= R * R) now[j * W + i] = Math.max(now[j * W + i], v);
+    }
+  };
+  for (const s of strokes) stamp(s.pts, s.widthMm / 2, value[s.level]);
+  // Det som mangler, jevnet ut over omtrent en halv strekbredde, så enkeltpunkter ikke teller
+  const miss = gaussianBlur(target.map((v, i) => Math.max(0, v - now[i])), W, H, Math.max(0.5, (w * 0.3) / res));
+  const seeds = [];
+  for (let i = 0; i < miss.length; i++) if (miss[i] > threshold) seeds.push(i);
+  seeds.sort((a, b) => miss[b] - miss[a] || a - b);
+  const taken = new Uint8Array(W * H);
+  const at = (x, y) => {
+    const i = Math.floor((x - x0) / res), j = Math.floor((y - y0) / res);
+    return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i;
+  };
+  const take = (pts) => {
+    const R = (w * 0.75) / res;
+    for (const [x, y] of resample(pts, res)) {
+      const cx = (x - x0) / res, cy = (y - y0) / res;
+      for (let j = Math.max(0, Math.floor(cy - R)); j <= Math.min(H - 1, Math.ceil(cy + R)); j++)
+        for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(W - 1, Math.ceil(cx + R)); i++) if ((i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2 <= R * R) taken[j * W + i] = 1;
+    }
+  };
+  const step = Math.max(res, w * 0.25);
+  const trace = (sx, sy, sign) => {
+    const pts = [];
+    let x = sx, y = sy, a = dirs[at(x, y)] + (sign < 0 ? Math.PI : 0);
+    for (let len = 0; len < maxLenMm / 2; len += step) {
+      let b = dirs[at(x, y)];
+      if (Math.cos(b - a) < 0) b += Math.PI;
+      const turn = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+      if (Math.abs(turn) > 1.2) break;
+      a += Math.max(-0.5, Math.min(0.5, turn));
+      x += Math.cos(a) * step;
+      y += Math.sin(a) * step;
+      const i = at(x, y);
+      if (i < 0 || taken[i] || miss[i] < threshold * 0.6) break;
+      pts.push([x, y]);
+    }
+    return pts;
+  };
+  const out = [];
+  for (const i of seeds) {
+    if (taken[i]) continue;
+    const x = x0 + ((i % W) + 0.5) * res, y = y0 + (Math.floor(i / W) + 0.5) * res;
+    const pts = trace(x, y, -1).reverse().concat([[x, y]], trace(x, y, 1));
+    if (pts.length < 2 || length(pts) < minLenMm) continue;
+    take(pts);
+    let level = levelAt?.(i, x, y);
+    if (level == null) {
+      let sum = 0;
+      for (const q of pts) sum += target[at(...q)];
+      const mean = sum / pts.length;
+      level = 1;
+      for (let k = 2; k < value.length; k++) if (Math.abs(value[k] - mean) < Math.abs(value[level] - mean)) level = k;
+    }
+    if (level > 0) out.push({ pts: simplify(chaikin(simplify(pts, 0.12), 2), 0.05), widthMm: w, level, detail: true });
+  }
   return out;
 }
 
