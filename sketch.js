@@ -55,7 +55,7 @@ import { ALGO_CREDITS, ENGINE_CREDITS, DATA_CREDITS, DESIGN_CREDITS, creditsFor 
 import { analyzeImage, describeBits as describeImageBits, suggestSettings, rankAlgorithms, IMAGE_NEEDS } from './core/imageAnalysis.js';
 import { ringsFromImage, ringsFromSvgText } from './core/customShape.js';
 import { clearOwnKeys, clearRuntimeCache } from './core/localData.js';
-import { isHexColor, safeColors } from './core/safePreset.js';
+import { isHexColor, safeColors, knownPlaces } from './core/safePreset.js';
 import { createMask, paintSegment, applyMask, recount, mmToImagePx } from './core/imageEraser.js';
 import { createToneMask, paintTone, applyTone, countTone, toneOverlayPixels } from './core/toneBrush.js';
 import { MAP_SECTION } from './core/mapContext.js';
@@ -144,6 +144,7 @@ function loadState() {
   for (const g of GENERATORS) {
     base.paramsByGenerator[g.meta.id] = { ...defaultParams(g), ...(base.paramsByGenerator[g.meta.id] || {}) };
   }
+  knownPlacesInState(base);
   if (!base.stack || !base.stack.length) {
     base.stack = [{ generatorId: base.generatorId, params: { ...base.paramsByGenerator[base.generatorId] }, enabled: true }];
     base.activeLayer = 0;
@@ -154,6 +155,13 @@ function loadState() {
   base.generatorId = g.meta.id;
   base.paramsByGenerator[g.meta.id] = { ...defaultParams(g), ...act.params };
   return base;
+}
+
+/** Oppsett med et sted som ikke lenger er på listen, beholder koordinatene som eget sted. */
+function knownPlacesInState(s) {
+  knownPlaces(s.globals, MAP_SECTION.params);
+  for (const g of GENERATORS) knownPlaces(s.paramsByGenerator[g.meta.id], g.meta.params);
+  for (const e of s.stack || []) knownPlaces(e.params, getGenerator(e.generatorId).meta.params);
 }
 
 let skipSave = false; // settes når brukeren har bedt om å glemme lagrede data
@@ -830,6 +838,7 @@ function buildModelPanel() {
 }
 
 // ---------------------------------------------------------------- kart
+const MAP_NO_DEM = 'Mangler høydedata her. Velg et ferdig område, eller trykk «Hent kartdata» (henting fra nettet virker ikke på testsiden).';
 const MAP_OFFLINE = 'Høydedata for området kunne ikke hentes. Kartet trenger nett første gang et område brukes: koble til, og velg algoritmen eller området på nytt.';
 let mapNotice = ''; // siste feilmelding/merknad (vises til neste handling)
 
@@ -846,8 +855,16 @@ function demCovers(dem, lat, lon) {
   return px >= dem.x0 && px < dem.x0 + dem.w && py >= dem.y0 && py < dem.y0 + dem.h;
 }
 
-/** Et ferdig område som dekker (lat, lon): brukes når et eget område ikke kan hentes fra nettet. */
-const presetCovering = (lat, lon) => MAP_PRESETS.find((p) => demCovers(p.dem, lat, lon)) || null;
+/**
+ * Et ferdig område som dekker kartet rundt (lat, lon): brukes når et eget område ikke kan hentes fra nettet.
+ * Midtpunktet og halve radien rundt må være dekket. Ellers ville kartet stoppe midt på arket uten beskjed.
+ */
+const presetCovering = (lat, lon) => {
+  const dLat = mapRadiusKm() / 2 / 110.54;
+  const dLon = mapRadiusKm() / 2 / (111.32 * Math.cos((lat * Math.PI) / 180));
+  const pts = [[lat, lon], [lat - dLat, lon], [lat + dLat, lon], [lat, lon - dLon], [lat, lon + dLon]];
+  return MAP_PRESETS.find((p) => pts.every(([a, b]) => demCovers(p.dem, a, b))) || null;
+};
 
 /** Radius i km for det synlige kartet (også i målestokk-modus). */
 function mapRadiusKm() {
@@ -921,7 +938,7 @@ function updateMapStatus() {
     warn = true;
   }
   if (needs.has('dem') && !d?.dem) {
-    if (!mapNotice) msgs.push('Mangler høydedata her. Velg et ferdig område, eller trykk «Hent kartdata» (henting fra nettet virker ikke på testsiden).');
+    if (!mapNotice) msgs.push(MAP_NO_DEM);
     warn = true;
   } else if (d?.dem && !demCovers(d.dem, g.mapLat, g.mapLon)) {
     msgs.push('Midtpunktet ligger utenfor høydedataene. Trykk «Hent kartdata» eller velg et område.');
@@ -948,6 +965,7 @@ function updateMapStatus() {
   if (needs.has('gpx') && !d?.tracks?.length) stageMsg = 'Turkartet trenger en GPX-fil med turen din (fra klokke, Strava, Garmin o.l.). Last den opp under «Kart». Uten spor blir det bare bakgrunnskartet.';
   else if (needs.has('osm') && !d?.ways?.length) stageMsg = 'Gatekartet trenger kartdata fra OpenStreetMap. Testsiden kan ikke hente fra nettet: bruk «Hent kartdata» i nettversjonen eller offline-filen, eller last opp en .osm-fil under «Kart» (på openstreetmap.org: Eksporter).';
   else if (d?.failed && needs.has('dem')) stageMsg = MAP_OFFLINE;
+  else if (needs.has('dem') && !d?.dem) stageMsg = mapNotice || MAP_NO_DEM;
   setStageNotice(stageMsg);
 }
 
@@ -1047,7 +1065,7 @@ async function handleMapFile(file) {
     mapFile = { id: `${file.name}-${Date.now().toString(36)}`, name: f.name, ways: f.ways || [], tracks: f.tracks || [], points: f.points || [] };
     mapNotice = '';
     liveMap = null;
-    // Ligger filen inne i det valgte faste området (for eksempel verneområder i Sandnes), beholdes området
+    // Ligger filen inne i det valgte faste området (for eksempel verneområder), beholdes området
     // med høydedataene, og filen legges oppå. Ellers flyttes kartet til filen.
     const pre = getMapPreset(state.globals.mapPreset);
     const inside = pre && haversineM(pre.lat, pre.lon, f.lat, f.lon) / 1000 < pre.radiusKm * 1.5;
@@ -1696,7 +1714,7 @@ function bindSettingsSearch() {
     for (const g of others()) g.classList.add('search-miss');
     for (const t of themes()) t.classList.toggle('search-miss', !t.querySelector('.field[data-key]:not(.search-miss)'));
     if (status) status.textContent = hits ? `${hits} treff` : 'Ingen treff';
-    // Ingen innstilling heter slik, men kartet er i bruk: kanskje det er et sted (f.eks. «Bryne»)
+    // Ingen innstilling heter slik, men kartet er i bruk: kanskje det er et sted (f.eks. «Bergen»)
     const mapSec = document.getElementById('map-section');
     if (!hits && status && mapSec && !mapSec.hidden && q.length >= 2) {
       const btn = document.createElement('button');
@@ -2005,7 +2023,7 @@ function setUserDefault(id, params) {
 function startParams(gen) {
   const mine = { ...(userDefaultFor(gen.meta.id) || {}) };
   if (gen.meta.sharedFill) moveKnotFill([mine], {});
-  return { ...defaultParams(gen), ...mine };
+  return knownPlaces({ ...defaultParams(gen), ...mine }, gen.meta.params);
 }
 
 function resetGenerator() {
@@ -5919,6 +5937,7 @@ function applyPreset(preset, opts = {}) {
     state.stack = [{ generatorId: gen.meta.id, params: { ...state.paramsByGenerator[gen.meta.id] }, enabled: true }];
     state.activeLayer = 0;
   }
+  knownPlacesInState(state);
   // Oppsett fra da knuten hadde sitt eget fyll: fyllet flyttes til «Fyll og skravering»
   Object.assign(state.globals, moveKnotFill([
     ...state.stack.filter((e) => e.generatorId === 'celticKnot').map((e) => e.params),

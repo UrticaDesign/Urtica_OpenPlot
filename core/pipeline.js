@@ -13,7 +13,7 @@ export { buildRegistrationMarks };
 import { buildSignature } from './signature.js';
 import { distributeLayers } from './layerDistribution.js';
 import { shapeRings, shapeOutline, clipToShape, shapeTester, wallJoin } from './shapes.js';
-import { applyStrokeEffects } from './strokeEffects.js';
+import { applyStrokeEffects, hasStrokeEffects } from './strokeEffects.js';
 import { applyGlobalFill, applyOwnFill, fillActive } from './globalFill.js';
 import { ownFillExtended } from './ownFill.js';
 import { isKnotSource } from './knotFill.js';
@@ -127,14 +127,19 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     return { paper, layers: [], stats: computeStats([]), timing: { generateMs: 0, postMs: 0 }, missingMap: true };
   }
 
+  // Algoritmer som bygger seg nøyaktig etter formen (puslespill): formen de skal følge, eller null
+  const exactGlobals = entries.map((e) => exactShapeGlobals(e, globals));
+
   const ownFill = ownFillExtended(globals);
   const variants = grid.cells.length > 1 && !!globals.multiUpVariants;
   const runs = variants ? grid.cells.length : 1;
   const copies = [];
   for (let c = 0; c < runs; c++) {
     const runSeed = c === 0 ? seed : hashSeed(seed, 5000 + c) >>> 0;
+    const exactWalls = exactGlobals.map((g) => (g ? exactWallFor(g, drawBounds, runSeed) : null));
     let layers = generateAll({
       entries,
+      exactWalls,
       paper,
       uiLang: globals.uiLang || 'nb',
       boundsMm: drawBounds,
@@ -165,7 +170,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     // Form som avgrenser mønsteret (sirkel, hjerte, stjerne ...)
     // Knuter som er bygget etter formen, klippes ikke (små løkker ved innhakk skal ikke kuttes)
     const builtForShape = entries.length === 1 && entries[0].generator.meta.shapeAware && (!entries[0].shapeArea || entries[0].shapeArea === 'global') && entries[0].generator.meta.fitsShape?.(entries[0].params);
-    layers = applyShape(layers, globals, drawBounds, runSeed, colors, { noClip: !!builtForShape });
+    layers = applyShape(layers, globals, drawBounds, runSeed, colors, { noClip: !!builtForShape, exact: exactWalls, ownEdge: entries.some((e, k) => exactWalls[k]?.replacesOutline && e.generator.meta.drawsShapeEdge?.(e.params || {})) });
     // Paneler (diptyk, triptyk, rutenett): ett motiv delt opp med luft imellom
     layers = applyPanels(layers, exhibitPanels(drawBounds, globals), !!globals.exhibitPanelOutline);
     // Lagfordeling: linjene fordeles på pennene etter valgt regel
@@ -322,6 +327,54 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
  * slik at både avgrensningen og kanten følger den forstyrrede formen.
  */
 /**
+ * Innstillingene for formen et lag bygges nøyaktig etter (meta.shapeExact), eller null når laget
+ * ikke har noen form, eller når designet dreies, flyttes, skaleres eller speiles etterpå.
+ */
+function exactShapeGlobals(e, g) {
+  const p = e.params || {};
+  if (!e.generator.meta.shapeExact || (g.symMode && g.symMode !== 'none')) return null;
+  if (p.designRotateDeg || (p.designScalePct ?? 100) !== 100 || p.designOffsetXPct || p.designOffsetYPct) return null;
+  const area = e.shapeArea || 'global';
+  const own = /^shape(out)?:(.+)$/.exec(area);
+  if (own) return { ...g, shapeType: own[2], shapeLayout: 'one', shapeFx: false, shapeMode: own[1] ? 'outside' : 'inside', shapeOutline: 'none' };
+  if (!g.shapeType || g.shapeType === 'none' || area === 'all') return null;
+  return area === 'global' ? g : { ...g, shapeMode: area };
+}
+
+/** Formen til et lag som bygges nøyaktig etter den. edge: laget skal tegne kanten av formen selv. */
+function exactWallFor(g, b, seed) {
+  const wall = shapeWallFor(g, b, seed, true);
+  if (!wall) return null;
+  const gapMm = Math.max(0, g.shapeGapMm ?? 0);
+  const outline = g.shapeOutline || 'none';
+  const same = outline !== 'none' && gapMm === 0; // «Kant rundt formen» er den samme linjen
+  const replacesOutline = same && outline === 'single' && !hasStrokeEffects(g);
+  const outerRings = g.shapeMode === 'both' ? shapeWallFor({ ...g, shapeMode: 'outside' }, b, seed, true)?.rings : null;
+  return { ...wall, exact: true, gapMm, outerRings, edge: !same || replacesOutline, replacesOutline };
+}
+
+/** Klipper et lag som allerede er bygget etter formen: linjer som ligger på kanten, røres ikke. */
+function clipExact(polylines, rings, keep) {
+  const test = shapeTester(rings);
+  const want = keep !== 'outside';
+  const corners = new Set(rings.flat().map(([x, y]) => `${x},${y}`));
+  const onEdge = (p) => corners.has(`${p[0]},${p[1]}`) || nearRings(p, rings);
+  const ok = (p) => (test(p[0], p[1]) === want || onEdge(p));
+  return polylines.flatMap((pl) => (pl.every(ok) ? [pl] : clipToShape([pl], rings, keep)));
+}
+function nearRings([x, y], rings, d = 0.02) {
+  for (const r of rings)
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const a = r[j], q = r[i];
+      if (x < Math.min(a[0], q[0]) - d || x > Math.max(a[0], q[0]) + d || y < Math.min(a[1], q[1]) - d || y > Math.max(a[1], q[1]) + d) continue;
+      const dx = q[0] - a[0], dy = q[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+      if (Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) < d) return true;
+    }
+  return false;
+}
+
+/**
  * «Formen som vegg» til generatorer som selv kan vende langs formen (keltiske knuter):
  * { mode: 'inside' | 'outside', inside(x, y) } i mm, eller null.
  */
@@ -383,9 +436,18 @@ export function applyShape(layers, globals, b, seed, colors, opts = {}) {
   let out = [];
   const extra = [];
   for (const l of layers) {
+    const exact = !!opts.exact?.[l.stackIndex];
+    if (exact && l.shapeFree) {
+      out.push(l);
+      continue;
+    }
     if (ownShape(l)) {
       const [kind, type] = l.shapeArea.split(':');
       const r = ownRings(type, kind === 'shape' ? -gap : gap);
+      if (exact && r) {
+        out.push({ ...l, polylines: clipExact(l.polylines, r, kind === 'shape' ? 'inside' : 'outside') });
+        continue;
+      }
       out.push(r ? { ...l, polylines: clipToShape(l.polylines, r, kind === 'shape' ? 'inside' : 'outside') } : l);
       continue;
     }
@@ -401,6 +463,13 @@ export function applyShape(layers, globals, b, seed, colors, opts = {}) {
       const c = clipToShape(pls, rings, keep);
       return wall ? wallJoin(c, rings, maxMm) : c;
     };
+    if (exact) {
+      if (area !== 'outside') out.push({ ...l, polylines: clipExact(l.polylines, ringsIn, 'inside') });
+      else out.push({ ...l, polylines: clipExact(l.polylines, ringsOut, 'outside') });
+      // Kanten av formen er allerede med inne i formen
+      if (area === 'both') append(extra, clipExact(l.polylines.filter((pl) => !pl.every((p) => nearRings(p, ringsIn))), ringsOut, 'outside'));
+      continue;
+    }
     if (area === 'all' || (opts.noClip && area === 'inside')) out.push(l);
     else if (area === 'inside' && feather > 0) out.push({ ...l, polylines: featherLines(cut(l.polylines, ringsIn, 'inside'), ringsIn, feather, seed) });
     else if (area === 'outside') out.push({ ...l, polylines: cut(l.polylines, ringsOut, 'outside') });
@@ -414,7 +483,7 @@ export function applyShape(layers, globals, b, seed, colors, opts = {}) {
     const idx = nextIdx();
     out.push({ layerIndex: idx, name: 'Bakgrunn (utenfor formen)', color: colors[idx % colors.length], polylines: extra });
   }
-  if (hasGlobal && globals.shapeOutline && globals.shapeOutline !== 'none') {
+  if (hasGlobal && !opts.ownEdge && globals.shapeOutline && globals.shapeOutline !== 'none') {
     const base = rings(0);
     let lines = shapeOutline(base);
     if (globals.shapeOutline === 'double') {
@@ -512,7 +581,7 @@ function needsImage(e) {
 }
 
 /** Kjører alle generatorene i stabelen i ett tegneområde og slår sammen lagene. */
-function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress, shapeWall = null, shapeOutline = null, uiLang = 'nb', fillGuides = false, collectOwnFill = false }) {
+function generateAll({ entries, exactWalls = [], paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress, shapeWall = null, shapeOutline = null, uiLang = 'nb', fillGuides = false, collectOwnFill = false }) {
   const rng = createRng(seed);
   const noise = createNoise(hashSeed(seed, 99));
   const byIndex = new Map();
@@ -545,7 +614,7 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       fillGuides,
       collectOwnFill,
       // Lag med egen formregel (lagstabelen) får ikke veggen
-      shapeWall: entry.shapeArea && entry.shapeArea !== 'global' ? null : entry.generator.meta.shapeAware ? shapeOutline : shapeWall,
+      shapeWall: exactWalls[k] ? exactWalls[k] : entry.shapeArea && entry.shapeArea !== 'global' ? null : entry.generator.meta.shapeAware ? shapeOutline : shapeWall,
     });
     let maxIdx = -1;
     const turned = recompute
@@ -579,6 +648,7 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       if (!byIndex.has(idx)) byIndex.set(idx, { ...target0, polylines: [] });
       const target = byIndex.get(idx);
       if (layer.fillGapMm) target.fillGapMm = Math.max(target.fillGapMm || 0, layer.fillGapMm);
+      if (layer.shapeFree) target.shapeFree = true; // klippes ikke mot formen (tall til baksiden)
       if (layer.paintKey) target.paintKey = layer.paintKey;
       if (layer.paintKeys) target.paintKeys = layer.paintKeys;
       // Sammenhengende skisse: trådene mellom fargeklattene, til verktøyet «🧵 Tråder» på arket
