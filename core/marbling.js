@@ -5,6 +5,8 @@
 // Dråpen: et punkt i avstand R fra midten flyttes til √(R² + r²), siden arealet av ringen utenfor må være uendret
 // (Aubrey Jaffers matematikk for marmorering, se generators/credits.js). Koden er skrevet for dette programmet.
 
+import { length, resample, simplify } from './polyline.js';
+import { SpatialHash } from './spatialHash.js';
 import { divide } from './woodFiction.js';
 
 const TAU = Math.PI * 2;
@@ -47,7 +49,7 @@ export function dropRing(list, i, { share = 1, flow = null, fine = 0.04 } = {}) 
       const fm = at(m);
       const off = Math.abs((fb[0] - fa[0]) * (fa[1] - fm[1]) - (fa[0] - fm[0]) * (fb[1] - fa[1])) / l;
       // Lange biter deles alltid, for en bukt kan ligge mellom to punkter
-      if (l > 6 || off > fine || Math.hypot(fm[0] - fa[0], fm[1] - fa[1]) > l * 0.8 || Math.hypot(fm[0] - fb[0], fm[1] - fb[1]) > l * 0.8) {
+      if (l > 2 || off > fine || Math.hypot(fm[0] - fa[0], fm[1] - fa[1]) > l * 0.8 || Math.hypot(fm[0] - fb[0], fm[1] - fb[1]) > l * 0.8) {
         add(a, m, fa, fm, depth + 1);
         add(m, b, fm, fb, depth + 1);
         return;
@@ -180,6 +182,20 @@ export function drags(strokes) {
   };
 }
 
+/** Virvler: vannet snurrer rundt hvert midtpunkt, mest innerst. spins: [{ x, y, size, turn }], turn i radianer. */
+export function swirls(spins) {
+  return ([x, y]) => {
+    for (const s of spins) {
+      const [u, v] = [x - s.x, y - s.y];
+      const a = s.turn * Math.exp(-(u * u + v * v) / (s.size * s.size));
+      const [c, d] = [Math.cos(a), Math.sin(a)];
+      x = s.x + u * c - v * d;
+      y = s.y + u * d + v * c;
+    }
+    return [x, y];
+  };
+}
+
 /** Deler en lukket ring mot arket, så fyllet ikke regnes langt utenfor (Sutherland–Hodgman). */
 export function cutRing(ring, b) {
   const sides = [[0, b.x, 1], [0, b.x + b.w, -1], [1, b.y, 1], [1, b.y + b.h, -1]];
@@ -217,4 +233,43 @@ export function toneLines(lines, m, n, dark, { base = 0, shortest = 1.2 } = {}) 
     for (let i = 1; i < pl.length; i++) l += Math.hypot(pl[i][0] - pl[i - 1][0], pl[i][1] - pl[i - 1][1]);
     return l >= shortest;
   });
+}
+
+/**
+ * Fjerner det som ligger nærmere en tidligere strek enn gap (mm). I motsetning til keepApart i fold.js gjelder det også
+ * en ring som er foldet tett inntil seg selv. Biter kortere enn shortest (mm) tegnes ikke.
+ */
+export function thinOut(groups, gap, shortest) {
+  if (gap <= 0) return groups;
+  const near = new SpatialHash(Math.max(0.3, gap));
+  const step = Math.max(0.15, gap * 0.6);
+  const lag = Math.ceil((gap * 3) / step); // så langt må streken ha gått før den kan møte seg selv
+  let id = 0;
+  return groups.map((lines) => lines.flatMap((pl) => {
+    const parts = [];
+    let run = [];
+    const flush = () => {
+      if (run.length > 1 && length(run) >= shortest) parts.push(run);
+      run = [];
+    };
+    const points = resample(pl, step);
+    const closed = Math.hypot(pl[0][0] - pl.at(-1)[0], pl[0][1] - pl.at(-1)[1]) < 1e-6;
+    const late = [];
+    const kept = [];
+    points.forEach((q, i) => {
+      const old = kept[i - lag];
+      // Begynnelsen av en lukket ring venter, ellers ville slutten støte på den og ringen fått et hull
+      if (old && closed && i < 2 * lag) late.push(old);
+      else if (old) near.insert(old[0], old[1], id);
+      if (near.hasNear(q[0], q[1], gap)) flush();
+      else {
+        run.push(q);
+        kept[i] = q;
+      }
+    });
+    flush();
+    for (const q of [...late, ...kept.slice(Math.max(0, points.length - lag))]) if (q) near.insert(q[0], q[1], id);
+    id++;
+    return parts.map((q) => simplify(q, 0.02));
+  }));
 }

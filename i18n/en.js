@@ -6054,7 +6054,7 @@ export const EN = [
 "Breath over the water",
 "A hair through the rings",
 "Many small spots",
-"Ink like flowers",
+"Ink like swirling flowers",
 "Your own photo in the rings",
 "The rings show",
 "Only ink on water",
@@ -6094,4 +6094,5 @@ export const EN = [
 "Black ink",
 "Blue ink",
 "Red ink",
+"The rings get waves like a flower and twist into swirls.",
 ];

@@ -6054,7 +6054,7 @@ export const DA = [
 "Pust over vandet",
 "Hårstrå gennem ringene",
 "Mange små steder",
-"Blæk som blomster",
+"Blæk som hvirvlende blomster",
 "Eget foto i ringene",
 "Ringene viser",
 "Kun blæk på vand",
@@ -6094,4 +6094,5 @@ export const DA = [
 "Sort blæk",
 "Blåt blæk",
 "Rødt blæk",
+"Ringene får bølger som en blomst og snor sig i hvirvler.",
 ];

@@ -6054,7 +6054,7 @@ export const DE = [
 "Pusten über das Wasser",
 "Ein Haar durch die Ringe",
 "Viele kleine Stellen",
-"Tusche wie Blumen",
+"Tusche wie wirbelnde Blumen",
 "Eigenes Foto in den Ringen",
 "Die Ringe zeigen",
 "Nur Tusche auf Wasser",
@@ -6094,4 +6094,5 @@ export const DE = [
 "Schwarze Tusche",
 "Blaue Tusche",
 "Rote Tusche",
+"Die Ringe bekommen Wellen wie eine Blume und drehen sich in Wirbeln.",
 ];

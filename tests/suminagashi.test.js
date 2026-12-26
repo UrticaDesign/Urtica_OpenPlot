@@ -1,7 +1,7 @@
 // Suminagashi (core/marbling.js og generators/suminagashi.js): dråpene, bevegelsene i vannet og fotoet i ringene.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { breath, brushDrops, cutRing, drags, dropParents, dropPlaces, dropRing, toneLines } from '../core/marbling.js';
+import { breath, brushDrops, cutRing, drags, dropParents, dropPlaces, dropRing, swirls, toneLines } from '../core/marbling.js';
 import { insideRings } from '../core/fillEngine.js';
 import { createNoise } from '../core/noise.js';
 import { runPipeline } from '../core/pipeline.js';
@@ -63,15 +63,21 @@ test('ringene får den avstanden som er valgt, og blir tettere utover når dråp
 test('ingen linjer krysser hverandre, heller ikke med pust, drag og bølger rundt dråpene', () => {
   const noise = createNoise(3);
   const star = centers.map((c) => ({ a: [c.x + 40, c.y], b: [c.x + 8, c.y + 5], wide: 6 }));
-  for (const together of [true, false]) for (const petals of [0, 5]) for (const amount of [0, 0.6, 1]) {
+  for (const together of [true, false]) for (const petals of [0, 5]) for (const amount of [0, 0.6]) {
     const drops = brushDrops(centers, { ink: 0.5, together, petals, depth: 0.6 });
     const air = breath({ noise, size: 60, amount, seed: 5 });
     const pull = drags(star);
-    const flow = (q) => pull(air ? air(q) : q);
+    const spin = swirls(centers.map((c) => ({ x: c.x, y: c.y, size: 30, turn: 2 * amount })));
+    const flow = (q) => pull(spin(air ? air(q) : q));
     const list = drops.flatMap((d, i) => (d.ink ? [dropRing(drops, i, { flow, fine: 0.002 }), dropRing(drops, i, { share: 0.5, flow, fine: 0.002 })] : []));
     assert.equal(crossings(list), 0, `${together} ${petals} ${amount}`);
     assert.ok(list.every((r) => r[0][0] === r.at(-1)[0] && r[0][1] === r.at(-1)[1]), 'lukket');
   }
+});
+
+test('den ferdige tegningen har ingen linjekryss, heller ikke med de sterkeste valgene', () => {
+  // I de trangeste virvlene ligger ringene tettere enn regnenøyaktigheten. «Minste avstand» fjerner dem før de tegnes.
+  for (const params of [{ fantasy: 100, unrestPct: 100 }, { fantasy: 100, places: 1, rings: 30, strokes: 4 }, { drag: 'hair', dragPct: 100, unrestPct: 100 }]) assert.equal(crossings(lines(draw(params))), 0, JSON.stringify(params));
 });
 
 test('pust og drag endrer formen, men ikke størrelsen på flatene', () => {

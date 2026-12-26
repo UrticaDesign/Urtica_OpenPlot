@@ -6054,7 +6054,7 @@ export const SV = [
 "Pust över vattnet",
 "Hårstrå genom ringarna",
 "Många små ställen",
-"Bläck som blommor",
+"Bläck som virvlande blommor",
 "Eget foto i ringarna",
 "Ringarna visar",
 "Bara bläck på vatten",
@@ -6094,4 +6094,5 @@ export const SV = [
 "Svart bläck",
 "Blått bläck",
 "Rött bläck",
+"Ringarna får vågor som en blomma och snor sig i virvlar.",
 ];

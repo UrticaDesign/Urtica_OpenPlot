@@ -6055,7 +6055,7 @@ export const KEYS = [
 "Pust over vannet",
 "Hårstrå gjennom ringene",
 "Mange små steder",
-"Blekk som blomster",
+"Blekk som virvlende blomster",
 "Eget foto i ringene",
 "Ringene viser",
 "Bare blekk på vann",
@@ -6095,4 +6095,5 @@ export const KEYS = [
 "Svart blekk",
 "Blått blekk",
 "Rødt blekk",
+"Ringene får bølger som en blomst og snor seg i virvler.",
 ];

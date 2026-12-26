@@ -2,9 +2,8 @@
 // Suminagashi: blekk som dryppes på vann i ringer, og som pust og drag i vannet gjør til bølger. Ringene kan også tegne et foto.
 
 import { FILL_LABELS, FILL_PATTERNS, fillRings } from '../core/fillEngine.js';
-import { keepApart } from '../core/fold.js';
 import { longGrain } from '../core/longGrain.js';
-import { breath, brushDrops, cutRing, drags, dropParents, dropPlaces, dropRing, toneLines } from '../core/marbling.js';
+import { breath, brushDrops, cutRing, drags, dropParents, dropPlaces, dropRing, swirls, thinOut, toneLines } from '../core/marbling.js';
 import { clipPolyline } from '../core/clipper.js';
 import { createNoise } from '../core/noise.js';
 import { ownFiller } from '../core/ownFill.js';
@@ -27,7 +26,7 @@ export const meta = {
     { name: 'Pust over vannet', params: { places: 2, rings: 26, unrestPct: 90, waveMm: 80 } },
     { name: 'Hårstrå gjennom ringene', params: { places: 1, rings: 26, unrestPct: 10, drag: 'hair', dragCount: 7 } },
     { name: 'Mange små steder', params: { places: 14, rings: 8, ringMm: 4, unrestPct: 30, colors: 2 } },
-    { name: 'Blekk som blomster', params: { places: 3, rings: 13, petals: 6, petalPct: 55, unrestPct: 25 } },
+    { name: 'Blekk som virvlende blomster', params: { places: 3, rings: 15, fantasy: 70, unrestPct: 30 } },
     { name: 'Eget foto i ringene', params: { source: 'motif', places: 1, rings: 70, ringMm: 2.4, inkPct: 90, strokes: 4, unrestPct: 40, waveMm: 90, palePct: 100 } },
   ],
   params: [
@@ -40,6 +39,7 @@ export const meta = {
     { key: 'unrestPct', label: 'Pust over vannet (%)', type: 'range', min: 0, max: 100, step: 1, default: 55 },
     { key: 'drag', label: 'Drag gjennom ringene', type: 'select', options: ['none', 'blow', 'hair', 'star'], labels: { none: 'Ingen', blow: 'Brede drag, som luft fra en vifte', hair: 'Smale drag fram og tilbake, som med et hårstrå', star: 'Drag inn mot midten, som en stjerne' }, default: 'none' },
     { key: 'sumiVariation', label: 'Variant av mønsteret', type: 'range', min: 1, max: 99, step: 1, default: 1 },
+    { key: 'fantasy', label: 'Fra virkelighet til fantasi (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, help: 'Ringene får bølger som en blomst og snor seg i virvler.' },
     { key: 'colors', label: 'Antall blekkfarger', type: 'range', min: 1, max: 3, step: 1, default: 1, showIf: (p) => !tone(p), help: 'Hver farge får sitt eget lag.' },
 
     { type: 'heading', label: 'Vannet' },
@@ -107,10 +107,17 @@ export function generate(ctx) {
     ...c, turn: rng.range(0, Math.PI * 2), gap: p.ringMm,
     rings: p.places > 1 ? Math.max(1, Math.round(p.rings * (1 - vary * rng.range(0, 0.85)))) : Math.round(p.rings),
   }));
-  const drops = brushDrops(centers, { ink: p.inkPct / 100, even: p.evenPct / 100, together: p.together, petals: Math.round(p.petals), depth: p.petalPct / 100, colors });
+  const dream = p.fantasy / 100;
+  const petals = Math.round(p.petals) || (dream > 0 ? 5 + (seed % 4) : 0);
+  const drops = brushDrops(centers, { ink: p.inkPct / 100, even: p.evenPct / 100, together: p.together, petals, depth: p.petals > 0 ? p.petalPct / 100 : 0.7 * dream, colors });
   const air = breath({ noise, size: p.waveMm, amount: p.unrestPct / 100, seed: seed % 97 });
   const pull = p.drag === 'none' ? null : drags(strokesOf(p, b, centers, rng));
-  const flow = air && pull ? (q) => pull(air(q)) : air ?? pull;
+  const spin = dream > 0 ? swirls(centers.map((c, i) => {
+    const [x, y] = air ? air([c.x, c.y]) : [c.x, c.y];
+    return { x, y, size: Math.max(5, c.rings * c.gap * 0.75), turn: (i % 2 ? -1 : 1) * 3.4 * dream };
+  })) : null;
+  const moves = [air, spin, pull].filter(Boolean);
+  const flow = moves.length ? (q) => moves.reduce((r, f) => f(r), q) : null;
 
   // Kanten av hver blekkring først, så strekene inne i blekket. Alle følger vannet, så ingen krysser hverandre.
   const n = Math.round(p.strokes);
@@ -130,7 +137,7 @@ export function generate(ctx) {
   }
   const img = ctx.imageSampler;
   const dark = motif && img ? (x, y) => img.sampleDarkness(x, y) : null;
-  const drawn = keepApart(dark ? groups.map((g, m) => toneLines(g, m, n, dark, { base: p.palePct / 100 })) : groups, p.minGapMm, 4);
+  const drawn = thinOut(dark ? groups.map((g, m) => toneLines(g, m, n, dark, { base: p.palePct / 100 })) : groups, p.minGapMm, 4);
 
   const own = ownFiller(ctx);
   const fills = INKS.map(() => []);
