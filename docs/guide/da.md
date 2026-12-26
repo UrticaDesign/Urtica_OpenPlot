@@ -117,7 +117,7 @@ Hvert lag får sit eget lagnummer i filen og kan plottes med sin egen pen. Når 
 | Bløde overgange | [[gen:crossHatching]], [[gen:flowHatching]], [[gen:imageFlow]] | Flade, grå billeder |
 | Klare farveflader eller logo | [[gen:vectorize]], [[gen:connectedSketch]] | Mange næsten ens farver |
 | Enkelt motiv med mørke omrids | [[gen:stringArt]], [[gen:greedyLines]] | Mange små detaljer |
-| Ikon eller lille motiv med få toner | [[gen:crossStitch]] | Detaljerige fotos |
+| Ét tydeligt motiv med klare farver | [[gen:crossStitch]] | Detaljerige fotos |
 
 ### Farvelæg et foto i flere lag {#fargelag}
 
@@ -136,6 +136,23 @@ Et foto kan blive en præcis stregtegning med løse farver under, ét lag pr. fa
 | Farve, der ligger lidt ved siden af stregen | [[Forskyv fargen sidelengs (mm)]] |
 
 Et skarpt foto med ensartet baggrund giver det bedste resultat. Plot lyse farver først og stregen til sidst.
+
+### Lav korssting i farver fra billedet {#korssting}
+
+Billedet bliver til krydser som i broderi, med ét lag pr. farve. Hver farve kan have sin egen pen.
+
+1. Vælg [[gen:crossStitch]], og indlæs billedet.
+2. Vælg [[Antall farger fra bildet (lag)]]. Farverne hentes fra billedet, og hver af dem kan skiftes under pennefarver.
+3. Træk i [[Forstør bildet (ganger)]], hvis motivet er lille. Med [[Flytt bildet]] trækker du det på plads på arket, og [[Vis hele bildet]] går tilbage.
+4. Vælg [[Størrelse på kryssene (mm)]] og [[Avstand mellom kryssene (mm)]]. Ved 0 mødes krydsene i samme punkt.
+
+| Du vil have | Ændr dette |
+|---|---|
+| Flere detaljer | Mindre [[Størrelse på kryssene (mm)]] eller større [[Forstør bildet (ganger)]] |
+| Mere luft og hurtigere plotning | [[Avstand mellom kryssene (mm)]] |
+| Færre løse krydser | [[Fjern enslige sting (minste gruppe, antall sting)]] |
+| Halve og dobbelte krydser efter lyset | [[Kryssene i hver farge]] |
+| Én pen | [[Farger]]: [[Én farge, etter lys og mørke]] |
 
 ### Gør billedet klar {#bildeklar}
 

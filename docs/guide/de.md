@@ -117,7 +117,7 @@ Jede Ebene bekommt in der Datei eine eigene Ebenennummer und kann mit einem eige
 | Weiche Übergänge | [[gen:crossHatching]], [[gen:flowHatching]], [[gen:imageFlow]] | Flaue, graue Bilder |
 | Klare Farbflächen oder Logo | [[gen:vectorize]], [[gen:connectedSketch]] | Viele fast gleiche Farben |
 | Einfaches Motiv mit dunklen Umrissen | [[gen:stringArt]], [[gen:greedyLines]] | Viele kleine Details |
-| Symbol oder kleines Motiv mit wenigen Tönen | [[gen:crossStitch]] | Detailreiche Fotos |
+| Ein deutliches Motiv mit klaren Farben | [[gen:crossStitch]] | Detailreiche Fotos |
 
 ### Ein Foto in mehreren Ebenen ausmalen {#fargelag}
 
@@ -136,6 +136,23 @@ Aus einem Foto kann eine präzise Strichzeichnung mit lockeren Farben darunter w
 | Farbe, die leicht neben dem Strich liegt | [[Forskyv fargen sidelengs (mm)]] |
 
 Ein scharfes Foto mit gleichmäßigem Hintergrund ergibt das beste Resultat. Plotte helle Farben zuerst und den Strich zuletzt.
+
+### Kreuzstich in Farben aus dem Bild {#korssting}
+
+Aus dem Bild werden Kreuze wie in der Stickerei, mit einer Ebene pro Farbe. Jede Farbe kann einen eigenen Stift haben.
+
+1. Wähle [[gen:crossStitch]] und lade das Bild.
+2. Stelle [[Antall farger fra bildet (lag)]] ein. Die Farben kommen aus dem Bild, und jede lässt sich unter den Stiftfarben ändern.
+3. Ziehe an [[Forstør bildet (ganger)]], wenn das Motiv klein ist. Mit [[Flytt bildet]] ziehst du es auf dem Blatt an seinen Platz, und [[Vis hele bildet]] führt zurück.
+4. Stelle [[Størrelse på kryssene (mm)]] und [[Avstand mellom kryssene (mm)]] ein. Bei 0 treffen sich die Kreuze im selben Punkt.
+
+| Du möchtest | Ändere das |
+|---|---|
+| Mehr Details | Kleinere [[Størrelse på kryssene (mm)]] oder größeres [[Forstør bildet (ganger)]] |
+| Mehr Luft und schnelleres Plotten | [[Avstand mellom kryssene (mm)]] |
+| Weniger einzelne Kreuze | [[Fjern enslige sting (minste gruppe, antall sting)]] |
+| Halbe und doppelte Kreuze nach dem Licht | [[Kryssene i hver farge]] |
+| Einen Stift | [[Farger]]: [[Én farge, etter lys og mørke]] |
 
 ### Das Bild vorbereiten {#bildeklar}
 

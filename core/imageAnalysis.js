@@ -346,6 +346,10 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
       p.enableHighlightProtection = !st.highKey;
       notes.push(`${p.toneLevels} tonenivåer${st.highKey ? '; lyse partier får også streker' : ''}.`);
       break;
+    case 'crossStitch':
+      p.colorMode = 'image';
+      p.colorCount = st.lineArt ? 2 : st.colorful ? 8 : 5;
+      break;
     case 'imageTopography':
       p.levels = Math.round(clamp(6 + st.std * 40, 8, 18));
       p.skipLightest = st.whiteFrac > 0.25 ? 1 : 0;
@@ -406,6 +410,7 @@ export function rankAlgorithms(st) {
   if (st.colorful) {
     set('vectorize', st.kind === 'illustration' ? 0.95 : 0.7, 'mye farge: ett lag per farge');
     set('paintByNumber', 0.7, 'fargeflater med nummer');
+    set('crossStitch', 0.68, 'mye farge: ett lag per farge');
     set('paintFromImage', 0.65, 'maling med pensel, farge for farge');
     set('mapFromImage', st.straightness > 0.35 ? 0.6 : 0.35, 'fargeflater og linjer som et kart');
   }
@@ -454,6 +459,6 @@ export const IMAGE_NEEDS = {
   lowPoly: 'Beste bilde: de fleste motiver. Svært lyse bilder blir tomme.',
   imageTopography: 'Beste bilde: myke overganger, gjerne ansikt eller landskap.',
   scribbleSketch: 'Beste bilde: de fleste motiver med tydelig lys og skygge.',
-  crossStitch: 'Beste bilde: lite motiv med få tonetrinn, gjerne ikon eller silhuett.',
+  crossStitch: 'Beste bilde: ett tydelig motiv med klare farger. Forstør motivet hvis det er lite.',
   mapFromImage: 'Beste bilde: skannet eller rett ovenfra fotografert kart med tydelige farger, eller et skarpt flyfoto. Skjev vinkel og gjenskinn gir rotete flater.',
 };
