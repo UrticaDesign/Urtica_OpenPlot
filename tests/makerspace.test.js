@@ -10,12 +10,12 @@ const layers = [
 ];
 const paper = { widthMm: 210, heightMm: 297, format: 'A4' };
 
-test('broderi: DST, EXP og PES kan leses tilbake med samme sting', () => {
+test('broderi: DST, EXP, JEF og PES kan leses tilbake med samme sting', () => {
   const pat = M.makeStitches(layers, { hoop: '100x100' });
   assert.ok(pat.stats.fits);
   assert.equal(pat.stats.colors, 2);
   const orig = pat.stitches.filter((s) => s.cmd === 'stitch');
-  for (const [w, r] of [[M.exportDST, V.readDST], [M.exportEXP, V.readEXP], [M.exportPES, V.readPES]]) {
+  for (const [w, r] of [[M.exportDST, V.readDST], [M.exportEXP, V.readEXP], [(x) => M.exportJEF(x), V.readJEF], [M.exportPES, V.readPES]]) {
     const back = r(w(pat, 'test')).stitches;
     const pts = new Set(orig.map((s) => `${s.x},${s.y}`));
     const got = back.filter((s) => s.cmd === 'stitch');
@@ -55,4 +55,32 @@ test('SVG-leser: kurver, buer, transform, enheter og hoppede elementer', () => {
   const circle = r.layers[1].polylines[0];
   const xs = circle.map((p) => p[0]);
   assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - 10) < 0.05);
+});
+
+test('JEF: hode, ramme, farger og antall stemmer', () => {
+  const pat = M.makeStitches(layers, { hoop: '140x200' });
+  const b = M.exportJEF(pat, new Date(2026, 0, 2, 3, 4, 5));
+  const v = new DataView(b.buffer);
+  const n = v.getInt32(0x18, true);
+  assert.equal(n, 2);
+  assert.equal(v.getInt32(0, true), 0x74 + n * 8);
+  assert.equal(String.fromCharCode(...b.slice(8, 22)), '20260102030405');
+  assert.equal(v.getInt32(0x1c, true) * 2, b.length - v.getInt32(0, true));
+  assert.equal(v.getInt32(0x20, true), 2, '140 × 200');
+  assert.deepEqual(V.readJEF(b).colors, ['#ff0000', '#0b2f84']);
+  assert.deepEqual([...b.slice(-2)], [0x80, 0x10]);
+  assert.throws(() => V.readJEF(new Uint8Array(200)), /Ikke en JEF-fil/);
+});
+
+test('JEF: riktig ramme, dreining, og like farger etter hverandre skilles', () => {
+  const hoop = (widthMm, heightMm) => M.jefHoop({ widthMm, heightMm });
+  assert.deepEqual([hoop(40, 40).code, hoop(120, 100).code, hoop(130, 190).code, hoop(190, 190).code], [1, 3, 2, 4]);
+  assert.deepEqual([hoop(190, 130).turned, hoop(190, 130).code], [true, 2]);
+  assert.deepEqual([hoop(100, 100).turned, hoop(250, 190).fits], [false, false]);
+  const wide = M.makeStitches([{ color: '#000000', polylines: [[[0, 0], [190, 0], [190, 130]]] }, { color: '#000000', polylines: [[[0, 0], [190, 130]]] }], { hoop: 'free', fitToHoop: false });
+  const back = V.readJEF(M.exportJEF(wide));
+  const xs = back.stitches.map((s) => s.x);
+  assert.ok(Math.max(...xs) - Math.min(...xs) <= 1301, 'dreid 90°');
+  assert.equal(back.colors.length, 2);
+  assert.notEqual(back.colors[0], back.colors[1]);
 });

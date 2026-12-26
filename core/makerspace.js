@@ -2,7 +2,7 @@
 // Fase 11 «Eksperimentelt»: bruer fra tegningen til andre makerspace-maskiner.
 // Laserkutter (SVG/DXF med kutt- og rillelag), vinylkutter (HPGL/SVG/DXF med lukkede konturer,
 // overkutt og lukeramme), print-and-cut (kontur rundt tegningen + hjørnemerker), CNC-fres
-// (G-code med dybde per lag og flere dybdepass) og broderimaskin (DST, PES, EXP).
+// (G-code med dybde per lag og flere dybdepass) og broderimaskin (DST, PES, EXP, JEF).
 // DOM-fri og ren: alle funksjoner tar ferdig klipte lag i mm (origo oppe til venstre).
 //
 // Formatene for brodering (DST/Tajima, EXP/Melco og PES/PEC fra Brother) følger beskrivelsen i
@@ -489,7 +489,7 @@ export function cncDXF(layers, paper, opts = {}) {
 
 // ---------------------------------------------------------------- broderimaskin
 
-export const HOOPS = { '100x100': [100, 100], '130x180': [130, 180], '160x260': [160, 260], '200x200': [200, 200], '200x300': [200, 300], free: null };
+export const HOOPS = { '100x100': [100, 100], '126x110': [126, 110], '130x180': [130, 180], '140x200': [140, 200], '160x260': [160, 260], '200x200': [200, 200], '200x300': [200, 300], free: null };
 
 // Brothers faste trådfarger (PEC); indeksen skrives i filen. Første plass er ukjent.
 const PEC_THREADS = [
@@ -636,7 +636,7 @@ export function makeStitches(layers, { stitchMm = 2.5, type = 'running', trimMm 
   return { stitches: st, colors, stats: { stitches: count, colors: colors.length, widthMm, heightMm, scale, jumps, trims, fits, minutes: count / 600 } };
 }
 
-/** Deler lange flytt i biter som formatet tåler (DST ±121, EXP ±127, PEC ±2047). */
+/** Deler lange flytt i biter som formatet tåler (DST ±121, EXP og JEF ±127, PEC ±2047). */
 function expand(stitches, maxD) {
   const out = [];
   let cx = 0;
@@ -883,4 +883,101 @@ function pecBlock(pattern, name) {
 export function exportPES(pattern, name = 'Penplotter') {
   const head = [...ascii('#PES0001'), 0x16, 0, 0, 0, ...new Array(10).fill(0)];
   return new Uint8Array([...head, ...pecBlock(pattern, name)]);
+}
+
+/** Janomes faste trådfarger 1–78; nummeret skrives i filen. */
+export const JEF_COLORS = [
+  '000000 ffffff ffff17 ff6600 2f5933 237336 65c2c8 ab5a96 f669a0 ff0000 b1704e 0b2f84 e4c35d',
+  '481a05 ac9cc7 fcf294 f999b7 fab381 c9a480 970533 a0b8cc 7fc21c e5e5e5 889b9b 98d6bd b2e1e3',
+  '368ba0 4f83ab 386a91 071650 f999a2 f9676b e3311f e2a188 b59474 e4cf99 ffcb00 e1add4 c3007e',
+  '80004b 540571 b10525 cae0c0 899856 5c941a 003114 5dae94 4cbf8f 007772 595b61 fffff2 b15818',
+  'cb8a07 986c80 98692d 4d3419 4c330b 33200a 523a97 0d217e 1e77ac b2dd53 f33689 de649e 984161',
+  '4c5612 4c881f e4de79 cb8a1a cba21c ff9805 fcb257 ffe505 f0331f 1a842d 386cae e3c4b4 e3ac81',
+].join(' ').split(' ').map((h) => '#' + h);
+
+/** Rammene JEF har nummer for (mm). Rekkefølgen er den minste som passer først. */
+const JEF_HOOPS = [[1, 50, 50], [3, 126, 110], [2, 140, 200], [4, 200, 200]];
+
+/** Nærmeste Janome-farge (1–78). Den forrige fargen hoppes over, så maskinen stopper ved hvert trådbytte. */
+function nearestJefThread(hex, skip = 0) {
+  const c = hexRgb(hex);
+  let best = 0;
+  let bd = Infinity;
+  JEF_COLORS.forEach((h, i) => {
+    const d = hexRgb(h).reduce((sum, v, k) => sum + (v - c[k]) ** 2, 0);
+    if (d < bd && i + 1 !== skip) {
+      bd = d;
+      best = i + 1;
+    }
+  });
+  return best;
+}
+
+/**
+ * Velger ramme for JEF. Et liggende design dreies 90° når det bare passer i 140 × 200 mm på høykant.
+ * @returns {{ code: number, hoop: number[], turned: boolean, fits: boolean }}
+ */
+export function jefHoop({ widthMm: w, heightMm: h }) {
+  const find = (a, b) => JEF_HOOPS.find(([, hw, hh]) => a <= hw && b <= hh);
+  const upright = find(w, h);
+  const turned = find(h, w);
+  const turn = !!turned && (!upright || (upright[0] === 4 && turned[0] !== 4));
+  const [code, ...hoop] = (turn ? turned : upright) || JEF_HOOPS[3];
+  return { code, hoop, turned: turn, fits: !!(upright || turned) };
+}
+
+/** Janome JEF: hode med ramme og trådfarger, så 2 byte per sting (±127, 0,1 mm, y oppover). */
+export function exportJEF(pattern, date = new Date()) {
+  const { code, turned } = jefHoop(pattern.stats);
+  const st = expand(turned ? pattern.stitches.map((s) => ({ ...s, x: s.y, y: -s.x })) : pattern.stitches, 127);
+  const threads = [];
+  for (const c of pattern.colors.length ? pattern.colors : ['#000000']) threads.push(nearestJefThread(c, threads.at(-1)));
+
+  const body = [];
+  const ext = { x: 0, y: 0 };
+  let cx = 0;
+  let cy = 0;
+  const move = (s) => {
+    body.push((s.x - cx) & 0xff, (cy - s.y) & 0xff);
+    cx = s.x;
+    cy = s.y;
+    ext.x = Math.max(ext.x, Math.abs(cx));
+    ext.y = Math.max(ext.y, Math.abs(cy));
+  };
+  for (const s of st) {
+    if (s.cmd === 'stitch') move(s);
+    else if (s.cmd === 'jump') {
+      body.push(0x80, 0x02);
+      move(s);
+    } else if (s.cmd === 'trim') for (let i = 0; i < 3; i++) body.push(0x80, 0x02, 0, 0);
+    else if (s.cmd === 'color') body.push(0x80, 0x01, 0, 0);
+  }
+  body.push(0x80, 0x10);
+
+  const start = 0x74 + threads.length * 8;
+  const out = new Uint8Array(start + body.length);
+  const view = new DataView(out.buffer);
+  const p2 = (v) => String(v).padStart(2, '0');
+  const stamp = `${date.getFullYear()}${[date.getMonth() + 1, date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds()].map(p2).join('')}`;
+  let at = 0;
+  const w32 = (...values) => {
+    for (const v of values) {
+      view.setInt32(at, v, true);
+      at += 4;
+    }
+  };
+  w32(start, 0x14);
+  out.set(ascii(stamp), at);
+  at += 16;
+  w32(threads.length, body.length / 2, code);
+  // Avstand fra midten til kanten av designet, så luften som er igjen i hver standardramme (-1: passer ikke)
+  w32(ext.x, ext.y, ext.x, ext.y);
+  for (const [hw, hh] of [[550, 550], [250, 250], [700, 1000], [700, 1000]]) {
+    const dx = hw - ext.x;
+    const dy = hh - ext.y;
+    w32(...(dx >= 0 && dy >= 0 ? [dx, dy, dx, dy] : [-1, -1, -1, -1]));
+  }
+  w32(...threads, ...threads.map(() => 0x0d));
+  out.set(body, start);
+  return out;
 }

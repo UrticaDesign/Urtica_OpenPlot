@@ -1,7 +1,7 @@
 // generators/vectorImport.js
 // Fase 11 «Eksperimentelt»: tegner en opplastet fil fra en annen maskin eller et annet program
 // som streker for penplotteren: SVG, DXF (CAD og laser), G-code (fres, laser, 3D-printer),
-// HPGL (vinylkutter og eldre plottere) og broderifiler (DST, EXP, PES). Selve lesingen skjer i core/vectorImport.js
+// HPGL (vinylkutter og eldre plottere) og broderifiler (DST, EXP, JEF, PES). Selve lesingen skjer i core/vectorImport.js
 // i hovedtråden; generatoren får ferdige polylinjer i mm (ctx.vectorData).
 
 import { parseSVG } from '../core/vectorImport.js';
