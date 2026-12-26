@@ -54,6 +54,15 @@ export const ALGO_CREDITS = {
     ['Bruno Jobard og Wilfrid Lefer: «Creating Evenly-Spaced Streamlines of Arbitrary Density» (1997). Metodeidé for jevne linjer langs fibrene. Koden er skrevet på nytt.', 'https://doi.org/10.1007/978-3-7091-6876-9_5'],
     ['Inigo Quilez: domenevridning (domain warping)', 'https://iquilezles.org/articles/warp/'],
   ],
+  leafVeins: [
+    ['Beatrice Helgheim i Store norske leksikon: bladnerver (fjærnervet, håndnervet og buenervet)', 'https://snl.no/bladnerver'],
+    ['Adam Runions med flere: «Modeling and visualization of leaf venation patterns» (2005). Fakta: åpne og lukkede nettverk av nerver.', 'https://www.algorithmicbotany.org/papers/venation.sig2005.html'],
+    ['Herbert L. Edlin og Alan F. Mitchell: «Broadleaves» (Forestry Commission, 1985). Fakta: formen på bladene.', 'https://cdn.forestresearch.gov.uk/1985/03/fcbk020_2ed.pdf'],
+  ],
+  seedHeads: [
+    ['Beatrice Helgheim og Per Sunding i Store norske leksikon: blomsterstand (aks, klase, kurv og kvast)', 'https://snl.no/blomsterstand'],
+    ['Beatrice Helgheim i Store norske leksikon: skjerm (stråler og småskjermer)', 'https://snl.no/skjerm_-_botanikk'],
+  ],
   spiderWeb: [
     ['Alun ap Rhisiart og Fritz Vollrath: «Design features of the orb web of the spider, Araneus diadematus» (Behavioral Ecology, 1994). Fakta: antall eiker og fangtråder i hver retning.', 'https://scispace.com/pdf/design-features-of-the-orb-web-of-the-spider-araneus-3417kx4v4v.pdf'],
     ['Samuel Zschokke: «Form and function of the orb-web» (2002). Fakta: nettet er størst under navet.', 'https://conservation.unibas.ch/team/zschokke/pdf/zschokke2002ea.pdf'],

@@ -70,6 +70,8 @@ export const OWN_FILLS = {
     setAngle: (v) => ({ hatchAngleDeg: v }),
   },
   treeCrown: plain('treeFill', 'treeFillSpacingMm', 'treeFillAngleDeg'),
+  leafVeins: plain('leafFill', 'leafFillSpacingMm', 'leafFillAngleDeg'),
+  seedHeads: plain('seedFill', 'seedFillSpacingMm', 'seedFillAngleDeg'),
   wood: {
     on: (p) => p.interpretation === 'creative',
     turnOn: () => ({ interpretation: 'creative' }),

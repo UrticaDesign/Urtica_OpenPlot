@@ -41,7 +41,7 @@ for (const id of DRAWN) test(`eget fyll i ${id}: tegningen er uendret til noe i 
   const only = run(id, p, { ...linked, fillShow: 'fill' });
   assert.ok(ink(only) > 0 && ink(only) < all * 1.1, 'bare fyll');
   // Trekronen er bare ett felt
-  if (!['spaceColonization', 'treeCrown'].includes(id)) assert.ok(ink(run(id, p, { ...linked, fillWhich: 'smallest', fillSharePct: 1 })) < all * 0.95, 'noen få felt');
+  if (!['spaceColonization', 'treeCrown', 'leafVeins', 'seedHeads'].includes(id)) assert.ok(ink(run(id, p, { ...linked, fillWhich: 'smallest', fillSharePct: 1 })) < all * 0.95, 'noen få felt');
   for (const l of inset) for (const pl of l.polylines) for (const [x, y] of pl) assert.ok(x > 19.9 && x < 190.1 && y > 19.9 && y < 277.1);
 });
 

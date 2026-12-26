@@ -440,6 +440,8 @@ export const IMAGE_NEEDS = {
   woodPhoto: 'Beste bilde: endeved eller planke fotografert rett ovenfra i jevnt lys. For endeved bør hele stokken være synlig, på en rolig bakgrunn. En pusset eller fuktet flate viser årringene best.',
   treeCrown: 'Beste bilde: ett tre mot en jevn, lys himmel, helst overskyet og uten vind. Unngå andre trær og hus rett bak kronen.',
   spiderWeb: 'Beste bilde: ett nett rett forfra mot mørk, rolig bakgrunn, gjerne med dugg og lys fra siden.',
+  leafVeins: 'Beste bilde: ett blad holdt mot lyset, rett forfra, eller lagt på et lysbord eller hvitt papir.',
+  seedHeads: 'Beste bilde: tørre planter mot lys himmel eller snø, skarpt og uten rot bak.',
   centerline: 'Beste bilde: strektegning, gravyr eller håndskrift med mørke linjer på lys bakgrunn.',
   vectorize: 'Beste bilde: tydelige flater og kanter, få farger. Logoer, silhuetter og illustrasjoner.',
   shortStrokes: 'Beste bilde: tydelig lys og skygge. Konturfølgende retning passer portretter og dyr; kryss passer flater.',

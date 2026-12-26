@@ -45,6 +45,8 @@ import { plankDemo } from './core/plankDemo.js';
 import { applyStart } from './core/starts.js';
 import { treeDemo } from './core/treeDemo.js';
 import { webDemo } from './core/webDemo.js';
+import { leafDemo } from './core/leafDemo.js';
+import { seedDemo } from './core/seedDemo.js';
 import { parsePoints, formatPoints } from './generators/woodPhoto.js';
 import { refreshRelevance, isRelevant } from './core/relevance.js';
 import { getUiLevel, setUiLevel, isAdvanced, advancedKeys } from './core/uiLevel.js';
@@ -651,7 +653,7 @@ function forgetLastImage() {
 // «Årringer fra foto» trenger et bilde av treverk. Er det bare demobildet (ammonitten) som ligger inne, byttes det
 // til et testbilde programmet har regnet ut, og tilbake igjen når en annen algoritme velges.
 // Arket snus etter bildet bare når brukeren bytter algoritme, ikke når siden lastes på nytt (da finnes ikke noe resultat ennå).
-const PHOTO_READERS = ['woodPhoto', 'treeCrown', 'spiderWeb']; // leser et foto av naturen, og viser hva som ble funnet
+const PHOTO_READERS = ['woodPhoto', 'treeCrown', 'spiderWeb', 'leafVeins', 'seedHeads']; // leser et foto av naturen, og viser hva som ble funnet
 const WOOD_TESTS = [
   { cut: 'end', name: 'Testbilde av furu', make: () => endgrainDemo('pine') },
   { cut: 'end', name: 'Testbilde av bjørk', make: () => endgrainDemo('birch') },
@@ -665,9 +667,16 @@ const WOOD_TESTS = [
   { cut: 'web', name: 'Testbilde av nett med dugg', make: () => webDemo('dew') },
   { cut: 'web', name: 'Testbilde av nett med åpen sektor', make: () => webDemo('sector') },
   { cut: 'web', name: 'Testbilde av svakt nett', make: () => webDemo('faint') },
+  { cut: 'leaf', name: 'Testbilde av grønt blad', make: () => leafDemo('green') },
+  { cut: 'leaf', name: 'Testbilde av høstblad', make: () => leafDemo('autumn') },
+  { cut: 'leaf', name: 'Testbilde av blad på nært hold', make: () => leafDemo('close') },
+  { cut: 'seeds', name: 'Testbilde av hundekjeks', make: () => seedDemo('umbel') },
+  { cut: 'seeds', name: 'Testbilde av valmuekapsler', make: () => seedDemo('poppy') },
+  { cut: 'seeds', name: 'Testbilde av tistel og havre i dis', make: () => seedDemo('mist') },
 ];
-/** Hva bildet skal vise i algoritmene med egne testbilder: endeved, planke, tre eller edderkoppnett. */
-const photoKind = (id, params) => (id === 'treeCrown' ? 'tree' : id === 'spiderWeb' ? 'web' : params?.cut === 'plank' ? 'plank' : 'end');
+/** Hva bildet skal vise i algoritmene med egne testbilder: endeved, planke, tre, edderkoppnett, blad eller vinterstander. */
+const PHOTO_KINDS = { treeCrown: 'tree', spiderWeb: 'web', leafVeins: 'leaf', seedHeads: 'seeds' };
+const photoKind = (id, params) => (PHOTO_KINDS[id] ? PHOTO_KINDS[id] : params?.cut === 'plank' ? 'plank' : 'end');
 let woodDemoAuto = false;
 async function matchDemoImage() {
   if (!currentImage) return;
@@ -7448,7 +7457,7 @@ function clearWoodPoints() {
 /** Punktet som ligger under fingeren: -1 for margen, 0… for barken, null for ingen. */
 function woodPointAt(mm, tolMm) {
   const read = woodReading();
-  if (!read || read.plank || read.tree || read.web) return null;
+  if (!read || read.plank || read.tree || read.web || read.leaf || read.seeds) return null;
   const near = (q) => Math.hypot(q[0] - mm[0], q[1] - mm[1]) < tolMm;
   if (tool === 'pith') return near(read.pith) ? -1 : null;
   const i = read.bark.findIndex(near);
@@ -7503,7 +7512,7 @@ function drawWoodPhoto(ctx, s) {
     }
     ctx.restore();
   }
-  if (read.plank || read.tree || read.web || (tool !== 'pith' && tool !== 'bark')) return;
+  if (read.plank || read.tree || read.web || read.leaf || read.seeds || (tool !== 'pith' && tool !== 'bark')) return;
   ctx.save();
   const dot = ([x, y], r, color) => {
     ctx.beginPath();
@@ -7549,7 +7558,7 @@ function updateWoodBox() {
     box.innerHTML = '<p class="wood-found"></p><p class="hint wood-help"></p><div class="param-heading">Prøv med et testbilde</div><div class="brush-row"></div><p class="hint">Testbildene er regnet ut av programmet. Ingen foto er kopiert.</p>';
     document.getElementById('gen-params')?.before(box);
   }
-  const cut = read.web ? 'web' : read.tree ? 'tree' : read.plank ? 'plank' : 'end';
+  const cut = read.leaf ? 'leaf' : read.seeds ? 'seeds' : read.web ? 'web' : read.tree ? 'tree' : read.plank ? 'plank' : 'end';
   if (box.dataset.cut !== cut) {
     box.dataset.cut = cut;
     const row = box.querySelector('.brush-row');
@@ -7570,6 +7579,19 @@ function updateWoodBox() {
     }
   }
   const clear = `Tydelighet: ${Math.round(read.clarity * 100)} %`;
+  if (read.leaf || read.seeds) {
+    box.querySelector('.wood-found').textContent = read.leaf ? `Fant ${read.veins} kraftige nerver. ${clear}` : `Fant ${read.branches} stilker og ${read.shapes} frø eller kapsler. ${clear}`;
+    const note = box.querySelector('.wood-help');
+    const weak = read.clarity < (read.leaf ? 0.3 : 0.6);
+    note.classList.toggle('warn', weak);
+    if (read.leaf) note.textContent = weak
+      ? 'Nervene er utydelige i dette bildet. Hold bladet mot lyset, beskjær bildet tettere, eller øk følsomheten.'
+      : 'Mangler det fine nettet, velges nivå 4. Rusk fjernes med «Viskelær» på tegningen.';
+    else note.textContent = weak
+      ? 'Plantene skiller seg lite fra bakgrunnen. Et foto mot lys himmel eller snø virker best.'
+      : 'Dra «Foto / tegning» for å se bildet mot tegningen. Rusk fjernes med «Viskelær» på tegningen.';
+    return;
+  }
   if (read.web) {
     box.querySelector('.wood-found').textContent = `Fant ${read.spokes} eiker. ${clear}`;
     const note = box.querySelector('.wood-help');
@@ -7663,7 +7685,7 @@ function updateStageToolsVisibility() {
   if (thr) updateThreadTools();
   const wood = woodPhotoOn();
   el.classList.toggle('has-wood', wood);
-  const plank = currentParams().cut === 'plank' || ['treeCrown', 'spiderWeb'].includes(currentGenerator().meta.id);
+  const plank = currentParams().cut === 'plank' || !!PHOTO_KINDS[currentGenerator().meta.id];
   el.classList.toggle('has-plank', wood && plank);
   if ((!wood || plank) && (tool === 'pith' || tool === 'bark')) setTool('view');
   if (wood) updateWoodTools();
