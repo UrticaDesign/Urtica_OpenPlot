@@ -82,6 +82,8 @@ export function applyStrokeEffects(layers, g, b, seed = 1, colors = [], { audio 
   if (!hasStrokeEffects(g)) return layers;
   const tp = thickPlan(g);
   if (tp) g = { ...g, fxMultiCount: tp.count, fxMultiSpacingMm: tp.spacing, fxMultiEnds: 'continuous', fxMultiSide: 'center', fxMultiJitterMm: 0, fxMultiTrimMm: 0, fxMultiCrossings: 'overlap', fxMultiShape: g.fxThickShape || 'even' };
+  // Hovedlinjene måles mot strekene i alle lagene, så et lag med bare småstreker blir tynt
+  if (tp && g.fxThickShape === 'long') g.fxLineWeight = lineWeights(joinPolylines(layers.flatMap((l) => l.polylines.filter((pl) => pl?.length >= 2)), 0.02));
   const rng = createRng(hashSeed(seed, 7771));
   const noise = createNoise(hashSeed(seed, 7772));
   const skip = layerSkipper(g.fxLayers);
@@ -662,12 +664,31 @@ function multiLines(lines, g, rng, noise) {
   const offs = Array.from({ length: count }, (_, k) => (side === 'center' ? (k - (count - 1) / 2) * gap : side === 'left' ? k * gap : -k * gap));
   const out = [];
   const shape = g.fxMultiShape || 'even';
+  const weightOf = shape === 'long' ? g.fxLineWeight ?? lineWeights(base) : null;
   for (let pl of base) {
     if (pl.length < 2) continue;
     const closed = isClosedPl(pl);
+    // Hovedlinjene får full tykkelse, og de korte strekene pennens egen
+    const share = weightOf ? weightOf(pl) : 1;
+    const n = Math.max(1, Math.round(1 + (count - 1) * share));
+    const lineOffs = n === count ? offs : Array.from({ length: n }, (_, k) => (k - (n - 1) / 2) * gap);
     // Varierende tykkelse langs streken: strekene samles mot endene, som et penselstrøk
     let scales = null;
-    if (shape !== 'even' && !closed) {
+    if (shape === 'hand') {
+      // Trykket på pennen endrer seg langsomt langs streken. En lukket strek ender der den begynte.
+      const L = totalLength([pl]);
+      pl = densify(pl, Math.max(0.3, Math.min(2, L / 60)));
+      const ph = rng.range(0, 500);
+      const turns = Math.max(1, L / 45);
+      let acc = 0;
+      scales = pl.map((p, i) => {
+        if (i) acc += Math.hypot(p[0] - pl[i - 1][0], p[1] - pl[i - 1][1]);
+        const t = L > 0 ? acc / L : 0;
+        const press = closed ? noise.simplex2(ph + (Math.cos(t * 2 * Math.PI) * turns) / 6, (Math.sin(t * 2 * Math.PI) * turns) / 6) : noise.simplex2(ph + t * turns, 3.3);
+        const ends = closed ? 1 : Math.min(1, 0.25 + Math.min(acc, L - acc) / 4);
+        return Math.max(0.05, 0.55 + 0.45 * press) * ends;
+      });
+    } else if (shape !== 'even' && shape !== 'long' && !closed) {
       const L = totalLength([pl]);
       pl = densify(pl, Math.max(0.3, Math.min(2, L / 60)));
       let acc = 0;
@@ -681,7 +702,7 @@ function multiLines(lines, g, rng, noise) {
       });
     }
     const copies = [];
-    offs.forEach((d, k) => {
+    lineOffs.forEach((d, k) => {
       let c = Math.abs(d) < 1e-9 ? pl.map((p) => p.slice()) : offsetLine(pl, d, scales);
       if (jitter > 0 && k > 0 || (jitter > 0 && side === 'center')) {
         const ph = rng.range(0, 500);
@@ -713,6 +734,14 @@ function multiLines(lines, g, rng, noise) {
     }
   }
   return out;
+}
+
+/** Hvor viktig hver strek er (0–1), ut fra lengden sammenlignet med de andre strekene. */
+function lineWeights(lines) {
+  const all = lines.map((pl) => totalLength([pl])).sort((a, b) => a - b);
+  const [low, high] = [all[Math.floor(all.length * 0.25)] || 0.1, all[Math.floor(all.length * 0.97)] || 1];
+  const span = Math.log(Math.max(high, 0.1) / Math.max(low, 0.1));
+  return (pl) => (span < 0.05 ? 1 : Math.max(0, Math.min(1, Math.log(Math.max(0.1, totalLength([pl])) / Math.max(low, 0.1)) / span)) ** 1.3);
 }
 
 /** Senere streker får en luke der de krysser tidligere streker (vevd uttrykk). */
