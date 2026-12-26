@@ -178,6 +178,25 @@ Ett skarpt foto med jämn bakgrund ger bäst resultat. Plotta ljusa färger för
 - **Kontroll:** [[Vis bildet under (kun skjerm)]] visar fotot svagt under strecken. Det kommer inte med i filen.
 - **Invertering** ger vita streck på svart papper. Använd då en vit gelpenna eller någon annan täckande penna.
 
+### Räta upp ett snett foto {#rettopp}
+
+Är fotot taget snett, tryck på [[📐 Rett opp bildet …]] under bilden. Punkterna sätts på fotot, och resultatet visas bredvid.
+
+1. Välj [[Hva skal rettes opp?]]. [[Skjev flate: sett fire hjørner]] passar för boksidor, ramar och golv. [[Rund ting sett fra siden: sett en oval]] passar för fat, mynt och skålgropar.
+2. Dra punkterna på plats. En lupp visar stället under fingret. Piltangenterna flyttar den valda punkten lite i taget.
+3. Tryck på [[Bruk bildet]]. Alla bildalgoritmer använder nu den uppriktade bilden. [[Hent originalbildet]] går tillbaka.
+
+Höjd och bredd räknas ut från perspektivet. Är bilden beskuren kan förhållandet bli lite fel. Rätta det då med [[Høyde i forhold til bredde (%)]] under [[🛠 Alle innstillinger]].
+
+Där finns också:
+
+- [[Buet flate: sett ni punkter]] för en berghäll eller en vägg som buktar lite.
+- [[Vase eller søyle: brett ut mønsteret]] gör mönstret runt en vas platt.
+- [[Kanten brettet ut til en rett frise]] gör kanten på ett fat till en rak bård. [[Rett bord: legg den i en ring]] gör tvärtom.
+- [[Dybde på skålen (°)]] och [[Sett midten for seg]] ger riktigare form på djupa skålar och närbilder.
+
+Varje sätt har en testbild, så att det kan provas utan eget foto. Räta upp bilden innan du använder suddgummi eller pensel, för de börjar om.
+
 ### Ta bort något från bilden {#viskelaer}
 
 Tryck på [[Viskelær]] under teckningen och måla över det som ska bort. [[Gjenopprett]] målar tillbaka det. [[⤡ Krymp til det som er igjen]] beskär bilden till motivet. Tryck på [[✓ Ferdig]] när du är klar. Teckningen beräknas på nytt från den suddade bilden.

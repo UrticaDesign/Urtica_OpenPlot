@@ -46,7 +46,7 @@ export const meta = {
   ],
   params: [
     { key: 'source', label: 'Bladet kommer fra', type: 'select', options: ['species', 'photo'], labels: { species: 'Regnes ut etter art', photo: 'Leses fra et foto' }, default: 'species' },
-    { key: 'species', label: 'Art', type: 'select', options: [...Object.keys(LEAVES), 'mixed'], labels: LABELS, default: 'birch', showIf: drawn, help: 'Formen på bladet og antall nerver er anslag ut fra beskrivelser, ikke målinger.' },
+    { key: 'species', label: 'Art', type: 'select', options: [...Object.keys(LEAVES), 'mixed'], labels: LABELS, default: 'birch', onPick: { mixed: { count: { min: 9 } } }, showIf: drawn, help: 'Formen på bladet og antall nerver er anslag ut fra beskrivelser, ikke målinger.' },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],
       labels: { 1: 'Nivå 1: omriss og hovednerve', 2: 'Nivå 2: også sidenervene', 3: 'Nivå 3: også tverrnervene', 4: 'Nivå 4: også det fine nettet' }, default: '3', noRandom: true,

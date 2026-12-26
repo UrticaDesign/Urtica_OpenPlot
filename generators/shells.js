@@ -32,7 +32,7 @@ export const meta = {
   ],
   params: [
     { key: 'source', label: 'Skjellene kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut', photo: 'Leses fra et foto' }, default: 'drawn' },
-    { key: 'species', label: 'Slags skjell', type: 'select', options: [...SHELL_KINDS, 'mixed'], labels: LABELS, default: 'scallop', showIf: isShaped, help: 'Skjellet vokser langs kanten, så hver vekstlinje viser hvor stort det en gang var. Formene er anslag, ikke målinger.' },
+    { key: 'species', label: 'Slags skjell', type: 'select', options: [...SHELL_KINDS, 'mixed'], labels: LABELS, default: 'scallop', onPick: { mixed: { count: { min: 9 } } }, showIf: isShaped, help: 'Skjellet vokser langs kanten, så hver vekstlinje viser hvor stort det en gang var. Formene er anslag, ikke målinger.' },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],
       labels: { 1: 'Nivå 1: omriss og ribber', 2: 'Nivå 2: også vekstlinjer', 3: 'Nivå 3: også fine ribber og bånd', 4: 'Nivå 4: også korte streker mellom vekstlinjene' }, default: '3', noRandom: true,

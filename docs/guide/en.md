@@ -178,6 +178,25 @@ Open [[Bildejustering (beskjæring, bakgrunn, tone …)]] below the image.
 - **Check:** [[Vis bildet under (kun skjerm)]] shows the photo faintly beneath the lines. It is not included in the file.
 - **Inverting** gives white lines on black paper. Use a white gel pen or another opaque pen.
 
+### Straighten a slanted photo {#rettopp}
+
+If the photo was taken at an angle, press [[📐 Rett opp bildet …]] below the image. The points are set on the photo, and the result is shown beside it.
+
+1. Choose [[Hva skal rettes opp?]]. [[Skjev flate: sett fire hjørner]] suits book pages, frames and floors. [[Rund ting sett fra siden: sett en oval]] suits plates, coins and cup marks.
+2. Drag the points into place. A magnifier shows the spot under your finger. The arrow keys move the selected point a little at a time.
+3. Press [[Bruk bildet]]. All image algorithms now use the straightened image. [[Hent originalbildet]] goes back.
+
+Height and width are worked out from the perspective. If the image has been cropped, the ratio may be slightly off. Correct it with [[Høyde i forhold til bredde (%)]] under [[🛠 Alle innstillinger]].
+
+There you will also find:
+
+- [[Buet flate: sett ni punkter]] for a rock face or wall that curves a little.
+- [[Vase eller søyle: brett ut mønsteret]] flattens the pattern around a vase.
+- [[Kanten brettet ut til en rett frise]] turns the rim of a plate into a straight border. [[Rett bord: legg den i en ring]] does the opposite.
+- [[Dybde på skålen (°)]] and [[Sett midten for seg]] give a truer shape for deep bowls and close-ups.
+
+Each way has a test image, so it can be tried without your own photo. Straighten the image before you use the eraser or brush, because they start over.
+
 ### Remove something from the image {#viskelaer}
 
 Press [[Viskelær]] below the drawing and paint over what should go. [[Gjenopprett]] paints it back. [[⤡ Krymp til det som er igjen]] crops the image to the subject. Press [[✓ Ferdig]] when you are done. The drawing is calculated again from the erased image.

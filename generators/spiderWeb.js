@@ -50,6 +50,7 @@ export const meta = {
         mixed: 'Ulike hjulnett på samme ark',
       },
       default: 'cross',
+      onPick: { mixed: { count: { min: 5 } } },
       showIf: drawn,
       help: 'Antall eiker og hvor de sitter, er målt for korsedderkoppen. For de andre artene er tallene anslag ut fra beskrivelser av nettet. Latinske navn i samme rekkefølge: Araneus diadematus, Araneus quadratus, Zygiella x-notata, Metellina segmentata, Argiope bruennichi, Linyphiidae, Agelenidae.',
     },
@@ -167,7 +168,9 @@ function generateDrawn(ctx, p) {
   const mixed = Object.keys(WEBS).filter((k) => WEBS[k].kind === 'orb');
   const threads = { all: [], spiral: [] };
   cells(inner, count).forEach((c, i) => {
-    const rng = createRng(Math.round(p.webVariation) * 101 + i * 7);
+    // Hver art får sin egen ramme, så det synes at arten er byttet
+    const own = Math.max(0, Object.keys(WEBS).indexOf(p.species)) * 1013;
+    const rng = createRng(Math.round(p.webVariation) * 101 + i * 7 + own);
     const noise = createNoise(Math.round(p.webVariation) * 101 + i * 7);
     const species = p.species === 'mixed' ? mixed[i % mixed.length] : p.species;
     const web = WEBS[species];
@@ -250,7 +253,7 @@ export function generate(ctx) {
   const sheet = inside(ctx.boundsMm);
   for (let i = 0; i < parts.length; i++) if (!parts[i].every((pl) => pl.every((q) => sheet(...q)))) parts[i] = divide(parts[i], sheet).yes;
   if (p.dew !== 'none') {
-    const list = (drops ?? (p.dew === 'photo' ? [] : dewDrops(p.dew === 'spiral' ? threads.spiral : threads.all, { spacing: p.dewSpacingMm, size: p.dewSizeMm, vary: p.dewVary, share: p.dewSharePct / 100, rng: createRng(Math.round(p.webVariation) + 500) }))).filter(([x, y, r]) => sheet(x - r, y - r) && sheet(x + r, y + r));
+    const list = (drops ?? (photo(p) && p.dew === 'photo' ? [] : dewDrops(p.dew !== 'all' ? threads.spiral : threads.all, { spacing: p.dewSpacingMm, size: p.dewSizeMm, vary: p.dewVary, share: p.dewSharePct / 100, rng: createRng(Math.round(p.webVariation) + 500) }))).filter(([x, y, r]) => sheet(x - r, y - r) && sheet(x + r, y + r));
     if (p.dewCut) for (const i of [0, 1, 4]) parts[i] = cutDiscs(parts[i], list);
     parts[2] = list.flatMap((q) => drop(q, p.dewShine));
   }

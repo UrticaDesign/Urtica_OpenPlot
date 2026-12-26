@@ -43,7 +43,7 @@ export const meta = {
   ],
   params: [
     { key: 'source', label: 'Kongla kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut etter art', photo: 'Leses fra et foto' }, default: 'drawn' },
-    { key: 'species', label: 'Art', type: 'select', options: [...Object.keys(CONES), 'mixed'], labels: LABELS, default: 'pine', showIf: shaped, help: 'Spiralene er målt i kilden for svartfuru (8 og 13) og lerk (5 og 8). Resten av formen er anslag.' },
+    { key: 'species', label: 'Art', type: 'select', options: [...Object.keys(CONES), 'mixed'], labels: LABELS, default: 'pine', onPick: { mixed: { count: { min: 4 } } }, showIf: shaped, help: 'Spiralene er målt i kilden for svartfuru (8 og 13) og lerk (5 og 8). Resten av formen er anslag.' },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],
       labels: { 1: 'Nivå 1: bare skjellene', 2: 'Nivå 2: også skjold og dekkblad', 3: 'Nivå 3: også riller', 4: 'Nivå 4: tette riller som skygge' }, default: '3', noRandom: true,

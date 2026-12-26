@@ -178,6 +178,25 @@ Ein scharfes Foto mit gleichmäßigem Hintergrund ergibt das beste Resultat. Plo
 - **Kontrolle:** [[Vis bildet under (kun skjerm)]] zeigt das Foto schwach unter den Strichen. Es kommt nicht mit in die Datei.
 - **Umkehren** ergibt weiße Striche auf schwarzem Papier. Nimm dafür einen weißen Gelstift oder einen anderen deckenden Stift.
 
+### Ein schräges Foto entzerren {#rettopp}
+
+Wurde das Foto schräg aufgenommen, unter dem Bild auf [[📐 Rett opp bildet …]] tippen. Die Punkte werden auf dem Foto gesetzt, das Ergebnis erscheint daneben.
+
+1. [[Hva skal rettes opp?]] wählen. [[Skjev flate: sett fire hjørner]] passt für Buchseiten, Rahmen und Böden. [[Rund ting sett fra siden: sett en oval]] passt für Teller, Münzen und Schälchen im Fels.
+2. Die Punkte an ihren Platz ziehen. Eine Lupe zeigt die Stelle unter dem Finger. Die Pfeiltasten bewegen den gewählten Punkt in kleinen Schritten.
+3. Auf [[Bruk bildet]] tippen. Alle Bildalgorithmen verwenden nun das entzerrte Bild. [[Hent originalbildet]] geht zurück.
+
+Höhe und Breite werden aus der Perspektive berechnet. Bei einem beschnittenen Bild kann das Verhältnis etwas abweichen. Dann hilft [[Høyde i forhold til bredde (%)]] unter [[🛠 Alle innstillinger]].
+
+Dort gibt es außerdem:
+
+- [[Buet flate: sett ni punkter]] für einen leicht gewölbten Felsen oder eine Wand.
+- [[Vase eller søyle: brett ut mønsteret]] macht das Muster um eine Vase flach.
+- [[Kanten brettet ut til en rett frise]] macht aus einem Tellerrand eine gerade Bordüre. [[Rett bord: legg den i en ring]] macht das Gegenteil.
+- [[Dybde på skålen (°)]] und [[Sett midten for seg]] ergeben bei tiefen Schalen und Nahaufnahmen eine genauere Form.
+
+Zu jeder Art gibt es ein Testbild, sodass sie sich ohne eigenes Foto ausprobieren lässt. Das Bild vor dem Radieren oder Malen entzerren, denn beides beginnt danach von vorn.
+
 ### Etwas aus dem Bild entfernen {#viskelaer}
 
 Drücke unter der Zeichnung auf [[Viskelær]] und übermale, was weg soll. [[Gjenopprett]] malt es zurück. [[⤡ Krymp til det som er igjen]] schneidet das Bild auf das Motiv zu. Drücke auf [[✓ Ferdig]], wenn du fertig bist. Die Zeichnung wird aus dem radierten Bild neu berechnet.

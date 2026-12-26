@@ -178,6 +178,25 @@ Best resultat gir et skarpt foto med jevn bakgrunn. Plott lyse farger først og 
 - **Kontroll:** [[Vis bildet under (kun skjerm)]] viser fotoet svakt under strekene. Det kommer ikke med i filen.
 - **Inverter** gir hvite streker på svart papir. Bruk da en hvit gelpenn eller en annen dekkende penn.
 
+### Rett opp et skjevt foto {#rettopp}
+
+Er fotoet tatt på skrå, trykk [[📐 Rett opp bildet …]] under bildet. Punktene settes på fotoet, og resultatet vises ved siden av.
+
+1. Velg [[Hva skal rettes opp?]]. [[Skjev flate: sett fire hjørner]] passer til boksider, rammer og gulv. [[Rund ting sett fra siden: sett en oval]] passer til fat, mynter og skålgroper.
+2. Dra punktene på plass. En lupe viser stedet under fingeren. Piltastene flytter det valgte punktet litt om gangen.
+3. Trykk [[Bruk bildet]]. Alle bildealgoritmene bruker nå det rettede bildet. [[Hent originalbildet]] går tilbake.
+
+Høyde og bredde regnes ut fra perspektivet. Er bildet beskåret, kan forholdet bli litt feil. Rett det da med [[Høyde i forhold til bredde (%)]] under [[🛠 Alle innstillinger]].
+
+Der finnes også:
+
+- [[Buet flate: sett ni punkter]] til et svaberg eller en vegg som buer litt.
+- [[Vase eller søyle: brett ut mønsteret]] gjør mønsteret rundt en vase flatt.
+- [[Kanten brettet ut til en rett frise]] gjør kanten på et fat til en rett bord. [[Rett bord: legg den i en ring]] gjør det motsatte.
+- [[Dybde på skålen (°)]] og [[Sett midten for seg]] gir riktigere form på dype skåler og nærbilder.
+
+Hver måte har et testbilde, så den kan prøves uten eget foto. Rett opp bildet før du bruker viskelær eller pensel, for de begynner på nytt.
+
 ### Fjern noe fra bildet {#viskelaer}
 
 Trykk [[Viskelær]] under tegningen og mal over det som skal bort. [[Gjenopprett]] maler det tilbake. [[⤡ Krymp til det som er igjen]] beskjærer bildet til motivet. Trykk [[✓ Ferdig]] når du er klar. Tegningen regnes ut på nytt fra det viskede bildet.

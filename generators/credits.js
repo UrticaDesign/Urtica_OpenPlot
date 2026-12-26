@@ -237,6 +237,8 @@ export const ENGINE_CREDITS = [
   ['Ramer–Douglas–Peucker forenkling av linjer (1972–73)', W('Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm')],
   PERLIN,
   MARCHING,
+  ['Paul S. Heckbert: «Fundamentals of Texture Mapping and Image Warping» (UC Berkeley, 1989), om affine, bilineære og projektive avbildninger. Metoden bak «Rett opp bildet», egen kode.', 'https://www2.eecs.berkeley.edu/Pubs/TechRpts/1989/5504.html'],
+  ['Kenji Hata og Silvio Savarese: «Single View Metrology» (Stanford, CS231A). Fakta: horisonten til en flate viser hvordan flaten heller. Brukes til å finne riktig høyde og bredde i «Rett opp bildet».', 'https://web.stanford.edu/class/cs231a/course_notes/02-single-view-metrology.pdf'],
 ];
 
 /** Designlære: harmoniske proporsjoner og farger. */
