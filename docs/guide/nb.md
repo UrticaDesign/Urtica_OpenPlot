@@ -68,6 +68,10 @@ Trykk [[Velg hva du vil tegne]] og velg et område: [[Spiraler, kurver og 3D]], 
 | Ganger etter barkbiller | [[gen:beetleTracks]] |
 | Lav på stein | [[gen:lichen]] |
 | Skjell, snegler og nautil | [[gen:shells]] |
+| Blekk på vann i ringer, som suminagashi | [[gen:suminagashi]] |
+| Fjær fra fugler og fjærkledde dinosaurer | [[gen:feathers]] |
+| Skjeletter, hodeskaller og fossiler | [[gen:skeletons]] |
+| Kråkeboller, sanddollar og sjøstjerner | [[gen:seaUrchins]] |
 | Et foto som tegning | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | Et kart over et sted du kjenner | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Tekst, brev eller kort | [[gen:textFrame]] |
@@ -122,7 +126,11 @@ Hvert lag får sitt eget lagnummer i filen og kan plottes med sin egen penn. Med
 - **[[gen:beetleTracks]]:** Velg [[Slags barkbille]]. Hver art har sitt eget mønster: stjerne, spaserstokk, måke eller vifte. [[Lengde på larvegangene (%)]] og [[Antall larver (%)]] gjør mønsteret tettere. Med nivå 4 tegnes også fibrene i veden, i et eget lag. Egne foto tas rett mot barken i lavt lys fra siden.
 - **[[gen:lichen]]:** Under [[Slags lav]] velger du kartlav, ringlav eller bladlav. [[Hvor mye av steinen som er dekket (%)]] bestemmer om flekkene vokser sammen til et kart. [[Bredde på den svarte kanten (mm)]] gjør grensene tykkere. Lukkede flekker kan fylles med [[Fyll]].
 - **[[gen:shells]]:** Velg [[Slags skjell]], eller ulike skjell på samme ark. [[Alder (%)]], [[Bredde (%)]] og [[Slitt av havet (%)]] gir naturlige forskjeller, og [[Slags fantasi]] gir pigger, løse spiraler og krusete kanter. Med [[Skyggelegging]] kan du dra lyskilden dit du vil: trykk «☀ Lys» på tegningen. [[Plassering]] legger dem på rekke eller strødd utover som på en strand. [[Antall vekstlinjer]] gir lys eller mørk tone. Egne foto virker best med ett skjell mot rolig bakgrunn.
-- **Lys og skygge i naturmønstrene:** Trykk «☀ Lys» på tegningen, og dra sola dit lyset skal komme fra. Nær midten står lyset høyt, og langs sirkelen er det lavt. Skyggen får sitt eget lag. Den virker for skjell, kongler, vinterstander, løk og kål, brostein, rullestein, tørr leire, barkbillespor, lav, blader, trær, ringer og krusninger i vann, og for egne foto av de fleste av dem.
+- **[[gen:suminagashi]]:** Velg hvor mange [[Steder det dryppes blekk]] og [[Blekkringer på hvert sted]]. [[Pust over vannet (%)]] bøyer ringene, og [[Drag gjennom ringene]] trekker dem ut som med et hårstrå eller en vifte. Ringene krysser aldri hverandre. Velg foto under [[Ringene viser]], så blir det flere streker der bildet er mørkt.
+- **[[gen:feathers]]:** Velg [[Art]], fra nøtteskrike og kattugle til påfugl og Microraptor. [[Plassering]] legger flere fjær på rekke, i vifte, i krans eller strødd utover. [[Slitasje og glipper i fanen (%)]] gjør fjæren mer brukt. Under [[Slags fantasi]] kan endene rulle seg til spiraler, eller fanen få påfugløyne.
+- **[[gen:skeletons]]:** Velg [[Art]], fra torsk og katt til Tyrannosaurus, og hele skjelettet eller en del under [[Vis]]. [[Myk kroppsholdning (%)]] bøyer nakke, rygg, hale og bein, og [[Avrundede knokler (%)]] gjør formene rundere. [[Skyggelegging]] gir skygge, og lyset flyttes med «☀ Lys» på tegningen. Under [[🛠 Alle innstillinger]] kan knoklene spres og legges i en steinplate, som et funn. Med [[Slags fantasi]] får dyret vinger, flere hoder eller pigger.
+- **[[gen:seaUrchins]]:** Velg [[Art]]. Listen har kråkeboller, sjømus, sanddollar, sjøstjerner, slangestjerner og sjøliljer, både nålevende og fossile. [[Pigger på skallet]] viser dyret med pigger eller som et tomt skall. Med [[Skyggelegging]] kan du flytte lyset. Under [[🛠 Alle innstillinger]] kan du velge hvordan [[Skallet sees]], og legge fossiler i en steinplate. Med [[Slags fantasi]] får dyrene andre antall stråler, kvister eller spiraler.
+- **Lys og skygge i naturmønstrene:** Trykk «☀ Lys» på tegningen, og dra sola dit lyset skal komme fra. Nær midten står lyset høyt, og langs sirkelen er det lavt. Skyggen får sitt eget lag. Den virker for skjell, fjær, skjeletter, kråkeboller og sjøstjerner, kongler, vinterstander, løk og kål, brostein, rullestein, tørr leire, barkbillespor, lav, blader, trær, ringer og krusninger i vann, og for egne foto av de fleste av dem.
 - **[[gen:harmonograph]]:** Små endringer i avstemmingen gir helt nye figurer.
 - **[[gen:landscape]] og de andre fiktive verdenene:** Bytt seed til du liker stedet. Etterpå justerer du detaljene.
 - **[[gen:physarum]] og [[gen:reactionDiffusion]]:** Regner lenge. Finn uttrykket med lite detalj, og øk detaljen til slutt.
@@ -567,7 +575,16 @@ Denne delen er eksperimentell. Test alltid i luft eller på en prøvebit først.
 | Klistremerker (print and cut) | Zip med trykk og kuttlinje | Marg nok til hjørnemerkene. |
 | Silhouette Cameo | DXF eller SVG | Gratisutgaven av Silhouette Studio leser DXF. |
 | CNC-fres | G-code eller DXF | Hvert lag kan ha sin egen dybde. |
-| Broderimaskin | PES, DST eller EXP | Enkle linjetegninger blir best. |
+| Broderimaskin | PES, DST eller EXP. JEF lages via PES, se under tabellen | Enkle linjetegninger blir best. |
+
+**Broderimaskin fra Janome eller Elna:** Disse maskinene bruker JEF (`.jef`). Urtica OpenPlot lager ikke JEF selv, men en PES-fil kan gjøres om gratis:
+
+1. Last ned tegningen som PES.
+2. Installer [Ink/Stitch](https://inkstitch.org/), en gratis utvidelse til Inkscape.
+3. Åpne PES-filen i Inkscape, og velg å lagre en kopi.
+4. Velg JEF som filtype. Fremgangsmåten står også [hos Ink/Stitch](https://inkstitch.org/docs/import-export).
+
+Sjekk at tegningen får plass i broderirammen, og sy en prøve først.
 
 Vil du gå motsatt vei, åpner [[gen:vectorImport]] en fil fra en annen maskin eller et tegneprogram og tegner den med penn. Gjør om tekst til kurver først. Styrer du plotteren uten Inkscape, finnes G-code for GRBL, Marlin og Klipper under [[Eksport til andre formater]].
 
