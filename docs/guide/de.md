@@ -36,6 +36,8 @@ Zum Zoomen ziehst du zwei Finger auseinander oder zusammen, oder du benutzt das 
 
 Oben im Panel wählst du [[🌱 Enkel]] oder [[🛠 Alle innstillinger]]. Die einfache Ansicht zeigt die wichtigsten Einstellungen für jeden Algorithmus und [[Plassering på arket]] mit Drehung, Größe und Position. Die Zeichnung bleibt gleich, und beim Wechseln geht nichts verloren.
 
+Die Algorithmen in „Natur und Kultur“ haben oben auch [[Kom i gang]]: Drücke auf einen Ausgangspunkt, dann werden alle Felder für dich eingestellt. Ändere danach, was du möchtest. [[🛠 Alle innstillinger]] hat dieselben Felder wie [[🌱 Enkel]] und alle anderen.
+
 Unten in jedem Abschnitt steht, wie viele Einstellungen ausgeblendet sind. Klick darauf, um sie zu zeigen, ohne die Ansicht zu wechseln. Findest du eine Einstellung aus dieser Anleitung nicht, klick dort, such danach oder wechsle zu [[🛠 Alle innstillinger]]. Der Würfel lässt ausgeblendete Einstellungen unverändert, aber ein neuer Stil kann eigene Werte für sie haben.
 
 Die Erklärungen sind zu Beginn geschlossen. Drücke auf „?“ neben dem Namen einer Einstellung, um die Erklärung zu lesen, und noch einmal, um sie zu schließen. Der Knopf ❔ oben öffnet oder schließt alle auf einmal. Suchst du etwas Bestimmtes, schreib es in das Feld [[Søk i innstillingene]]. Die Suche findet auch ausgeblendete Einstellungen.
@@ -44,13 +46,28 @@ Die Erklärungen sind zu Beginn geschlossen. Drücke auf „?“ neben dem Namen
 
 ### Den richtigen Algorithmus finden {#finn}
 
-Drücke [[Velg hva du vil tegne]] und wähle einen Bereich: [[Spiraler, kurver og 3D]], [[Geometriske mønstre]], [[Organiske mønstre]], [[Foto til tegning]], [[Kart og landskap]], [[Pensel og maling]] oder [[Tekst, kalender og lyd]]. Dann werden die Algorithmen des Bereichs mit je einem Bild gezeigt. Die Knöpfe oben zeigen nur eine Gruppe auf einmal. Die Suche findet Algorithmen nach dem Namen oder danach, was sie machen. Die Favoriten und die zuletzt verwendeten stehen unter den Bereichen. Der Knopf [[🏠 Hovedside]] über der Zeichnung bringt dich immer zurück zur Übersicht. [Alle Algorithmen](#alle) sind zusammen mit Beispielbildern zu sehen.
+Drücke [[Velg hva du vil tegne]] und wähle einen Bereich: [[Spiraler, kurver og 3D]], [[Geometriske mønstre]], [[Organiske mønstre]], [[Natur og kultur]], [[Foto til tegning]], [[Kart og landskap]], [[Pensel og maling]] oder [[Tekst, kalender og lyd]]. Dann werden die Algorithmen des Bereichs mit je einem Bild gezeigt. Die Knöpfe oben zeigen nur eine Gruppe auf einmal. Die Suche findet Algorithmen nach dem Namen oder danach, was sie machen. Die Favoriten und die zuletzt verwendeten stehen unter den Bereichen. Der Knopf [[🏠 Hovedside]] über der Zeichnung bringt dich immer zurück zur Übersicht. [Alle Algorithmen](#alle) sind zusammen mit Beispielbildern zu sehen.
 
 | Du möchtest | Probiere |
 |---|---|
 | Eine ruhige, mathematische Figur | [[gen:mathCurves]], [[gen:harmonograph]], [[gen:spirograph]] |
 | Ein Muster, das das Blatt füllt | [[gen:truchet]], [[gen:celticKnot]], [[gen:voronoi]] |
 | Etwas Organisches | [[gen:flowField]], [[gen:differentialGrowth]], [[gen:phyllotaxis]] |
+| Jahresringe in einem Baumstamm oder einem Brett | [[gen:wood]] |
+| Die Jahresringe eines Stamms oder Bretts, das du fotografiert hast | [[gen:wood]] |
+| Ein Baum nach Art, oder ein Baum, gegen den Himmel fotografiert | [[gen:treeCrown]] |
+| Ein Spinnennetz, mit oder ohne Tau | [[gen:spiderWeb]] |
+| Ein Blatt mit allen Adern | [[gen:leafVeins]] |
+| Trockene Pflanzen, Dolden und Samenkapseln | [[gen:seedHeads]] |
+| Scheiben von Zwiebel und Rotkohl | [[gen:bulbCut]] |
+| Zapfen mit Spiralen | [[gen:cones]] |
+| Risse in Lehm, Eis und Eisblumen | [[gen:cracks]] |
+| Pflastersteine in Bögen und Fächern | [[gen:cobbles]] |
+| Stein: Gneis, Marmor und Granit | [[gen:stone]] |
+| Ringe, Wellen und Spiegelung im Wasser | [[gen:water]] |
+| Gänge von Borkenkäfern | [[gen:beetleTracks]] |
+| Flechten auf Stein | [[gen:lichen]] |
+| Muscheln, Schnecken und Nautilus | [[gen:shells]] |
 | Ein Foto als Zeichnung | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | Eine Karte von einem Ort, den du kennst | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Text, Brief oder Karte | [[gen:textFrame]] |
@@ -90,6 +107,22 @@ Jede Ebene bekommt in der Datei eine eigene Ebenennummer und kann mit einem eige
 
 - **[[gen:celticKnot]]:** Wähle zuerst einen [[Stil]]. Drücke unter der Zeichnung auf [[✂ Endre knuten]] und dann auf eine Kreuzung, um sie in eine Kehre zu verwandeln. Drücke noch einmal, um es rückgängig zu machen.
 - **[[gen:spaceFilling]]:** Beginne mit wenigen Stufen. Jede Stufe macht die Linie viel länger.
+- **[[gen:wood]]:** Wähle zuerst [[Treslag]] und [[Detaljgrad]]. Mit [[Kreativt: fyll valgte deler med mønster]] kannst du zum Beispiel nur das Kernholz füllen. Erhöhe [[Minste avstand mellom linjene (mm)]], wenn die Tinte ineinanderläuft. Mit [[Snitt]] wählst du Hirnholz oder Brett. Beim Brett steuern [[Lengde på buene]] und [[Avstand fra margen]] das Fladermuster, und die Jahresringe biegen sich um die Äste. [[Stående årringer (skåret gjennom margen)]] ergibt gerade Linien, bei Eiche und Buche mit Spiegeln. Unter [[Tørkesprekker]] kannst du die Jahresringe unterbrechen lassen, und [[Etikett med latinsk navn og antall årringer]] schreibt den Namen unten auf das Blatt.
+- **[[gen:wood]] von einem Foto:** Wähle [[Leses fra et foto]] unter [[Årringene kommer fra]] und lade ein Foto von Hirnholz hoch, gerade von oben bei gleichmäßigem Licht aufgenommen. Das Programm findet Mark, Rinde und Jahresringe und zeigt, wie deutlich sie sind. Sitzt das Mark falsch, drücke [[◎ Marg]] auf der Zeichnung und tippe in seine Mitte. Mit [[◌ Bark]] setzt du Punkte knapp innerhalb der Rinde. Ziehe [[Foto / tegning]], um Bild und Zeichnung zu vergleichen. Wähle unter [[Les årringene i]] den blauen Kanal, wenn die Ringe schwach sind. Zeigt das Bild ein Brett, wähle das unter [[Bildet viser]]. Dann werden die Jahresringe entlang der Fasern verfolgt, auch um Äste herum. Mit [[Jevne linjer langs fibrene]] sehen auch schwach gezeichnete Hölzer gut aus. Unter [[Tegningen viser]] wählst du, ob nur das Foto gezeichnet wird oder ob das Holz in einem fiktiven Teil weitergeht. Der fiktive Teil verwendet die Ringbreiten aus dem Foto und liegt in eigenen Ebenen. Ziehe [[Fra virkelighet til fantasi (%)]], um ihn wilder zu machen.
+- **[[gen:treeCrown]]:** Wähle [[Art]], und es wächst ein Baum mit der Kronenform und den Ästen dieser Art. [[Variant av trærne]] ergibt einen neuen Baum derselben Art, und [[Fra virkelighet til fantasi (%)]] ergibt Locken, Kanten oder einen sich drehenden Stamm. Mit [[Legg til]] bekommt der Baum Blätter, Wurzeln oder Ringe in einer eigenen Ebene. Wähle [[Leses fra et foto]] unter [[Treet kommer fra]], um dein eigenes Bild eines Baums vor hellem Himmel zu verwenden. Bei [[Tegn treet som]] ergibt Astwerk eine Linie pro Ast und eine Kontur für den Stamm, passend für Bäume ohne Blätter. Silhouette ergibt einen geschlossenen Umriss mit Lichtöffnungen, passend für Bäume mit Blättern und für Schneidemaschinen. Fülle die Silhouette mit [[Fyll i treet]]. [[Detaljnivå]] reicht von der Hauptform bis zu allen Zweigen. Unter [[Tegningen viser]] können die Zweige weiterwachsen, oder der Baum bekommt Blätter, Wurzeln oder Ringe in eigenen Ebenen.
+- **[[gen:spiderWeb]]:** Wähle [[Art]], dann wird das Netz so gezeichnet, wie diese Spinne es baut. [[Duggdråper]] setzt Tau in einer eigenen Ebene auf die Fäden, und [[Vind og slitasje]] macht Löcher. [[Fra virkelighet til fantasi (%)]] macht aus dem Netz Bögen, eine Blume, einen Stern oder einen Wirbel. Steht [[Nettet kommer fra]] auf Foto, werden Speichen, Fangfaden und Tropfen aus deinem eigenen Bild gelesen. Fotografiere direkt von vorn vor dunklem Hintergrund.
+- **[[gen:leafVeins]]:** [[Detaljnivå]] bestimmt, ob nur die Hauptader gezeichnet wird oder auch die Seitenadern, die Queradern und das feine Netz. Mehrere Blätter können in Reihen, verstreut, in einem Kranz oder an einem Zweig liegen. Steht [[Bladet kommer fra]] auf Foto, werden die Adern deines eigenen Blattes gelesen. Halte das Blatt beim Fotografieren gegen das Licht. Farne wählst du unter [[Art]]. [[Hvor utrullet bregna er (%)]] rollt die Spitze ein wie bei einem jungen Farn, und [[Vis undersiden med sporehoper]] zeichnet die Sporen in einer eigenen Ebene. [[Naturlige ulikheter (%)]] macht jedes Blatt zu einem eigenen Exemplar, und [[Gnag og hull (%)]] ergibt abgenutzte Blätter. Mit [[Fra virkelighet til fantasi (%)]] wählst du auch [[Fantasien går mot]]: Rollen, Stacheln, Krausen oder tiefe Lappen.
+- **[[gen:seedHeads]]:** Wähle [[Art]] und [[Antall planter]], und lass sie vom [[Vind]] biegen. Die Stängel sind einfache Linien, Samen und Kapseln sind geschlossene Formen, die gefüllt werden können. [[Når noe går foran noe annet]] legt fest, ob das Dahinterliegende verdeckt oder gezeigt wird. [[Dråper]] setzt Tau oder Raureif auf die Enden. Eigene Fotos funktionieren am besten vor hellem Himmel oder Schnee.
+- **[[gen:bulbCut]]:** Wähle [[Snitt]]: Rotkohl, Zwiebel oder Lauch, längs oder quer geschnitten. [[Folder (%)]] steuert, wie stark sich die Blätter kräuseln, und [[Vekstpunkter i løken]] gibt mehrere Triebe mit Ringen um jeden. Läuft die Tinte zusammen, erhöhe [[Minste avstand mellom linjene (mm)]]. Kommt der Schnitt aus einem Foto ([[Snittet kommer fra]]), werden die Schichten deines eigenen Schnitts gelesen. Wische die Feuchtigkeit ab und fotografiere gerade von oben.
+- **[[gen:cones]]:** Wähle [[Art]] und ziehe an [[Hvor åpen kongla er (%)]]. Mit 90° bei [[Se kongla fra (0° = siden, 90° = stilken)]] siehst du die Schuppen als Rosette. [[Naturlige ulikheter (%)]] macht die Schuppen verschieden, und unter „Form des Zapfens“ lässt sich der Zapfen biegen, ungleich öffnen und Schuppen verlieren. [[Fantasien går mot]] ergibt Locken, Blütenblätter, Stacheln oder einen verdrehten Zapfen. [[Tegn spiralene]] zeigt die kreuzenden Spiralen, zum Beispiel 8 in die eine und 13 in die andere Richtung. [[Fyll i skjellene]] kann jede zweite Spirale füllen. Eigene Fotos gelingen am besten mit einem Zapfen vor ruhigem Hintergrund.
+- **[[gen:cracks]]:** Unter [[Slags]] wählst du trockenen Lehm, Eis oder Eisblumen am Fenster. [[Ganger leira har vært våt og tørr]] ändert die Kreuzungen: beim ersten Mal rechte Winkel, nach mehreren Runden Sechsecke. Steht [[Bredde på sprekkene (mm)]] auf 0, wird jeder Riss als eine Linie gezeichnet. Kommen die Risse aus einem Foto ([[Sprekkene kommer fra]]), kannst du wählen, ob die Risse als Linien oder die Schollen als geschlossene Formen gezeichnet werden.
+- **[[gen:cobbles]]:** Wähle [[Leggemønster]] und [[Bredde på steinene (mm)]]. [[Slitte hjørner (%)]] lässt die Steine alt aussehen, und [[Gress i fugene (%)]] setzt kleine Büschel in eine eigene Ebene. Ziehe an [[Fra virkelighet til fantasi (%)]], damit sich die Steine nach oben hin auflösen. Eigene Fotos gerade von oben bei flachem Seitenlicht aufnehmen.
+- **[[gen:stone]]:** Unter [[Slags stein]] wählst du Gneis, Quarzadern, glatten Fels, Marmor, Granit oder Kieselsteine. Im Gneis steuert [[Folder (%)]], wie stark sich die Lagen biegen, und [[Antall øyne av feltspat]] fügt große Kristalle ein. [[Fyll]] gibt den dunklen Lagen Ton. In eigenen Fotos von gebändertem Stein werden die Grenzen zwischen Hell und Dunkel gelesen; für Marmor wählst du Adern unter [[Tegn det som er lest, som]].
+- **[[gen:water]]:** Unter [[Vannet viser]] wählst du Ringe von Tropfen, Kräuselwellen, eine Spiegelung oder das Lichtmuster am Grund. Wo sich Ringe treffen, addieren sich die Wellen. In der Spiegelung löst [[Uro i vannet (%)]] die Stämme stärker auf. [[Fyll]] schraffiert die Wellenberge. Eigene Fotos wirken am besten, wenn das Wasser deutliche helle und dunkle Felder hat.
+- **[[gen:beetleTracks]]:** Unter [[Slags barkbille]] wird die Art gewählt. Jede hat ihr eigenes Muster: Stern, Spazierstock, Möwe oder Fächer. [[Lengde på larvegangene (%)]] und [[Antall larver (%)]] machen das Muster dichter. Stufe 4 zeichnet auch die Holzfasern, auf einer eigenen Ebene. Eigene Fotos gerade auf die Rinde und in flachem Seitenlicht aufnehmen.
+- **[[gen:lichen]]:** Unter [[Slags lav]] stehen Landkartenflechte, Ringflechte und Blattflechte zur Wahl. [[Hvor mye av steinen som er dekket (%)]] bestimmt, ob die Flecken zu einer Karte zusammenwachsen. [[Bredde på den svarte kanten (mm)]] macht die Grenzen dicker. Geschlossene Flecken lassen sich mit [[Fyll]] füllen.
+- **[[gen:shells]]:** Unter [[Slags skjell]] wird die Art gewählt, oder verschiedene Muscheln auf einem Blatt. [[Alder (%)]], [[Bredde (%)]] und [[Slitt av havet (%)]] ergeben natürliche Unterschiede, und [[Slags fantasi]] ergibt Stacheln, lose Spiralen und gekräuselte Ränder. Mit [[Skyggelegging]] lässt sich die Lichtquelle frei verschieben: „☀ Licht“ auf der Zeichnung drücken. [[Plassering]] legt sie in Reihen oder verstreut wie am Strand. [[Antall vekstlinjer]] ergibt einen hellen oder dunklen Ton. Eigene Fotos gelingen am besten mit einer Muschel vor ruhigem Hintergrund.
+- **Licht und Schatten in den Naturmustern:** „☀ Licht“ auf der Zeichnung drücken und die Sonne dorthin ziehen, woher das Licht kommen soll. Nahe der Mitte steht das Licht hoch, am Kreis entlang niedrig. Der Schatten bekommt eine eigene Ebene. Er funktioniert für Muscheln und Schnecken, Zapfen, Wintersteher, Zwiebel und Kohl, Pflastersteine, Kiesel, trockenen Lehm, Borkenkäferspuren, Flechten, Blätter, Bäume, Ringe und Kräuselungen im Wasser sowie für eigene Fotos der meisten davon.
 - **[[gen:harmonograph]]:** Kleine Änderungen an der Stimmung ergeben ganz neue Figuren.
 - **[[gen:landscape]] und die anderen erfundenen Welten:** Wechsle den Seed, bis dir der Ort gefällt. Danach passt du die Details an.
 - **[[gen:physarum]] und [[gen:reactionDiffusion]]:** Rechnen lange. Finde den Ausdruck mit wenig Details, und erhöhe die Details zum Schluss.
@@ -146,6 +179,25 @@ Ein scharfes Foto mit gleichmäßigem Hintergrund ergibt das beste Resultat. Plo
 - **Ton:** Dunkle Bereiche bekommen viele Striche. Ist die Zeichnung zu dunkel, erhöhe [[Hvitpunkt: så mye av det lyseste blir helt hvitt|short]]. Ist sie zu blass, erhöhe [[Svartpunkt: så mye av det mørkeste blir helt mørkt|short]].
 - **Kontrolle:** [[Vis bildet under (kun skjerm)]] zeigt das Foto schwach unter den Strichen. Es kommt nicht mit in die Datei.
 - **Umkehren** ergibt weiße Striche auf schwarzem Papier. Nimm dafür einen weißen Gelstift oder einen anderen deckenden Stift.
+
+### Ein schräges Foto entzerren {#rettopp}
+
+Wurde das Foto schräg aufgenommen, unter dem Bild auf [[📐 Rett opp bildet …]] tippen. Die Punkte werden auf dem Foto gesetzt, das Ergebnis erscheint daneben.
+
+1. [[Hva skal rettes opp?]] wählen. [[Skjev flate: sett fire hjørner]] passt für Buchseiten, Rahmen und Böden. [[Rund ting sett fra siden: sett en oval]] passt für Teller, Münzen und Schälchen im Fels.
+2. Die Punkte an ihren Platz ziehen. Eine Lupe zeigt die Stelle unter dem Finger. Die Pfeiltasten bewegen den gewählten Punkt in kleinen Schritten.
+3. Auf [[Bruk bildet]] tippen. Alle Bildalgorithmen verwenden nun das entzerrte Bild. [[Hent originalbildet]] geht zurück.
+
+Höhe und Breite werden aus der Perspektive berechnet. Bei einem beschnittenen Bild kann das Verhältnis etwas abweichen. Dann hilft [[Høyde i forhold til bredde (%)]] unter [[🛠 Alle innstillinger]].
+
+Dort gibt es außerdem:
+
+- [[Buet flate: sett ni punkter]] für einen leicht gewölbten Felsen oder eine Wand.
+- [[Vase eller søyle: brett ut mønsteret]] macht das Muster um eine Vase flach.
+- [[Kanten brettet ut til en rett frise]] macht aus einem Tellerrand eine gerade Bordüre. [[Rett bord: legg den i en ring]] macht das Gegenteil.
+- [[Dybde på skålen (°)]] und [[Sett midten for seg]] ergeben bei tiefen Schalen und Nahaufnahmen eine genauere Form.
+
+Zu jeder Art gibt es ein Testbild, sodass sie sich ohne eigenes Foto ausprobieren lässt. Das Bild vor dem Radieren oder Malen entzerren, denn beides beginnt danach von vorn.
 
 ### Etwas aus dem Bild entfernen {#viskelaer}
 
@@ -401,6 +453,10 @@ Muster mit eigener Füllung funktionieren genauso, zum Beispiel [[gen:truchet]],
 - **Marken:** Im selben Abschnitt gibt es Schnittmarken, Falzmarken, Löcher für Ringordner, eine Schnittlinie und einen QR-Code mit den Einstellungen. Probiere den QR-Code mit einem Scanner aus, bevor du viel plottest.
 - **Signatur:** Schalte [[Skriv signatur i margen]] unter [[Signatur]] ein. `{år}`, `{dato}` und `{seed}` werden ausgefüllt. Du kannst auch deine eigene Unterschrift als SVG hochladen.
 - **Mehrere Kopien:** [[Flere kopier på arket]] verteilt die Zeichnung in Reihen und Spalten, zum Beispiel für Karten. Jede Kopie kann gleich oder eine neue Variante sein. Die Schneidemarken liegen auf einer eigenen Ebene.
+- **Serie auf einem Blatt:** [[Serie: hver kopi viser]] in [[Flere kopier på arket]] macht für jeden Schritt ein Feld: immer mehr Fantasie, neue Arten, neue Varianten oder neue Detailstufen. Der Name des Schritts steht unter jeder Zeichnung, auf einer eigenen Ebene.
+- **Zeichnung harmonisieren:** [[Harmonisering]] in [[Harmoniske proporsjoner]] gibt weichere Kurven, gleichmäßigeres Gewicht und klare Hauptlinien. Zum Vergleichen [[Vis den rå tegningen bak (bare på skjermen)]] einschalten. Mit [[Rå tegning, uendret]] ist alles wie vorher.
+- **Kacheln:** [[Lag en flis]] in [[Flere kopier på arket]] macht aus dem Muster eine Kachel, die sich ohne sichtbare Naht wiederholen lässt. Die Anzahl steht in [[Fliser i bredden]]: eine, um die Kachel in einem anderen Programm zu verwenden, mehrere, um sie zusammen zu sehen.
+- **Dicke und dünne Striche:** [[Tykkelsen langs streken]] in [[Streker: forstyrrelser, hjørner og noder]] kann dicke Hauptlinien und dünne kleine Striche geben, oder einen Strich, der wie von Hand gezeichnet schwankt. Zuerst [[Strektykkelse (mm, 0 = pennens egen)]] einstellen.
 - **Ausstellung:** [[Utstilling og vegg]] unter [[Papir & layout]] bietet Passepartout, optische Mitte und mehrere Tafeln auf demselben Blatt.
 
 ## Pinsel und Farbe {#maling}
