@@ -144,7 +144,7 @@ Open [[Bildejustering (beskjæring, bakgrunn, tone …)]] below the image.
 - **Crop** to the subject, so it fills the sheet.
 - **Background:** [[Fjern bakgrunn (papirtone, skygger)]] helps when the background is light and even.
 - **Tone:** Dark areas get many lines. If the drawing is too dark, increase [[Hvitpunkt: så mye av det lyseste blir helt hvitt|short]]. If it is too pale, increase [[Svartpunkt: så mye av det mørkeste blir helt mørkt|short]].
-- **Check:** [[Vis bildet under (kun skjerm)]] shows the photo faintly beneath the lines. It is not included in the file.
+- **Check:** The [[🖼 Vis bildet]] button by the drawing turns the photo behind the lines on and off. So does [[Vis bildet under (kun skjerm)]] in the settings. The drawing does not change, and the photo is not included in the SVG file.
 - **Inverting** gives white lines on black paper. Use a white gel pen or another opaque pen.
 
 ### Remove something from the image {#viskelaer}

@@ -144,7 +144,7 @@ Ein scharfes Foto mit gleichmäßigem Hintergrund ergibt das beste Resultat. Plo
 - **Zuschneiden:** Schneide das Bild auf das Motiv zu, damit es das Blatt füllt.
 - **Hintergrund:** [[Fjern bakgrunn (papirtone, skygger)]] hilft, wenn der Hintergrund hell und gleichmäßig ist.
 - **Ton:** Dunkle Bereiche bekommen viele Striche. Ist die Zeichnung zu dunkel, erhöhe [[Hvitpunkt: så mye av det lyseste blir helt hvitt|short]]. Ist sie zu blass, erhöhe [[Svartpunkt: så mye av det mørkeste blir helt mørkt|short]].
-- **Kontrolle:** [[Vis bildet under (kun skjerm)]] zeigt das Foto schwach unter den Strichen. Es kommt nicht mit in die Datei.
+- **Kontrolle:** Der Knopf [[🖼 Vis bildet]] bei der Zeichnung blendet das Foto hinter den Strichen ein und aus. Das macht auch [[Vis bildet under (kun skjerm)]] in den Einstellungen. Die Zeichnung ändert sich nicht, und das Foto kommt nicht mit in die SVG-Datei.
 - **Umkehren** ergibt weiße Striche auf schwarzem Papier. Nimm dafür einen weißen Gelstift oder einen anderen deckenden Stift.
 
 ### Etwas aus dem Bild entfernen {#viskelaer}

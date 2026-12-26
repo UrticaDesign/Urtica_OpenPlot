@@ -4931,5 +4931,7 @@ export const SV = [
 "Krafter och rörelse",
 "Foto: färg och streck i lager",
 "Filer från andra maskiner (experimentellt)",
-"Rosetter, pendlar, op-art och kroppar"
+"Rosetter, pendlar, op-art och kroppar",
+"🖼 Visa bilden",
+"Visa eller dölj bilden bakom strecken. Bara på skärmen; teckningen och filen ändras inte."
 ];
