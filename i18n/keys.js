@@ -4012,7 +4012,7 @@ export const KEYS = [
 "Rette kanter (rutenett)",
 "Knottstørrelse (% av brikken)",
 "Variasjon (%)",
-"Hvor ulike brikkene blir: knottens plassering, størrelse og skjeve kanter.",
+"Hvor ulike brikkene blir: # gir like knotter, # gir hver knott sin egen plassering, størrelse, bredde og helling, og buede kanter.",
 "Avrundede ytre hjørner (mm)",
 "Tegn ytterkanten",
 "Ytterkanten kommer på eget lag, så den kan tegnes eller skjæres sist.",
@@ -4905,5 +4905,7 @@ export const KEYS = [
 "Dreier alt fyllet. Hver rute velger fortsatt mellom fire retninger.",
 "Mønsterets egne felt (fliser, ruter, celler …)",
 "Mønsterets eget (valgt i panelet for mønsteret)",
-"Mønstre som har sitt eget fyll, for eksempel Truchet, Schotter, Mondrian, Voronoi, Low poly og sirkelpakking. Mønster, avstand og vinkel er de samme innstillingene som i panelet for mønsteret, og resten av valgene her legges oppå. Hvilket lag fyllet får, velges i panelet for mønsteret."
+"Mønstre som har sitt eget fyll, for eksempel Truchet, Schotter, Mondrian, Voronoi, Low poly og sirkelpakking. Mønster, avstand og vinkel er de samme innstillingene som i panelet for mønsteret, og resten av valgene her legges oppå. Hvilket lag fyllet får, velges i panelet for mønsteret.",
+"Minste kantbrikke når en form er valgt (% av en hel brikke)",
+"Velger du en form i «Form», blir kanten av formen kanten av puslespillet. Biter som er mindre enn dette, slås sammen med nabobrikken."
 ];

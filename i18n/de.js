@@ -4011,7 +4011,7 @@ export const DE = [
 "Gerade Kanten (Raster)",
 "Nasengröße (% des Teils)",
 "Variation (%)",
-"Wie verschieden die Teile werden: Position und Größe der Nase und schiefe Kanten.",
+"Wie verschieden die Teile werden: # ergibt gleiche Nasen, # gibt jeder Nase eine eigene Position, Größe, Breite und Neigung sowie geschwungene Kanten.",
 "Abgerundete Außenecken (mm)",
 "Außenkante zeichnen",
 "Die Außenkante kommt auf eine eigene Ebene, damit sie zuletzt gezeichnet oder geschnitten werden kann.",
@@ -4904,5 +4904,7 @@ export const DE = [
 "Dreht die gesamte Füllung. Jedes Feld wählt weiterhin eine von vier Richtungen.",
 "Eigene Felder des Musters (Kacheln, Rechtecke, Zellen …)",
 "Das eigene des Musters (im Panel des Musters gewählt)",
-"Muster mit eigener Füllung, zum Beispiel Truchet, Schotter, Mondrian, Voronoi, Low Poly und Kreispackung. Muster, Abstand und Winkel sind dieselben Einstellungen wie im Panel des Musters, und die übrigen Optionen hier kommen obendrauf. Welche Ebene die Füllung bekommt, wählst du im Panel des Musters."
+"Muster mit eigener Füllung, zum Beispiel Truchet, Schotter, Mondrian, Voronoi, Low Poly und Kreispackung. Muster, Abstand und Winkel sind dieselben Einstellungen wie im Panel des Musters, und die übrigen Optionen hier kommen obendrauf. Welche Ebene die Füllung bekommt, wählst du im Panel des Musters.",
+"Kleinstes Randteil, wenn eine Form gewählt ist (% eines ganzen Teils)",
+"Wählst du eine Form unter „Form“, wird der Rand der Form zum Rand des Puzzles. Stücke, die kleiner sind, werden mit dem Nachbarteil verbunden."
 ];

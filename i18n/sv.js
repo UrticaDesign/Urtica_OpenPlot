@@ -4011,7 +4011,7 @@ export const SV = [
 "Raka kanter (rutnät)",
 "Knoppstorlek (% av biten)",
 "Variation (%)",
-"Hur olika bitarna blir: knoppens placering, storlek och sneda kanter.",
+"Hur olika bitarna blir: # ger lika knoppar, # ger varje knopp en egen placering, storlek, bredd och lutning samt böjda kanter.",
 "Rundade yttre hörn (mm)",
 "Rita ytterkanten",
 "Ytterkanten hamnar på eget lager, så att den kan ritas eller skäras sist.",
@@ -4904,5 +4904,7 @@ export const SV = [
 "Vrider all fyllning. Varje ruta väljer fortfarande mellan fyra riktningar.",
 "Mönstrets egna fält (plattor, rutor, celler …)",
 "Mönstrets eget (valt i panelen för mönstret)",
-"Mönster som har sin egen fyllning, till exempel Truchet, Schotter, Mondrian, Voronoi, Low poly och cirkelpackning. Mönster, avstånd och vinkel är samma inställningar som i panelen för mönstret, och resten av valen här läggs ovanpå. Vilket lager fyllningen får väljs i panelen för mönstret."
+"Mönster som har sin egen fyllning, till exempel Truchet, Schotter, Mondrian, Voronoi, Low poly och cirkelpackning. Mönster, avstånd och vinkel är samma inställningar som i panelen för mönstret, och resten av valen här läggs ovanpå. Vilket lager fyllningen får väljs i panelen för mönstret.",
+"Minsta kantbit när en form är vald (% av en hel bit)",
+"Väljer du en form i ”Form” blir formens kant pusslets kant. Delar som är mindre än så här slås ihop med biten bredvid."
 ];
