@@ -993,6 +993,9 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .version-list span { flex: 1; }
 .design-name-label { display: block; font-weight: 600; margin-bottom: 3px; }
 /* Sammenhengende skisse: trådene mellom klattene */
+#stage-tools .coal-tools { display: none; }
+#stage-tools.has-coal .coal-tools { display: flex; }
+#stage-tools .coal-info { min-width: 14em; text-align: center; color: var(--muted); }
 #stage-tools .thread-tools { display: none; }
 #stage-tools.has-threads .thread-tools { display: flex; }
 #stage-tools .thread-tools button:not([data-tool]) { display: none; }

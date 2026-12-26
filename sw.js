@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = '2cefcdc176c3';
+const VERSION = '07dc90d89db7';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
@@ -23,6 +23,8 @@ const FILES = ["./",
   "core/audioSampler.js",
   "core/basicFields.js",
   "core/centerline.js",
+  "core/charcoal.js",
+  "core/charcoalView.js",
   "core/clipper.js",
   "core/colorHelp.js",
   "core/colorWheel.js",
@@ -136,6 +138,7 @@ const FILES = ["./",
   "generators/celticKnot.js",
   "generators/centerline.js",
   "generators/chaosPendulum.js",
+  "generators/charcoalGuide.js",
   "generators/chladni.js",
   "generators/circleMap.js",
   "generators/circlePacking.js",
@@ -253,6 +256,7 @@ const FILES = ["./",
   "docs/guide/thumbs/celticKnot.jpg",
   "docs/guide/thumbs/centerline.jpg",
   "docs/guide/thumbs/chaosPendulum.jpg",
+  "docs/guide/thumbs/charcoalGuide.jpg",
   "docs/guide/thumbs/chladni.jpg",
   "docs/guide/thumbs/circleMap.jpg",
   "docs/guide/thumbs/circlePacking.jpg",

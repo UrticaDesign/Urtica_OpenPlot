@@ -346,6 +346,11 @@ export function suggestSettings(gen, st, b = { w: 170, h: 257 }) {
       p.enableHighlightProtection = !st.highKey;
       notes.push(`${p.toneLevels} tonenivåer${st.highKey ? '; lyse partier får også streker' : ''}.`);
       break;
+    case 'charcoalGuide':
+      p.levels = clamp(toneLevels, 3, 5);
+      p.paperPct = Math.round(clamp(st.highKey ? 15 : st.lowKey ? 35 : 25, 10, 45));
+      notes.push(`${p.levels} tonenivåer.`);
+      break;
     case 'imageTopography':
       p.levels = Math.round(clamp(6 + st.std * 40, 8, 18));
       p.skipLightest = st.whiteFrac > 0.25 ? 1 : 0;
@@ -416,6 +421,7 @@ export function rankAlgorithms(st) {
     set('flowHatching', k * (st.edgeDensity > 0.05 ? 0.8 : 0.6), 'skravering som følger formene');
     set('crossHatching', k * (0.7), 'klassisk kryss-skravering');
     set('tspArt', k * (clean ? 0.75 : 0.45), 'én sammenhengende linje');
+    set('charcoalGuide', k * (clean ? 0.65 : 0.5), 'tynne streker du tegner over med kull');
     set('halftone', k * (st.flat ? 0.85 : 0.65), st.flat ? 'lite kontrast: tydelige prikker i raster' : 'prikker i raster');
     set('squiggleCam', k * (st.std > 0.2 ? 0.7 : 0.5), 'bølgelinjer etter tonen');
     set('photoSketch', k * (st.edgeDensity > 0.05 ? 0.75 : 0.55), 'tegner kontur og skygge');
@@ -436,6 +442,7 @@ export function rankAlgorithms(st) {
 export const IMAGE_NEEDS = {
   preciseLines: 'Beste bilde: skarpt foto med tydelige detaljer og rolig bakgrunn.',
   colorLayer: 'Beste bilde: tydelige farger og jevn bakgrunn.',
+  charcoalGuide: 'Beste bilde: ett stort motiv med tydelig lys og skygge og rolig bakgrunn. Små detaljer blir borte i de brede kullstrekene.',
   photoSketch: 'Beste bilde: tydelige kanter og rolig bakgrunn. Uskarpe foto gir rotete streker.',
   centerline: 'Beste bilde: strektegning, gravyr eller håndskrift med mørke linjer på lys bakgrunn.',
   vectorize: 'Beste bilde: tydelige flater og kanter, få farger. Logoer, silhuetter og illustrasjoner.',

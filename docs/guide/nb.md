@@ -171,6 +171,18 @@ Algoritmen tegner området på nytt i samme stil som resten. Still inn [[Større
 - [[Mengde skravering]] og [[Tonekontrast]] bestemmer hvor mørkt det blir.
 - [[Vinkelvariasjon (°)|short]], [[Håndskjelving (mm)|short]] og [[Bue i strøkene]] gjør skraveringen mer håndtegnet. Med verdien 0 blir den jevn og mekanisk.
 
+### Kulltegning på skift med plotteren {#kulltegning}
+
+[[gen:charcoalGuide]] gjør et bilde om til tynne blyantstreker. Hver strek står for en tykk kullstrek som du tegner over for hånd. Tallet ved streken er tonen: 1 er lysest, og det høyeste er mørkest.
+
+1. Prøv kullstiften på et løst ark, og still [[Bredeste kullstrek (mm)|short]] og [[Smaleste kullstrek (mm)|short]] etter det du måler.
+2. Velg [[Antall toner eller farger]]. Med [[Fargede kritt (farger fra bildet)]] er hvert tall en farge.
+3. Velg [[Antall grupper]]. De minste strekene kommer først, og strekene i en gruppe ligger så langt fra hverandre som det er plass til. Listen i panelet viser avstanden. Flere grupper gir mer luft.
+4. Trykk [[▶ Tur for tur]] under tegningen for å se hvordan dere bytter på.
+5. Last ned SVG. Hver gruppe er et eget lag. Plott lag 1, fyll strekene med kull, og plott neste lag på samme ark. La arket ligge fast til alle gruppene er ferdige.
+
+Kullet vises bare på skjermen. Filen har bare blyantstrekene. [[Pause før hver gruppe]] virker i AxiDraw-utvidelsen. Prøv den på et løst ark om du bruker en annen plotter.
+
 ### Én sammenhengende linje {#sammenhengende}
 
 [[gen:connectedSketch]] gjør hver farge i bildet til et lag der alle strekene henger sammen. Det passer til linjebroderi og til plotting nesten uten penneløft.

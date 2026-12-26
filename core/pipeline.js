@@ -134,6 +134,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   const variants = grid.cells.length > 1 && !!globals.multiUpVariants;
   const runs = variants ? grid.cells.length : 1;
   const copies = [];
+  const charcoal = []; // kullstrekene i hver kopi (Støttet kulltegning)
   for (let c = 0; c < runs; c++) {
     const runSeed = c === 0 ? seed : hashSeed(seed, 5000 + c) >>> 0;
     const exactWalls = exactGlobals.map((g) => (g ? exactWallFor(g, drawBounds, runSeed) : null));
@@ -155,6 +156,12 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
       shapeWall: shapeWallFor(globals, drawBounds, runSeed),
       shapeOutline: entries.some((e) => e.generator.meta.shapeAware) ? shapeWallFor(globals, drawBounds, runSeed, true) : null,
     });
+    // Støttet kulltegning: kullstrekene følger med bare til visningen på skjermen, aldri i filene
+    const coal = layers.filter((l) => l.guide === 'charcoal');
+    if (coal.length) {
+      layers = layers.filter((l) => l.guide !== 'charcoal');
+      charcoal.push(placeCharcoal(coal, globals, drawBounds, runSeed, colors, exactWalls));
+    }
     // Mønsterets egne felt, når noe i «Fyll og skravering» er endret (før symmetrien, som fyllet mønstrene tegner selv)
     if (ownFill) layers = applyOwnFill(layers, globals, drawBounds, runSeed, colors, fillImage ? imageSampler : null);
     // Symmetri: én sektor kopieres rundt midten (speiling, rotasjon eller kalejdoskop)
@@ -192,10 +199,12 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
 
   // Flytt kopiene på plass i hver celle
   let layers;
+  let coal = charcoal[0] || null;
   if (grid.cells.length === 1) layers = copies[0];
   else {
     const byIdx = new Map();
     const ccx = cell0.x + cell0.w / 2, ccy = cell0.y + cell0.h / 2;
+    coal = charcoal.length ? [] : null;
     grid.cells.forEach((cell, k) => {
       const t = grid.transforms?.[k];
       let move;
@@ -210,6 +219,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
           return [t.cx + u * c - v * s2, t.cy + u * s2 + v * c];
         };
       }
+      for (const l of charcoal[variants ? k : 0] || []) coal.push({ ...l, widthMm: l.widthMm * (t?.scale ?? 1), polylines: l.polylines.map((pl) => pl.map(move)) });
       for (const l of copies[variants ? k : 0]) {
         if (!byIdx.has(l.layerIndex)) byIdx.set(l.layerIndex, { ...l, polylines: [] });
         const tl = byIdx.get(l.layerIndex);
@@ -318,8 +328,17 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     layers,
     stats,
     notes: pen.notes,
+    ...(coal ? { charcoal: coal } : {}),
     timing: { generateMs: t1 - t0, postMs: t2 - t1 },
   };
+}
+
+/** Kullstrekene gjennom samme symmetri, marg og form som blyantlinjene. Gir [{ group, level, widthMm, color, alpha, polylines }]. */
+function placeCharcoal(coal, globals, bounds, seed, colors, exact) {
+  let out = applySymmetry(coal, bounds, globals);
+  if (globals.enableClipping !== false) out = clipLayers(out, bounds);
+  out = applyShape(out, { ...globals, shapeOutline: 'none' }, bounds, seed, colors, { exact });
+  return out.filter((l) => l.charcoal && l.polylines.length).map((l) => ({ ...l.charcoal, polylines: l.polylines }));
 }
 
 /**
@@ -640,6 +659,10 @@ function generateAll({ entries, exactWalls = [], paper, boundsMm, seed, layerCou
         continue;
       }
       // Hjelpelinjer til fyllet i knuter: følger med gjennom plassering og symmetri, men er ikke et lag i tegningen
+      if (layer.guide === 'charcoal') {
+        guides.push({ ...layer, shapeArea: entry.shapeArea, charcoal: { ...layer.charcoal, widthMm: layer.charcoal.widthMm * (recompute ? 1 : Math.max(1, scaleK)) } });
+        continue;
+      }
       if (layer.guide) {
         guides.push({ ...layer, group: k, fillGapMm: (layer.fillGapMm || 0) * (recompute ? 1 : Math.max(1, scaleK)) });
         continue;
@@ -653,6 +676,10 @@ function generateAll({ entries, exactWalls = [], paper, boundsMm, seed, layerCou
       if (layer.paintKeys) target.paintKeys = layer.paintKeys;
       // Sammenhengende skisse: trådene mellom fargeklattene, til verktøyet «🧵 Tråder» på arket
       if (layer.keepRetrace) target.keepRetrace = true;
+      // Støttet kulltegning: hvilken gruppe laget er, og pausen før den
+      if (layer.turn) target.turn = layer.turn;
+      if (layer.turnInfo) target.turnInfo = layer.turnInfo;
+      if (layer.pauseBefore) target.pauseBefore = true;
       if (layer.threads) target.threads = layer.threads;
       if (layer.patches) target.patches = layer.patches;
       if (layer.droppedPatches) target.droppedPatches = layer.droppedPatches;
