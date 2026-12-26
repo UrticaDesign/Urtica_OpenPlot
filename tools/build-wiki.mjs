@@ -3,7 +3,8 @@
 //   node tools/build-wiki.mjs DIR     skriver sidene i DIR (en klone av Urtica_OpenPlot.wiki.git)
 //
 // Hvert kapittel i docs/guide/<språk>.md blir en side. Startsidene ligger i docs/wiki/<språk>.md og bruker
-// de samme [[navnene]] og {{…}} som veiledningen, og {{pages}} for listen over sidene.
+// de samme [[navnene]] og {{…}} som veiledningen, {{pages}} for listen over sidene
+// og {{open}} for knappen som åpner programmet (docs/wiki/open-<språk>.png).
 // Lenker til #id virker fra alle sidene. Bildene hentes fra docs/guide på main og kopieres ikke.
 
 import fs from 'node:fs';
@@ -16,13 +17,13 @@ const REPO = 'https://github.com/UrticaDesign/Urtica_OpenPlot';
 const RAW = 'https://raw.githubusercontent.com/UrticaDesign/Urtica_OpenPlot/main';
 const APP = 'https://urticadesign.github.io/Urtica_OpenPlot/';
 
-/** Språkets navn og startside. Home er siden GitHub åpner først. */
+/** Språkets navn og startside. Home er siden GitHub åpner først. Språkene vises i denne rekkefølgen. */
 export const WIKI = {
-  nb: { name: 'Norsk', start: 'Home', first: 'Startside', onPage: 'På denne siden' },
-  da: { name: 'Dansk', start: 'Dansk', first: 'Startside', onPage: 'På denne side' },
-  en: { name: 'English', start: 'English', first: 'Start page', onPage: 'On this page' },
-  sv: { name: 'Svenska', start: 'Svenska', first: 'Startsida', onPage: 'På den här sidan' },
-  de: { name: 'Deutsch', start: 'Deutsch', first: 'Startseite', onPage: 'Auf dieser Seite' },
+  nb: { name: 'Norsk', start: 'Home', open: 'Åpne programmet', first: 'Startside', onPage: 'På denne siden' },
+  da: { name: 'Dansk', start: 'Dansk', open: 'Åbn programmet', first: 'Startside', onPage: 'På denne side' },
+  sv: { name: 'Svenska', start: 'Svenska', open: 'Öppna programmet', first: 'Startsida', onPage: 'På den här sidan' },
+  en: { name: 'English', start: 'English', open: 'Open the program', first: 'Start page', onPage: 'On this page' },
+  de: { name: 'Deutsch', start: 'Deutsch', open: 'Programm öffnen', first: 'Startseite', onPage: 'Auf dieser Seite' },
 };
 
 const encode = (s) => encodeURIComponent(s).replace(/\(/g, '%28').replace(/\)/g, '%29');
@@ -70,6 +71,7 @@ export function buildWiki() {
       .replace(/\{\{thumb\}\} /g, '')
       .replace(/\{\{thumb:(\w+)\}\} /g, (m, id) => `${thumb(id)}<br>`)
       .replace(/\{\{shot:(\w+)\}\}/g, (m, name) => `<img src="${RAW}/docs/guide/shots/${name}-${lang}.jpg" width="760" alt="Urtica OpenPlot">`)
+      .replace(/\{\{open\}\}/g, () => `<a href="${APP}"><img src="${RAW}/docs/wiki/open-${lang}.png" width="320" alt="${WIKI[lang].open}"></a>`)
       .replace(/\{\{pages\}\}/g, () => book[lang].map((c) => `- [${c.title}](${url(c.file)})`).join('\n'))
       .replace(/\]\(#([\w-]+)\)/g, (m, id) => {
         if (!targets.has(id)) throw new Error(`Ukjent lenke i wikien (${lang}): #${id}`);
@@ -77,6 +79,7 @@ export function buildWiki() {
       });
   };
   const languages = (now, target) => `🌐 ${langs.map((l) => (l === now ? `**${WIKI[l].name}**` : `[${WIKI[l].name}](${url(target(l))})`)).join(' · ')}`;
+  const open = (lang) => `**[▶ ${WIKI[lang].open}](${APP})**`;
 
   const files = {};
   for (const lang of langs) {
@@ -88,10 +91,10 @@ export function buildWiki() {
       const link = (x, text) => `[${text}](${url(x.file)})`;
       const prev = i ? link(book[lang][i - 1], `← ${book[lang][i - 1].title}`) : `[← ${w.first}](${url(w.start)})`;
       const next = book[lang][i + 1] ? ` · ${link(book[lang][i + 1], `${book[lang][i + 1].title} →`)}` : '';
-      files[c.file] = `${languages(lang, (l) => book[l][i].file)}\n\n${toc}${convert(c.body.join('\n').trim(), lang)}\n\n---\n\n${prev}${next}\n`;
+      files[c.file] = `${languages(lang, (l) => book[l][i].file)}\n\n${open(lang)}\n\n${toc}${convert(c.body.join('\n').trim(), lang)}\n\n---\n\n${prev}${next}\n`;
     });
   }
-  files._Sidebar = `[**Urtica OpenPlot**](${APP})\n\n` + langs.map((lang) => `<details${lang === 'nb' ? ' open' : ''}><summary><b>${WIKI[lang].name}</b></summary>\n\n- [${WIKI[lang].first}](${url(WIKI[lang].start)})\n${book[lang].map((c) => `- [${c.title}](${url(c.file)})`).join('\n')}\n\n</details>`).join('\n\n') + '\n';
+  files._Sidebar = `[**Urtica OpenPlot**](${APP})\n\n` + langs.map((lang) => `<details${lang === 'nb' ? ' open' : ''}><summary><b>${WIKI[lang].name}</b></summary>\n\n- ${open(lang)}\n- [${WIKI[lang].first}](${url(WIKI[lang].start)})\n${book[lang].map((c) => `- [${c.title}](${url(c.file)})`).join('\n')}\n\n</details>`).join('\n\n') + '\n';
   files._Footer = `<img src="${RAW}/assets/urtica-design-logo.png" width="90" alt="Urtica design">\n\n© 2026 Urtica design · [GPL-3.0](${REPO}/blob/main/LICENSE) · [Urtica OpenPlot](${APP}) · [GitHub](${REPO}) · [urticaopenplot@gmail.com](mailto:urticaopenplot@gmail.com)\n`;
   return Object.fromEntries(Object.entries(files).map(([k, v]) => [`${k}.md`, v]));
 }
