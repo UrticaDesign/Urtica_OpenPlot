@@ -1,11 +1,11 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = 'bd6e08ae8d18';
+const VERSION = 'ecde5e187eaf';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
-const GUIDE = 'urtica-openplot-guide-1990a7225a04';
+const GUIDE = 'urtica-openplot-guide-ec3ba5bcbce2';
 const GUIDES = ["assets/guide/veiledning-nb.pdf",
   "assets/guide/vejledning-da.pdf",
   "assets/guide/guide-en.pdf",
@@ -70,6 +70,7 @@ const FILES = ["./",
   "core/mapPresets.js",
   "core/marchingSquares.js",
   "core/mesh3d.js",
+  "core/moduleName.js",
   "core/noise.js",
   "core/optimizer.js",
   "core/osmData.js",
@@ -178,6 +179,7 @@ const FILES = ["./",
   "generators/meshModel.js",
   "generators/metroMap.js",
   "generators/modularCircle.js",
+  "generators/moduleIndex.js",
   "generators/moire.js",
   "generators/mondrian.js",
   "generators/morseCode.js",
@@ -359,7 +361,7 @@ self.addEventListener('install', (e) => {
         GUIDES.map(async (f) => {
           try {
             if (await g.match(f)) return;
-            const res = await fetch(new Request(f + '?v=1990a7225a04', { cache: 'reload' }));
+            const res = await fetch(new Request(f + '?v=ec3ba5bcbce2', { cache: 'reload' }));
             if (res.ok) await g.put(f, res);
           } catch {
             /* hentes neste gang */
