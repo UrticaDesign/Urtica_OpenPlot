@@ -4,6 +4,7 @@
 
 import { area, centroid, clipHalfPlane } from './convex.js';
 import { SpatialHash } from './spatialHash.js';
+import { aroundTile } from './tiles.js';
 
 const TAU = Math.PI * 2;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -69,14 +70,14 @@ function cutWithAge({ poly, age }, a, n, mark) {
 }
 
 /** Felt rundt punkter (Voronoi), klippet til flaten. steps: utjevninger mot like store felt. */
-export function pointCells(poly, points, steps = 0) {
+export function pointCells(poly, points, steps = 0, only = Infinity) {
   let pts = points;
   let cells = [];
   for (let k = 0; k <= steps; k++) {
     const reach = Math.sqrt(Math.abs(area(poly)) / Math.max(1, pts.length)) * 1.6;
     const hash = new SpatialHash(reach);
     pts.forEach(([x, y], i) => hash.insert(x, y, i));
-    cells = pts.map((p) => {
+    cells = (only < pts.length ? pts.slice(0, only) : pts).map((p) => {
       let cell = poly;
       const near = [];
       const [cx, cy] = [Math.floor(p[0] / reach), Math.floor(p[1] / reach)];
@@ -92,6 +93,17 @@ export function pointCells(poly, points, steps = 0) {
     if (k < steps) pts = cells.map((c, i) => (c.length > 2 ? centroid(c) : pts[i]));
   }
   return cells.filter((c) => c.length > 2);
+}
+
+/** Feltene i en flis: naboene på den andre siden av skjøten er med, så feltene passer sammen når flisen gjentas. */
+export function tileCells(b, points, steps = 0) {
+  const outer = frame({ x: b.x - b.w, y: b.y - b.h, w: b.w * 3, h: b.h * 3 });
+  let own = points;
+  for (let k = 0; ; k++) {
+    const cells = pointCells(outer, aroundTile(own, b), 0, own.length);
+    if (k >= steps) return cells;
+    own = cells.map(centroid);
+  }
 }
 
 /** Rykker kantene inn, hver kant sin egen avstand. */

@@ -416,6 +416,8 @@ Mønstre med eget fyld virker på samme måde, for eksempel [[gen:truchet]], [[g
 - **Flere kopier:** [[Flere kopier på arket]] fordeler tegningen i rækker og kolonner, for eksempel til kort. Hver kopi kan være ens eller en ny variant. Skæremærkerne ligger på et separat lag.
 - **Serie på ét ark:** [[Serie: hver kopi viser]] i [[Flere kopier på arket]] laver et felt til hvert trin: mere og mere fantasi, nye arter, nye varianter eller nye detaljeniveauer. Navnet på trinnet står under hver tegning, i et eget lag.
 - **Harmoniser tegningen:** [[Harmonisering]] i [[Harmoniske proporsjoner]] giver blødere kurver, jævnere tyngde og tydelige hovedlinjer. Slå [[Vis den rå tegningen bak (bare på skjermen)]] til for at sammenligne. Med [[Rå tegning, uendret]] er alt som før.
+- **Fliser:** [[Lag en flis]] i [[Flere kopier på arket]] gør mønstret til en flise, der kan gentages, uden at samlingen ses. Vælg antal i [[Fliser i bredden]]: én for at bruge flisen i et andet program, flere for at se dem sammen.
+- **Tykke og tynde streger:** [[Tykkelsen langs streken]] i [[Streker: forstyrrelser, hjørner og noder]] kan give tykke hovedlinjer og tynde småstreger, eller en streg, der varierer, som om den er tegnet i hånden. Sæt [[Strektykkelse (mm, 0 = pennens egen)]] først.
 - **Udstilling:** [[Utstilling og vegg]] under [[Papir & layout]] giver passepartout, optisk midte og flere paneler på samme ark.
 
 ## Pensel og maling {#maling}

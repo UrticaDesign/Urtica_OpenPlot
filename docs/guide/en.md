@@ -416,6 +416,8 @@ Patterns with their own fill work the same way, for example [[gen:truchet]], [[g
 - **Several copies:** [[Flere kopier på arket]] arranges the drawing in rows and columns, for example for cards. Each copy can be the same or a new variant. The cutting marks are on a layer of their own.
 - **A series on one sheet:** [[Serie: hver kopi viser]] in [[Flere kopier på arket]] makes one cell for each step: more and more fantasy, new species, new variants or new levels of detail. The name of the step is written under each drawing, on a layer of its own.
 - **Harmonise the drawing:** [[Harmonisering]] in [[Harmoniske proporsjoner]] gives softer curves, more even weight and clear main lines. Turn on [[Vis den rå tegningen bak (bare på skjermen)]] to compare. With [[Rå tegning, uendret]] everything is as before.
+- **Tiles:** [[Lag en flis]] in [[Flere kopier på arket]] turns the pattern into a tile that can be repeated without the seam showing. Choose the number in [[Fliser i bredden]]: one to use the tile in another program, more to see them together.
+- **Thick and thin strokes:** [[Tykkelsen langs streken]] in [[Streker: forstyrrelser, hjørner og noder]] can give thick main lines and thin small strokes, or a line that varies as if drawn by hand. Set [[Strektykkelse (mm, 0 = pennens egen)]] first.
 - **Exhibition:** [[Utstilling og vegg]] under [[Papir & layout]] gives a mount, optical centre and several panels on the same sheet.
 
 ## Brush and paint {#maling}

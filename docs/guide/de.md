@@ -416,6 +416,8 @@ Muster mit eigener Füllung funktionieren genauso, zum Beispiel [[gen:truchet]],
 - **Mehrere Kopien:** [[Flere kopier på arket]] verteilt die Zeichnung in Reihen und Spalten, zum Beispiel für Karten. Jede Kopie kann gleich oder eine neue Variante sein. Die Schneidemarken liegen auf einer eigenen Ebene.
 - **Serie auf einem Blatt:** [[Serie: hver kopi viser]] in [[Flere kopier på arket]] macht für jeden Schritt ein Feld: immer mehr Fantasie, neue Arten, neue Varianten oder neue Detailstufen. Der Name des Schritts steht unter jeder Zeichnung, auf einer eigenen Ebene.
 - **Zeichnung harmonisieren:** [[Harmonisering]] in [[Harmoniske proporsjoner]] gibt weichere Kurven, gleichmäßigeres Gewicht und klare Hauptlinien. Zum Vergleichen [[Vis den rå tegningen bak (bare på skjermen)]] einschalten. Mit [[Rå tegning, uendret]] ist alles wie vorher.
+- **Kacheln:** [[Lag en flis]] in [[Flere kopier på arket]] macht aus dem Muster eine Kachel, die sich ohne sichtbare Naht wiederholen lässt. Die Anzahl steht in [[Fliser i bredden]]: eine, um die Kachel in einem anderen Programm zu verwenden, mehrere, um sie zusammen zu sehen.
+- **Dicke und dünne Striche:** [[Tykkelsen langs streken]] in [[Streker: forstyrrelser, hjørner og noder]] kann dicke Hauptlinien und dünne kleine Striche geben, oder einen Strich, der wie von Hand gezeichnet schwankt. Zuerst [[Strektykkelse (mm, 0 = pennens egen)]] einstellen.
 - **Ausstellung:** [[Utstilling og vegg]] unter [[Papir & layout]] bietet Passepartout, optische Mitte und mehrere Tafeln auf demselben Blatt.
 
 ## Pinsel und Farbe {#maling}

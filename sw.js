@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = '37058ed8a466';
+const VERSION = '5d73b9424713';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
@@ -137,6 +137,7 @@ const FILES = ["./",
   "core/svgExporter.js",
   "core/symmetry.js",
   "core/themes.js",
+  "core/tiles.js",
   "core/toneBrush.js",
   "core/toneControls.js",
   "core/toneShading.js",

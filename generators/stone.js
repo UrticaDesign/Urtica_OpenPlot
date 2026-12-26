@@ -29,6 +29,8 @@ export const meta = {
   usesImage: photo,
   wholeSheet: surfaceGrows,
   readsRawImage: true,
+  // Mønstre som kan fortsette på den motsatte siden av en flis (core/tiles.js)
+  tiles: (p) => drawn(p) && ['granite', 'pebbles'].includes(p.kind),
   // «Kom i gang»-knappene (core/starts.js)
   starts: [
     { name: 'Gneis med folder', params: {} },
@@ -94,10 +96,10 @@ export const meta = {
 const rad = Math.PI / 180;
 
 /** size: størrelsen som er målt i et foto (mm), eller null. */
-function make(p, b, size) {
+function make(p, b, size, tile = false) {
   const seed = Math.round(p.stoneVariation) * 53;
   const [rng, noise] = [createRng(seed), createNoise(seed)];
-  const o = { level: Number(p.detail), fantasy: p.fantasy / 100, uneven: p.unevenPct / 100, rng, noise };
+  const o = { level: Number(p.detail), fantasy: p.fantasy / 100, uneven: p.unevenPct / 100, tile, rng, noise };
   const pick = (v, lo) => Math.max(lo, size ?? v);
   if (p.kind === 'marble') return marble(b, { ...o, size: pick(p.veinGapMm, 12), width: p.veinMm, angle: p.marbleDeg * rad, swirl: p.swirlPct / 100 });
   if (p.kind === 'granite') return granite(b, { ...o, size: pick(p.grainMm, 3), dark: p.darkPct / 100 });
@@ -128,13 +130,14 @@ export function generate(ctx) {
   const own = ownFiller(ctx);
   const seed = Math.round(p.stoneVariation);
   const sheet = (x, y) => x >= b.x && y >= b.y && x <= b.x + b.w && y <= b.y + b.h;
-  const clip = (list) => (list.every((pl) => pl.every((q) => sheet(...q))) ? list : divide(list, sheet, 0.6).yes);
+  // I en flis kommer det som stikker ut, inn igjen på den andre siden
+  const clip = (list) => (ctx.tile || list.every((pl) => pl.every((q) => sheet(...q))) ? list : divide(list, sheet, 0.6).yes);
   let lists;
   let regions;
   let fiction = [];
   let info;
   if (drawn(p)) {
-    const q = make(p, b, null);
+    const q = make(p, b, null, ctx.tile);
     lists = [q.main, q.veins, q.fine];
     regions = areas(q, p.rockFillArea);
   } else {

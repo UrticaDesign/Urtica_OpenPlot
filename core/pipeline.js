@@ -27,6 +27,7 @@ import { createImageSampler, IMAGE_PARAM_KEYS, fitBoundsToImage, cropRect } from
 import { buildMapContext } from './mapContext.js';
 import { harmonize, harmonyOf } from './harmonize.js';
 import { seriesGrid, seriesLabel, seriesOn, seriesStep } from './series.js';
+import { layTiles, tileEdges, tilePlan } from './tiles.js';
 import { maskPolygon, clipToConvex, mapDecorations } from './mapGeometry.js';
 
 // Bufrer siste bildemotor: forbehandling (blur, skarphet) skal ikke kjøres på nytt
@@ -106,10 +107,16 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
   if (usesImage && inputs.image && globals.fitAreaToImage && !entries.some((e) => e.generator.meta.wholeSheet?.(e.params || {}))) {
     drawBounds = fitBoundsToImage(drawBounds, inputs.image.width, inputs.image.height, globals);
   }
+  const usesMap = entries.some((e) => e.generator.meta.usesMap);
+  // Fliser: tegningen lages i én flis (eller en firedel av den), og legges utover hele feltet etterpå
+  const tiles = usesMap ? null : tilePlan(drawBounds, globals, entries.every((e) => e.generator.meta.tiles?.(e.params || {}) && (e.params.designScalePct ?? 100) === 100 && !e.params.designRotateDeg));
+  const wholeBounds = drawBounds;
   if (grid.cells.length === 1) {
     paper.boundsMm = drawBounds;
     paper.margins = { top: drawBounds.y, left: drawBounds.x, right: paper.widthMm - drawBounds.x - drawBounds.w, bottom: paper.heightMm - drawBounds.y - drawBounds.h };
   }
+
+  if (tiles) drawBounds = tiles.base;
 
   const seed = globals.seed >>> 0;
   const layerCount = Math.max(1, Math.min(6, Math.round(globals.layerCount ?? 1)));
@@ -130,7 +137,6 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     onProgress(Math.max(0, Math.min(1, f)));
   };
 
-  const usesMap = entries.some((e) => e.generator.meta.usesMap);
   const mapCtx = usesMap && inputs.mapData ? trackSources(buildMapContext(inputs.mapData, globals, drawBounds)) : null;
   if (usesMap && !mapCtx) {
     return { paper, layers: [], stats: computeStats([]), timing: { generateMs: 0, postMs: 0 }, missingMap: true };
@@ -151,6 +157,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
       paper,
       uiLang: globals.uiLang || 'nb',
       boundsMm: drawBounds,
+      tile: tiles?.mode === 'wrap',
       seed: runSeed,
       layerCount,
       colors,
@@ -160,8 +167,8 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
       progress: (f) => report((c + f) / runs),
       collectOwnFill: ownFill,
       fillGuides: fillActive(globals) && isKnotSource(globals.fillSource),
-      shapeWall: shapeWallFor(globals, drawBounds, runSeed),
-      shapeOutline: entries.some((e) => e.generator.meta.shapeAware) ? shapeWallFor(globals, drawBounds, runSeed, true) : null,
+      shapeWall: tiles ? null : shapeWallFor(globals, drawBounds, runSeed),
+      shapeOutline: !tiles && entries.some((e) => e.generator.meta.shapeAware) ? shapeWallFor(globals, drawBounds, runSeed, true) : null,
     });
     // Mønsterets egne felt, når noe i «Fyll og skravering» er endret (før symmetrien, som fyllet mønstrene tegner selv)
     if (ownFill) layers = applyOwnFill(layers, globals, drawBounds, runSeed, colors, fillImage ? imageSampler : null);
@@ -171,29 +178,30 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     layers = applyGlobalFill(layers, globals, drawBounds, runSeed, colors, fillImage ? imageSampler : null);
     // Streffekter (forstyrrelser, avrunding, noder, doble streker) for alle algoritmer
     layers = applyStrokeEffects(layers, globals, drawBounds, runSeed, colors, { audio: inputs?.audioData });
-    if (globals.enableClipping !== false) layers = clipLayers(layers, drawBounds);
+    if (tiles) layers = layTiles(tiles.mode === 'mirror' ? clipLayers(layers, drawBounds) : layers, tiles);
+    else if (globals.enableClipping !== false) layers = clipLayers(layers, drawBounds);
     // Kartmaske: sirkel eller sekskant
-    const mask = mapCtx ? maskPolygon(globals.maskShape, drawBounds) : null;
+    const mask = mapCtx ? maskPolygon(globals.maskShape, wholeBounds) : null;
     if (mask) layers = layers.map((l) => ({ ...l, polylines: clipToConvex(l.polylines, mask) }));
     // Form som avgrenser mønsteret (sirkel, hjerte, stjerne ...)
     // Knuter som er bygget etter formen, klippes ikke (små løkker ved innhakk skal ikke kuttes)
     const builtForShape = entries.length === 1 && entries[0].generator.meta.shapeAware && (!entries[0].shapeArea || entries[0].shapeArea === 'global') && entries[0].generator.meta.fitsShape?.(entries[0].params);
-    layers = applyShape(layers, globals, drawBounds, runSeed, colors, { noClip: !!builtForShape });
+    layers = applyShape(layers, globals, wholeBounds, runSeed, colors, { noClip: !!builtForShape });
     // Paneler (diptyk, triptyk, rutenett): ett motiv delt opp med luft imellom
-    layers = applyPanels(layers, exhibitPanels(drawBounds, globals), !!globals.exhibitPanelOutline);
+    layers = applyPanels(layers, exhibitPanels(wholeBounds, globals), !!globals.exhibitPanelOutline);
     // Harmonisering: mykere kurver, jevnere tyngde, tydelige hovedlinjer og plassering (av som standard)
     if (harmonyOf(globals)) {
       if (globals.harmonyShowRaw) raws.push(layers.flatMap((l) => l.polylines));
-      layers = harmonize(layers, drawBounds, globals);
+      layers = harmonize(layers, wholeBounds, globals);
     }
     // Lagfordeling: linjene fordeles på pennene etter valgt regel
     if (globals.layerDistribution && globals.layerDistribution !== 'generator') {
-      layers = distributeLayers(layers, globals.layerDistribution, layerCount, drawBounds, runSeed, colors);
+      layers = distributeLayers(layers, globals.layerDistribution, layerCount, wholeBounds, runSeed, colors);
     }
     if (mapCtx) {
       const extra = [];
-      if (globals.maskOutline) extra.push(mask ? [...mask, mask[0]] : [[drawBounds.x, drawBounds.y], [drawBounds.x + drawBounds.w, drawBounds.y], [drawBounds.x + drawBounds.w, drawBounds.y + drawBounds.h], [drawBounds.x, drawBounds.y + drawBounds.h], [drawBounds.x, drawBounds.y]]);
-      append(extra, mapDecorations(mapCtx.view, paper, drawBounds, { ...globals, title: mapCtx.name, sources: mapCtx.usedSources }));
+      if (globals.maskOutline) extra.push(mask ? [...mask, mask[0]] : [[wholeBounds.x, wholeBounds.y], [wholeBounds.x + wholeBounds.w, wholeBounds.y], [wholeBounds.x + wholeBounds.w, wholeBounds.y + wholeBounds.h], [wholeBounds.x, wholeBounds.y + wholeBounds.h], [wholeBounds.x, wholeBounds.y]]);
+      append(extra, mapDecorations(mapCtx.view, paper, wholeBounds, { ...globals, title: mapCtx.name, sources: mapCtx.usedSources }));
       if (extra.length) {
         const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
         layers.push({ layerIndex: idx, name: 'Kartinfo', color: colors[idx % colors.length], polylines: extra });
@@ -207,6 +215,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
     lists.forEach((polylines, c) => copies[c].push({ layerIndex: idx, color: colors[idx % colors.length], ...props, polylines }));
   };
   if (labels.length) extraLayer(labels, { name: 'Etiketter' });
+  if (tiles && globals.tileEdges) extraLayer(copies.map(() => tileEdges(tiles)), { name: 'Kanten på flisene (bare på skjermen)', color: '#c9a227', screenOnly: true });
   if (raws.length) extraLayer(raws, { name: 'Rå tegning (bare på skjermen)', color: '#c4c4c4', screenOnly: true });
   const t1 = now();
 
@@ -241,7 +250,7 @@ export function runPipeline({ generator, params, globals, inputs = {}, onProgres
 
   // Hjelpelinjer for harmoniske proporsjoner: bare på skjermen
   if (globals.propRule && globals.propRule !== 'none' && globals.propGuides) {
-    const guides = proportionGuides(drawBounds, globals);
+    const guides = proportionGuides(wholeBounds, globals);
     if (guides.length) {
       const idx = Math.min(MAX_LAYERS - 1, layers.reduce((m, l) => Math.max(m, l.layerIndex), -1) + 1);
       layers.push({ layerIndex: idx, name: 'Hjelpelinjer (bare på skjermen)', color: '#c9a227', polylines: guides, screenOnly: true });
@@ -537,7 +546,7 @@ function needsImage(e) {
 }
 
 /** Kjører alle generatorene i stabelen i ett tegneområde og slår sammen lagene. */
-function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress, shapeWall = null, shapeOutline = null, uiLang = 'nb', fillGuides = false, collectOwnFill = false }) {
+function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, imageSampler, inputs, mapCtx, progress, shapeWall = null, shapeOutline = null, uiLang = 'nb', fillGuides = false, collectOwnFill = false, tile = false }) {
   const rng = createRng(seed);
   const noise = createNoise(hashSeed(seed, 99));
   const byIndex = new Map();
@@ -569,6 +578,7 @@ function generateAll({ entries, paper, boundsMm, seed, layerCount, colors, image
       uiLang,
       fillGuides,
       collectOwnFill,
+      tile,
       // Lag med egen formregel (lagstabelen) får ikke veggen
       shapeWall: entry.shapeArea && entry.shapeArea !== 'global' ? null : entry.generator.meta.shapeAware ? shapeOutline : shapeWall,
     });

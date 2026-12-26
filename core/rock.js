@@ -3,11 +3,12 @@
 // marmor med årer, granitt med korn og rullestein. Fakta: se «Kreditering». Mål og antall er anslag. DOM-fri.
 
 import { centroid, closed, inset } from './convex.js';
-import { frame, pointCells } from './crackNet.js';
+import { frame, pointCells, tileCells } from './crackNet.js';
 import { heightField, levelLines, levelRings, regionsOf, valueAt } from './heightField.js';
 import { length, resample, simplify } from './polyline.js';
 import { clipToShape, roundRing } from './shapes.js';
 import { SpatialHash } from './spatialHash.js';
+import { aroundTile } from './tiles.js';
 import { ribbon } from './woodDetails.js';
 import { divide, dream } from './woodFiction.js';
 
@@ -213,7 +214,7 @@ const smooth = (pl) => resample(pl, 2.5).map(([x, y], i, a) => {
 });
 
 /** Punkter med ulik avstand. radius(): halve avstanden rundt hvert punkt. */
-function spread(b, radius, smallest, biggest, rng) {
+function spread(b, radius, smallest, biggest, rng, tile = false) {
   const hash = new SpatialHash(smallest * 4);
   const list = [];
   const tries = Math.round(((b.w * b.h) / (smallest * smallest)) * 4);
@@ -221,10 +222,17 @@ function spread(b, radius, smallest, biggest, rng) {
     // De store kommer først, de små fyller mellomrommene
     const e = { x: rng.range(b.x, b.x + b.w), y: rng.range(b.y, b.y + b.h), ...radius(k / tries) };
     if (hash.hasNear(e.x, e.y, biggest * 2, (o) => Math.hypot(o.item.x - e.x, o.item.y - e.y) < o.item.r + e.r)) continue;
-    hash.insert(e.x, e.y, e);
     list.push(e);
+    // I en flis tar punktet også plass på den motsatte siden
+    for (const [x, y] of tile ? aroundTile([[e.x, e.y]], b) : [[e.x, e.y]]) hash.insert(x, y, { ...e, x, y });
   }
   return list;
+}
+
+/** Feltene rundt punktene. I en flis er naboene over skjøten med, og bare flisens egne felt kommer tilbake. */
+function cellsOf(b, outer, pts, steps, tile) {
+  if (!tile) return pointCells(frame(outer), pts, steps);
+  return tileCells(b, pts, steps);
 }
 
 const grow = (b, m) => ({ x: b.x - m, y: b.y - m, w: b.w + m * 2, h: b.h + m * 2 });
@@ -235,13 +243,13 @@ const wobble = (ring, noise, amp, size) => {
 };
 
 /** Granitt: store lyse feltspatkorn, mørke flak av glimmer, og kvarts i mellomrommene. */
-export function granite(b, { size, dark = 0.2, uneven = 1, level = 3, fantasy = 0, rng, noise }) {
+export function granite(b, { size, dark = 0.2, uneven = 1, level = 3, fantasy = 0, tile = false, rng, noise }) {
   const out = empty();
-  const outer = grow(b, size * 1.5);
+  const outer = tile ? b : grow(b, size * 1.5);
   const share = (t) => (t < 0.12 && uneven > 0 ? { r: size * (0.45 + 0.55 * uneven * rng.random()), kind: 'feldspar' } : { r: size * rng.range(0.18, 0.4), kind: rng.random() < dark ? 'mica' : rng.random() < 0.5 ? 'feldspar' : 'quartz' });
-  const pts = spread(outer, share, size * 0.18, size, rng);
-  const cells = pointCells(frame(outer), pts.map((e) => [e.x, e.y]));
-  const kindOf = keyed(pts, cells);
+  const pts = spread(outer, share, size * 0.18, size, rng, tile);
+  const cells = cellsOf(b, outer, pts.map((e) => [e.x, e.y]), 0, tile);
+  const kindOf = tile ? pts.map((e) => e.kind) : keyed(pts, cells);
   cells.forEach((poly, i) => {
     const kind = kindOf[i];
     if (kind === 'quartz' && level < 4) return;
@@ -310,11 +318,11 @@ const stripes = (ring, x, y, r, a, gap) => {
 };
 
 /** Rullestein: runde steiner i ulik størrelse, hver med sitt eget mønster av bånd, årer eller korn. */
-export function pebbles(b, { size, uneven = 1, marked = 0.6, level = 3, fantasy = 0, rng, noise }) {
+export function pebbles(b, { size, uneven = 1, marked = 0.6, level = 3, fantasy = 0, tile = false, rng, noise }) {
   const out = empty();
-  const outer = grow(b, size * 1.6);
-  const pts = spread(outer, (t) => ({ r: size * 0.5 * (1 + uneven * (t < 0.03 ? 0.7 : t < 0.3 ? 0.1 : -0.45 * rng.random())) }), size * (0.5 - 0.22 * Math.min(1, uneven)), size, rng);
-  for (const poly of pointCells(frame(outer), pts.map((e) => [e.x, e.y]), 1)) {
+  const outer = tile ? b : grow(b, size * 1.6);
+  const pts = spread(outer, (t) => ({ r: size * 0.5 * (1 + uneven * (t < 0.03 ? 0.7 : t < 0.3 ? 0.1 : -0.45 * rng.random())) }), size * (0.5 - 0.22 * Math.min(1, uneven)), size, rng, tile);
+  for (const poly of cellsOf(b, outer, pts.map((e) => [e.x, e.y]), 1, tile)) {
     const body = inset(poly, size * 0.035 + 0.15);
     if (body.length < 3) continue;
     const [mx, my] = centroid(body);

@@ -3,7 +3,7 @@
 // et foto. Flakene er lukkede felt som kan fylles.
 
 import { closed, inset } from '../core/convex.js';
-import { blindCracks, crackCenter, frame, frost, iceCracks, insetEach, pointCells, roughen, splitCells } from '../core/crackNet.js';
+import { blindCracks, crackCenter, frame, frost, iceCracks, insetEach, pointCells, roughen, splitCells, tileCells } from '../core/crackNet.js';
 import { centroid } from '../core/convex.js';
 import { FILL_LABELS, FILL_PATTERNS, fillRings } from '../core/fillEngine.js';
 import { createNoise } from '../core/noise.js';
@@ -12,6 +12,7 @@ import { joinSurface, readSurface, surfaceGrows } from '../core/photoSurface.js'
 import { resample, simplify } from '../core/polyline.js';
 import { createRng } from '../core/prng.js';
 import { roundRing } from '../core/shapes.js';
+import { tileNoise } from '../core/tiles.js';
 import { lens, ribbon } from '../core/woodDetails.js';
 import { divide } from '../core/woodFiction.js';
 
@@ -31,6 +32,8 @@ export const meta = {
   usesImage: photo,
   wholeSheet: surfaceGrows,
   readsRawImage: true,
+  // Leirflak kan fortsette på den motsatte siden av en flis (core/tiles.js)
+  tiles: (p) => drawn(p) && p.kind === 'mud',
   // «Kom i gang»-knappene (core/starts.js)
   starts: [
     { name: 'Tørr leire', params: {} },
@@ -90,24 +93,32 @@ export const meta = {
 };
 
 /** Leirflak: { main (flakene eller sprekkene), small, extra, rings (flakene, til fyll) } */
-function makeMud(p, b, size, rng, noise) {
+function makeMud(p, b, size, rng, noise, tile = false) {
   const level = Number(p.detail);
   const s = size * (level === 1 ? 1.6 : 1);
   const width = p.crackMm;
   const uneven = (p.unevenPct / 100) * 0.55;
-  const rough = roughen({ noise, seed: rng.range(0, 300), amount: s * 0.05 * (p.roughPct / 100) * (level === 1 ? 0.5 : 1), size: s * 0.7, b });
+  const [salt, amount] = [rng.range(0, 300), s * 0.05 * (p.roughPct / 100) * (level === 1 ? 0.5 : 1)];
+  const soft = tile ? tileNoise(noise, b) : null;
+  const rough = tile ? ([x, y]) => [x + soft.at(x, y, s * 0.5, salt) * amount, y + soft.at(x, y, s * 0.5, salt + 71.3) * amount] : roughen({ noise, seed: salt, amount, size: s * 0.7, b });
   const touch = (poly) => poly.some(([x, y]) => x < b.x + 0.01 || y < b.y + 0.01 || x > b.x + b.w - 0.01 || y > b.y + b.h - 0.01);
   const bent = (pl, step = Math.max(0.5, s * 0.035)) => simplify(resample(pl, step).map(rough), 0.02);
   const { cells: first, cuts } = splitCells(frame(b), { size: s, uneven, rng });
   let cells = first;
   let lines = cuts.map((c) => c.line);
-  if (p.cycles > 1) {
+  if (tile) {
+    // Rette kutt tvers over flisen kan ikke møtes på den andre siden. Feltene bygges rundt punkter i stedet.
+    const polys = tileCells(b, first.map((c) => centroid(c.poly)), Math.min(5, Math.round(p.cycles / 2)));
+    cells = polys.map((poly) => ({ poly, age: poly.map(() => 3) }));
+    // Hver sprekk deles av to felt og tegnes bare fra det ene
+    lines = polys.flatMap((poly) => poly.map((q, i) => [q, poly[(i + 1) % poly.length]])).filter(([q, r]) => q[0] < r[0] || (q[0] === r[0] && q[1] < r[1]));
+  } else if (p.cycles > 1) {
     // Hver runde flytter kryssene mot tre og tre: feltene jevnes ut rundt midtpunktene sine
     const polys = pointCells(frame(b), first.map((c) => centroid(c.poly)), Math.min(5, Math.round(p.cycles / 2)));
     cells = polys.map((poly) => ({ poly, age: poly.map((q, i) => (onEdge(q, poly[(i + 1) % poly.length], b) ? 0 : 3)) }));
     lines = crackCenter(polys, (q, r) => onEdge(q, r, b));
   }
-  if (p.wholeFlakes) cells = cells.filter((c) => !touch(c.poly));
+  if (p.wholeFlakes && !tile) cells = cells.filter((c) => !touch(c.poly));
   const out = { main: [], small: [], extra: [], rings: [] };
   const single = width <= 0 && !p.wholeFlakes;
   if (single) out.main.push(...lines.map((l) => bent(l)));
@@ -204,10 +215,10 @@ function makeFrost(p, b, rng, noise) {
   return { main: pick((q) => q.order === 0), small: pick((q) => q.order === 1), extra: pick((q) => q.order > 1), rings: [] };
 }
 
-function make(p, b, size) {
+function make(p, b, size, tile = false) {
   const seed = Math.round(p.crackVariation) * 97;
   const [rng, noise] = [createRng(seed), createNoise(seed)];
-  return p.kind === 'ice' ? makeIce(p, b, rng, noise) : p.kind === 'frost' ? makeFrost(p, b, rng, noise) : makeMud(p, b, size, rng, noise);
+  return p.kind === 'ice' ? makeIce(p, b, rng, noise) : p.kind === 'frost' ? makeFrost(p, b, rng, noise) : makeMud(p, b, size, rng, noise, tile);
 }
 
 export function generate(ctx) {
@@ -216,11 +227,12 @@ export function generate(ctx) {
   const own = ownFiller(ctx);
   const seed = Math.round(p.crackVariation);
   const sheet = (x, y) => x >= b.x && y >= b.y && x <= b.x + b.w && y <= b.y + b.h;
-  const clip = (list) => (list.every((pl) => pl.every((q) => sheet(...q))) ? list : divide(list, sheet, 0.6).yes);
+  // I en flis kommer det som stikker ut, inn igjen på den andre siden
+  const clip = (list) => (ctx.tile || list.every((pl) => pl.every((q) => sheet(...q))) ? list : divide(list, sheet, 0.6).yes);
   let part;
   let fiction = [];
   let info;
-  if (drawn(p)) part = make(p, b, p.sizeMm);
+  if (drawn(p)) part = make(p, b, p.sizeMm, ctx.tile);
   else {
     const asCells = p.cellsFromPhoto === 'cells';
     const got = readSurface(p, b, ctx.imageSampler, { kind: 'cracks', gap: p.crackMm, minSize: 2.5, cells: asCells || p.flakeFill !== 'none', progress: ctx.progress });
