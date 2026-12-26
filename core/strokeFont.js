@@ -1,6 +1,6 @@
 // core/strokeFont.js
 // Enkel énstreks-skrift (Hershey-aktig) for plotter: hver bokstav er noen få linjer pennen kan
-// følge, uten fyll. Store bokstaver, tall, ÆØÅ/ÄÖÜ/É og vanlige tegn. Rutenett: bredde 4,
+// følge, uten fyll. Store bokstaver, tall, ÆØÅ/ÄÖÜ, ß, bokstaver med aksent og vanlige tegn. Rutenett: bredde 4,
 // høyde 6 (0 = topp, 6 = grunnlinje). DOM-fri.
 
 const O = '1,0 3,0 4,1 4,5 3,6 1,6 0,5 0,1 1,0';
@@ -28,6 +28,16 @@ const GLYPHS = {
   '/': ['0,6 3,0', 3], '(': ['1.5,0 0.5,1.5 0.5,4.5 1.5,6', 2], ')': ['0.5,0 1.5,1.5 1.5,4.5 0.5,6', 2], "'": ['0.5,0 0.5,1.5', 1],
   '+': ['0,3 3,3|1.5,1.5 1.5,4.5', 3], '=': ['0,2.3 3,2.3|0,3.7 3,3.7', 3], '?': '0,1 1,0 3,0 4,1 4,2 2,3.5 2,4.5|2,5.6 2,6',
   '!': ['0.5,0 0.5,4.2|0.5,5.6 0.5,6', 1], '–': ['0,3 4,3', 4], '·': ['0.5,2.8 0.5,3.2', 1],
+  ẞ: '0,6 0,1 1,0 3,0 4,1 2.2,2.4 3.2,2.7 4,3.6 4,5 3,6 1.4,6',
+  '&': '4,6 0.8,1.8 0.8,0.8 1.6,0 2.4,0 3,0.8 3,1.6 0.4,3.6 0,4.4 0,5.2 0.8,6 2,6 3.2,5.2 4,3.6',
+  '%': '0.4,6 3.6,0|0.8,0 1.6,0.8 0.8,1.6 0,0.8 0.8,0|3.2,4.4 4,5.2 3.2,6 2.4,5.2 3.2,4.4',
+  '@': ['3.4,4 2.6,4.4 1.8,4 1.6,3 2,2 2.8,1.7 3.6,2.1 3.4,4 4.2,4.4 5,3.6 5,1.8 4.2,0.6 3,0 1.8,0.2 0.6,1.2 0,2.8 0.2,4.4 1.2,5.6 2.6,6 4,5.8', 5],
+  '#': '1.4,0.6 0.8,5.4|3.2,0.6 2.6,5.4|0.2,2.1 4,2.1|0,3.9 3.8,3.9', '*': ['1.3,0.2 1.3,2.8|0.2,0.8 2.4,2.2|2.4,0.8 0.2,2.2', 2.6], _: ['0,6.6 4,6.6', 4],
+  '"': ['0.4,0 0.4,1.5|1.4,0 1.4,1.5', 1.8], '«': ['1.5,1.8 0.2,3.2 1.5,4.6|3,1.8 1.7,3.2 3,4.6', 3.2], '»': ['0.2,1.8 1.5,3.2 0.2,4.6|1.7,1.8 3,3.2 1.7,4.6', 3.2],
+  '’': ['0.7,0 0.7,0.5 0.3,1.4', 1], '‘': ['0.7,0 0.3,0.9 0.3,1.4', 1], '‚': ['0.7,5.6 0.7,6.1 0.3,7', 1],
+  '”': ['0.7,0 0.7,0.5 0.3,1.4|1.7,0 1.7,0.5 1.3,1.4', 2], '“': ['0.7,0 0.3,0.9 0.3,1.4|1.7,0 1.3,0.9 1.3,1.4', 2], '„': ['0.7,5.6 0.7,6.1 0.3,7|1.7,5.6 1.7,6.1 1.3,7', 2],
+  '<': ['3,1.2 0,3 3,4.8', 3], '>': ['0,1.2 3,3 0,4.8', 3], '[': ['1.5,0 0.5,0 0.5,6 1.5,6', 1.8], ']': ['0.3,0 1.3,0 1.3,6 0.3,6', 1.8], '—': ['0,3 5.5,3', 5.5], '×': ['0.3,1.7 2.7,4.1|2.7,1.7 0.3,4.1', 3],
+  '…': ['0.5,5.6 0.5,6|2.2,5.6 2.2,6|3.9,5.6 3.9,6', 4.4], '€': '4,1 3,0 2,0 1,1 1,5 2,6 3,6 4,5|0,2.4 3,2.4|0,3.6 3,3.6', '§': ['2.8,0.6 2.2,0 1,0 0.4,0.7 0.8,1.5 2.6,2.6 3,3.4 2.4,4.2 1,3.6 0.2,2.8 0.6,1.9|2.4,4.2 2.8,5.2 2.2,6 1,6 0.4,5.4', 3.2],
 };
 
 // Små bokstaver: x-høyde fra 2.4 til grunnlinjen 6, oppstrek til 0, nedstrek til 8.
@@ -52,14 +62,35 @@ const LOWER = {
   é: [le + '|1.2,1.7 2.1,0.8', 3],
 };
 
+LOWER.ß = ['0,6 0,1 0.7,0.1 1.7,0 2.5,0.7 2.4,1.8 1.5,2.6 1.7,3.2 2.9,4 3,5.1 2.2,6 1.2,5.8', 3];
+
+// Andre bokstaver med tegn over eller under settes sammen av bokstaven og tegnet: [strek, midten av den (x)].
+// Høyden er tilpasset små bokstaver; over store bokstaver flyttes tegnet opp.
+const MARKS = {
+  '\u0300': '0.9,0.8 1.8,1.7', '\u0301': '1.2,1.7 2.1,0.8', '\u0302': '0.7,1.7 1.5,0.8 2.3,1.7', '\u0303': '0.5,1.5 1,1 1.9,1.6 2.5,1.1',
+  '\u0308': '0.9,1.2 0.9,1.5|2.1,1.2 2.1,1.5', '\u030a': '1.5,0.3 1,0.8 1.5,1.3 2,0.8 1.5,0.3', '\u030c': '0.7,0.8 1.5,1.7 2.3,0.8', '\u0304': '0.7,1.3 2.3,1.3', '\u0327': '1.5,6 1.7,6.8 1.1,7.4 0.7,7.3',
+};
+const shift = (def, dx, dy) => def.split('|').map((s) => s.trim().split(/\s+/).map((q) => q.split(',').map(Number)).map(([x, y]) => `${x + dx},${y + dy}`).join(' ')).join('|');
+/** Tegnet satt sammen av bokstav og aksent, eller undefined. */
+function composed(ch, lower) {
+  const [base, mark, more] = ch.normalize('NFD');
+  if (!mark || more || !MARKS[mark]) return undefined;
+  const g = (lower ? LOWER : GLYPHS)[base];
+  if (!g) return undefined;
+  const [def, width] = Array.isArray(g) ? g : [g, 4];
+  // Prikken over i og j viker for aksenten
+  const body = lower && (base === 'i' || base === 'j') && mark !== '\u0327' ? def.split('|')[0] : def;
+  return [`${body}|${shift(MARKS[mark], width / 2 - 1.5, mark === '\u0327' || lower ? 0 : -2.3)}`, width];
+}
+
 const parsed = {};
 function glyph(ch, keepCase = false) {
   // Uten keepCase skrives alt med store bokstaver (slik tidligere tekst i kart og etiketter ser ut)
-  const lowerDef = keepCase ? LOWER[ch] : undefined;
-  const c = lowerDef ? ch : ch.toUpperCase();
+  const lowerDef = keepCase ? LOWER[ch] ?? (ch !== ch.toUpperCase() ? composed(ch, true) : undefined) : undefined;
+  const c = lowerDef ? ch : ch === 'ß' ? 'ẞ' : ch.toUpperCase();
   const key = (lowerDef ? 'l:' : 'u:') + c;
   if (parsed[key]) return parsed[key];
-  const g = lowerDef ?? GLYPHS[c] ?? GLYPHS['?'];
+  const g = lowerDef ?? GLYPHS[c] ?? composed(c, false) ?? GLYPHS['?'];
   const [def, width] = Array.isArray(g) ? g : [g, 4];
   const strokes = def ? def.split('|').map((s) => s.trim().split(/\s+/).map((p) => p.split(',').map(Number))) : [];
   return (parsed[key] = { strokes, width });
