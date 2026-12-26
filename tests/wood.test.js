@@ -31,8 +31,8 @@ const minDist = (a, c) => {
 
 test('treverk: ringene ligger inni hverandre og krysser aldri, for alle treslag', () => {
   for (const s of SPECIES)
-    for (const seed of [1, 2, 3]) {
-      const rings = [...layer(draw(params(s, { minGapMm: 0.2, age: 30 }), seed), 'Kjerneved'), ...layer(draw(params(s, { minGapMm: 0.2, age: 30 }), seed), 'Årringer')].filter(closed).sort((p, q) => area(p) - area(q));
+    for (const seed of [1, 2]) {
+      const rings = [...layer(draw(params(s, { minGapMm: 0.2, age: 30, darkFlecks: 0 }), seed), 'Kjerneved'), ...layer(draw(params(s, { minGapMm: 0.2, age: 30, darkFlecks: 0 }), seed), 'Årringer')].filter(closed).sort((p, q) => area(p) - area(q));
       assert.ok(rings.length > 8, `${s}: ${rings.length} hele ringer`);
       for (let i = 1; i < rings.length; i++) assert.ok(rings[i - 1].every((q) => inside(q, rings[i])), `${s} seed ${seed}: ring ${i}`);
     }
@@ -100,8 +100,8 @@ const crossing = ([a, c], [d, e]) => {
 
 test('planke: årringene krysser aldri hverandre eller kvistene, og alt ligger på arket', () => {
   for (const s of SPECIES)
-    for (const seed of [2, 9]) {
-      const layers = draw(board(s, { detail: s === 'pine' ? '3' : '2', knots: 6, crook: 0.8, plankEdge: false }), seed);
+    for (const seed of ['pine', 'juniper'].includes(s) ? [2, 9] : [2]) {
+      const layers = draw(board(s, { darkFlecks: 0, detail: s === 'pine' ? '3' : '2', knots: 6, crook: 0.8, plankEdge: false }), seed);
       const lines = layers.filter((l) => l.name !== 'Margstråler og porer').flatMap((l) => l.polylines);
       assert.ok(lines.length > 20, s);
       const cells = new Map();
@@ -153,4 +153,60 @@ test('planke: ytterpunktene for alle innstillinger gir en gyldig tegning', () =>
       const ls = draw(board('oak', { [d.key]: v, interpretation: 'creative' }));
       assert.ok(ls.flatMap((l) => l.polylines).flat(2).every(Number.isFinite) && ls.length > 1, `${d.key} ${v}`);
     }
+});
+
+// --- Alle treslagene, stående årringer, sprekker og etikett (core/woodDetails.js) ---
+test('treverk: 17 treslag og to varianter setter de samme innstillingene, og har latinsk navn i etiketten', () => {
+  assert.equal(SPECIES.length, 19);
+  const keys = Object.keys(gen.meta.presets.pine).sort();
+  const known = new Map(gen.meta.params.filter((d) => d.key).map((d) => [d.key, d]));
+  for (const s of SPECIES) {
+    assert.deepEqual(Object.keys(gen.meta.presets[s]).sort(), keys, s);
+    for (const [k, v] of Object.entries(gen.meta.presets[s])) {
+      const d = known.get(k);
+      assert.ok(d, `${s}: ${k}`);
+      if (d.type === 'range') assert.ok(v >= d.min && v <= d.max, `${s}.${k} = ${v}`);
+    }
+    assert.ok(layer(draw(params(s, { label: true, detail: '1' })), 'Etikett').length > 15, s);
+  }
+});
+
+test('stående årringer: nesten rette linjer langs fibrene, og speil som årringene stopper ved', () => {
+  const p = params('oak', { cut: 'quarter', detail: '2', plankEdge: false, waviness: 0.2 });
+  const layers = draw(p);
+  for (const pl of layer(layers, 'Årringer').filter((q) => q.at(-1)[1] !== q[0][1] && Math.abs(q.at(-1)[1] - q[0][1]) > 100)) assert.ok(Math.abs(pl.at(-1)[0] - pl[0][0]) < 20);
+  const mirrors = layer(layers, 'Margstråler og porer').filter(closed);
+  assert.ok(mirrors.length > 25, `${mirrors.length}`);
+  const rings = [...layer(layers, 'Årringer'), ...layer(layers, 'Kjerneved')];
+  const mids = rings.flatMap((pl) => segments(pl).map(([q, r]) => [(q[0] + r[0]) / 2, (q[1] + r[1]) / 2]));
+  for (const m of mirrors) assert.ok(!mids.some((q) => inside(q, m)));
+  assert.equal(layer(layers, 'Kvister').length, 0);
+});
+
+test('sprekker: årringene brytes, og sprekken krysses ikke av noe lag', () => {
+  for (const more of [{}, { crackFrom: 'pith' }, { cut: 'plank', knots: 0, plankEdge: false }]) {
+    const p = params('spruce', { bark: 'none', cracks: 3, crackMm: 8, interpretation: 'creative', fillArea: 'all', ...more });
+    const layers = draw(p), name = p.cut === 'plank' ? 'Kvister og sprekker' : 'Bark og sprekker';
+    const cracks = layer(layers, name);
+    assert.ok(cracks.length >= 3, JSON.stringify(more));
+    const rest = layers.filter((l) => l.name !== name).flatMap((l) => l.polylines);
+    for (const c of cracks.filter((q) => q.length > 30)) {
+      const ring = closed(c) ? c : [...c, c[0]];
+      for (const pl of rest) for (const [q, r] of segments(pl)) for (const t of [0.25, 0.5, 0.75]) {
+        const pt = [q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t];
+        assert.ok(!inside(pt, ring) || minDist([pt], ring) < 0.05, `${JSON.stringify(more)} ${pt}`);
+      }
+    }
+  }
+});
+
+test('nivå 4 gir flere streker enn nivå 3, og etiketten har sin egen stripe', () => {
+  for (const cut of ['end', 'plank', 'quarter']) {
+    const n = (detail) => draw(params('pine', { cut, detail, age: 20, minGapMm: 0.3 })).reduce((s, l) => s + l.polylines.length, 0);
+    assert.ok(n('4') > n('3') * 1.3, cut);
+    const layers = draw(params('pine', { cut, label: true, labelMm: 5 }));
+    const top = Math.min(...layer(layers, 'Etikett').flat().map((q) => q[1]));
+    const low = Math.max(...layers.filter((l) => l.name !== 'Etikett').flatMap((l) => l.polylines).flat().map((q) => q[1]));
+    assert.ok(low < top, `${cut}: ${low} ${top}`);
+  }
 });

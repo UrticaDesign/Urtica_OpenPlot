@@ -91,7 +91,7 @@ Hvert lag får sit eget lagnummer i filen og kan plottes med sin egen pen. Når 
 
 - **[[gen:celticKnot]]:** Vælg en [[Stil]] først. Tryk på [[✂ Endre knuten]] under tegningen, og tryk på et kryds for at gøre det til en vending. Tryk en gang til for at fortryde.
 - **[[gen:spaceFilling]]:** Start med få niveauer. Hvert niveau gør linjen meget længere.
-- **[[gen:wood]]:** Vælg [[Treslag]] og [[Detaljgrad]] først. Med [[Kreativt: fyll valgte deler med mønster]] kan du for eksempel kun fylde kerneveddet. Øg [[Minste avstand mellom linjene (mm)]], hvis blækket flyder sammen. Med [[Snitt]] vælger du endetræ eller planke. I en planke styrer [[Lengde på buene]] og [[Avstand fra margen]] katedralmønstret, og årringene bøjer sig rundt om knasterne.
+- **[[gen:wood]]:** Vælg [[Treslag]] og [[Detaljgrad]] først. Med [[Kreativt: fyll valgte deler med mønster]] kan du for eksempel kun fylde kerneveddet. Øg [[Minste avstand mellom linjene (mm)]], hvis blækket flyder sammen. Med [[Snitt]] vælger du endetræ eller planke. I en planke styrer [[Lengde på buene]] og [[Avstand fra margen]] katedralmønstret, og årringene bøjer sig rundt om knasterne. [[Stående årringer (skåret gjennom margen)]] giver lige linjer, og i eg og bøg vises spejl. Under [[Tørkesprekker]] kan du lade årringene brydes, og [[Etikett med latinsk navn og antall årringer]] skriver navnet nederst på arket.
 - **[[gen:harmonograph]]:** Små ændringer i afstemningen giver helt nye figurer.
 - **[[gen:landscape]] og de andre fiktive verdener:** Skift seed, til du kan lide stedet. Bagefter justerer du detaljerne.
 - **[[gen:physarum]] og [[gen:reactionDiffusion]]:** Regner længe. Find udtrykket med få detaljer, og øg detaljerne til sidst.

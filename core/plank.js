@@ -5,11 +5,13 @@
 // skjærer kjeglene et stykke fra margen. Derfor regnes det ut hvor gammelt treet var i hvert punkt på
 // planken, og årringene er nivålinjene i det feltet: buer over midten og nesten rette linjer mot kantene.
 // Nivålinjer fra samme felt kan ikke krysse hverandre. Ved kvistene bøyes feltet utenom, som en strøm
-// som går rundt en stein.
+// som går rundt en stein. Skåret gjennom margen (quarter) blir årringene nesten rette, og margstrålene
+// kan ligge flatt i snittet som speil.
 
 import { isolines } from './marchingSquares.js';
 import { SpatialHash } from './spatialHash.js';
 import { simplify, length } from './polyline.js';
+import { ribbon, lens, apart } from './woodDetails.js';
 
 const TAU = Math.PI * 2;
 const STRETCH = 1.7; // kvistens påvirkning rekker lenger langs fibrene enn på tvers
@@ -37,10 +39,10 @@ function placeKnots(rng, n, size, W, H) {
 }
 
 /**
- * @param opts { boundsMm, params, widths (ringbreddene år for år), level, heartAt, step, rng, noise, progress }
- * @returns { main, heart, fine, knots: polylinjer i mm, region(lo, hi) => lukkede ringer for fyll }
+ * @param opts { boundsMm, params, widths (ringbreddene år for år), level, heartAt, step, quarter, rng, noise, progress }
+ * @returns { main, heart, fine, knots: polylinjer i mm, holes: felt linjene stopper ved, region(lo, hi) => lukkede ringer for fyll }
  */
-export function plank({ boundsMm: b, params: p, widths, level, heartAt, step, rng, noise, progress }) {
+export function plank({ boundsMm: b, params: p, widths, level, heartAt, step, quarter = false, rng, noise, progress }) {
   const up = p.grainDir !== 'across';
   const W = up ? b.w : b.h, H = up ? b.h : b.w; // bredden på tvers av fibrene og lengden langs dem
   const place = up ? (s, t) => [b.x + s, b.y + b.h - t] : (s, t) => [b.x + t, b.y + s];
@@ -49,23 +51,27 @@ export function plank({ boundsMm: b, params: p, widths, level, heartAt, step, rn
   const o = rng.range(0, 500);
 
   // --- Feltet: avstanden fra margen til punktet, slik ringene ligger ved foten av planken ---
-  const knots = placeKnots(rng.fork(31), Math.round(p.knots), p.knotMm, W, H);
-  const taper = 0.55 * Math.pow(0.07, p.archLength);
+  const knots = quarter ? [] : placeKnots(rng.fork(31), Math.round(p.knots), p.knotMm, W, H);
+  const taper = quarter ? 0.02 : 0.55 * Math.pow(0.07, p.archLength);
   const long = Math.max(W, H);
   const calm = level === 1 ? 0.45 : 1;
   const depth = W * (0.015 + 0.5 * p.pithDist);
+  const flame = p.flame * Math.min(4, W * 0.024), flameLen = Math.max(9, W * 0.085);
   const field = (s, t) => {
     let q = s, bulge = 0;
+    // Flammeved: fibrene går i bølger på langs
+    if (flame > 0) q += flame * Math.sin((TAU * t) / flameLen + 2.6 * noise.simplex2(o + 340 + s / (W * 0.4), t / (W * 0.7))) * (0.65 + 0.35 * noise.simplex2(o + 360 + s / (W * 0.3), t / (W * 0.3)));
     for (const k of knots) {
       const u = s - k.s, v = (t - k.t) / STRETCH, a = k.r + gap * 0.6;
       const r2 = Math.max(a * a, u * u + v * v);
       q -= u * ((a * a) / r2) * Math.exp(-Math.max(0, Math.sqrt(r2) / a - 1) * 0.12);
       bulge += a * 0.3 * Math.exp(-r2 / (a * a * 6));
     }
-    const mid = W * (0.5 + p.sideways * 0.5 + p.crook * 0.13 * noise.simplex2(o, t / (long * 0.5)));
-    const d = Math.max(W * 0.012, depth * (1 + p.crook * 1.1 * noise.simplex2(o + 60, t / (long * 0.36))));
-    const wave = noise.simplex2(o + 120 + q / (W * 0.3), t / (W * 0.95)) * 0.05 + noise.simplex2(o + 200 + q / (W * 0.1), t / (W * 0.36)) * 0.017 * calm;
-    return Math.hypot(q - mid, d) + taper * t + W * p.waviness * wave - bulge;
+    const mid = quarter ? -W * 0.04 + W * p.crook * 0.05 * noise.simplex2(o, t / (long * 0.5)) : W * (0.5 + p.sideways * 0.5 + p.crook * 0.13 * noise.simplex2(o, t / (long * 0.5)));
+    const d = quarter ? 0 : Math.max(W * 0.012, depth * (1 + p.crook * 1.1 * noise.simplex2(o + 60, t / (long * 0.36))));
+    const wave = noise.simplex2(o + 120 + q / (W * 0.3), t / (W * 0.95)) * 0.05 + noise.simplex2(o + 200 + q / (W * 0.1), t / (W * 0.36)) * 0.017 * calm * (quarter ? 0.5 : 1);
+    const curl = p.burl > 0 ? p.burl * W * 0.02 * noise.simplex2(o + 420 + q / (W * 0.06), t / (W * 0.08)) : 0;
+    return Math.hypot(q - mid, d) + taper * t + W * p.waviness * wave * (quarter ? 0.6 : 1) + curl - bulge;
   };
 
   // --- Rutenettet: nodene ligger nøyaktig på kantene av planken ---
@@ -181,7 +187,7 @@ export function plank({ boundsMm: b, params: p, widths, level, heartAt, step, rn
   });
 
   if (level >= 3) {
-    const extra = Math.round(p.latewoodLines);
+    const extra = Math.round(p.latewoodLines) + (level >= 4 ? 2 : 0);
     for (let k = 1; k <= extra; k++) {
       const f = 1 - p.latewoodShare * Math.pow(k / extra, 1.25);
       for (let i = 1; i <= age; i++) for (const pl of contours(F, edges[i - 1] + (edges[i] - edges[i - 1]) * f)) lay(pl, side(i));
@@ -200,9 +206,24 @@ export function plank({ boundsMm: b, params: p, widths, level, heartAt, step, rn
             }
           }
     }
+    // Nivå 4: fibrene i vårveden, som brutte streker langs årringene
+    if (level >= 4) {
+      const fr = rng.fork(35);
+      for (const f of [0.22, 0.42, 0.62])
+        for (let i = 1; i <= age; i++)
+          for (const pl of contours(F, edges[i - 1] + (edges[i] - edges[i - 1]) * f))
+            for (const part of clip(pl)) {
+              const line = resample(part);
+              for (let k = Math.round((fr.random() * 8) / pace); k < line.length; ) {
+                const m = Math.round(fr.range(4, 14) / pace);
+                lay(line.slice(k, k + m + 1), fine, 2);
+                k += m + Math.round(fr.range(3, 10) / pace);
+              }
+            }
+    }
     // Margstrålene ses fra enden i dette snittet: korte streker langs fibrene
     const rr = rng.fork(33);
-    for (let k = 0; k < Math.round(p.rays) * 4; k++) {
+    for (let k = 0; !quarter && k < Math.round(p.rays) * 4; k++) {
       const s = rr.range(0, W), t = rr.range(0, H), l = rr.range(2, 8);
       if (free([[s, t]], 0, 1, false, gap) && free([[s, t + l]], 0, 1, false, gap)) lay([[s, t], [s, t + l]], fine, 1.5);
     }
@@ -228,6 +249,40 @@ export function plank({ boundsMm: b, params: p, widths, level, heartAt, step, rn
     for (let q = n; q >= 1; q--) if ((k.r * q) / n > 0.4) knotLines.push(oval(q / n));
   }
 
+  // --- Felt som linjene stopper ved: sprekker fra endene, speil og mørke flekker ---
+  const holes = [];
+  const add = (path, width, o2) => ribbon(path.map(([s, t]) => place(s, t)), width, o2);
+  const cr = rng.fork(36);
+  for (let k = 0; k < p.cracks; k++) {
+    const s0 = W * (0.08 + (0.84 * (k + cr.range(0.2, 0.8))) / p.cracks), top = k % 2 === 1, len = H * 0.7 * (p.crackPct / 100) * cr.range(0.5, 1), w = p.crackMm * cr.range(0.6, 1);
+    const path = Array.from({ length: 31 }, (_, q) => {
+      const t = len * (1 - q / 30);
+      return [Math.max(0, Math.min(W, s0 + W * 0.025 * (noise.simplex2(o + 440 + k * 9, t / (long * 0.18)) - noise.simplex2(o + 440 + k * 9, 0)))), top ? H - t : t];
+    });
+    holes.push(add(path, (u) => w * Math.pow(u, 0.8), { open: 'end' }));
+  }
+  const small = [];
+  if (quarter && level >= 2) {
+    const mr = rng.fork(37), size = Math.min(p.mirrorMm, W * 0.5);
+    for (let k = 0; k < p.mirrors; k++) {
+      const l = size * mr.range(0.4, 1.3), s0 = mr.range(1, Math.max(1.1, W - l - 1)), t0 = mr.range(3, H - 3), tilt = mr.range(-0.12, 0.3), w = Math.min(4, 0.9 + l * 0.09) * mr.range(0.6, 1.2), id2 = mr.range(0, 99);
+      const path = Array.from({ length: 15 }, (_, q) => [s0 + (l * q) / 14, Math.max(0, Math.min(H, t0 + l * (tilt * (q / 14) + 0.1 * noise.simplex2(o + 460 + id2, (q / 14) * 1.8))))]);
+      if (path.at(-1)[0] < W) small.push(add(path, lens(w), { to: 'fine' }));
+    }
+  }
+  if (level >= 2) {
+    const dr = rng.fork(38);
+    for (let k = 0; k < p.darkFlecks; k++) {
+      const l = dr.range(2.5, 8) * (1 - 0.45 * p.burl), a = p.burl * dr.range(-0.9, 0.9), s0 = dr.range(5, W - 5), t0 = dr.range(5, H - 5), hook = p.burl * dr.range(-1.2, 1.2);
+      if (inKnot(s0, t0, 6)) continue;
+      small.push(add(Array.from({ length: 9 }, (_, q) => {
+        const u = q / 8 - 0.5;
+        return [s0 + l * u * Math.sin(a) + hook * (0.25 - u * u) * 4, t0 + l * u * Math.cos(a)];
+      }), lens(dr.range(0.6, 1.4)), { to: 'fine' }));
+    }
+  }
+  holes.push(...apart([...holes, ...small]).filter((h) => small.includes(h)));
+
   if (p.plankEdge) main.push([[0, 0], [W, 0], [W, H], [0, H], [0, 0]]);
 
   /** Lukkede ringer rundt den delen av planken som ligger mellom årsgrensene lo og hi (uten kvistene). */
@@ -242,5 +297,5 @@ export function plank({ boundsMm: b, params: p, widths, level, heartAt, step, rn
     return contours(g, 0, { padValue: -1e9 }).filter((r) => r.length > 3).map((r) => out(simplify(r, 0.02)));
   };
   const out = (pl) => pl.map(([s, t]) => place(Math.max(0, Math.min(W, s)), Math.max(0, Math.min(H, t))));
-  return { main: main.map(out), heart: heart.map(out), fine: fine.map(out), knots: knotLines.map(out), region };
+  return { main: main.map(out), heart: heart.map(out), fine: fine.map(out), knots: knotLines.map(out), holes, region };
 }

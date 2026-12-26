@@ -203,7 +203,7 @@ export const DESCRIPTIONS = {
   joyPlot: 'Tettliggende fjellrygger der de fremre skjuler de bakre.',
   noiseTopo: 'Topografiske koter fra et oppdiktet terreng.',
   differentialGrowth: 'En linje som vokser og bukter seg som korall eller hjernevev.',
-  wood: 'Årringer i furu, gran, eik, bjørk og einer: endeved fra marg til bark, eller planke med katedralmønster.',
+  wood: 'Årringer i 17 treslag: endeved fra marg til bark, planke med katedralmønster eller stående årringer.',
   phyllotaxis: 'Frø lagt i den gylne vinkelen, som i solsikker og kongler, med spiraler.',
   substrate: 'Sprekker som vokser til de treffer hverandre: leire, is, lakk eller bykart.',
   physarum: 'Tusenvis av små agenter lager et nettverk av årer, som en slimsopp.',

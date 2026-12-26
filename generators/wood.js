@@ -14,27 +14,66 @@ import { simplify, length } from '../core/polyline.js';
 import { fillRings, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
 import { ownFiller } from '../core/ownFill.js';
 import { plank } from '../core/plank.js';
+import { ribbon, lens, apart, cutAway, outlines, woodLabel } from '../core/woodDetails.js';
 
 const TAU = Math.PI * 2;
 
+// Det som skiller treslagene. Porer, margstråler, kjerneved og margflekker følger kildene i credits.js.
+// Tallene for form, bredde og antall er skjønn, valgt for at tegningen skal ligne.
+const PLAIN = { age: 40, climate: 0.35, aging: 0.3, eccentric: 0.1, waviness: 0.3, lobes: 0.08, latewoodLines: 0, latewoodShare: 0.3, latewoodWave: 0, heartwood: false, heartPct: 50, rays: 0, wideRays: 0, pores: false, darkFlecks: 0, burl: 0, bark: 'smooth', barkThicknessMm: 3, archLength: 0.18, crook: 0.2, knots: 2, knotMm: 13, mirrors: 0, mirrorMm: 10, flame: 0 };
+const tree = (o) => ({ ...PLAIN, ...o });
+const BIRCH = { age: 32, eccentric: 0.18, waviness: 0.5, lobes: 0.1, darkFlecks: 8, barkThicknessMm: 2, archLength: 0.15, crook: 0.3, knots: 1, knotMm: 12 };
 const PRESETS = {
-  pine: { age: 48, climate: 0.45, aging: 0.45, eccentric: 0.12, waviness: 0.22, lobes: 0.08, latewoodLines: 2, latewoodShare: 0.3, heartwood: true, heartPct: 52, rays: 0, pores: false, bark: 'plates', barkThicknessMm: 7, archLength: 0.15, crook: 0.12, knots: 3, knotMm: 20 },
-  spruce: { age: 62, climate: 0.3, aging: 0.35, eccentric: 0.06, waviness: 0.12, lobes: 0.05, latewoodLines: 2, latewoodShare: 0.65, heartwood: false, heartPct: 50, rays: 0, pores: false, bark: 'cracked', barkThicknessMm: 3, archLength: 0.25, crook: 0.08, knots: 6, knotMm: 10 },
-  oak: { age: 44, climate: 0.4, aging: 0.25, eccentric: 0.15, waviness: 0.38, lobes: 0.14, latewoodLines: 1, latewoodShare: 0.5, heartwood: true, heartPct: 72, rays: 90, pores: true, bark: 'cracked', barkThicknessMm: 6, archLength: 0.2, crook: 0.18, knots: 1, knotMm: 18 },
-  birch: { age: 32, climate: 0.35, aging: 0.3, eccentric: 0.18, waviness: 0.5, lobes: 0.1, latewoodLines: 0, latewoodShare: 0.3, heartwood: false, heartPct: 50, rays: 0, pores: false, bark: 'smooth', barkThicknessMm: 2, archLength: 0.15, crook: 0.3, knots: 1, knotMm: 12 },
-  juniper: { age: 72, climate: 0.6, aging: 0.1, eccentric: 0.4, waviness: 0.6, lobes: 0.4, latewoodLines: 0, latewoodShare: 0.3, heartwood: false, heartPct: 60, rays: 0, pores: false, bark: 'smooth', barkThicknessMm: 1.5, archLength: 0.1, crook: 0.5, knots: 5, knotMm: 13 },
+  pine: tree({ age: 48, climate: 0.45, aging: 0.45, eccentric: 0.12, waviness: 0.22, latewoodLines: 2, heartwood: true, heartPct: 52, bark: 'plates', barkThicknessMm: 7, archLength: 0.15, crook: 0.12, knots: 3, knotMm: 20 }),
+  spruce: tree({ age: 62, climate: 0.3, aging: 0.35, eccentric: 0.06, waviness: 0.12, lobes: 0.05, latewoodLines: 2, latewoodShare: 0.65, bark: 'cracked', archLength: 0.25, crook: 0.08, knots: 6, knotMm: 10 }),
+  oak: tree({ age: 44, climate: 0.4, aging: 0.25, eccentric: 0.15, waviness: 0.38, lobes: 0.14, latewoodLines: 1, latewoodShare: 0.5, heartwood: true, heartPct: 72, rays: 90, pores: true, bark: 'cracked', barkThicknessMm: 6, archLength: 0.2, knots: 1, knotMm: 18, mirrors: 60, mirrorMm: 22 }),
+  birch: tree(BIRCH),
+  juniper: tree({ age: 72, climate: 0.6, aging: 0.1, eccentric: 0.4, waviness: 0.6, lobes: 0.4, heartwood: true, heartPct: 60, barkThicknessMm: 1.5, archLength: 0.1, crook: 0.5, knots: 5, knotMm: 13 }),
+  ash: tree({ age: 36, climate: 0.5, aging: 0.2, waviness: 0.2, latewoodLines: 1, latewoodShare: 0.6, pores: true, bark: 'cracked', barkThicknessMm: 5, archLength: 0.22, crook: 0.12, knots: 0 }),
+  beech: tree({ age: 46, climate: 0.25, waviness: 0.26, rays: 170, mirrors: 130, mirrorMm: 6, barkThicknessMm: 2, knots: 1 }),
+  elm: tree({ age: 40, climate: 0.4, waviness: 0.42, lobes: 0.16, latewoodLines: 2, latewoodShare: 0.6, latewoodWave: 0.6, heartwood: true, heartPct: 80, pores: true, bark: 'cracked', barkThicknessMm: 6, crook: 0.4, mirrors: 30, mirrorMm: 8 }),
+  alder: tree({ age: 34, waviness: 0.45, lobes: 0.12, wideRays: 6, darkFlecks: 45, bark: 'cracked', knots: 2 }),
+  maple: tree({ age: 42, climate: 0.25, waviness: 0.18, rays: 110, mirrors: 70, mirrorMm: 5, bark: 'cracked', knots: 1 }),
+  lime: tree({ age: 38, climate: 0.15, aging: 0.2, waviness: 0.14, lobes: 0.05, bark: 'cracked', barkThicknessMm: 5, archLength: 0.3, crook: 0.1, knots: 0 }),
+  aspen: tree({ age: 24, climate: 0.35, aging: 0.35, waviness: 0.3, lobes: 0.06, barkThicknessMm: 4, archLength: 0.2, knots: 2, knotMm: 16 }),
+  rowan: tree({ age: 52, climate: 0.45, waviness: 0.45, lobes: 0.14, eccentric: 0.2, heartwood: true, heartPct: 58, barkThicknessMm: 2, crook: 0.3, knots: 3, knotMm: 9 }),
+  willow: tree({ age: 26, climate: 0.5, waviness: 0.55, lobes: 0.24, eccentric: 0.28, darkFlecks: 14, bark: 'cracked', barkThicknessMm: 5, crook: 0.5, knots: 3 }),
+  yew: tree({ age: 85, climate: 0.5, aging: 0.1, waviness: 0.55, lobes: 0.42, eccentric: 0.3, latewoodLines: 1, heartwood: true, heartPct: 86, barkThicknessMm: 2, archLength: 0.12, crook: 0.45, knots: 5, knotMm: 9 }),
+  cherry: tree({ age: 38, climate: 0.4, waviness: 0.3, latewoodLines: 1, latewoodShare: 0.6, heartwood: true, heartPct: 74, rays: 70, pores: true, barkThicknessMm: 3, crook: 0.22, knots: 1, mirrors: 60, mirrorMm: 6 }),
+  hazel: tree({ age: 28, climate: 0.4, waviness: 0.55, lobes: 0.3, eccentric: 0.2, wideRays: 9, barkThicknessMm: 1.5, crook: 0.45, knots: 2, knotMm: 8 }),
+  curlyBirch: tree({ ...BIRCH, waviness: 0.6, darkFlecks: 130, burl: 0.8 }),
+  flameBirch: tree({ ...BIRCH, waviness: 0.35, flame: 0.75, knots: 0 }),
 };
+// Latinske navn brukes også i etiketten
+const LATIN = { pine: 'Pinus sylvestris', spruce: 'Picea abies', oak: 'Quercus robur', birch: 'Betula', juniper: 'Juniperus communis', ash: 'Fraxinus excelsior', beech: 'Fagus sylvatica', elm: 'Ulmus glabra', alder: 'Alnus', maple: 'Acer platanoides', lime: 'Tilia cordata', aspen: 'Populus tremula', rowan: 'Sorbus aucuparia', willow: 'Salix caprea', yew: 'Taxus baccata', cherry: 'Prunus avium', hazel: 'Corylus avellana', curlyBirch: 'Betula', flameBirch: 'Betula' };
 const PRESET_LABELS = {
   pine: 'Furu (Pinus sylvestris)',
   spruce: 'Gran (Picea abies)',
   oak: 'Eik (Quercus robur)',
   birch: 'Bjørk (Betula)',
   juniper: 'Einer (Juniperus communis)',
+  ash: 'Ask (Fraxinus excelsior)',
+  beech: 'Bøk (Fagus sylvatica)',
+  elm: 'Alm (Ulmus glabra)',
+  alder: 'Svartor og gråor (Alnus)',
+  maple: 'Spisslønn (Acer platanoides)',
+  lime: 'Lind (Tilia cordata)',
+  aspen: 'Osp (Populus tremula)',
+  rowan: 'Rogn (Sorbus aucuparia)',
+  willow: 'Selje (Salix caprea)',
+  yew: 'Barlind (Taxus baccata)',
+  cherry: 'Fuglekirsebær (Prunus avium)',
+  hazel: 'Hassel (Corylus avellana)',
+  curlyBirch: 'Masurbjørk (Betula)',
+  flameBirch: 'Flammebjørk (Betula)',
 };
+const RINGS = { nb: 'årringer', da: 'årringe', en: 'growth rings', sv: 'årsringar', de: 'Jahresringe' };
 
-const detailed = (p) => p.detail === '3';
-const endGrain = (p) => p.cut !== 'plank';
+const detailed = (p) => Number(p.detail) >= 3;
+const endGrain = (p) => p.cut !== 'plank' && p.cut !== 'quarter';
+const lengthwise = (p) => !endGrain(p);
 const isPlank = (p) => p.cut === 'plank';
+const isQuarter = (p) => p.cut === 'quarter';
 const creative = (p) => p.interpretation === 'creative';
 
 export const meta = {
@@ -44,25 +83,28 @@ export const meta = {
   presets: PRESETS,
   params: [
     { key: 'species', label: 'Treslag', type: 'select', options: Object.keys(PRESETS), labels: PRESET_LABELS, default: 'pine', preset: true },
-    { key: 'cut', label: 'Snitt', type: 'select', options: ['end', 'plank'], labels: { end: 'Endeved (tvers over stammen)', plank: 'Planke (langs stammen, med katedralmønster)' }, default: 'end', noRandom: true, help: 'Planken er skåret et stykke fra margen. Da blir årringene til buer over midten og rette linjer mot kantene.' },
-    { key: 'detail', label: 'Detaljgrad', type: 'select', options: ['1', '2', '3'], labels: { 1: 'Nivå 1: grafisk, få og myke ringer', 2: 'Nivå 2: klassisk, alle årringene', 3: 'Nivå 3: botanisk, med sommerved, margstråler og porer' }, default: '2', noRandom: true, help: 'Nivå 1 passer til tykk tusj, pensel og kutting. Nivå 3 passer til en tynn penn.' },
+    { key: 'cut', label: 'Snitt', type: 'select', options: ['end', 'plank', 'quarter'], labels: { end: 'Endeved (tvers over stammen)', plank: 'Planke (langs stammen, med katedralmønster)', quarter: 'Stående årringer (skåret gjennom margen)' }, default: 'end', noRandom: true, help: 'En vanlig planke er skåret et stykke fra margen. Da blir årringene til buer. Skåret gjennom margen blir de nesten rette linjer.' },
+    { key: 'detail', label: 'Detaljgrad', type: 'select', options: ['1', '2', '3', '4'], labels: { 1: 'Nivå 1: grafisk, få og myke ringer', 2: 'Nivå 2: klassisk, alle årringene', 3: 'Nivå 3: botanisk, med sommerved, margstråler og porer', 4: 'Nivå 4: mikro, med fibrer og tett sommerved' }, default: '2', noRandom: true, help: 'Nivå 1 passer til tykk tusj, pensel og kutting. Nivå 3 passer til en tynn penn. Nivå 4 passer til den tynneste pennen og store ark, og gir svært mange streker.' },
     { key: 'interpretation', label: 'Uttrykk', type: 'select', options: ['natural', 'creative'], labels: { natural: 'Naturlig: bare linjene i veden', creative: 'Kreativt: fyll valgte deler med mønster' }, default: 'natural', noRandom: true, help: 'Med «Kreativt» fylles den delen du velger. Resten av valgene for fyllet står i «Fyll og skravering».' },
     { key: 'view', label: 'Utsnitt', type: 'select', options: ['whole', 'cover', 'corner'], labels: { whole: 'Hele stammen', cover: 'Fyll hele arket (barken havner utenfor)', corner: 'Margen i et hjørne av arket' }, default: 'whole', noRandom: true, showIf: endGrain },
-    { key: 'grainDir', label: 'Retning på fibrene', type: 'select', options: ['up', 'across'], labels: { up: 'Stående', across: 'Liggende' }, default: 'up', noRandom: true, showIf: isPlank },
+    { key: 'grainDir', label: 'Retning på fibrene', type: 'select', options: ['up', 'across'], labels: { up: 'Stående', across: 'Liggende' }, default: 'up', noRandom: true, showIf: lengthwise },
 
     { type: 'heading', label: 'Treets liv' },
     { key: 'age', label: 'Alder (antall årringer)', type: 'range', min: 5, max: 200, step: 1, default: PRESETS.pine.age },
     { key: 'climate', label: 'Gode og dårlige år (variasjon i bredden)', type: 'range', min: 0, max: 1, step: 0.01, default: PRESETS.pine.climate, help: 'Høy verdi gir noen svært smale og noen brede årringer, slik tørre og kalde somre gjør.' },
     { key: 'aging', label: 'Smalere ringer med alderen', type: 'range', min: 0, max: 1, step: 0.01, default: PRESETS.pine.aging },
 
-    { type: 'heading', label: 'Planken', showIf: isPlank },
+    { type: 'heading', label: 'Planken', showIf: lengthwise },
     { key: 'archLength', label: 'Lengde på buene', type: 'range', min: 0, max: 1, step: 0.01, default: PRESETS.pine.archLength, showIf: isPlank, help: 'Høy verdi gir få og lange buer, som i en rett stamme. Lav verdi gir mange korte.' },
     { key: 'pithDist', label: 'Avstand fra margen', type: 'range', min: 0, max: 1, step: 0.01, default: 0.25, showIf: isPlank, help: 'Nær margen blir buene spisse. Lenger ute blir de brede og runde.' },
     { key: 'sideways', label: 'Buene til siden', type: 'range', min: -1, max: 1, step: 0.01, default: 0, showIf: isPlank },
-    { key: 'crook', label: 'Kroket stamme', type: 'range', min: 0, max: 1, step: 0.01, default: PRESETS.pine.crook, showIf: isPlank, help: 'En kroket stamme gir øyer og buer som snur.' },
+    { key: 'crook', label: 'Kroket stamme', type: 'range', min: 0, max: 1, step: 0.01, default: PRESETS.pine.crook, showIf: lengthwise, help: 'En kroket stamme gir øyer og buer som snur.' },
     { key: 'knots', label: 'Kvister (antall)', type: 'range', min: 0, max: 20, step: 1, default: PRESETS.pine.knots, showIf: isPlank, help: 'Årringene bøyer seg rundt hver kvist.' },
     { key: 'knotMm', label: 'Størrelse på kvistene (mm)', type: 'range', min: 3, max: 50, step: 0.5, default: PRESETS.pine.knotMm, showIf: (p) => isPlank(p) && p.knots > 0 },
-    { key: 'plankEdge', label: 'Tegn kanten av planken', type: 'checkbox', default: true, showIf: isPlank },
+    { key: 'plankEdge', label: 'Tegn kanten av planken', type: 'checkbox', default: true, showIf: lengthwise },
+    { key: 'mirrors', label: 'Speil (antall)', type: 'range', min: 0, max: 250, step: 1, default: PRESETS.pine.mirrors, showIf: isQuarter, help: 'Speil er margstråler som ligger flatt i snittet. De er store i eik og små og mange i bøk.' },
+    { key: 'mirrorMm', label: 'Lengde på speilene (mm)', type: 'range', min: 2, max: 60, step: 0.5, default: PRESETS.pine.mirrorMm, showIf: (p) => isQuarter(p) && p.mirrors > 0 },
+    { key: 'flame', label: 'Flammeved (bølgete fibrer)', type: 'range', min: 0, max: 1, step: 0.01, default: PRESETS.pine.flame, showIf: lengthwise, help: 'Fibrene går i bølger, som i flammebjørk.' },
 
     { type: 'heading', label: 'Formen på stammen' },
     { key: 'eccentric', label: 'Skjev vekst (margen utenfor midten)', type: 'range', min: 0, max: 0.8, step: 0.01, default: PRESETS.pine.eccentric, showIf: endGrain, help: 'Trær i bratt terreng eller mye vind vokser mer på den ene siden.' },
@@ -73,11 +115,22 @@ export const meta = {
     { type: 'heading', label: 'Detaljer i veden' },
     { key: 'latewoodLines', label: 'Ekstra linjer i sommerveden', type: 'range', min: 0, max: 5, step: 1, default: PRESETS.pine.latewoodLines, showIf: detailed },
     { key: 'latewoodShare', label: 'Sommervedens andel av årringen', type: 'range', min: 0.1, max: 0.9, step: 0.01, default: PRESETS.pine.latewoodShare, showIf: (p) => detailed(p) && p.latewoodLines > 0, help: 'Lav verdi gir en brå overgang, som i furu. Høy verdi gir en jevn overgang, som i gran.' },
+    { key: 'latewoodWave', label: 'Bølger i sommerveden', type: 'range', min: 0, max: 1, step: 0.01, default: PRESETS.pine.latewoodWave, showIf: (p) => detailed(p) && endGrain(p) && p.latewoodLines > 0, help: 'Bølgete bånd, som i alm.' },
     { key: 'heartwood', label: 'Vis kjerneveden', type: 'checkbox', default: PRESETS.pine.heartwood, help: 'Kjerneveden er den eldste, innerste delen. Hos furu og eik er den tydelig mørkere. Den får sitt eget lag.' },
     { key: 'heartPct', label: 'Kjernevedens andel av årringene (%)', type: 'range', min: 10, max: 90, step: 1, default: PRESETS.pine.heartPct, showIf: (p) => p.heartwood || (creative(p) && ['heart', 'sap'].includes(p.fillArea)) },
     { key: 'rays', label: 'Margstråler (antall)', type: 'range', min: 0, max: 300, step: 1, default: PRESETS.pine.rays, showIf: detailed, help: 'Tynne linjer fra margen og utover. De er tydelige i eik. I en planke ses de som korte streker.' },
     { key: 'pores', label: 'Porer i vårveden', type: 'checkbox', default: PRESETS.pine.pores, showIf: detailed, help: 'Små streker langs innsiden av hver årring, som i eik. Gir mange penneløft.' },
     { key: 'poreSpacingMm', label: 'Avstand mellom porene (mm)', type: 'range', min: 1.5, max: 12, step: 0.1, default: 4, showIf: (p) => detailed(p) && p.pores },
+
+    { key: 'wideRays', label: 'Brede margstråler (antall)', type: 'range', min: 0, max: 40, step: 1, default: PRESETS.pine.wideRays, showIf: (p) => detailed(p) && endGrain(p), help: 'Mange smale stråler som ligger samlet og ser ut som én bred, som i or og hassel.' },
+    { key: 'darkFlecks', label: 'Mørke flekker (antall)', type: 'range', min: 0, max: 300, step: 1, default: PRESETS.pine.darkFlecks, showIf: (p) => p.detail !== '1', help: 'Margflekker, som er vanlige i bjørk og or. Masurbjørk har svært mange.' },
+    { key: 'burl', label: 'Masur (urolig ved)', type: 'range', min: 0, max: 1, step: 0.01, default: PRESETS.pine.burl },
+
+    { type: 'heading', label: 'Tørkesprekker' },
+    { key: 'cracks', label: 'Sprekker (antall)', type: 'range', min: 0, max: 12, step: 1, default: 0, noRandom: true, help: 'Årringene brytes ved sprekken.' },
+    { key: 'crackFrom', label: 'Sprekkene starter', type: 'select', options: ['bark', 'pith'], labels: { bark: 'Ytterst, ved barken', pith: 'Innerst, ved margen' }, default: 'bark', showIf: (p) => endGrain(p) && p.cracks > 0 },
+    { key: 'crackMm', label: 'Bredde på sprekkene (mm)', type: 'range', min: 0.5, max: 20, step: 0.1, default: 4, showIf: (p) => p.cracks > 0 },
+    { key: 'crackPct', label: 'Lengde på sprekkene (%)', type: 'range', min: 10, max: 100, step: 1, default: 60, showIf: (p) => p.cracks > 0 },
 
     { type: 'heading', label: 'Bark', showIf: endGrain },
     { key: 'bark', label: 'Bark', type: 'select', options: ['none', 'smooth', 'cracked', 'plates'], labels: { none: 'Ingen', smooth: 'Glatt', cracked: 'Oppsprukket', plates: 'Grove plater' }, default: PRESETS.pine.bark, showIf: endGrain },
@@ -93,6 +146,8 @@ export const meta = {
     { key: 'minGapMm', label: 'Minste avstand mellom linjene (mm)', type: 'range', min: 0.2, max: 3, step: 0.05, default: 0.5, noRandom: true, help: 'Der ringene ligger tettere enn dette, stopper noen av linjene, så blekket ikke flyter sammen. Omtrent bredden på pennestreken eller litt mer.' },
     { key: 'smoothDeg', label: 'Glatte ringer (°)', type: 'range', min: 0, max: 40, step: 1, default: 0, showIf: endGrain },
     { key: 'partLayers', label: 'Egne lag for kjerneved, margstråler, bark, kvister og fyll', type: 'checkbox', default: true, noRandom: true, help: 'Av: alt tegnes med samme penn, i ett lag.' },
+    { key: 'label', label: 'Etikett med latinsk navn og antall årringer', type: 'checkbox', default: false, noRandom: true, help: 'Skrives med én strek per bokstav nederst på arket, i et eget lag.' },
+    { key: 'labelMm', label: 'Høyde på etiketten (mm)', type: 'range', min: 2, max: 15, step: 0.5, default: 3.5, noRandom: true, showIf: { label: true } },
   ],
 };
 
@@ -129,40 +184,52 @@ function fillAreas(ctx, own, areas, to) {
     });
 }
 
+const WITH_CRACKS = { Bark: 'Bark og sprekker', Kvister: 'Kvister og sprekker' };
+
 /** Lagene, i rekkefølgen lysest penn sist; `edge` er barken eller kvistene. */
-function layersOf(p, own, { main, heart, fine, edge, edgeName, fills }) {
-  if (p.partLayers === false) return [{ layerIndex: 0, name: 'Årringer', polylines: [...main, ...heart, ...fine, ...edge, ...fills] }, ...own.guides];
+function layersOf(p, own, { edgeName, holes = [], tag = [], ...lines }) {
+  // Sprekker, speil og flekker: linjene stopper ved kanten, og omrisset tegnes etterpå
+  const shortest = Math.max(1, p.minGapMm * 3);
+  const main = cutAway(lines.main, holes, shortest), heart = cutAway(lines.heart, holes, shortest), fills = cutAway(lines.fills, holes);
+  const fine = [...cutAway(lines.fine, holes), ...outlines(holes, 'fine')], edge = [...cutAway(lines.edge, holes, shortest), ...outlines(holes, 'edge')];
+  if (p.partLayers === false) return [{ layerIndex: 0, name: 'Årringer', polylines: [...main, ...heart, ...fine, ...edge, ...fills, ...tag] }, ...own.guides];
   return [
     { layerIndex: 0, name: 'Årringer', polylines: main },
     { layerIndex: 1, name: 'Kjerneved', color: '#9c4a1a', polylines: heart },
     { layerIndex: 2, name: 'Margstråler og porer', color: '#1f6f8b', polylines: fine },
-    { layerIndex: 3, name: edgeName, color: '#5b4636', polylines: edge },
+    { layerIndex: 3, name: p.cracks > 0 ? WITH_CRACKS[edgeName] : edgeName, color: '#5b4636', polylines: edge },
     { layerIndex: 4, name: 'Fyll', color: '#c9822b', polylines: fills },
+    { layerIndex: 5, name: 'Etikett', color: '#111111', polylines: tag },
   ].filter((l) => l.polylines.length).concat(own.guides);
 }
 
 /** Planke: de samme årene som i endeveden, men sett på langs. */
-function drawPlank(ctx, level, age) {
+function drawPlank(ctx, level, age, tag) {
   const { params: p, rng } = ctx;
   let weather = 0;
   const widths = Array.from({ length: age }, (_, i) => ringWidth(p, (weather = weather * 0.45 + rng.gaussian(0, 1) * 0.89), i + 1, age));
   const heartAt = heartRing(p, age), step = ringStep(level, age);
-  const { region, knots, ...lines } = plank({ ...ctx, widths, level, heartAt, step });
+  const { region, knots, ...lines } = plank({ ...ctx, widths, level, heartAt, step, quarter: isQuarter(p) });
   const own = ownFiller(ctx), fills = [];
   if (creative(p)) {
     const spans = { heart: [[0, heartAt]], sap: [[heartAt, age]], all: [[0, age]] }[p.fillArea] ?? [];
     if (p.fillArea === 'bands') for (let i = age; i >= 1; i -= 3 * step) spans.push([Math.max(0, i - step), i]);
     fillAreas(ctx, own, spans.map(([lo, hi]) => region(lo, hi)).filter((rings) => rings.length), fills);
   }
-  return layersOf(p, own, { ...lines, edge: knots, edgeName: 'Kvister', fills });
+  return layersOf(p, own, { ...lines, edge: knots, edgeName: 'Kvister', fills, tag });
 }
 
-export function generate(ctx) {
-  const { boundsMm: b, params: p, rng, noise, progress } = ctx;
+export function generate(whole) {
+  const { params: p, rng, noise, progress } = whole;
   const level = Number(p.detail);
   const age = Math.max(2, Math.round(p.age));
 
-  if (isPlank(p)) return drawPlank(ctx, level, age);
+  // Etiketten får sin egen stripe nederst, så den aldri kolliderer med tegningen
+  const strip = p.label ? Math.min(whole.boundsMm.h * 0.3, p.labelMm * 2.2) : 0;
+  const b = { ...whole.boundsMm, h: whole.boundsMm.h - strip };
+  const ctx = { ...whole, boundsMm: b };
+  const tag = p.label ? woodLabel(`${LATIN[p.species] ?? ''} · ${age} ${RINGS[whole.uiLang] ?? RINGS.nb}`, whole.boundsMm, p.labelMm) : [];
+  if (lengthwise(p)) return drawPlank(ctx, level, age, tag);
 
   // Størrelsen anslås først, så antall punkter per ring passer til målet i mm
   const guess = p.view === 'whole' ? Math.min(b.w, b.h) / 2 : Math.hypot(b.w, b.h);
@@ -185,7 +252,7 @@ export function generate(ctx) {
   let weather = 0;
   const total = Array.from({ length: age }, (_, i) => Math.exp(-p.aging * 1.8 * ((i + 1) / age))).reduce((a, c) => a + c, 0);
   // Bølgene måles over veden, ikke i vinkel: like store ved margen som ved barken, og de dør ut etter noen år
-  const L1 = total * 0.42, L2 = total * 0.15;
+  const L1 = total * 0.42, L2 = total * 0.15, L3 = total * 0.11;
   const healing = Math.round(M * 0.018);
   for (let i = 1; i <= age; i++) {
     weather = weather * 0.45 + rng.gaussian(0, 1) * 0.89;
@@ -198,8 +265,8 @@ export function generate(ctx) {
     for (let j = 0; j < M; j++) {
       const heal = Math.max(-0.7, Math.min(0.9, (0.3 * (calm[j] - prev[j])) / width));
       const x = (prev[j] + width) * cos[j], y = (prev[j] + width) * sin[j];
-      const wave = noise.simplex2(o + 90 + x / L1, o + y / L1) * 0.75 + noise.simplex2(o + 170 + x / L2, o + y / L2) * 0.85;
-      next[j] = prev[j] + width * Math.max(0.12, 1 + (lobe[j] - 1) * k + p.waviness * 0.8 * wave + heal);
+      const wave = noise.simplex2(o + 90 + x / L1, o + y / L1) * 0.75 + noise.simplex2(o + 170 + x / L2, o + y / L2) * 0.85 + (p.burl > 0 ? noise.simplex2(o + 230 + x / L3, o + y / L3) * p.burl * 0.5 : 0);
+      next[j] = prev[j] + width * Math.max(0.12, 1 + (lobe[j] - 1) * k + (p.waviness * 0.8 + p.burl * 0.1) * wave + heal);
     }
     rings.push(next);
   }
@@ -293,8 +360,8 @@ export function generate(ctx) {
 
   // --- Nivå 3: sommerved, margstråler og porer ---
   if (level >= 3) {
-    if (p.latewoodLines > 0) {
-      const n = Math.round(p.latewoodLines);
+    const n = Math.round(p.latewoodLines) + (level >= 4 ? 2 : 0);
+    if (n > 0) {
       for (let i = 1; i <= age; i++) {
         const lo = rings[i - 1], hi = rings[i];
         const to = p.heartwood && i <= heartAt ? heart : main;
@@ -304,7 +371,8 @@ export function generate(ctx) {
           const f = 1 - p.latewoodShare * Math.pow(k / n, 1.25);
           const r = new Float64Array(M), show = new Uint8Array(M);
           for (let j = 0; j < M; j++) {
-            r[j] = lo[j] + (hi[j] - lo[j]) * f;
+            const wavy = p.latewoodWave > 0 ? p.latewoodWave * 0.18 * noise.simplex2(o + 400 + (hi[j] * cos[j]) / 9, i * 3.7 + (hi[j] * sin[j]) / 9) : 0;
+            r[j] = lo[j] + (hi[j] - lo[j]) * Math.min(1, f + wavy);
             show[j] = near[j] - r[j] >= gap && r[j] - lo[j] >= gap ? 1 : 0;
             if (show[j]) near[j] = r[j];
           }
@@ -349,6 +417,51 @@ export function generate(ctx) {
         }
       }
     }
+  }
+
+  // --- Nivå 4: fibrer i vårveden, korte streker på tvers av årringen ---
+  if (level >= 4) {
+    const fr = rng.fork(25), every = Math.max(2.2, gap * 4), share = 1 - p.latewoodShare;
+    for (let i = 2; i <= age; i++) {
+      const lo = rings[i - 1], hi = rings[i];
+      for (let s = fr.random() * every, j = 0; j < M; j++) {
+        s -= (TAU / M) * lo[j];
+        if (s > 0) continue;
+        s = every * fr.range(0.6, 1.4);
+        const r0 = lo[j] + gap * (p.pores ? 2.6 : 0.8), r1 = lo[j] + (hi[j] - lo[j]) * share - gap * 0.8;
+        if (r1 - r0 >= 0.8) fine.push([at(r0 + (r1 - r0) * fr.range(0, 0.3), j), at(r1 - (r1 - r0) * fr.range(0, 0.3), j)]);
+      }
+    }
+  }
+
+  // --- Sprekker, brede margstråler og mørke flekker: felt som årringene stopper ved ---
+  const holes = [];
+  /** Punktet i brøkdelen f av veien fra margen til barken. */
+  const spot = (f, j) => {
+    const q = ((Math.round(j) % M) + M) % M, i = Math.min(age - 1, Math.floor(f * age)), t = f * age - i;
+    return at(rings[i][q] + (rings[i + 1][q] - rings[i][q]) * t, q);
+  };
+  const strand = (f0, f1, j0, bend, n = 24) => Array.from({ length: n + 1 }, (_, k) => spot(f0 + ((f1 - f0) * k) / n, j0 + M * bend * noise.simplex2(o + 500 + j0, (k / n) * 2.2)));
+  const cr = rng.fork(26);
+  for (let k = 0; k < p.cracks; k++) {
+    const j0 = ((k + cr.range(-0.3, 0.3)) / p.cracks) * M, long = (p.crackPct / 100) * cr.range(0.7, 1), w = p.crackMm * cr.range(0.6, 1);
+    if (p.crackFrom === 'pith') holes.push(ribbon(strand(0.02, Math.max(0.1, long), j0, 0.006), (u) => w * Math.pow(1 - u, 0.8) * Math.min(1, 0.25 + u * 6)));
+    else holes.push(ribbon(strand(1 - long * 0.97, 1, j0, 0.004), (u) => w * Math.pow(u, 0.9), { open: 'end' }));
+  }
+  if (level >= 3) {
+    const wr = rng.fork(27), n = Math.round(p.wideRays);
+    const list = [];
+    for (let k = 0; k < n; k++) list.push(ribbon(strand(wr.range(0.12, 0.45), 0.99, ((k + wr.range(-0.3, 0.3)) / n) * M, 0.006), lens(wr.range(0.8, 1.5)), { to: 'fine' }));
+    holes.push(...list);
+  }
+  if (level >= 2 && p.darkFlecks > 0) {
+    const dr = rng.fork(28), list = [];
+    for (let k = 0; k < p.darkFlecks; k++) {
+      const f = Math.sqrt(dr.range(0.02, 0.95)), j0 = dr.range(0, M), long = dr.range(1.5, 4.5), n = 8;
+      const span = (long / Math.max(3, outer[Math.floor(j0)] * f) / TAU) * M, slant = p.burl * dr.range(-0.05, 0.05);
+      list.push(ribbon(Array.from({ length: n + 1 }, (_, q) => spot(Math.max(0.01, Math.min(0.99, f + slant * (q / n - 0.5))), j0 + span * (q / n - 0.5))), lens(dr.range(0.6, 1.3)), { to: 'fine' }));
+    }
+    holes.push(...apart([...holes, ...list]).filter((h) => list.includes(h)));
   }
 
   // --- Bark ---
@@ -404,5 +517,5 @@ export function generate(ctx) {
     fillAreas(ctx, own, areas, fills);
   }
 
-  return layersOf(p, own, { main, heart, fine, edge: bark, edgeName: 'Bark', fills });
+  return layersOf(p, own, { main, heart, fine, edge: bark, edgeName: 'Bark', fills, holes, tag });
 }
