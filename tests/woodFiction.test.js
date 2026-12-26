@@ -9,9 +9,10 @@ import { createNoise } from '../core/noise.js';
 import { length } from '../core/polyline.js';
 import { runPipeline } from '../core/pipeline.js';
 import { defaultGlobals } from '../core/settings.js';
-import { defaultParams, getGenerator } from '../generators/index.js';
+import { defaultParams } from '../generators/index.js';
+import * as woodPhoto from '../generators/woodPhoto.js';
 
-const gen = getGenerator('woodPhoto');
+const gen = woodPhoto; // fotodelen av «Treverk og årringer»
 const log = endgrainDemo('pine', 500);
 const board = plankDemo('cathedral', 420, 600);
 const draw = (image, params = {}, globals = {}) => runPipeline({ generator: gen, params: { ...defaultParams(gen), ...params }, globals: { ...defaultGlobals(), ...globals }, inputs: { image } });

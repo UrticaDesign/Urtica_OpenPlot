@@ -33,7 +33,7 @@ export const meta = {
     { name: 'Eget foto av et nett', params: { source: 'photo', dew: 'photo' } },
   ],
   params: [
-    { key: 'source', label: 'Nettet kommer fra', type: 'select', options: ['species', 'photo'], labels: { species: 'Regnes ut etter art', photo: 'Leses fra et foto' }, default: 'species' },
+    { key: 'source', label: 'Nettet kommer fra', type: 'select', options: ['species', 'photo'], labels: { species: 'Regnes ut etter art', photo: 'Leses fra et foto' }, default: 'species', noRandom: true },
     {
       key: 'species',
       label: 'Art',

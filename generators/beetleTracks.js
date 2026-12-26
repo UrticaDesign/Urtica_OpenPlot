@@ -39,7 +39,7 @@ export const meta = {
     { name: 'Eget foto av spor', params: { source: 'photo' } },
   ],
   params: [
-    { key: 'source', label: 'Sporene kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut', photo: 'Leses fra et foto' }, default: 'drawn' },
+    { key: 'source', label: 'Sporene kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut', photo: 'Leses fra et foto' }, default: 'drawn', noRandom: true },
     { key: 'species', label: 'Slags barkbille', type: 'select', options: [...BEETLE_KINDS, 'mixed'], labels: LABELS, default: 'spruce', onPick: { mixed: { count: { min: 6 } } }, showIf: isShaped, help: 'Hunnen gnager den tykke morgangen. Larvene gnager de tynne gangene ut fra den, og gangene blir bredere når larvene vokser. Antall og mål er anslag.' },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],

@@ -714,10 +714,10 @@ function forgetLastImage() {
   }
 }
 
-// «Årringer fra foto» trenger et bilde av treverk. Er det bare demobildet (ammonitten) som ligger inne, byttes det
+// Årringer lest fra foto trenger et bilde av treverk. Er det bare demobildet (ammonitten) som ligger inne, byttes det
 // til et testbilde programmet har regnet ut, og tilbake igjen når en annen algoritme velges.
 // Arket snus etter bildet bare når brukeren bytter algoritme, ikke når siden lastes på nytt (da finnes ikke noe resultat ennå).
-const PHOTO_READERS = ['woodPhoto', 'treeCrown', 'spiderWeb', 'leafVeins', 'seedHeads', 'bulbCut', 'cones', 'cracks', 'cobbles', 'stone', 'water', 'beetleTracks', 'lichen', 'shells']; // leser et foto av naturen, og viser hva som ble funnet
+const PHOTO_READERS = ['wood', 'treeCrown', 'spiderWeb', 'leafVeins', 'seedHeads', 'bulbCut', 'cones', 'cracks', 'cobbles', 'stone', 'water', 'beetleTracks', 'lichen', 'shells']; // leser et foto av naturen, og viser hva som ble funnet
 const WOOD_TESTS = [
   { cut: 'end', name: 'Testbilde av furu', make: () => endgrainDemo('pine') },
   { cut: 'end', name: 'Testbilde av bjørk', make: () => endgrainDemo('birch') },
@@ -759,7 +759,7 @@ const WOOD_TESTS = [
 ];
 /** Hva bildet skal vise i algoritmene med egne testbilder: endeved, planke, tre, edderkoppnett, blad, vinterstander, snitt, kongle, sprekker, brostein, stein, vann, barkbillespor, lav eller skjell. */
 const PHOTO_KINDS = { treeCrown: 'tree', spiderWeb: 'web', leafVeins: 'leaf', seedHeads: 'seeds', bulbCut: 'cut', cones: 'cone', cracks: 'cracks', cobbles: 'cobbles', stone: 'stone', water: 'water', beetleTracks: 'beetle', lichen: 'lichen', shells: 'shell' };
-const photoKind = (id, params) => (PHOTO_KINDS[id] ? PHOTO_KINDS[id] : params?.cut === 'plank' ? 'plank' : 'end');
+const photoKind = (id, params) => (PHOTO_KINDS[id] ? PHOTO_KINDS[id] : params?.photoCut === 'plank' ? 'plank' : 'end');
 let woodDemoAuto = false;
 async function matchDemoImage() {
   if (!currentImage) return;
@@ -7559,7 +7559,7 @@ function updateThreadBox() {
   box.append(ul, explainBox(note));
 }
 
-// ---------------------------------------------------------------- «Årringer fra foto»: marg, bark og før/etter
+// ---------------------------------------------------------------- årringer fra foto: marg, bark og før/etter
 let woodSplit = 0; // så stor del av tegningen som viser bildet i stedet (0–1), bare på skjermen
 let woodDrag = null; // { mm, i } mens et punkt dras (i = -1 for margen)
 const woodPhotoOn = () => PHOTO_READERS.includes(currentGenerator().meta.id) && needsImage(currentGenerator(), currentParams()) && !!result && !!currentImage;
@@ -7584,15 +7584,15 @@ function mmToImageFraction([x, y]) {
 }
 function setWoodPoints(key, list) {
   currentParams()[key] = formatPoints(list);
-  setKey(state.userSet, 'woodPhoto', key, true);
+  setKey(state.userSet, 'wood', key, true);
   recordNow();
   scheduleRecompute();
   updateWoodTools();
 }
 /** Punktene hører til ett bilde. */
 function clearWoodPoints() {
-  const params = state.paramsByGenerator.woodPhoto;
-  if (params) Object.assign(params, { pithPoint: '', barkPoints: '' });
+  const params = state.paramsByGenerator.wood;
+  if (params) Object.assign(params, { photoPithPoint: '', photoBarkPoints: '' });
 }
 /** Punktet som ligger under fingeren: -1 for margen, 0… for barken, null for ingen. */
 function woodPointAt(mm, tolMm) {
@@ -7606,21 +7606,21 @@ function woodPointAt(mm, tolMm) {
 function woodTap(mm, hit) {
   const at = mmToImageFraction(mm);
   if (tool === 'pith') {
-    if (at) setWoodPoints('pithPoint', [at]);
+    if (at) setWoodPoints('photoPithPoint', [at]);
     return;
   }
-  const list = parsePoints(currentParams().barkPoints);
+  const list = parsePoints(currentParams().photoBarkPoints);
   if (hit != null) list.splice(hit, 1); // trykk på et punkt tar det bort
   else if (at) list.push(at);
-  setWoodPoints('barkPoints', list);
+  setWoodPoints('photoBarkPoints', list);
 }
 function woodMove(mm, i) {
   const at = mmToImageFraction(mm);
   if (!at) return;
-  if (i < 0) return setWoodPoints('pithPoint', [at]);
-  const list = parsePoints(currentParams().barkPoints);
+  if (i < 0) return setWoodPoints('photoPithPoint', [at]);
+  const list = parsePoints(currentParams().photoBarkPoints);
   list[i] = at;
-  setWoodPoints('barkPoints', list);
+  setWoodPoints('photoBarkPoints', list);
 }
 
 /** Bildet foran tegningen (før/etter), og punktene mens de settes. */
@@ -7672,7 +7672,7 @@ function drawWoodPhoto(ctx, s) {
 function updateWoodTools() {
   const params = currentParams();
   const reset = document.getElementById('btn-wood-reset');
-  if (reset) reset.disabled = !params.pithPoint && !params.barkPoints;
+  if (reset) reset.disabled = !params.photoPithPoint && !params.photoBarkPoints;
   const info = document.getElementById('wood-info');
   if (!info) return;
   info.textContent = tool === 'pith'
@@ -7828,7 +7828,7 @@ function updateStageToolsVisibility() {
   if (thr) updateThreadTools();
   const wood = woodPhotoOn();
   el.classList.toggle('has-wood', wood);
-  const plank = currentParams().cut === 'plank' || !!PHOTO_KINDS[currentGenerator().meta.id];
+  const plank = currentParams().photoCut === 'plank' || !!PHOTO_KINDS[currentGenerator().meta.id];
   el.classList.toggle('has-plank', wood && plank);
   if ((!wood || plank) && (tool === 'pith' || tool === 'bark')) setTool('view');
   if (wood) updateWoodTools();

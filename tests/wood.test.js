@@ -210,3 +210,18 @@ test('nivå 4 gir flere streker enn nivå 3, og etiketten har sin egen stripe', 
     assert.ok(low < top, `${cut}: ${low} ${top}`);
   }
 });
+
+test('fantasien flytter linjene uten at de krysser arkkanten, og fotoet velges inne i verktøyet', () => {
+  const at = (more) => runPipeline({ generator: gen, params: { ...defaultParams(gen), ...more }, globals: defaultGlobals(), inputs: {} });
+  const seen = [{}, { fantasy: 80 }, { fantasy: 80, fantasyVariation: 2 }, { fantasy: 80, fantasyForm: 'swirl' }].map((m) => JSON.stringify(at(m).layers.map((l) => l.polylines)));
+  assert.equal(new Set(seen).size, 4);
+  for (const cut of ['end', 'plank']) {
+    const r = at({ fantasy: 100, cut });
+    const b = r.paper.boundsMm;
+    for (const [x, y] of r.layers.flatMap((l) => l.polylines).flat()) assert.ok(x > b.x - 0.5 && y > b.y - 0.5 && x < b.x + b.w + 0.5 && y < b.y + b.h + 0.5);
+  }
+  assert.ok(gen.meta.usesImage({ source: 'photo' }) && !gen.meta.usesImage({}));
+  // Feltene for foto og tegning blandes ikke
+  const keys = gen.meta.params.filter((d) => d.key).map((d) => d.key);
+  assert.equal(new Set(keys).size, keys.length);
+});

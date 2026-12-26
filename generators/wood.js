@@ -10,7 +10,12 @@
 // har ikke; gran har jevn overgang til sommerved; eik er ringporet med brede margstråler; bjørk er
 // spredtporet med lite synlige årringer; einer vokser ofte skjevt og svært sakte.
 
-import { simplify, length } from '../core/polyline.js';
+import * as woodPhoto from './woodPhoto.js';
+import { onlyWhen, photoPart } from '../core/photoPart.js';
+import { createNoise } from '../core/noise.js';
+import { createRng } from '../core/prng.js';
+import { dream, ease } from '../core/woodFiction.js';
+import { simplify, length, resample } from '../core/polyline.js';
 import { fillRings, FILL_PATTERNS, FILL_LABELS } from '../core/fillEngine.js';
 import { ownFiller } from '../core/ownFill.js';
 import { plank } from '../core/plank.js';
@@ -76,11 +81,18 @@ const isPlank = (p) => p.cut === 'plank';
 const isQuarter = (p) => p.cut === 'quarter';
 const creative = (p) => p.interpretation === 'creative';
 
+const fromPhoto = (p) => p.source === 'photo';
+const PHOTO = photoPart(woodPhoto.meta, 'photo', fromPhoto);
+
 export const meta = {
   id: 'wood',
   name: 'Treverk og årringer',
   category: 'Naturmønstre',
   presets: PRESETS,
+  usesImage: fromPhoto,
+  seedless: fromPhoto,
+  wholeSheet: (p) => fromPhoto(p) && woodPhoto.meta.wholeSheet(PHOTO.back(p)),
+  readsRawImage: true,
   // «Kom i gang»-knappene (core/starts.js)
   starts: [
     { name: 'Furustokk', params: {} },
@@ -88,14 +100,23 @@ export const meta = {
     { name: 'Furuplanke', params: { cut: 'plank' } },
     { name: 'Masurbjørk', params: { species: 'curlyBirch' } },
     { name: 'Årringer med mønster', params: { detail: '1', interpretation: 'creative', fillArea: 'bands', woodFill: 'cross', woodFillSpacingMm: 1.6 } },
+    { name: 'Eget foto av endeved', params: { source: 'photo' } },
+    { name: 'Eget foto av en planke', params: { source: 'photo', photoCut: 'plank' } },
   ],
   params: [
+    { key: 'source', label: 'Årringene kommer fra', type: 'select', options: ['species', 'photo'], labels: { species: 'Regnes ut etter treslag', photo: 'Leses fra et foto' }, default: 'species', noRandom: true },
+    ...[
     { key: 'species', label: 'Treslag', type: 'select', options: Object.keys(PRESETS), labels: PRESET_LABELS, default: 'pine', preset: true },
     { key: 'cut', label: 'Snitt', type: 'select', options: ['end', 'plank', 'quarter'], labels: { end: 'Endeved (tvers over stammen)', plank: 'Planke (langs stammen, med katedralmønster)', quarter: 'Stående årringer (skåret gjennom margen)' }, default: 'end', noRandom: true, help: 'En vanlig planke er skåret et stykke fra margen. Da blir årringene til buer. Skåret gjennom margen blir de nesten rette linjer.' },
     { key: 'detail', label: 'Detaljgrad', type: 'select', options: ['1', '2', '3', '4'], labels: { 1: 'Nivå 1: grafisk, få og myke ringer', 2: 'Nivå 2: klassisk, alle årringene', 3: 'Nivå 3: botanisk, med sommerved, margstråler og porer', 4: 'Nivå 4: mikro, med fibrer og tett sommerved' }, default: '2', noRandom: true, help: 'Nivå 1 passer til tykk tusj, pensel og kutting. Nivå 3 passer til en tynn penn. Nivå 4 passer til den tynneste pennen og store ark, og gir svært mange streker.' },
     { key: 'interpretation', label: 'Uttrykk', type: 'select', options: ['natural', 'creative'], labels: { natural: 'Naturlig: bare linjene i veden', creative: 'Kreativt: fyll valgte deler med mønster' }, default: 'natural', noRandom: true, help: 'Med «Kreativt» fylles den delen du velger. Resten av valgene for fyllet står i «Fyll og skravering».' },
     { key: 'view', label: 'Utsnitt', type: 'select', options: ['whole', 'cover', 'corner'], labels: { whole: 'Hele stammen', cover: 'Fyll hele arket (barken havner utenfor)', corner: 'Margen i et hjørne av arket' }, default: 'whole', noRandom: true, showIf: endGrain },
     { key: 'grainDir', label: 'Retning på fibrene', type: 'select', options: ['up', 'across'], labels: { up: 'Stående', across: 'Liggende' }, default: 'up', noRandom: true, showIf: lengthwise },
+
+    { type: 'heading', label: 'Fra virkelighet til fantasi' },
+    { key: 'fantasy', label: 'Fra virkelighet til fantasi (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, noRandom: true, help: '0 gir ekte ved. Høyere verdi flytter linjene mer. De krysser aldri hverandre.' },
+    { key: 'fantasyForm', label: 'Fantasien viser seg som', type: 'select', options: ['dream', 'swirl'], labels: { dream: 'Bølger, som i en drøm', swirl: 'En virvel midt på arket' }, default: 'dream', noRandom: true, showIf: (p) => p.fantasy > 0 },
+    { key: 'fantasyVariation', label: 'Variant av fantasien', type: 'range', min: 1, max: 99, step: 1, default: 1, noRandom: true, showIf: (p) => p.fantasy > 0 },
 
     { type: 'heading', label: 'Treets liv' },
     { key: 'age', label: 'Alder (antall årringer)', type: 'range', min: 5, max: 200, step: 1, default: PRESETS.pine.age },
@@ -156,6 +177,8 @@ export const meta = {
     { key: 'partLayers', label: 'Egne lag for kjerneved, margstråler, bark, kvister og fyll', type: 'checkbox', default: true, noRandom: true, help: 'Av: alt tegnes med samme penn, i ett lag.' },
     { key: 'label', label: 'Etikett med latinsk navn og antall årringer', type: 'checkbox', default: false, noRandom: true, help: 'Skrives med én strek per bokstav nederst på arket, i et eget lag.' },
     { key: 'labelMm', label: 'Høyde på etiketten (mm)', type: 'range', min: 2, max: 15, step: 0.5, default: 3.5, noRandom: true, showIf: { label: true } },
+    ].map((d) => onlyWhen(d, (p) => !fromPhoto(p))),
+    ...PHOTO.params,
   ],
 };
 
@@ -195,24 +218,23 @@ function fillAreas(ctx, own, areas, to) {
 const WITH_CRACKS = { Bark: 'Bark og sprekker', Kvister: 'Kvister og sprekker' };
 
 /** Lagene, i rekkefølgen lysest penn sist; `edge` er barken eller kvistene. */
-function layersOf(p, own, { edgeName, holes = [], tag = [], ...lines }) {
+function layersOf(p, own, { edgeName, holes = [], ...lines }) {
   // Sprekker, speil og flekker: linjene stopper ved kanten, og omrisset tegnes etterpå
   const shortest = Math.max(1, p.minGapMm * 3);
   const main = cutAway(lines.main, holes, shortest), heart = cutAway(lines.heart, holes, shortest), fills = cutAway(lines.fills, holes);
   const fine = [...cutAway(lines.fine, holes), ...outlines(holes, 'fine')], edge = [...cutAway(lines.edge, holes, shortest), ...outlines(holes, 'edge')];
-  if (p.partLayers === false) return [{ layerIndex: 0, name: 'Årringer', polylines: [...main, ...heart, ...fine, ...edge, ...fills, ...tag] }, ...own.guides];
+  if (p.partLayers === false) return [{ layerIndex: 0, name: 'Årringer', polylines: [...main, ...heart, ...fine, ...edge, ...fills] }, ...own.guides];
   return [
     { layerIndex: 0, name: 'Årringer', polylines: main },
     { layerIndex: 1, name: 'Kjerneved', color: '#9c4a1a', polylines: heart },
     { layerIndex: 2, name: 'Margstråler og porer', color: '#1f6f8b', polylines: fine },
     { layerIndex: 3, name: p.cracks > 0 ? WITH_CRACKS[edgeName] : edgeName, color: '#5b4636', polylines: edge },
     { layerIndex: 4, name: 'Fyll', color: '#c9822b', polylines: fills },
-    { layerIndex: 5, name: 'Etikett', color: '#111111', polylines: tag },
   ].filter((l) => l.polylines.length).concat(own.guides);
 }
 
 /** Planke: de samme årene som i endeveden, men sett på langs. */
-function drawPlank(ctx, level, age, tag) {
+function drawPlank(ctx, level, age) {
   const { params: p, rng } = ctx;
   let weather = 0;
   const widths = Array.from({ length: age }, (_, i) => ringWidth(p, (weather = weather * 0.45 + rng.gaussian(0, 1) * 0.89), i + 1, age));
@@ -224,11 +246,12 @@ function drawPlank(ctx, level, age, tag) {
     if (p.fillArea === 'bands') for (let i = age; i >= 1; i -= 3 * step) spans.push([Math.max(0, i - step), i]);
     fillAreas(ctx, own, spans.map(([lo, hi]) => region(lo, hi)).filter((rings) => rings.length), fills);
   }
-  return layersOf(p, own, { ...lines, edge: knots, edgeName: 'Kvister', fills, tag });
+  return layersOf(p, own, { ...lines, edge: knots, edgeName: 'Kvister', fills });
 }
 
 export function generate(whole) {
-  const { params: p, rng, noise, progress } = whole;
+  if (fromPhoto(whole.params)) return woodPhoto.generate({ ...whole, params: PHOTO.back(whole.params) });
+  const { params: p } = whole;
   const level = Number(p.detail);
   const age = Math.max(2, Math.round(p.age));
 
@@ -237,7 +260,42 @@ export function generate(whole) {
   const b = { ...whole.boundsMm, h: whole.boundsMm.h - strip };
   const ctx = { ...whole, boundsMm: b };
   const tag = p.label ? woodLabel(`${LATIN[p.species] ?? ''} · ${age} ${RINGS[whole.uiLang] ?? RINGS.nb}`, whole.boundsMm, p.labelMm) : [];
-  if (lengthwise(p)) return drawPlank(ctx, level, age, tag);
+  const layers = lengthwise(p) ? drawPlank(ctx, level, age) : drawEnd(ctx, level, age);
+  if (p.fantasy > 0) dreamed(layers, p, b);
+  return tag.length ? withLabel(layers, tag, p) : layers;
+}
+
+/** Etiketten i sitt eget lag, foran hjelpelinjene for fyllet. */
+function withLabel(layers, tag, p) {
+  if (p.partLayers === false) {
+    layers[0].polylines.push(...tag);
+    return layers;
+  }
+  const at = layers.findIndex((l) => l.guide);
+  layers.splice(at < 0 ? layers.length : at, 0, { layerIndex: 5, name: 'Etikett', color: '#111111', polylines: tag });
+  return layers;
+}
+
+/** Fantasien: veden flytter seg som i en drøm eller en virvel. Linjer som ikke krysset før, krysser ikke etterpå. */
+function dreamed(layers, p, b) {
+  const seed = Math.round(p.fantasyVariation);
+  const f = p.fantasy / 100;
+  const [cx, cy, R] = [b.x + b.w / 2, b.y + b.h / 2, Math.min(b.w, b.h) / 2];
+  const wave = dream(f, { rng: createRng(seed), noise: createNoise(seed) });
+  // Ved kanten av arket ligger veden stille, så ingenting havner utenfor
+  const calm = (x, y) => ease(Math.min(x - b.x, y - b.y, b.x + b.w - x, b.y + b.h - y) / (R * 0.45));
+  const swirl = (x, y) => {
+    const [dx, dy] = [x - cx, y - cy];
+    const a = (seed % 2 ? 1 : -1) * f * 4.5 * ease(1 - Math.hypot(dx, dy) / R);
+    return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)];
+  };
+  const move = p.fantasyForm === 'swirl' ? ([x, y]) => swirl(x, y) : ([x, y]) => wave(x, y, calm(x, y));
+  for (const l of layers) l.polylines = l.polylines.map((pl) => simplify(resample(pl, 0.7).map(move), 0.02));
+}
+
+/** Endeved: årringene rundt margen. */
+function drawEnd(ctx, level, age) {
+  const { params: p, rng, noise, progress, boundsMm: b } = ctx;
 
   // Størrelsen anslås først, så antall punkter per ring passer til målet i mm
   const guess = p.view === 'whole' ? Math.min(b.w, b.h) / 2 : Math.hypot(b.w, b.h);
@@ -525,5 +583,5 @@ export function generate(whole) {
     fillAreas(ctx, own, areas, fills);
   }
 
-  return layersOf(p, own, { main, heart, fine, edge: bark, edgeName: 'Bark', fills, holes, tag });
+  return layersOf(p, own, { main, heart, fine, edge: bark, edgeName: 'Bark', fills, holes });
 }

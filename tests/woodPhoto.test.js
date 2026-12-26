@@ -6,11 +6,12 @@ import { findOuter, findPith, outerThrough, traceRings, woodMask } from '../core
 import { toChannel, toLuminance } from '../core/imageFilters.js';
 import { runPipeline } from '../core/pipeline.js';
 import { defaultGlobals } from '../core/settings.js';
-import { defaultParams, getGenerator } from '../generators/index.js';
+import { defaultParams } from '../generators/index.js';
+import * as woodPhoto from '../generators/woodPhoto.js';
 import { formatPoints, parsePoints } from '../generators/woodPhoto.js';
 
 const TAU = Math.PI * 2;
-const gen = getGenerator('woodPhoto');
+const gen = woodPhoto; // fotodelen av «Treverk og årringer»
 const demos = Object.fromEntries(Object.keys(ENDGRAIN_DEMOS).map((k) => [k, endgrainDemo(k, 600)]));
 const draw = (kind, params = {}, globals = {}) =>
   runPipeline({ generator: gen, params: { ...defaultParams(gen), ...params }, globals: { ...defaultGlobals(), ...globals }, inputs: { image: demos[kind] } });

@@ -28,7 +28,7 @@ export const meta = {
     { name: 'Eget foto av lav', params: { source: 'photo' } },
   ],
   params: [
-    { key: 'source', label: 'Laven kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut', photo: 'Leses fra et foto' }, default: 'drawn' },
+    { key: 'source', label: 'Laven kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut', photo: 'Leses fra et foto' }, default: 'drawn', noRandom: true },
     { key: 'kind', label: 'Slags lav', type: 'select', options: ['map', 'rings', 'leafy', 'mixed'], labels: { map: 'Kartlav: små ruter med svart kant rundt', rings: 'Ringlav: fliker i ringer', leafy: 'Bladlav: runde fliker med skåler i midten', mixed: 'Alle tre på samme stein' }, default: 'map', showIf: isShaped, help: 'Når flekker med kartlav møtes, ligner de et kart med svarte grenser. Størrelser og antall er anslag.' },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],

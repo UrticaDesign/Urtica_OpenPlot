@@ -13,7 +13,7 @@ import { defaultParams, getGenerator } from '../generators/index.js';
 const gen = getGenerator('treeCrown');
 const [W, H] = [480, 600];
 const demos = Object.fromEntries(['winter', 'summer', 'hazy'].map((k) => [k, treeDemo(k, W, H)]));
-const draw = (image, params = {}, globals = {}) => runPipeline({ generator: gen, params: { ...defaultParams(gen), ...params }, globals: { ...defaultGlobals(), ...globals }, inputs: { image } });
+const draw = (image, params = {}, globals = {}) => runPipeline({ generator: gen, params: { ...defaultParams(gen), source: 'photo', ...params }, globals: { ...defaultGlobals(), ...globals }, inputs: { image } });
 const lines = (r, i) => r.layers.find((l) => l.layerIndex === i)?.polylines ?? [];
 const total = (list) => list.reduce((s, pl) => s + length(pl), 0);
 const channels = (d) => ({ b: toChannel(d.data, W, H, 2), grey: toLuminance(d.data, W, H) });
@@ -119,4 +119,34 @@ test('fyllet lar lysåpningene stå tomme', () => {
   assert.ok(mid.length > 50);
   assert.ok(mid.filter(inside).length / mid.length > 0.98);
   assert.ok(lines(draw(demos.winter, { treeFill: 'parallel' }), 2).length > 10);
+});
+
+test('trær etter art: formen følger arten, og alt holder seg på arket', async () => {
+  const { growTree, TREE_FANTASIES, TREE_KINDS } = await import('../core/treeGrow.js');
+  const { createRng } = await import('../core/prng.js');
+  const grow = (kind, o = {}) => growTree(kind, { rng: createRng(5), ...o });
+  const box = (t) => {
+    const q = t.branches.flatMap((b) => b.pts);
+    const [xs, ys] = [q.map((v) => v[0]), q.map((v) => v[1])];
+    return { wide: Math.max(...xs) - Math.min(...xs), high: Math.max(...ys), low: Math.min(...ys) };
+  };
+  const size = Object.fromEntries(TREE_KINDS.map((k) => [k, box(grow(k))]));
+  for (const k of TREE_KINDS) assert.ok(size[k].high > 0.7 && size[k].high < 1.3 && size[k].low > -0.01, `${k}: ${JSON.stringify(size[k])}`);
+  assert.ok(size.poplar.wide < size.birch.wide && size.birch.wide < size.oak.wide);
+  // Kvistene henger på hengebjørk og sørgepil, og peker opp på ask
+  const falls = (k) => {
+    const list = grow(k).branches.filter((b) => b.order === 3);
+    return list.filter((b) => b.pts.at(-1)[1] < b.pts[0][1]).length / list.length;
+  };
+  assert.ok(falls('birch') > 0.6 && falls('weepingWillow') > 0.8 && falls('ash') < 0.35, [falls('birch'), falls('weepingWillow'), falls('ash')].join(' '));
+  // Greinene blir tynnere utover, og stammen er tykkest
+  for (const b of grow('oak').branches) assert.ok(b.r.at(-1) <= b.r[0] * 1.001);
+  const forms = [{}, ...TREE_FANTASIES.map((fantasyForm) => ({ fantasy: 1, fantasyForm })), { age: 0 }, { uneven: 1 }, { broken: 0.8 }, { wind: 1 }].map((o) => JSON.stringify(grow('beech', o).branches[7].pts));
+  assert.equal(new Set(forms).size, forms.length);
+  for (const more of [{ species: 'mixed', count: 9 }, { species: 'spruce', count: 5, style: 'silhouette' }, { addOn: 'roots', style: 'silhouette' }, { addOn: 'leaves', wind: -1 }, { fantasy: 100, addOn: 'grow' }]) {
+    const r = runPipeline({ generator: gen, params: { ...defaultParams(gen), detail: '2', ...more }, globals: { ...defaultGlobals(), clipToMargin: false }, inputs: {} });
+    const b = r.paper.boundsMm;
+    assert.ok(r.layers.length);
+    for (const [x, y] of r.layers.flatMap((l) => l.polylines).flat()) assert.ok(x > b.x - 0.6 && y > b.y - 0.6 && x < b.x + b.w + 0.6 && y < b.y + b.h + 0.6, `${JSON.stringify(more)} ${x} ${y}`);
+  }
 });

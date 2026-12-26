@@ -1,7 +1,7 @@
 // Laget av tools/build-sw.mjs. Ikke rediger for hånd.
 // Tjenestearbeider for Urtica OpenPlot som installert nett-app: lagrer programfilene i nettleseren,
 // så appen starter og virker uten nett. Ingenting sendes noe sted; filene hentes bare fra der appen ligger.
-const VERSION = '390f3b8ec34a';
+const VERSION = 'f20f9a2c056e';
 const CACHE = 'urtica-openplot-' + VERSION;
 const RUNTIME = 'urtica-openplot-data';
 // Veiledningen (PDF) ligger i et eget lager og hentes bare på nytt når den er endret
@@ -103,6 +103,7 @@ const FILES = ["./",
   "core/photoCells.js",
   "core/photoDialog.js",
   "core/photoLines.js",
+  "core/photoPart.js",
   "core/photoPlace.js",
   "core/photoSurface.js",
   "core/pipeline.js",
@@ -154,6 +155,7 @@ const FILES = ["./",
   "core/toneShading.js",
   "core/treeDemo.js",
   "core/treeFiction.js",
+  "core/treeGrow.js",
   "core/treePhoto.js",
   "core/tsp.js",
   "core/tube.js",

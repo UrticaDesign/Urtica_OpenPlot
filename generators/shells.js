@@ -31,7 +31,7 @@ export const meta = {
     { name: 'Eget foto av et skjell', params: { source: 'photo' } },
   ],
   params: [
-    { key: 'source', label: 'Skjellene kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut', photo: 'Leses fra et foto' }, default: 'drawn' },
+    { key: 'source', label: 'Skjellene kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut', photo: 'Leses fra et foto' }, default: 'drawn', noRandom: true },
     { key: 'species', label: 'Slags skjell', type: 'select', options: [...SHELL_KINDS, 'mixed'], labels: LABELS, default: 'scallop', onPick: { mixed: { count: { min: 9 } } }, showIf: isShaped, help: 'Skjellet vokser langs kanten, så hver vekstlinje viser hvor stort det en gang var. Formene er anslag, ikke målinger.' },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],

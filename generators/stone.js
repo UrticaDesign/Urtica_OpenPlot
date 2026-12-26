@@ -42,7 +42,7 @@ export const meta = {
     { name: 'Eget foto av stein', params: { source: 'photo' } },
   ],
   params: [
-    { key: 'source', label: 'Mønsteret kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut', photo: 'Leses fra et foto' }, default: 'drawn' },
+    { key: 'source', label: 'Mønsteret kommer fra', type: 'select', options: ['drawn', 'photo'], labels: { drawn: 'Regnes ut', photo: 'Leses fra et foto' }, default: 'drawn', noRandom: true },
     { key: 'kind', label: 'Slags stein', type: 'select', options: ['gneiss', 'quartz', 'slab', 'marble', 'granite', 'pebbles'], labels: { gneiss: 'Gneis med bånd', quartz: 'Mørk stein med kvartsårer', slab: 'Svaberg med lag og sprekker', marble: 'Marmor med årer', granite: 'Granitt med korn', pebbles: 'Rullestein' }, default: 'gneiss', showIf: shaped, help: 'Størrelser og antall er anslag, ikke målinger.' },
     {
       key: 'detail', label: 'Detaljnivå', type: 'select', options: ['1', '2', '3', '4'],

@@ -6,9 +6,10 @@ import { flowLines, readGrain, traceRidges } from '../core/woodGrain.js';
 import { toLuminance } from '../core/imageFilters.js';
 import { runPipeline } from '../core/pipeline.js';
 import { defaultGlobals } from '../core/settings.js';
-import { defaultParams, getGenerator } from '../generators/index.js';
+import { defaultParams } from '../generators/index.js';
+import * as woodPhoto from '../generators/woodPhoto.js';
 
-const gen = getGenerator('woodPhoto');
+const gen = woodPhoto; // fotodelen av «Treverk og årringer»
 const demos = Object.fromEntries(Object.keys(PLANK_DEMOS).map((k) => [k, plankDemo(k, 490, 700)]));
 const draw = (kind, params = {}, globals = {}) =>
   runPipeline({ generator: gen, params: { ...defaultParams(gen), cut: 'plank', ...params }, globals: { ...defaultGlobals(), ...globals }, inputs: { image: demos[kind] } });

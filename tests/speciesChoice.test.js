@@ -6,7 +6,7 @@ import { createRng } from '../core/prng.js';
 import { createNoise } from '../core/noise.js';
 
 const paper = createPaper({ format: 'A4', orientation: 'portrait', marginMm: 15 });
-for (const id of ['spiderWeb', 'leafVeins', 'seedHeads', 'bulbCut', 'cones', 'beetleTracks', 'lichen', 'shells'])
+for (const id of ['spiderWeb', 'leafVeins', 'seedHeads', 'bulbCut', 'cones', 'beetleTracks', 'lichen', 'shells', 'treeCrown'])
   test(`${id}: hvert valg gir sin egen tegning`, async () => {
     const gen = await import(`../generators/${id}.js`);
     const def = gen.meta.params.find((d) => d.options?.includes('mixed'));
