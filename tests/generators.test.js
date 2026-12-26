@@ -37,7 +37,7 @@ for (const gen of GENERATORS.filter((g) => !(typeof g.meta.usesImage === 'functi
       for (const opt of def.options) {
         const params = { ...defaultParams(gen), [def.key]: opt };
         const r = runPipeline({ generator: gen, params, globals });
-        assert.ok(r.layers.every((l) => l.layerIndex >= 0 && l.layerIndex < 6), `${def.key}=${opt}`);
+        assert.ok(r.layers.every((l) => l.layerIndex >= 0 && l.layerIndex < (gen.meta.maxLayers ?? 6)), `${def.key}=${opt}`);
       }
     }
   });
