@@ -36,6 +36,8 @@ Pinch with two fingers or use the mouse wheel to zoom. [[Hele arket]] shows the 
 
 At the top of the panel you choose [[🌱 Enkel]] or [[🛠 Alle innstillinger]]. Simple shows the most important settings for each algorithm, and [[Plassering på arket]] with rotation, size and position. The drawing is the same, and nothing is lost when you switch.
 
+The algorithms in “Nature and culture” also have [[Kom i gang]] at the top: Press a starting point, and all the fields are set for you. Then change what you like. [[🛠 Alle innstillinger]] has the same fields as [[🌱 Enkel]], and all the others.
+
 At the bottom of each section you see how many settings are hidden. Click there to show them without switching view. If you cannot find a setting mentioned in this guide, click there, search for it or switch to [[🛠 Alle innstillinger]]. The dice leaves hidden settings alone, but a new style can have its own values for them.
 
 The explanations are closed from the start. Press the “?” next to the name of a setting to read its explanation, and press again to close it. The ❔ button at the top opens or closes them all at once. If you are looking for something specific, type it in the [[Søk i innstillingene]] field. The search also finds settings that are hidden.
@@ -44,13 +46,32 @@ The explanations are closed from the start. Press the “?” next to the name o
 
 ### Find the right algorithm {#finn}
 
-Press [[Velg hva du vil tegne]] and choose an area: [[Spiraler, kurver og 3D]], [[Geometriske mønstre]], [[Organiske mønstre]], [[Foto til tegning]], [[Kart og landskap]], [[Pensel og maling]] or [[Tekst, kalender og lyd]]. The algorithms in the area are shown with a picture of each. The buttons at the top show just one group at a time. The search finds algorithms by name or by what they do. Your favourites and the ones you used recently are below the areas. The button [[🏠 Hovedside]] above the drawing always takes you back to the overview. [All the algorithms](#alle) are shown together, with example pictures.
+Press [[Velg hva du vil tegne]] and choose an area: [[Spiraler, kurver og 3D]], [[Geometriske mønstre]], [[Organiske mønstre]], [[Natur og kultur]], [[Foto til tegning]], [[Kart og landskap]], [[Pensel og maling]] or [[Tekst, kalender og lyd]]. The algorithms in the area are shown with a picture of each. The buttons at the top show just one group at a time. The search finds algorithms by name or by what they do. Your favourites and the ones you used recently are below the areas. The button [[🏠 Hovedside]] above the drawing always takes you back to the overview. [All the algorithms](#alle) are shown together, with example pictures.
 
 | You want | Try |
 |---|---|
 | A calm, mathematical figure | [[gen:mathCurves]], [[gen:harmonograph]], [[gen:spirograph]] |
 | A pattern that fills the sheet | [[gen:truchet]], [[gen:celticKnot]], [[gen:voronoi]] |
 | Something organic | [[gen:flowField]], [[gen:differentialGrowth]], [[gen:phyllotaxis]] |
+| Growth rings in a tree trunk or a board | [[gen:wood]] |
+| The rings of a log or board you have photographed | [[gen:wood]] |
+| A tree by species, or a tree photographed against the sky | [[gen:treeCrown]] |
+| A spider web, with or without dew | [[gen:spiderWeb]] |
+| A leaf with all its veins | [[gen:leafVeins]] |
+| Dry plants, umbels and seed capsules | [[gen:seedHeads]] |
+| Slices of onion and red cabbage | [[gen:bulbCut]] |
+| Cones with spirals | [[gen:cones]] |
+| Cracks in clay, ice and frost | [[gen:cracks]] |
+| Cobblestones in arches and fans | [[gen:cobbles]] |
+| Stone: gneiss, marble and granite | [[gen:stone]] |
+| Rings, waves and reflections in water | [[gen:water]] |
+| Galleries left by bark beetles | [[gen:beetleTracks]] |
+| Lichen on stone | [[gen:lichen]] |
+| Shells, snails and nautilus | [[gen:shells]] |
+| Ink on water in rings, as in suminagashi | [[gen:suminagashi]] |
+| Feathers from birds and feathered dinosaurs | [[gen:feathers]] |
+| Skeletons, skulls and fossils | [[gen:skeletons]] |
+| Sea urchins, sand dollars and starfish | [[gen:seaUrchins]] |
 | A photo as a drawing | [[gen:photoSketch]], [[gen:stippling]], [[gen:crossHatching]] |
 | A map of a place you know | [[gen:topoContours]], [[gen:streetMap]], [[gen:circleMap]] |
 | Text, a letter or a card | [[gen:textFrame]] |
@@ -90,6 +111,26 @@ Each layer gets its own layer number in the file and can be plotted with its own
 
 - **[[gen:celticKnot]]:** Choose a [[Stil]] first. Press [[✂ Endre knuten]] below the drawing, and press a crossing to turn it into a bend. Press once more to undo it.
 - **[[gen:spaceFilling]]:** Start with few levels. Each level makes the line much longer.
+- **[[gen:wood]]:** Choose [[Treslag]] and [[Detaljgrad]] first. With [[Kreativt: fyll valgte deler med mønster]] you can fill only the heartwood, for example. Increase [[Minste avstand mellom linjene (mm)]] if the ink runs together. Use [[Snitt]] to choose end grain or a board. In a board, [[Lengde på buene]] and [[Avstand fra margen]] control the cathedral pattern, and the rings bend around the knots. [[Stående årringer (skåret gjennom margen)]] gives straight lines, with ray flecks in oak and beech. Under [[Tørkesprekker]] you can let the rings break, and [[Etikett med latinsk navn og antall årringer]] writes the name at the bottom of the sheet.
+- **[[gen:wood]] from a photo:** Choose [[Leses fra et foto]] under [[Årringene kommer fra]], and upload a photo of end grain, taken straight from above in even light. The program finds the pith, the bark and the rings, and tells you how clear they are. If the pith is in the wrong place, press [[◎ Marg]] on the drawing and tap the middle of it. With [[◌ Bark]] you set points just inside the bark. Drag [[Foto / tegning]] to compare the image with the drawing. Choose the blue channel under [[Les årringene i]] if the rings are faint. If the image shows a board, choose that under [[Bildet viser]]. The rings are then followed along the grain, also around knots. [[Jevne linjer langs fibrene]] makes faint woods look good too. Under [[Tegningen viser]] you choose whether only the photo is drawn, or whether the wood continues in a fictional part. The fictional part uses the ring widths from the photo and lies in its own layers. Drag [[Fra virkelighet til fantasi (%)]] to make it wilder.
+- **[[gen:treeCrown]]:** Choose [[Art]], and a tree grows with the crown shape and branches of that species. [[Variant av trærne]] gives a new tree of the same species, and [[Fra virkelighet til fantasi (%)]] gives curls, angles or a twisting trunk. With [[Legg til]] the tree gets leaves, roots or rings in their own layer. Choose [[Leses fra et foto]] under [[Treet kommer fra]] to use your own picture of a tree against a bright sky. With [[Tegn treet som]], branches give one line per branch and an outline for the trunk, which suits trees without leaves. A silhouette gives a closed outline with openings for the light, which suits trees with leaves and cutting machines. Fill the silhouette with [[Fyll i treet]]. [[Detaljnivå]] goes from only the main shape to every twig. Under [[Tegningen viser]] the twigs can keep growing, or the tree can get leaves, roots or rings in their own layers.
+- **[[gen:spiderWeb]]:** Choose [[Art]], and the web is drawn the way that spider builds it. [[Duggdråper]] puts dew on the threads in its own layer, and [[Vind og slitasje]] makes holes. [[Fra virkelighet til fantasi (%)]] turns the web into arcs, a flower, a star or a swirl. With [[Nettet kommer fra]] set to a photo, spokes, capture thread and drops are read from your own picture. Take it straight from the front against a dark background.
+- **[[gen:leafVeins]]:** [[Detaljnivå]] decides whether only the main vein is drawn, or also the side veins, the cross veins and the fine net. Several leaves can lie in rows, scattered, in a wreath or on a twig. With [[Bladet kommer fra]] set to a photo, the veins are read from your own leaf. Hold the leaf against the light when you take the picture. Ferns are chosen under [[Art]]. [[Hvor utrullet bregna er (%)]] curls the tip like a young fern, and [[Vis undersiden med sporehoper]] draws the spores in their own layer. [[Naturlige ulikheter (%)]] makes each leaf an individual, and [[Gnag og hull (%)]] gives worn leaves. With [[Fra virkelighet til fantasi (%)]] you also choose [[Fantasien går mot]]: curls, spikes, frills or deep lobes.
+- **[[gen:seedHeads]]:** Choose [[Art]] and [[Antall planter]], and let [[Vind]] bend them. The stems are single lines, while seeds and capsules are closed shapes that can be filled. [[Når noe går foran noe annet]] decides whether what is behind is hidden or shown. [[Dråper]] puts dew or rime on the ends. Your own photos work best against a bright sky or snow.
+- **[[gen:bulbCut]]:** Choose [[Snitt]]: red cabbage, onion or leek, cut lengthwise or crosswise. [[Folder (%)]] controls how much the leaves crinkle, and [[Vekstpunkter i løken]] gives several shoots with rings around each. If the ink runs together, raise [[Minste avstand mellom linjene (mm)]]. With [[Snittet kommer fra]] set to a photo, the layers are read from your own cut. Wipe off the moisture and take the picture straight from above.
+- **[[gen:cones]]:** Choose [[Art]] and drag [[Hvor åpen kongla er (%)]]. With 90° in [[Se kongla fra (0° = siden, 90° = stilken)]] you see the scales as a rosette. [[Naturlige ulikheter (%)]] makes the scales differ, and under “Shape of the cone” the cone can bend, open unevenly and lose scales. [[Fantasien går mot]] gives curls, petals, spikes or a twisted cone. [[Tegn spiralene]] shows the crossing spirals, for example 8 one way and 13 the other. [[Fyll i skjellene]] can fill every other spiral. Your own photos work best with one cone against a calm background.
+- **[[gen:cracks]]:** Under [[Slags]] you choose dry clay, ice or frost on a window. [[Ganger leira har vært våt og tørr]] changes the junctions: right angles the first time, hexagons after more rounds. With [[Bredde på sprekkene (mm)]] at 0, each crack is drawn as one line. With [[Sprekkene kommer fra]] set to a photo, you can choose whether the cracks are drawn as lines or the flakes as closed shapes.
+- **[[gen:cobbles]]:** Choose [[Leggemønster]] and [[Bredde på steinene (mm)]]. [[Slitte hjørner (%)]] makes the stones old, and [[Gress i fugene (%)]] adds small tufts in their own layer. Drag [[Fra virkelighet til fantasi (%)]] to let the stones dissolve towards the top. Take your own photos straight from above in low light from the side.
+- **[[gen:stone]]:** Under [[Slags stein]] you choose gneiss, quartz veins, bare rock, marble, granite or pebbles. In gneiss, [[Folder (%)]] controls how much the layers bend, and [[Antall øyne av feltspat]] adds large crystals. [[Fyll]] gives the dark layers tone. In your own photos of banded stone, the borders between light and dark are read; for marble, choose veins under [[Tegn det som er lest, som]].
+- **[[gen:water]]:** Under [[Vannet viser]] you choose rings from drops, ripples, a reflection or the light pattern on the bottom. Where rings meet, the waves add up. In the reflection, [[Uro i vannet (%)]] breaks up the trunks. [[Fyll]] hatches the wave crests. Your own photos work best when the water has clear light and dark areas.
+- **[[gen:beetleTracks]]:** Choose [[Slags barkbille]]. Each species has its own pattern: a star, a walking stick, a gull or a fan. [[Lengde på larvegangene (%)]] and [[Antall larver (%)]] make the pattern denser. Level 4 also draws the wood grain, on a layer of its own. Take your own photos straight towards the bark in low light from the side.
+- **[[gen:lichen]]:** Under [[Slags lav]] you choose map lichen, ring lichen or leafy lichen. [[Hvor mye av steinen som er dekket (%)]] decides whether the patches grow together into a map. [[Bredde på den svarte kanten (mm)]] makes the borders thicker. Closed patches can be filled with [[Fyll]].
+- **[[gen:shells]]:** Choose [[Slags skjell]], or different shells on the same sheet. [[Alder (%)]], [[Bredde (%)]] and [[Slitt av havet (%)]] give natural differences, and [[Slags fantasi]] gives spikes, loose spirals and frilled edges. With [[Skyggelegging]] you can drag the light source where you want it: press “☀ Light” on the drawing. [[Plassering]] puts them in rows or scattered as on a beach. [[Antall vekstlinjer]] gives a light or dark tone. Your own photos work best with one shell against a calm background.
+- **[[gen:suminagashi]]:** Choose the number of [[Steder det dryppes blekk]] and [[Blekkringer på hvert sted]]. [[Pust over vannet (%)]] bends the rings, and [[Drag gjennom ringene]] pulls them out as with a hair or a fan. The rings never cross each other. Choose the photo under [[Ringene viser]] to get more lines where the picture is dark.
+- **[[gen:feathers]]:** Choose [[Art]], from jay and tawny owl to peacock and Microraptor. [[Plassering]] places several feathers in rows, in a fan, in a wreath or scattered. [[Slitasje og glipper i fanen (%)]] makes the feather look more used. Under [[Slags fantasi]], the ends can curl into spirals, or the vane can get peacock eyes.
+- **[[gen:skeletons]]:** Choose [[Art]], from cod and cat to Tyrannosaurus, and the whole skeleton or a part under [[Vis]]. [[Myk kroppsholdning (%)]] bends the neck, back, tail and legs, and [[Avrundede knokler (%)]] makes the shapes rounder. [[Skyggelegging]] adds shadow, and the light is moved with “☀ Light” on the drawing. Under [[🛠 Alle innstillinger]] the bones can be scattered and set in a stone slab, like a find. With [[Slags fantasi]] the animal gets wings, several heads or spikes.
+- **[[gen:seaUrchins]]:** Choose [[Art]]. The list has sea urchins, heart urchins, a sand dollar, starfish, brittle stars and sea lilies, both living and fossil. [[Pigger på skallet]] shows the animal with spines or as an empty shell. With [[Skyggelegging]] you can move the light. Under [[🛠 Alle innstillinger]] you choose how [[Skallet sees]], and can set fossils in a stone slab. With [[Slags fantasi]] the animals get another number of rays, twigs or spirals.
+- **Light and shadow in the nature patterns:** Press “☀ Light” on the drawing, and drag the sun to where the light should come from. Near the middle the light is high, and along the circle it is low. The shading gets its own layer. It works for shells, feathers, skeletons, sea urchins and starfish, cones, winter seed heads, onion and cabbage, cobbles, pebbles, dry clay, bark beetle tracks, lichen, leaves, trees, rings and ripples in water, and for your own photos of most of them.
 - **[[gen:harmonograph]]:** Small changes in the tuning give completely new figures.
 - **[[gen:landscape]] and the other fictional worlds:** Change the seed until you like the place. Then adjust the details.
 - **[[gen:physarum]] and [[gen:reactionDiffusion]]:** These take a while to calculate. Find the look with low detail, and increase the detail at the end.
@@ -146,6 +187,25 @@ Open [[Bildejustering (beskjæring, bakgrunn, tone …)]] below the image.
 - **Tone:** Dark areas get many lines. If the drawing is too dark, increase [[Hvitpunkt: så mye av det lyseste blir helt hvitt|short]]. If it is too pale, increase [[Svartpunkt: så mye av det mørkeste blir helt mørkt|short]].
 - **Check:** The [[🖼 Vis bildet]] button by the drawing turns the photo behind the lines on and off. So does [[Vis bildet under (kun skjerm)]] in the settings. The drawing does not change, and the photo is not included in the SVG file.
 - **Inverting** gives white lines on black paper. Use a white gel pen or another opaque pen.
+
+### Straighten a slanted photo {#rettopp}
+
+If the photo was taken at an angle, press [[📐 Rett opp bildet …]] below the image. The points are set on the photo, and the result is shown beside it.
+
+1. Choose [[Hva skal rettes opp?]]. [[Skjev flate: sett fire hjørner]] suits book pages, frames and floors. [[Rund ting sett fra siden: sett en oval]] suits plates, coins and cup marks.
+2. Drag the points into place. A magnifier shows the spot under your finger. The arrow keys move the selected point a little at a time.
+3. Press [[Bruk bildet]]. All image algorithms now use the straightened image. [[Hent originalbildet]] goes back.
+
+Height and width are worked out from the perspective. If the image has been cropped, the ratio may be slightly off. Correct it with [[Høyde i forhold til bredde (%)]] under [[🛠 Alle innstillinger]].
+
+There you will also find:
+
+- [[Buet flate: sett ni punkter]] for a rock face or wall that curves a little.
+- [[Vase eller søyle: brett ut mønsteret]] flattens the pattern around a vase.
+- [[Kanten brettet ut til en rett frise]] turns the rim of a plate into a straight border. [[Rett bord: legg den i en ring]] does the opposite.
+- [[Dybde på skålen (°)]] and [[Sett midten for seg]] give a truer shape for deep bowls and close-ups.
+
+Each way has a test image, so it can be tried without your own photo. Straighten the image before you use the eraser or brush, because they start over.
 
 ### Remove something from the image {#viskelaer}
 
@@ -389,6 +449,10 @@ Patterns with their own fill work the same way, for example [[gen:truchet]], [[g
 - **Marks:** The same section has crop marks, fold marks, holes for ring binders, a cut line and a QR code with the settings. Try scanning the QR code before you plot a lot.
 - **Signature:** Turn on [[Skriv signatur i margen]] under [[Signatur]]. `{år}`, `{dato}` and `{seed}` are filled in. You can also upload your own signature as SVG.
 - **Several copies:** [[Flere kopier på arket]] arranges the drawing in rows and columns, for example for cards. Each copy can be the same or a new variant. The cutting marks are on a layer of their own.
+- **A series on one sheet:** [[Serie: hver kopi viser]] in [[Flere kopier på arket]] makes one cell for each step: more and more fantasy, new species, new variants or new levels of detail. The name of the step is written under each drawing, on a layer of its own.
+- **Harmonise the drawing:** [[Harmonisering]] in [[Harmoniske proporsjoner]] gives softer curves, more even weight and clear main lines. Turn on [[Vis den rå tegningen bak (bare på skjermen)]] to compare. With [[Rå tegning, uendret]] everything is as before.
+- **Tiles:** [[Lag en flis]] in [[Flere kopier på arket]] turns the pattern into a tile that can be repeated without the seam showing. Choose the number in [[Fliser i bredden]]: one to use the tile in another program, more to see them together.
+- **Thick and thin strokes:** [[Tykkelsen langs streken]] in [[Streker: forstyrrelser, hjørner og noder]] can give thick main lines and thin small strokes, or a line that varies as if drawn by hand. Set [[Strektykkelse (mm, 0 = pennens egen)]] first.
 - **Exhibition:** [[Utstilling og vegg]] under [[Papir & layout]] gives a mount, optical centre and several panels on the same sheet.
 
 ## Brush and paint {#maling}
@@ -511,7 +575,16 @@ This part is experimental. Always test in the air or on a scrap piece first. Cho
 | Stickers (print and cut) | Zip with print and cut line | Enough margin for the corner marks. |
 | Silhouette Cameo | DXF or SVG | The free version of Silhouette Studio reads DXF. |
 | CNC router | G-code or DXF | Each layer can have its own depth. |
-| Embroidery machine | PES, DST or EXP | Simple line drawings work best. |
+| Embroidery machine | PES, DST or EXP. JEF is made from PES, see below the table | Simple line drawings work best. |
+
+**Embroidery machine from Janome or Elna:** These machines use JEF (`.jef`). Urtica OpenPlot does not make JEF itself, but a PES file can be converted for free:
+
+1. Download the drawing as PES.
+2. Install [Ink/Stitch](https://inkstitch.org/), a free extension for Inkscape.
+3. Open the PES file in Inkscape and choose to save a copy.
+4. Choose JEF as the file type. The steps are also described [by Ink/Stitch](https://inkstitch.org/docs/import-export).
+
+Check that the drawing fits the embroidery hoop, and sew a sample first.
 
 To go the other way, [[gen:vectorImport]] opens a file from another machine or a drawing program and draws it with a pen. Convert text to paths first. If you control the plotter without Inkscape, there is G-code for GRBL, Marlin and Klipper under [[Eksport til andre formater]].
 

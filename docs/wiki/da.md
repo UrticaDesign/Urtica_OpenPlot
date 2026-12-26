@@ -1,8 +1,14 @@
 <img src="https://raw.githubusercontent.com/UrticaDesign/Urtica_OpenPlot/main/assets/icon/urtica-openplot-256.png" width="110" alt="Urtica OpenPlot">
 
+{{open}}
+
+{{download}}
+
+**Åbn i en ny fane:** Hold Ctrl nede (⌘ på Mac), og tryk på den orange knap. På iPad og mobil: hold fingeren på knappen, og vælg at åbne i en ny fane.
+
 Urtica OpenPlot er et gratis program i browseren, som laver tegninger til penplottere. Du vælger et mønster, et billede eller et kort, justerer det, til du kan lide resultatet, og downloader en SVG-fil i den rigtige størrelse. Programmet har {{count}} algoritmer.
 
-**[Åbn programmet](https://urticadesign.github.io/Urtica_OpenPlot/)** · [Vejledningen som PDF](https://github.com/UrticaDesign/Urtica_OpenPlot/blob/main/assets/guide/vejledning-da.pdf) · [Download til brug uden net](https://github.com/UrticaDesign/Urtica_OpenPlot/raw/main/offline/urtica-openplot-offline.zip)
+[Vejledningen som PDF](https://github.com/UrticaDesign/Urtica_OpenPlot/blob/main/assets/guide/vejledning-da.pdf) · [Sådan installerer du](#installer)
 
 ## Find det, du har brug for
 

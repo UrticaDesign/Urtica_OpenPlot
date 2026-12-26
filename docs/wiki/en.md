@@ -1,8 +1,14 @@
 <img src="https://raw.githubusercontent.com/UrticaDesign/Urtica_OpenPlot/main/assets/icon/urtica-openplot-256.png" width="110" alt="Urtica OpenPlot">
 
+{{open}}
+
+{{download}}
+
+**Open in a new tab:** Hold down Ctrl (⌘ on Mac) and click the orange button. On iPad and phone: hold your finger on the button and choose to open it in a new tab.
+
 Urtica OpenPlot is a free program in your browser that makes drawings for pen plotters. You choose a pattern, an image or a map, adjust it until you like the result, and download an SVG file in the right size. The program has {{count}} algorithms.
 
-**[Open the program](https://urticadesign.github.io/Urtica_OpenPlot/)** · [The guide as a PDF](https://github.com/UrticaDesign/Urtica_OpenPlot/blob/main/assets/guide/guide-en.pdf) · [Download for offline use](https://github.com/UrticaDesign/Urtica_OpenPlot/raw/main/offline/urtica-openplot-offline.zip)
+[The guide as a PDF](https://github.com/UrticaDesign/Urtica_OpenPlot/blob/main/assets/guide/guide-en.pdf) · [How to install it](#installer)
 
 ## Find what you need
 

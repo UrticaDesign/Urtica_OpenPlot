@@ -7,6 +7,7 @@ import { isAdvanced, advancedKeys } from '../core/uiLevel.js';
 import { refreshRelevance, isRelevant } from '../core/relevance.js';
 import { harmonize } from '../core/harmony.js';
 import { GLOBAL_SECTIONS, KNOT_FILL_CONTROLS } from '../core/settings.js';
+import { DESCRIPTIONS } from '../generators/catalog.js';
 import { GENERATORS, PLACEMENT_PARAMS, defaultParams } from '../generators/index.js';
 
 const fakeField = (_def) => {
@@ -89,4 +90,14 @@ test('forklaringer: alle er lukket fra start, vises i begge visninger, og kan ik
   assert.match(html, /id="btn-help-toggle"[^>]*aria-pressed="false"/);
   assert.match(js, /let allHelpOpen = false;/);
   assert.ok(!/hidehelp|hide-help/.test(js + html), 'valget skal ikke lagres');
+});
+
+test('«Om algoritmen»: kort tekst og kilder i samme lukkede boks', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<details class="explain"><summary>Om algoritmen<\/summary><p id="generator-desc"[^>]*><\/p><p id="generator-credits"[^>]*><\/p><\/details>/);
+  for (const g of GENERATORS) {
+    const d = DESCRIPTIONS[g.meta.id];
+    assert.ok(d, `${g.meta.id} mangler tekst`);
+    assert.ok(d.length <= 125, `${g.meta.id}: ${d.length} tegn, høyst 125`);
+  }
 });

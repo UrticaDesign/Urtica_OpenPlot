@@ -36,3 +36,16 @@ test('lagfordeling beholder alle linjer', () => {
     if (!['generator', 'single'].includes(mode)) assert.ok(out.length >= 2, mode);
   }
 });
+
+test('strekskriften kan tegne alle vanlige tegn, og de gamle tegnene er som før', () => {
+  const unknown = JSON.stringify(textPolylines('?', 0, 10, 5, { keepCase: true }));
+  for (const keepCase of [true, false])
+    for (const ch of 'ßẞèéêëàáâçñóòôíîïúûšžæøåäöüÈÉÊËÀÇÑÔÎÆØÅÄÖÜ&%"@«»_*#’‘“”„‚…—–×€§<>[]') {
+      const p = textPolylines(ch, 0, 10, 5, { keepCase });
+      assert.ok(p.length, ch);
+      assert.notEqual(JSON.stringify(p), unknown, `${ch} ble tegnet som spørsmålstegn`);
+      assert.ok(p.flat(2).every(Number.isFinite), ch);
+    }
+  // Målt før de nye tegnene ble lagt til
+  assert.equal(textWidth('Æøå Éü 5°/(x)!', 6, { keepCase: true }).toFixed(2), '59.20');
+});
