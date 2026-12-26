@@ -92,7 +92,7 @@ export function buildWiki() {
     });
   }
   files._Sidebar = `[**Urtica OpenPlot**](${APP})\n\n` + langs.map((lang) => `<details${lang === 'nb' ? ' open' : ''}><summary><b>${WIKI[lang].name}</b></summary>\n\n- [${WIKI[lang].first}](${url(WIKI[lang].start)})\n${book[lang].map((c) => `- [${c.title}](${url(c.file)})`).join('\n')}\n\n</details>`).join('\n\n') + '\n';
-  files._Footer = `<img src="${RAW}/assets/urtica-design-logo.png" height="60" alt="Urtica design">\n\n© 2026 Urtica design · [GPL-3.0](${REPO}/blob/main/LICENSE) · [Urtica OpenPlot](${APP}) · [GitHub](${REPO}) · [urticaopenplot@gmail.com](mailto:urticaopenplot@gmail.com)\n`;
+  files._Footer = `<img src="${RAW}/assets/urtica-design-logo.png" width="90" alt="Urtica design">\n\n© 2026 Urtica design · [GPL-3.0](${REPO}/blob/main/LICENSE) · [Urtica OpenPlot](${APP}) · [GitHub](${REPO}) · [urticaopenplot@gmail.com](mailto:urticaopenplot@gmail.com)\n`;
   return Object.fromEntries(Object.entries(files).map(([k, v]) => [`${k}.md`, v]));
 }
 
