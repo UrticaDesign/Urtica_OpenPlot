@@ -278,6 +278,9 @@ export const ENGINE_CREDITS = [
   MARCHING,
   ['Paul S. Heckbert: «Fundamentals of Texture Mapping and Image Warping» (UC Berkeley, 1989), om affine, bilineære og projektive avbildninger. Metoden bak «Rett opp bildet», egen kode.', 'https://www2.eecs.berkeley.edu/Pubs/TechRpts/1989/5504.html'],
   ['Kenji Hata og Silvio Savarese: «Single View Metrology» (Stanford, CS231A). Fakta: horisonten til en flate viser hvordan flaten heller. Brukes til å finne riktig høyde og bredde i «Rett opp bildet».', 'https://web.stanford.edu/class/cs231a/course_notes/02-single-view-metrology.pdf'],
+  ['Karel Zuiderveld: «Contrast Limited Adaptive Histogram Equalization» (Graphics Gems IV, 1994). Metoden bak «Løft svake detaljer» i «Rens bildet», egen kode.', 'https://en.wikipedia.org/wiki/Adaptive_histogram_equalization'],
+  ['Qi Zhang, Xiaoyong Shen, Li Xu og Jiaya Jia: «Rolling Guidance Filter» (ECCV 2014). Tanken bak «Fjern trykkpunkter» i «Rens bildet», egen kode.', 'https://www.cse.cuhk.edu.hk/~leojia/projects/rollguidance/'],
+  ['Kaiming He, Jian Sun og Xiaoou Tang: «Guided Image Filtering» (ECCV 2010). Filteret som jevner ut og beholder kantene i «Rens bildet», egen kode.', 'https://people.csail.mit.edu/kaiming/eccv10/'],
 ];
 
 /** Designlære: harmoniske proporsjoner og farger. */

@@ -199,6 +199,16 @@ Där finns också:
 
 Varje sätt har en testbild, så att det kan provas utan eget foto. Räta upp bilden innan du använder suddgummi eller pensel, för de börjar om.
 
+### Rensa en bild {#rensbilde}
+
+Är bilden från en bok, bakom glas eller blekt, tryck på [[🧽 Rens bildet …]] under bilden. Programmet föreslår vad för slags bild det är.
+
+- [[Fra en bok eller trykksak]] jämnar ut tryckpunkterna och gör papperet vitt.
+- [[Bak glass eller av noe blankt]] fyller vita fläckar av ljus med färgen runt om. Det som låg under kan inte tas fram.
+- [[Svakt, falmet eller tåkete]] lyfter kontrasten.
+
+Under bilderna visas ett utsnitt i full storlek, före och efter. Tryck på fotot för att se ett annat ställe. Rensningen kan användas tillsammans med uppriktning. Under [[🛠 Alle innstillinger]] kan varje steg styras för sig.
+
 ### Ta bort något från bilden {#viskelaer}
 
 Tryck på [[Viskelær]] under teckningen och måla över det som ska bort. [[Gjenopprett]] målar tillbaka det. [[⤡ Krymp til det som er igjen]] beskär bilden till motivet. Tryck på [[✓ Ferdig]] när du är klar. Teckningen beräknas på nytt från den suddade bilden.

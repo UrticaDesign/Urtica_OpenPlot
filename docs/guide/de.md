@@ -199,6 +199,16 @@ Dort gibt es außerdem:
 
 Zu jeder Art gibt es ein Testbild, sodass sie sich ohne eigenes Foto ausprobieren lässt. Das Bild vor dem Radieren oder Malen entzerren, denn beides beginnt danach von vorn.
 
+### Ein Bild bereinigen {#rensbilde}
+
+Stammt das Bild aus einem Buch, liegt es hinter Glas oder ist es verblasst, auf [[🧽 Rens bildet …]] unter dem Bild klicken. Das Programm schlägt vor, was für ein Bild es ist.
+
+- [[Fra en bok eller trykksak]] glättet die Druckpunkte und macht das Papier weiß.
+- [[Bak glass eller av noe blankt]] füllt weiße Lichtflecken mit der Farbe ringsum. Was darunter lag, lässt sich nicht zurückholen.
+- [[Svakt, falmet eller tåkete]] hebt den Kontrast.
+
+Unter den Bildern erscheint ein Ausschnitt in voller Größe, vorher und nachher. Auf das Foto tippen, um eine andere Stelle zu sehen. Bereinigen lässt sich mit Entzerren verbinden. Unter [[🛠 Alle innstillinger]] lässt sich jeder Schritt einzeln einstellen.
+
 ### Etwas aus dem Bild entfernen {#viskelaer}
 
 Drücke unter der Zeichnung auf [[Viskelær]] und übermale, was weg soll. [[Gjenopprett]] malt es zurück. [[⤡ Krymp til det som er igjen]] schneidet das Bild auf das Motiv zu. Drücke auf [[✓ Ferdig]], wenn du fertig bist. Die Zeichnung wird aus dem radierten Bild neu berechnet.

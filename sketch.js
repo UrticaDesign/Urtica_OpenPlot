@@ -645,16 +645,18 @@ function setupPhotoDialog() {
   photoDialog = createPhotoDialog({
     control: buildControl,
     isEasy: beginner,
-    apply: (fix, source) => {
-      const made = straighten(source, fix);
+    apply: (fix, source, cleaned) => {
+      const made = straighten(cleaned, fix);
       if (made) usePhoto(imageFromPixels(made, source.name), fix, source);
     },
   });
-  document.getElementById('btn-photofix').addEventListener('click', async () => {
+  const openPhoto = async (mode) => {
     if (!currentImage) await ensureImage();
     const original = await originalImage();
-    photoDialog.open(original, photoFixNow()?.original ? cleanFix(photoFixNow().fix, original.width, original.height) : null);
-  });
+    photoDialog.open(original, photoFixNow()?.original ? cleanFix(photoFixNow().fix, original.width, original.height) : null, mode);
+  };
+  document.getElementById('btn-photofix').addEventListener('click', () => openPhoto('quad'));
+  document.getElementById('btn-photoclean').addEventListener('click', () => openPhoto('flat'));
   document.getElementById('btn-photofix-original').addEventListener('click', async () => {
     const now = photoFixNow();
     const original = await originalImage();

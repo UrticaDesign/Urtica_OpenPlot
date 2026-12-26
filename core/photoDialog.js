@@ -1,8 +1,11 @@
 // core/photoDialog.js
-// Vinduet «Rett opp bildet»: punktene settes på fotoet til venstre, og resultatet vises til høyre mens de dras.
+// Vinduet «Rett opp og rens bildet»: punktene settes på fotoet til venstre, og resultatet vises til høyre mens de dras.
+// Rensingen (core/photoClean.js) skjer før bildet rettes opp.
 // Selve utregningen ligger i core/straighten.js. Bildet blir i nettleseren.
 
 import { EASY_MODES, FIX_FIELDS, FIX_MODES, MODE_HELP, MODE_LABELS, defaultFix, ovalOf, planFix, shrink, startPoints, straighten } from './straighten.js';
+import { CLEAN_FIELDS, CLEAN_PRESETS, cleanPhoto, suggestClean } from './photoClean.js';
+import { CLEAN_DEMOS, cleanDemo } from './cleanDemo.js';
 import { SKEW_DEMOS, skewDemo } from './skewDemo.js';
 
 const PREVIEW = 420;
@@ -12,7 +15,7 @@ const copy = (f) => ({ ...f, pts: f.pts.map((q) => [...q]) });
 /**
  * @param {object} o
  *   control(def, get, set): lager et felt slik som i panelet. isEasy(): enkel visning?
- *   apply(fix, image): brukeren vil ha det rettede bildet
+ *   apply(fix, image, cleaned): brukeren vil ha det rettede bildet. cleaned: bildet etter rensing, før det rettes opp
  */
 export function createPhotoDialog({ control, isEasy, apply }) {
   let source = null; // hele bildet
@@ -23,6 +26,9 @@ export function createPhotoDialog({ control, isEasy, apply }) {
   let drag = null; // punktet som dras
   let picked = -1; // punktet som piltastene flytter
   let queued = false;
+  let tidy = null; // bildet etter rensing: { key, img, small, photo }
+  let spotAt = [0.5, 0.5]; // utsnittet i full størrelse
+  let waiting = 0;
   const src = el('photofix-src');
   const out = el('photofix-out');
 
@@ -47,6 +53,36 @@ export function createPhotoDialog({ control, isEasy, apply }) {
       drawResult();
     });
   };
+  const cleaning = () => fix.clean !== 'none';
+  const cleanKey = () => (cleaning() ? CLEAN_FIELDS.map((d) => fix[d.key]).join('|') : 'none');
+  /** Bildet slik det er etter rensing. Utregningen tar litt tid, så den gjøres én gang per valg. */
+  function cleaned() {
+    const key = cleanKey();
+    if (tidy?.key !== key) {
+      const img = cleaning() ? cleanPhoto(source, fix) : source;
+      tidy = { key, img, small: cleaning() ? shrink(img, 640) : small, full: null };
+    }
+    return tidy;
+  }
+  /** Rensingen venter til brukeren har sluppet glidebryteren. */
+  function cleanSoon() {
+    clearTimeout(waiting);
+    if (!cleaning()) return refresh();
+    el('photofix-found').hidden = false;
+    el('photofix-found').textContent = 'Renser bildet …';
+    waiting = setTimeout(() => {
+      if (!source) return;
+      const { period, glare } = cleaned().img.info ?? {};
+      const text = [];
+      if (fix.cleanDots > 0) text.push(period ? `Fant trykkpunkter med ${Math.round(period * 10) / 10} piksler mellom.` : 'Fant ingen jevne trykkpunkter.');
+      if (fix.cleanGlare > 0) text.push(glare ? 'Fant gjenskinn og fylte det.' : 'Fant ikke gjenskinn.');
+      const box = el('photofix-found');
+      box.innerHTML = '';
+      for (const t of text) { const s = document.createElement('span'); s.textContent = t; box.append(s, ' '); }
+      box.hidden = !text.length;
+      refresh();
+    }, 180);
+  }
 
   /** Punktet til ovalens korte akse ligger alltid vinkelrett på den lange. */
   function settle(i) {
@@ -150,8 +186,29 @@ export function createPhotoDialog({ control, isEasy, apply }) {
     ctx.lineTo(cx, cy + 9 * dpr);
     ctx.stroke();
   }
+  /** Samme sted i bildet før og etter, i full størrelse: trykkpunkter synes ikke i det lille bildet. */
+  function drawSpot() {
+    const box = el('photofix-spot');
+    box.hidden = !cleaning() || tidy?.key !== cleanKey();
+    if (box.hidden) return;
+    const c = el('photofix-zoom');
+    const [w, h] = [Math.min(160, source.width), Math.min(110, source.height)];
+    c.width = w * 4 + 8;
+    c.height = h * 2;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    const x = Math.round(Math.max(0, Math.min(source.width - w, spotAt[0] * source.width - w / 2)));
+    const y = Math.round(Math.max(0, Math.min(source.height - h, spotAt[1] * source.height - h / 2)));
+    [source, tidy.img].forEach((img, i) => {
+      const part = new Uint8ClampedArray(w * h * 4);
+      for (let j = 0; j < h; j++) part.set(img.data.subarray(((y + j) * img.width + x) * 4, ((y + j) * img.width + x + w) * 4), j * w * 4);
+      ctx.drawImage(toCanvas({ data: part, width: w, height: h }), i * (w * 2 + 8), 0, w * 2, h * 2);
+    });
+  }
   function drawResult() {
-    const img = straighten(small, fix, PREVIEW);
+    if (cleaning() && tidy?.key !== cleanKey()) return cleanSoon();
+    const img = straighten(cleaned().small, fix, PREVIEW);
+    drawSpot();
     el('photofix-bad').hidden = !!img;
     el('btn-photofix-use').disabled = !img;
     if (!img) return;
@@ -173,13 +230,16 @@ export function createPhotoDialog({ control, isEasy, apply }) {
       refresh();
     }));
     el('photofix-help').textContent = MODE_HELP[fix.mode];
-    el('btn-photofix-demo').textContent = SKEW_DEMOS[fix.mode];
+    el('btn-photofix-demo').textContent = fix.mode === 'flat' ? CLEAN_DEMOS[fix.clean] : SKEW_DEMOS[fix.mode];
+    el('btn-photofix-reset').hidden = fix.mode === 'flat';
     const root = el('photofix-fields');
     root.innerHTML = '';
     for (const d of FIX_FIELDS) {
-      if (!d.when(fix) || (easy && !d.easy && fix[d.key] === d.default)) continue;
+      if (!d.when(fix) || (easy && !d.easy && fix[d.key] === (CLEAN_PRESETS[fix.clean][d.key] ?? d.default))) continue;
       root.append(control(d, () => fix[d.key], (v) => {
         fix[d.key] = v;
+        if (d.key === 'clean') Object.assign(fix, CLEAN_PRESETS[v]);
+        if (d.key.startsWith('clean')) cleanSoon();
         if (d.type !== 'range') buildFields();
         refresh();
       }));
@@ -211,6 +271,7 @@ export function createPhotoDialog({ control, isEasy, apply }) {
       if (Math.hypot(...mid) < 1) best = 0;
     }
     picked = best;
+    if (best < 0 && cleaning()) spotAt = [Math.max(0, Math.min(1, u)), Math.max(0, Math.min(1, v))];
     if (best >= 0) {
       e.preventDefault();
       remember();
@@ -262,17 +323,22 @@ export function createPhotoDialog({ control, isEasy, apply }) {
   });
   /** Bytter til et testbilde for den valgte måten, så den kan prøves uten eget foto. */
   el('btn-photofix-demo').addEventListener('click', () => {
-    const { mode } = fix;
+    const { mode, clean } = fix;
+    if (mode === 'flat') {
+      const kind = clean === 'none' ? 'print' : clean;
+      return start({ ...cleanDemo(kind), name: CLEAN_DEMOS[kind] }, null, mode, kind);
+    }
     start({ ...skewDemo(mode), name: SKEW_DEMOS[mode] }, null, mode);
   });
   const close = () => {
     el('photofix-modal').hidden = true;
-    source = small = photo = drag = null;
+    clearTimeout(waiting);
+    source = small = photo = drag = tidy = null;
   };
   el('btn-photofix-use').addEventListener('click', () => {
-    const [f, img] = [copy(fix), source];
+    const [f, img, ready] = [copy(fix), source, cleaned().img];
     close();
-    apply(f, img);
+    apply(f, img, ready);
   });
   el('btn-photofix-cancel').addEventListener('click', close);
   el('btn-photofix-close').addEventListener('click', close);
@@ -282,11 +348,18 @@ export function createPhotoDialog({ control, isEasy, apply }) {
   });
   window.addEventListener('resize', refresh);
 
-  function start(image, saved, mode = 'quad') {
+  function start(image, saved, mode = 'quad', clean = null) {
     source = image;
     small = shrink(image, 640);
     photo = toCanvas(small);
     fix = saved ? copy(saved) : defaultFix(mode, image.width, image.height);
+    // «Rens bildet» foreslår hva slags bilde det er
+    if (!saved && mode === 'flat') fix.clean = clean ?? suggestClean(image);
+    if (!saved) Object.assign(fix, CLEAN_PRESETS[fix.clean]);
+    tidy = null;
+    spotAt = [0.5, 0.5];
+    el('photofix-found').hidden = true;
+    el('photofix-spot').hidden = true;
     undo = [];
     picked = -1;
     el('photofix-modal').hidden = false;
@@ -297,7 +370,7 @@ export function createPhotoDialog({ control, isEasy, apply }) {
   }
 
   return {
-    /** Åpner vinduet med et bilde. saved: oppsettet som ble brukt sist på samme bilde, eller null. */
+    /** Åpner vinduet med et bilde. saved: oppsettet som ble brukt sist på samme bilde, eller null. mode: 'flat' for bare rensing. */
     open: start,
     close,
   };

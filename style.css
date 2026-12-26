@@ -689,7 +689,11 @@ body.searching .level-more { display: none; }
 .photofix-tools button.link { border: 0; background: none; }
 #photofix-modal .compare-foot { position: sticky; bottom: -12px; background: var(--panel, #fff); padding: 8px 0 10px; margin-bottom: -10px; }
 .photofix-tools { margin: 10px 0; flex-wrap: wrap; }
-#btn-photofix { width: 100%; margin: 6px 0 4px; }
+#btn-photofix, #btn-photoclean { width: 100%; margin: 6px 0 4px; }
+#btn-photoclean { margin-top: 0; }
+.photofix-spot { margin: 8px 0; }
+.photofix-spot figcaption { font-size: 12px; margin-bottom: 4px; }
+.photofix-spot canvas { display: block; width: 100%; max-width: 648px; border: 1px solid var(--line); border-radius: 4px; }
 @media (max-width: 640px) { #photofix-out { max-height: 28vh; } }
 @media (max-width: 640px) { .compare-panes { grid-template-columns: 1fr; } .compare-pane img { max-height: 40vh; } }
 

@@ -199,6 +199,16 @@ There you will also find:
 
 Each way has a test image, so it can be tried without your own photo. Straighten the image before you use the eraser or brush, because they start over.
 
+### Clean an image {#rensbilde}
+
+If the image is from a book, behind glass or faded, click [[🧽 Rens bildet …]] below the image. The program suggests what kind of image it is.
+
+- [[Fra en bok eller trykksak]] smooths out the print dots and makes the paper white.
+- [[Bak glass eller av noe blankt]] fills white spots of light with the colour around them. What was underneath cannot be brought back.
+- [[Svakt, falmet eller tåkete]] raises the contrast.
+
+A detail at full size, before and after, is shown below the images. Click the photo to see another spot. Cleaning can be combined with straightening. Under [[🛠 Alle innstillinger]] each step can be adjusted separately.
+
 ### Remove something from the image {#viskelaer}
 
 Press [[Viskelær]] below the drawing and paint over what should go. [[Gjenopprett]] paints it back. [[⤡ Krymp til det som er igjen]] crops the image to the subject. Press [[✓ Ferdig]] when you are done. The drawing is calculated again from the erased image.

@@ -125,7 +125,8 @@
         </label>
         <button id="btn-demo-image" type="button" class="link">Bruk demobilde (ammonitt)</button>
         <button id="btn-photofix" type="button" title="For foto tatt på skrå, for eksempel en bokside, et fat eller en vegg">📐 Rett opp bildet …</button>
-        <p id="photofix-status" class="muted" hidden><span>Bildet er rettet opp.</span> <button id="btn-photofix-original" type="button" class="link">Hent originalbildet</button></p>
+        <button id="btn-photoclean" type="button" title="For bilder fra bøker, bak glass eller med svake farger">🧽 Rens bildet …</button>
+        <p id="photofix-status" class="muted" hidden><span>Bildet er endret.</span> <button id="btn-photofix-original" type="button" class="link">Hent originalbildet</button></p>
         <div class="layer-recipe" id="layer-recipe">
           <strong>Farge og strek i flere lag</strong>
           <details class="explain"><summary>Forklaring</summary><p class="muted">Løse fargelag nederst og en presis strektegning øverst. Hvert lag kan endres for seg, både innstillinger og farge.</p></details>
@@ -538,7 +539,7 @@
 
     <div id="photofix-modal" class="compare-modal" hidden>
       <div class="compare-box" role="dialog" aria-modal="true" aria-labelledby="photofix-title">
-        <div class="compare-head"><strong id="photofix-title">Rett opp bildet</strong><button id="btn-photofix-close" type="button" title="Lukk">✕</button></div>
+        <div class="compare-head"><strong id="photofix-title">Rett opp og rens bildet</strong><button id="btn-photofix-close" type="button" title="Lukk">✕</button></div>
         <div id="photofix-mode"></div>
         <p id="photofix-help" class="muted"></p>
         <div class="compare-panes">
@@ -552,7 +553,9 @@
           <button id="btn-photofix-demo" type="button" class="link" title="Bytter til et bilde laget av programmet, så dette kan prøves uten eget foto"></button>
         </div>
         <div id="photofix-fields"></div>
-        <p id="photofix-more" class="muted">Under «Alle innstillinger» finnes også buet flate, vase, dyp skål og kant til frise.</p>
+        <p id="photofix-found" class="muted" role="status" hidden></p>
+        <figure id="photofix-spot" class="photofix-spot" hidden><figcaption>Et utsnitt i full størrelse, før og etter</figcaption><canvas id="photofix-zoom"></canvas></figure>
+        <p id="photofix-more" class="muted">Under «Alle innstillinger» finnes også buet flate, vase, dyp skål, kant til frise og hvert steg i rensingen.</p>
         <p class="muted">Originalbildet beholdes, så dette kan endres senere. Viskelær og maling på bildet begynner på nytt.</p>
         <div class="compare-foot"><button id="btn-photofix-use" type="button" class="primary">Bruk bildet</button><button id="btn-photofix-cancel" type="button">Avbryt</button></div>
       </div>

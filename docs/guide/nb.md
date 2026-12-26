@@ -199,6 +199,16 @@ Der finnes også:
 
 Hver måte har et testbilde, så den kan prøves uten eget foto. Rett opp bildet før du bruker viskelær eller pensel, for de begynner på nytt.
 
+### Rens et bilde {#rensbilde}
+
+Er bildet fra en bok, bak glass eller falmet, trykk [[🧽 Rens bildet …]] under bildet. Programmet foreslår hva slags bilde det er.
+
+- [[Fra en bok eller trykksak]] jevner ut trykkpunktene og gjør papiret hvitt.
+- [[Bak glass eller av noe blankt]] fyller hvite flekker av lys med fargen rundt. Det som lå under, kan ikke hentes fram.
+- [[Svakt, falmet eller tåkete]] løfter kontrasten.
+
+Under bildene vises et utsnitt i full størrelse, før og etter. Trykk på fotoet for å se et annet sted. Rensingen kan brukes sammen med oppretting. Under [[🛠 Alle innstillinger]] kan hvert steg styres for seg.
+
 ### Fjern noe fra bildet {#viskelaer}
 
 Trykk [[Viskelær]] under tegningen og mal over det som skal bort. [[Gjenopprett]] maler det tilbake. [[⤡ Krymp til det som er igjen]] beskjærer bildet til motivet. Trykk [[✓ Ferdig]] når du er klar. Tegningen regnes ut på nytt fra det viskede bildet.

@@ -5,6 +5,8 @@
 //
 // Et oppsett (fix): { mode, pts: [[u, v], …] som andel av bildet, turn: 0–3 kvarte omdreininger, … } og feltene i FIX_FIELDS.
 
+import { CLEAN_FIELDS } from './photoClean.js';
+
 const MAX_SIDE = 1600;
 const TAU = Math.PI * 2;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -12,14 +14,15 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-export const FIX_MODES = ['quad', 'circle', 'grid', 'vase', 'ring'];
-export const EASY_MODES = ['quad', 'circle'];
+export const FIX_MODES = ['quad', 'circle', 'grid', 'vase', 'ring', 'flat'];
+export const EASY_MODES = ['quad', 'circle', 'flat'];
 export const MODE_LABELS = {
   quad: 'Skjev flate: sett fire hjørner',
   circle: 'Rund ting sett fra siden: sett en oval',
   grid: 'Buet flate: sett ni punkter',
   vase: 'Vase eller søyle: brett ut mønsteret',
   ring: 'Rett bord: legg den i en ring',
+  flat: 'Ingenting, bildet skal bare renses',
 };
 export const MODE_HELP = {
   quad: 'Dra hjørnene til noe som er rektangulært i virkeligheten, for eksempel en bokside, en ramme eller en gulvflis.',
@@ -27,6 +30,7 @@ export const MODE_HELP = {
   grid: 'Dra punktene så rutenettet følger flaten, for eksempel et svaberg som buer litt.',
   vase: 'Dra punktene langs venstre og høyre side av vasen. De to i midten settes på buen øverst og nederst. Buen er en tilnærming, så smale halser blir litt strukket.',
   ring: 'Hele bildet legges rundt i en ring. Venstre og høyre kant møtes øverst.',
+  flat: 'Velg hva slags bilde det er. Trykk på fotoet for å se et annet sted i full størrelse.',
 };
 
 const inMode = (...m) => (f) => m.includes(f.mode);
@@ -37,11 +41,12 @@ export const FIX_FIELDS = [
   { key: 'around', label: 'Ta med utenfor punktene (%)', type: 'range', min: 0, max: 100, step: 1, default: 0, easy: true, when: (f) => ['quad', 'grid'].includes(f.mode) || (f.mode === 'circle' && f.result !== 'strip') },
   { key: 'round', label: 'Bare det som er inni sirkelen', type: 'checkbox', default: false, easy: true, when: (f) => f.mode === 'circle' && f.result !== 'strip' },
   { key: 'centre', label: 'Sett midten for seg', type: 'checkbox', default: false, when: inMode('circle'), help: 'Tatt på nært hold ser midten av fatet ut til å ligge litt bak midten av ovalen. Dra da det gule punktet til den virkelige midten. Hele ovalen flyttes ved å dra inni den.' },
-  { key: 'stretch', label: 'Høyde i forhold til bredde (%)', type: 'range', min: 30, max: 300, step: 1, default: 100, when: (f) => f.mode !== 'ring' },
+  { key: 'stretch', label: 'Høyde i forhold til bredde (%)', type: 'range', min: 30, max: 300, step: 1, default: 100, when: (f) => !['ring', 'flat'].includes(f.mode) },
   { key: 'depth', label: 'Dybde på skålen (°)', type: 'range', min: 0, max: 85, step: 1, default: 0, when: inMode('circle'), help: '0 er flatt. En dyp skål har mønster på skrå sider, og de sidene gjøres bredere.' },
   { key: 'inner', label: 'Hvor kanten begynner (% fra midten)', type: 'range', min: 5, max: 95, step: 1, default: 60, when: (f) => strip(f) || f.mode === 'ring' },
   { key: 'start', label: 'Hvor frisen begynner (°)', type: 'range', min: 0, max: 359, step: 1, default: 0, when: strip },
   { key: 'reach', label: 'Hvor langt rundt vasen (°)', type: 'range', min: 30, max: 88, step: 1, default: 70, when: inMode('vase'), help: 'Ytterst mot sidene er mønsteret så sammentrykt at det blir uskarpt.' },
+  ...CLEAN_FIELDS,
 ];
 
 /** Punktene et nytt oppsett starter med. */
@@ -52,7 +57,7 @@ export function startPoints(mode, W = 1, H = 1) {
   }
   if (mode === 'grid') return [0.15, 0.5, 0.85].flatMap((v) => [0.15, 0.5, 0.85].map((u) => [u, v]));
   if (mode === 'vase') return [...[0.15, 0.38, 0.62, 0.85].map((v) => [0.3, v]), ...[0.15, 0.38, 0.62, 0.85].map((v) => [0.7, v]), [0.5, 0.19], [0.5, 0.89]];
-  if (mode === 'ring') return [];
+  if (mode === 'ring' || mode === 'flat') return [];
   return [[0.15, 0.15], [0.85, 0.15], [0.85, 0.85], [0.15, 0.85]];
 }
 
@@ -161,6 +166,8 @@ export function planFix(fix, W, H) {
     for (let i = 0; i <= k; i++) show(f, 0, i / k, 1, i / k), show(f, i / k, 0, i / k, 1);
   };
   let [w, h, at, ok] = [W, H, null, true];
+  // Ingenting rettes opp: hvert punkt hentes fra der det er
+  if (fix.mode === 'flat') return { w: W, h: H, at: (u, v) => [u * W, v * H], lines, ok: true };
   if (fix.mode === 'quad' || fix.mode === 'grid') {
     const q = fix.mode === 'quad' ? px : [px[0], px[2], px[8], px[6]];
     ok = goodQuad(q);
@@ -271,7 +278,7 @@ export function straighten(img, fix, maxSide = MAX_SIDE) {
   const [ow, oh] = turn % 2 ? [h, w] : [w, h];
   const out = new Uint8ClampedArray(ow * oh * 4).fill(255);
   // Fire målinger per punkt, så fine linjer ikke hakker der bildet trykkes sammen
-  const spots = maxSide < 700 ? [[0.5, 0.5]] : [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]];
+  const spots = maxSide < 700 || (fix.mode === 'flat' && k === 1) ? [[0.5, 0.5]] : [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     let [r, g, b] = [0, 0, 0];
     for (const [dx, dy] of spots) {
