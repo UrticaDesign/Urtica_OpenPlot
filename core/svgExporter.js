@@ -18,6 +18,7 @@ const escapeXml = (s) =>
     .replace(/"/g, '&quot;');
 
 import { designFileName, versionLabel } from './designVersions.js';
+import { slugify, shortenSlug, FULL_MAX, SHORT_MAX } from './moduleName.js';
 import { plotOrder } from './plotExtras.js';
 export function polylineToPathData(pl, decimals = 3) {
   let d = `M${fmt(pl[0][0], decimals)} ${fmt(pl[0][1], decimals)}`;
@@ -142,16 +143,21 @@ export function exportSVG({ layers, paper, penWidthMm = 0.5, meta = null, decima
 }
 
 // Stående/liggende er tatt ut (Urtica 18. des.): algoritmen står først, {retning} kan fortsatt brukes i egen mal
-export const DEFAULT_FILENAME_TEMPLATE = '{algoritme}_{format}_seed{seed}_{dato}_{tid}';
+export const DEFAULT_FILENAME_TEMPLATE = '{algoritme}_{stil}_{format}_seed{seed}_{dato}_{tid}';
+/** Standardmalen før 26. desember 2026. Lagrede oppsett som har den, får den nye. */
+const OLD_DEFAULT_TEMPLATE = '{algoritme}_{format}_seed{seed}_{dato}_{tid}';
+/** Lengste filnavn før noe forkortes, og taket for tegninger med svært mange delmoduler (uten endelsen). */
+const NAME_TARGET = 90;
+const NAME_LIMIT = 180;
 
 /** Ferdige maler for filnavn. 'custom' = egen mal. */
 export const FILENAME_PRESETS = {
   standard: DEFAULT_FILENAME_TEMPLATE,
-  short: '{algoritme}_seed{seed}',
-  dateFirst: '{dato}_{tid}_{algoritme}_seed{seed}',
-  exhibition: '{tittel}_{år}_{algoritme}',
-  plotting: '{algoritme}_{format}_{penn}_{papir}_{lag}_seed{seed}',
-  setup: '{navn}_{algoritme}_{dato}',
+  short: '{algoritme}_{stil}_seed{seed}',
+  dateFirst: '{dato}_{tid}_{algoritme}_{stil}_seed{seed}',
+  exhibition: '{tittel}_{år}_{algoritme}_{stil}',
+  plotting: '{algoritme}_{stil}_{format}_{penn}_{papir}_{lag}_seed{seed}',
+  setup: '{navn}_{algoritme}_{stil}_{dato}',
   archive: '{år}/{dato}_{algoritme}_{stil}_{format}_seed{seed}',
 };
 export const FILENAME_PRESET_LABELS = {
@@ -165,22 +171,13 @@ export const FILENAME_PRESET_LABELS = {
   custom: 'Egen mal',
 };
 
-/** Gjør en tekst trygg som filnavn: små bokstaver, æøå → ae/o/a, bindestrek mellom ord. */
-export function slugify(t, max = 40) {
-  const s = String(t ?? '')
-    .toLowerCase()
-    .replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a').replace(/ß/g, 'ss')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/\(.*?\)/g, ' ')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return s.slice(0, max).replace(/-+$/, '');
-}
-
 /**
  * Filnavn fra en mal. Felt: {algoritme} {id} {stil} {format} {retning} {seed} {dato} {tid} {lag} {navn}
  * {tittel} {år} {penn} {papir} {designnavn} {versjon}.
  * Tomme felt fjernes sammen med skilletegnet foran.
+ * {algoritme} er delmodulen(e) og er alltid med, også når malen eller designnavnet utelater den. Blir navnet langt,
+ * kuttes eller forkortes alt annet først; deretter brukes kortformen av delmodulen.
+ * names: navn, eller { full, short } fra moduleNames.
  * Uten mal: {id}_{format}_{orientering}_seed{seed}[_ÅÅÅÅMMDD-TTMMSS] (gammelt format).
  */
 export function buildFilename({ generatorId, format, orientation, seed, ext = 'svg', date = null, template = null, names = null, style = '', layers = 0, setupName = '', title = '', pen = '', paperType = '', designName = '', version = 0 }) {
@@ -191,12 +188,14 @@ export function buildFilename({ generatorId, format, orientation, seed, ext = 's
   }
   const d = date || new Date();
   const p = (n) => String(n).padStart(2, '0');
-  const list = (names && names.length ? names : [generatorId]).map((n) => slugify(n, 28)).filter(Boolean);
-  const algo = list.length > 3 ? `${list.slice(0, 3).join('+')}+${list.length - 3}` : list.join('+');
+  const asModule = (n) => (n && typeof n === 'object' ? n : { full: shortenSlug(slugify(n, 200), FULL_MAX), short: shortenSlug(slugify(n, 200), SHORT_MAX) });
+  const modules = (names && names.length ? names : [generatorId]).map(asModule).filter((m) => m.full);
+  // Samme delmodul i flere lag nevnes én gang
+  const joined = (key) => [...new Set(modules.map((m) => m[key]))];
   const fields = {
-    algoritme: algo,
+    algoritme: joined('full').join('+'),
     id: generatorId,
-    stil: slugify(style, 24),
+    stil: slugify(style, 60),
     format: String(format ?? ''),
     retning: orientation === 'landscape' ? 'liggende' : 'staende',
     seed: String(seed ?? ''),
@@ -211,13 +210,17 @@ export function buildFilename({ generatorId, format, orientation, seed, ext = 's
     designnavn: designFileName(designName),
     versjon: versionLabel(version),
   };
-  // Designnavn (Urtica 25. des.): med standardmalen blir filnavnet bare «Navn_v01»; med andre maler
-  // står designnavnet i stedet for algoritmen, og versjonen kommer til slutt
-  if (fields.designnavn && template && !/\{designnavn\}/.test(template)) {
-    if (template === DEFAULT_FILENAME_TEMPLATE) template = '{designnavn}_{versjon}';
-    else template = `${template.replace(/\{algoritme\}/g, '{designnavn}')}${/\{versjon\}/.test(template) ? '' : '_{versjon}'}`;
+  if (template === OLD_DEFAULT_TEMPLATE) template = DEFAULT_FILENAME_TEMPLATE;
+  // Designnavn (Urtica 25. des.): med standardmalen blir filnavnet «Navn_delmodul_type_v01»; med andre maler
+  // står designnavnet foran delmodulen, og versjonen kommer til slutt
+  if (fields.designnavn && !/\{designnavn\}/.test(template)) {
+    if (template === DEFAULT_FILENAME_TEMPLATE) template = '{designnavn}_{algoritme}_{stil}_{versjon}';
+    else template = `${template.replace(/\{algoritme\}/g, '{designnavn}_{algoritme}')}${/\{versjon\}/.test(template) ? '' : '_{versjon}'}`;
   }
-  let name = String(template)
+  // Delmodulen skal alltid kunne finnes igjen (Urtica 26. des.), også med en egen mal som ikke nevner den
+  if (!/\{(algoritme|id)\}/.test(template)) template = /_\{versjon\}$/.test(template) ? template.replace(/_\{versjon\}$/, '_{algoritme}_{versjon}') : `${template}_{algoritme}`;
+
+  const render = () => String(template)
     .replace(/[\\/:*?"<>|\n\r\t]+/g, '_')
     // Felt som er tomme, tar med seg skilletegnet foran (f.eks. «_{stil}»)
     .replace(/([_\-. ]?)([^{}_\-. ]*)\{([\wæøå]+)\}/g, (m, sep, pre, key) => {
@@ -226,8 +229,30 @@ export function buildFilename({ generatorId, format, orientation, seed, ext = 's
     })
     .replace(/\s+/g, '-')
     .replace(/^[_\-.]+|[_\-.]+$/g, '');
+  const shorten = (key, max) => () => { fields[key] = max ? shortenSlug(fields[key], max) : ''; };
+  // Minst viktig først. Delmodulen kommer sist, og versjonen røres aldri.
+  const steps = [
+    shorten('tid'), shorten('papir'), shorten('penn'), shorten('lag'), shorten('retning'), shorten('navn', 16), shorten('tittel', 24),
+    shorten('format'), shorten('dato'), shorten('designnavn', 32), shorten('stil', 12), shorten('designnavn', 20), shorten('tittel', 12),
+    shorten('navn'), shorten('seed'), shorten('stil'),
+    () => { fields.algoritme = joined('short').join('+'); },
+  ];
+  let name = render();
+  for (const step of steps) {
+    if (name.length <= NAME_TARGET) break;
+    step();
+    name = render();
+  }
+  // Svært mange delmoduler: så mange som får plass, og antallet som mangler
+  const all = joined('short');
+  for (let n = all.length - 1; n > 0 && name.length > NAME_LIMIT; n--) {
+    fields.algoritme = `${all.slice(0, n).join('+')}+${all.length - n}`;
+    name = render();
+  }
+  // En egen mal kan ha lang, fast tekst: da kortes den, og delmodulen settes til slutt
+  if (name.length > NAME_LIMIT) name = `${name.slice(0, 80)}_${all[0]}${fields.versjon ? `_${fields.versjon}` : ''}`;
   if (!name) name = `${generatorId}_${fields.dato}_${fields.tid}`;
-  return `${name.slice(0, 150)}.${ext}`;
+  return `${name}.${ext}`;
 }
 
 export function timestamp(d) {
