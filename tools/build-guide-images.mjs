@@ -92,7 +92,7 @@ async function shots(lang) {
   const page = await open(lang, 1.5);
   const shot = (name, sel) => (sel ? page.locator(sel) : page).screenshot({ path: path.join(root, 'docs/guide/shots', `${name}-${lang}.jpg`), type: 'jpeg', quality: 62 });
   await settled(page);
-  await mark(page, [['.algo-box', 1, 0.08], ['#theme-algo .theme-head', 0.97, 0.5], ['#canvas-holder', 0.7, 0.3], ['#stage-tools .tool-row', 1, 0], ['#stats', 0.75, 1.9], ['#btn-svg', 0.5, 1.5]]);
+  await mark(page, [['.algo-box', 1, 0.08], ['#theme-algo .theme-head', 0.97, 0.5], ['#canvas-holder', 0.7, 0.3], ['#stage-tools .tool-row', 1, 0], ['#stats', 0.97, 0.5], ['#btn-svg', 0.5, 1.5]]);
   await shot('overview');
   await mark(page, []);
   // Terningen og menyer skal ikke ha fokus på bildene

@@ -1,8 +1,11 @@
 // core/pdfExporter.js
 // Lager en PDF uten eksterne biblioteker:
-//   Side 1: vektortegningen (ekte linjer, ikke raster). A5/A4 i full størrelse, større formater
+//   Side 1: forside med «PDF» i stor skrift og tegningen i liten utgave, så filen er lett å skille fra
+//           SVG og PNG på miniatyren i filbehandleren.
+//   Side 2: vektortegningen (ekte linjer, ikke raster). A5/A4 i full størrelse, større formater
 //           skaleres ned til A4.
-//   Side 2+: innstillinger, statistikk og beskrivelse av originalbildet (med miniatyr).
+//   Side 3+: innstillinger, statistikk og beskrivelse av originalbildet (med miniatyr).
+// Med drawingOnly har filen bare tegningen, i full størrelse.
 // DOM-fri: bildet sendes inn som JPEG-bytes.
 
 const MM = 72 / 25.4; // punkter per mm
@@ -68,7 +71,7 @@ function hexToRgb(hex) {
   return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
-// ---------------------------------------------------------------- side 1: tegning
+// ---------------------------------------------------------------- tegningen
 function drawingPage(layers, paper, penWidthMm, fullSize = false) {
   const fit = fullSize ? 1 : Math.min(1, A4.w / Math.min(paper.widthMm, paper.heightMm), A4.h / Math.max(paper.widthMm, paper.heightMm));
   const pageW = paper.widthMm * fit;
@@ -90,7 +93,42 @@ function drawingPage(layers, paper, penWidthMm, fullSize = false) {
   return { widthPt: pageW * MM, heightPt: pageH * MM, content: ops.join('\n'), scale: fit };
 }
 
-// ---------------------------------------------------------------- side 2+: tekst
+// ---------------------------------------------------------------- side 1: forside
+const COVER_BAND = '#d9730d'; // oransjen i programmet
+const COVER_PAGE = '#fbe6d0';
+
+/** Alltid stående A4 med farget felt, også når tegningen ligger. Tegningen hentes fra /Dr1 (samme objekt som side 2). */
+function coverPage(drawing, title, label) {
+  const W = A4.w * MM;
+  const H = A4.h * MM;
+  const bandH = 250;
+  const rgb = (hex) => hexToRgb(hex).map(fmt).join(' ');
+  const centered = (size, y, str, w = textWidth(str, size)) => `BT /F2 ${size} Tf ${fmt(Math.max(20, (W - w) / 2))} ${fmt(y)} Td ${pdfString(str)} Tj ET`;
+  const ops = [
+    `${rgb(COVER_PAGE)} rg 0 0 ${fmt(W)} ${fmt(H)} re f`,
+    `${rgb(COVER_BAND)} rg 0 ${fmt(H - bandH)} ${fmt(W)} ${bandH} re f`,
+    '1 g',
+    centered(230, H - 193, 'PDF', 230 * 2), // P, D og F er til sammen 2,0 ganger skriftstørrelsen
+  ];
+  if (label) ops.push(centered(20, H - 230, label));
+  // Tegningen på et hvitt ark midt i feltet under
+  const lines = wrap(title, 16, W - 100).slice(0, 2);
+  const bottom = 44 + lines.length * 20;
+  const areaW = W - 100;
+  const areaH = H - bandH - 30 - bottom;
+  const s = Math.min(areaW / drawing.widthPt, areaH / drawing.heightPt);
+  const w = drawing.widthPt * s;
+  const h = drawing.heightPt * s;
+  const x = (W - w) / 2;
+  const y = bottom + (areaH - h) / 2;
+  ops.push(`1 g ${rgb(COVER_BAND)} RG 1.5 w ${fmt(x)} ${fmt(y)} ${fmt(w)} ${fmt(h)} re B`);
+  ops.push(`q ${fmt(s)} 0 0 ${fmt(s)} ${fmt(x)} ${fmt(y)} cm /Dr1 Do Q`);
+  ops.push('0.15 g');
+  lines.forEach((line, i) => ops.push(centered(16, bottom - 26 - i * 20, line)));
+  return { widthPt: W, heightPt: H, content: ops.join('\n') };
+}
+
+// ---------------------------------------------------------------- side 3+: tekst
 /**
  * sections: Array<{ title, rows?: Array<[label, value]>, text?: string }>
  * image: { jpeg: Uint8Array, width, height } | null  – vises øverst til høyre i bildeseksjonen
@@ -228,25 +266,30 @@ function latin1(str) {
 /**
  * @param o.layers, o.paper, o.penWidthMm   tegningen
  * @param o.title, o.subtitle, o.sections    tekstsidene
+ * @param o.coverLabel  linjen under «PDF» på forsiden
+ * @param o.tr  oversetter setningen om skalering
  * @param o.image  { jpeg: Uint8Array, width, height } | null
  * @returns Uint8Array (application/pdf)
  */
-export function exportPDF({ layers, paper, penWidthMm = 0.4, title = 'Penplotter', subtitle = '', sections = [], image = null, drawingOnly = false, background = null }) {
+export function exportPDF({ layers, paper, penWidthMm = 0.4, title = 'Penplotter', subtitle = '', sections = [], image = null, drawingOnly = false, background = null, coverLabel = '', tr = (s) => s }) {
   const drawing = drawingPage(layers, paper, penWidthMm, drawingOnly);
   if (background) {
     const [r, g, b] = hexToRgb(background);
     drawing.content = `${fmt(r)} ${fmt(g)} ${fmt(b)} rg 0 0 ${fmt(drawing.widthPt)} ${fmt(drawing.heightPt)} re f\n` + drawing.content;
   }
-  const scaleNote = drawing.scale < 0.999 ? ` Tegningen på side 1 er skalert til ${Math.round(drawing.scale * 100)} % for å passe på A4.` : '';
+  const scaleNote = drawing.scale < 0.999 ? ` ${tr(`Tegningen på side 2 er skalert til ${Math.round(drawing.scale * 100)} % for å passe på A4.`)}` : '';
   // Bare tegningen, i full størrelse og uten innstillinger (for utskrift og deling)
   if (drawingOnly) image = null;
-  const pages = drawingOnly ? [drawing] : [drawing, ...textPages(title, subtitle + scaleNote, sections, image)];
+  const pages = drawingOnly
+    ? [drawing]
+    : [coverPage(drawing, title, coverLabel), { ...drawing, content: '/Dr1 Do' }, ...textPages(title, subtitle + scaleNote, sections, image)];
 
   const w = new PdfWriter();
   w.write('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n');
-  // Objekter: 1 Catalog, 2 Pages, 3 F1, 4 F2, 5 Info, 6 Image (valgfritt), deretter sider
-  const imgId = image ? 6 : null;
-  let next = image ? 7 : 6;
+  // Objekter: 1 Catalog, 2 Pages, 3 F1, 4 F2, 5 Info, deretter Image og tegningen som gjenbrukbart objekt (begge valgfrie), så sidene
+  let next = 6;
+  const imgId = image ? next++ : null;
+  const drawingId = drawingOnly ? null : next++;
   const pageIds = [];
   const contentIds = [];
   for (let i = 0; i < pages.length; i++) {
@@ -263,7 +306,12 @@ export function exportPDF({ layers, paper, penWidthMm = 0.4, title = 'Penplotter
   if (image) {
     w.stream(imgId, `/Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`, image.jpeg);
   }
-  const res = `<< /Font << /F1 3 0 R /F2 4 0 R >>${image ? ` /XObject << /Im1 ${imgId} 0 R >>` : ''} >>`;
+  // Forsiden og side 2 viser samme tegning, så linjene lagres bare én gang i filen
+  if (drawingId) {
+    w.stream(drawingId, `/Type /XObject /Subtype /Form /BBox [0 0 ${fmt(drawing.widthPt)} ${fmt(drawing.heightPt)}] /Resources << >>`, latin1(drawing.content));
+  }
+  const xobjects = [image && `/Im1 ${imgId} 0 R`, drawingId && `/Dr1 ${drawingId} 0 R`].filter(Boolean).join(' ');
+  const res = `<< /Font << /F1 3 0 R /F2 4 0 R >>${xobjects ? ` /XObject << ${xobjects} >>` : ''} >>`;
   pages.forEach((pg, i) => {
     w.object(pageIds[i], `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${fmt(pg.widthPt)} ${fmt(pg.heightPt)}] /Resources ${res} /Contents ${contentIds[i]} 0 R >>`);
     w.stream(contentIds[i], '', latin1(pg.content));
